@@ -1,0 +1,112 @@
+[
+  {
+    "id": "MAP",
+    "title": "본교 1~8호관 배치도",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus_1.png",
+    "page": "https://www.dongyang.ac.kr/dmu/4433/subview.do",
+    "thumb": "map-main.jpg",
+    "description": "학교 공식 배치도에서 본교 구간을 잘랐습니다. 1~8호관, 잔디광장, 운동장과 농구장의 위치가 보입니다.",
+    "date": "제작일 모름",
+    "source": "동양미래대학교 대학시설"
+  },
+  {
+    "id": "FRONT",
+    "title": "경인로에서 본 캠퍼스",
+    "page": "https://www.studyinkorea.go.kr/ko/search/universityInfo.do?tab=univ-basic-info&univCd=100159",
+    "url": "https://www.studyinkorea.go.kr/file/imgpreview.do?fileStorePath=univStorePath&filename=TB_SSD_UNIV_DATA_FILE_I202503250206368060_B.jpg",
+    "thumb": "overview.jpg",
+    "description": "가로수 뒤로 대학본부의 높은 동과 낮은 동, 곡면 유리벽이 보입니다. 대학본부 옆면에는 학교 이름이 세로로 붙어 있습니다.",
+    "date": "촬영일 모름",
+    "source": "국립국제교육원 한국유학종합시스템"
+  },
+  {
+    "id": "H2",
+    "title": "2호관 외관",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus3-1.jpg",
+    "page": "https://www.dongyang.ac.kr/dmu/4435/subview.do",
+    "thumb": "h2.jpg",
+    "description": "붉은 벽돌 외벽의 두 면이 안쪽으로 꺾입니다. 나무가 심긴 화단 뒤로 긴 유리창과 지붕 처마가 보입니다.",
+    "date": "촬영일 모름",
+    "source": "동양미래대학교 대학시설"
+  },
+  {
+    "id": "H3",
+    "title": "3호관 외관",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus4-1.jpg",
+    "page": "https://www.dongyang.ac.kr/dmu/4436/subview.do",
+    "thumb": "h3.jpg",
+    "description": "광장 보행로 끝에 입구 차양이 있습니다. 붉은 벽돌 띠 사이로 밝은 기둥과 창이 여러 층에 걸쳐 이어집니다.",
+    "date": "촬영일 모름",
+    "source": "동양미래대학교 대학시설"
+  },
+  {
+    "id": "H4",
+    "title": "4호관 외관",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus5-1.jpg",
+    "page": "https://www.dongyang.ac.kr/dmu/4437/subview.do",
+    "thumb": "h4.jpg",
+    "description": "잔디 너머 밝은 외벽에 가로로 긴 창줄이 보입니다. 위쪽에는 짙은 띠가 있고 아래쪽 일부는 나무에 가립니다.",
+    "date": "촬영일 모름",
+    "source": "동양미래대학교 대학시설"
+  },
+  {
+    "id": "H4",
+    "title": "4호관 현관과 점자블록",
+    "url": "https://www.dongyang.ac.kr/sites/dongyang/files/guide_for_handicapped_student20240311.pdf#page=10",
+    "page": "https://www.dongyang.ac.kr/sites/dongyang/files/guide_for_handicapped_student20240311.pdf#page=10",
+    "thumb": "h4-entry-guide.jpg",
+    "description": "차양 안쪽의 기둥과 유리문, 현관 앞으로 이어진 노란 점자블록이 보입니다.",
+    "date": "안내서 2024년 3월 · 촬영일 미상",
+    "source": "동양미래대학교 안내서 10쪽"
+  },
+  {
+    "id": "H5",
+    "title": "5호관 외관",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus6-1.jpg",
+    "page": "https://www.dongyang.ac.kr/dmu/4438/subview.do",
+    "thumb": "h5.jpg",
+    "description": "붉은 벽돌 사이에 위아래로 긴 창이 있습니다. ‘5호관’ 글자가 붙은 회색 차양 아래에 유리문이 보입니다.",
+    "date": "촬영일 모름",
+    "source": "동양미래대학교 대학시설"
+  },
+  {
+    "id": "H6",
+    "title": "6호관 외관",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus7-1.jpg",
+    "page": "https://www.dongyang.ac.kr/dmu/4439/subview.do",
+    "thumb": "h6.jpg",
+    "description": "파란 숫자 6 조형물 뒤로 큰 기둥이 차양을 받치고 있습니다. 오른쪽에는 높은 유리벽이 이어집니다.",
+    "date": "촬영일 모름",
+    "source": "동양미래대학교 대학시설"
+  },
+  {
+    "id": "H6",
+    "title": "6호관 현관 유리문",
+    "url": "https://www.dongyang.ac.kr/sites/dongyang/files/guide_for_handicapped_student20240311.pdf#page=10",
+    "page": "https://www.dongyang.ac.kr/sites/dongyang/files/guide_for_handicapped_student20240311.pdf#page=10",
+    "thumb": "h6-entry-guide.jpg",
+    "description": "유리문의 금속 틀, 왼쪽 문까지 이어지는 노란 점자블록을 볼 수 있습니다.",
+    "date": "안내서 2024년 3월 · 촬영일 미상",
+    "source": "동양미래대학교 안내서 10쪽"
+  },
+  {
+    "id": "H7",
+    "title": "7호관 외관",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus8-1.jpg",
+    "page": "https://www.dongyang.ac.kr/dmu/4440/subview.do",
+    "thumb": "h7.jpg",
+    "description": "유리문 위 차양에 ‘7호관’ 글자가 있습니다. 붉은 벽돌, 흰 가로 띠, 오른쪽 파란 숫자 7 조형물이 보입니다.",
+    "date": "촬영일 모름",
+    "source": "동양미래대학교 대학시설"
+  },
+  {
+    "id": "H8",
+    "title": "8호관 외관",
+    "url": "https://www.dongyang.ac.kr/sites/dmu/images/sub/campus9-1.jpg",
+    "page": "https://www.dongyang.ac.kr/dmu/4441/subview.do",
+    "thumb": "h8.jpg",
+    "description": "넓은 계단 위 차양 끝에 ‘8호관’ 글자가 있습니다. 차양 아래로 기둥과 유리벽, 파란 숫자 8이 보입니다.",
+    "date": "촬영일 모름",
+    "source": "동양미래대학교 대학시설"
+  }
+]

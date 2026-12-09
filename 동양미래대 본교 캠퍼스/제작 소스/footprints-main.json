@@ -1,0 +1,633 @@
+{
+  "status": "registered",
+  "frame": "기존 site_frame.py의 campus-local XY 미터. X는 1호관 방향, Y는 잔디광장 방향. polygon은 위에서 보아 반시계.",
+  "sources": [
+    "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+    "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+    "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+  ],
+  "buildings": {
+    "H2": {
+      "id": "H2",
+      "name": "2호관",
+      "polygon": [
+        [
+          65.03,
+          82.91
+        ],
+        [
+          97.43,
+          82.91
+        ],
+        [
+          103.45,
+          54.94
+        ],
+        [
+          105.0,
+          55.25
+        ],
+        [
+          105.68,
+          52.42
+        ],
+        [
+          104.72,
+          52.04
+        ],
+        [
+          105.96,
+          46.24
+        ],
+        [
+          116.55,
+          48.51
+        ],
+        [
+          107.25,
+          93.89
+        ],
+        [
+          103.76,
+          93.94
+        ],
+        [
+          103.48,
+          95.26
+        ],
+        [
+          97.77,
+          95.26
+        ],
+        [
+          97.69,
+          93.76
+        ],
+        [
+          65.02,
+          94.92
+        ]
+      ],
+      "parts": [],
+      "centroid": [
+        90.78,
+        70.75
+      ],
+      "grade_z": 1.53,
+      "roof_z": 30.47,
+      "top_z": 35.93,
+      "floors_above": 7,
+      "ledger_height_m": null,
+      "sources": [
+        "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+        "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+        "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+      ],
+      "uncertainty": "국가 기본도 외곽 판독. 지도에 그려진 작은 돌출부는 항공사진과 대조. 현장 실측값 모름.",
+      "min_grade_z": 1.42,
+      "height_note": "동측 하부 지면 약 15.15m에 학교 네 면 입면 설계 치수 GL→주 프레임 28.94m·옥탑 34.4m 적용. 2025 서울시 3D에서 주 지붕 42.67m와 44.0m, 옥탑 최고 약 49.65m.",
+      "height_sources": [
+        "https://smap.seoul.go.kr/",
+        "https://map.seoul.go.kr/"
+      ],
+      "body_polygon": [
+        [
+          107.08,
+          94.37
+        ],
+        [
+          65.08,
+          94.65
+        ],
+        [
+          65.04,
+          84.58
+        ],
+        [
+          97.85,
+          84.35
+        ],
+        [
+          104.75,
+          49.67
+        ],
+        [
+          103.65,
+          49.45
+        ],
+        [
+          104.36,
+          46.16
+        ],
+        [
+          106.42,
+          46.59
+        ],
+        [
+          106.61,
+          45.72
+        ],
+        [
+          109.58,
+          46.33
+        ],
+        [
+          109.42,
+          47.15
+        ],
+        [
+          115.57,
+          48.38
+        ],
+        [
+          107.34,
+          89.66
+        ],
+        [
+          107.97,
+          89.78
+        ]
+      ],
+      "body_source": "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4",
+      "body_note": "2026.01 1:1000 학교 건축 배치도의 본체 외곽을 국가 기본도 벽 방향과 2025 서울시 3D 외벽 절단선에 맞춤. 출입 차양·외부 부속은 기본도 외곽 polygon에 포함. 판독 차이는 약 1~2m, 현장 실측오차 모름."
+    },
+    "H3": {
+      "id": "H3",
+      "name": "3호관",
+      "polygon": [
+        [
+          -41.54,
+          66.68
+        ],
+        [
+          5.53,
+          66.68
+        ],
+        [
+          5.53,
+          64.0
+        ],
+        [
+          13.49,
+          64.0
+        ],
+        [
+          13.49,
+          66.68
+        ],
+        [
+          60.46,
+          66.68
+        ],
+        [
+          60.46,
+          75.83
+        ],
+        [
+          62.56,
+          75.83
+        ],
+        [
+          62.56,
+          88.97
+        ],
+        [
+          60.46,
+          88.97
+        ],
+        [
+          60.46,
+          89.85
+        ],
+        [
+          24.55,
+          89.85
+        ],
+        [
+          24.55,
+          92.11
+        ],
+        [
+          13.36,
+          92.11
+        ],
+        [
+          13.36,
+          89.85
+        ],
+        [
+          -41.54,
+          89.85
+        ]
+      ],
+      "parts": [],
+      "centroid": [
+        10.51,
+        78.06
+      ],
+      "grade_z": 12.5,
+      "roof_z": 30.27,
+      "top_z": 33.85,
+      "floors_above": 5,
+      "ledger_height_m": null,
+      "sources": [
+        "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+        "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+        "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+      ],
+      "uncertainty": "국가 기본도 외곽 판독. 지도에 그려진 작은 돌출부는 항공사진과 대조. 현장 실측값 모름.",
+      "min_grade_z": 12.02,
+      "height_note": "처마·평지붕 43.89m, 곡면 마루 47.47m. 서울 3D 모형의 가시 지붕면 판독.",
+      "height_sources": [
+        "https://smap.seoul.go.kr/",
+        "https://map.seoul.go.kr/"
+      ],
+      "body_polygon": [
+        [
+          -41.33,
+          68.17
+        ],
+        [
+          60.13,
+          68.17
+        ],
+        [
+          60.13,
+          89.2
+        ],
+        [
+          -41.33,
+          89.2
+        ]
+      ],
+      "body_source": "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4",
+      "body_note": "2026.01 1:1000 학교 건축 배치도의 본체 외곽을 국가 기본도 벽 방향과 2025 서울시 3D 외벽 절단선에 맞춤. 출입 차양·외부 부속은 기본도 외곽 polygon에 포함. 판독 차이는 약 1~2m, 현장 실측오차 모름."
+    },
+    "H4": {
+      "id": "H4",
+      "name": "4호관",
+      "polygon": [
+        [
+          -66.24,
+          25.72
+        ],
+        [
+          -46.42,
+          25.72
+        ],
+        [
+          -46.42,
+          48.83
+        ],
+        [
+          -43.43,
+          48.83
+        ],
+        [
+          -43.43,
+          56.49
+        ],
+        [
+          -46.42,
+          56.49
+        ],
+        [
+          -46.42,
+          86.41
+        ],
+        [
+          -50.59,
+          86.41
+        ],
+        [
+          -50.59,
+          89.29
+        ],
+        [
+          -57.83,
+          89.29
+        ],
+        [
+          -57.83,
+          86.41
+        ],
+        [
+          -66.24,
+          86.41
+        ]
+      ],
+      "parts": [],
+      "centroid": [
+        -54.83,
+        57.51
+      ],
+      "grade_z": 12.58,
+      "roof_z": 30.55,
+      "top_z": 35.29,
+      "floors_above": 6,
+      "ledger_height_m": null,
+      "sources": [
+        "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+        "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+        "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+      ],
+      "uncertainty": "국가 기본도 외곽 판독. 지도에 그려진 작은 돌출부는 항공사진과 대조. 현장 실측값 모름.",
+      "min_grade_z": -0.48,
+      "height_note": "동측 광장 기준 지면 약 26.20m. 서측 도로 부근 지면은 13m대. 5층 본체 평지붕 44.17m와 한 층 물러난 6층 곡면 47.0~48.91m.",
+      "height_sources": [
+        "https://smap.seoul.go.kr/",
+        "https://map.seoul.go.kr/"
+      ]
+    },
+    "H5": {
+      "id": "H5",
+      "name": "5호관",
+      "polygon": [
+        [
+          -60.95,
+          99.14
+        ],
+        [
+          -35.97,
+          93.5
+        ],
+        [
+          -34.23,
+          98.76
+        ],
+        [
+          -19.29,
+          95.8
+        ],
+        [
+          -17.54,
+          107.76
+        ],
+        [
+          -42.36,
+          114.06
+        ],
+        [
+          -43.62,
+          111.6
+        ],
+        [
+          -57.51,
+          114.66
+        ]
+      ],
+      "parts": [],
+      "centroid": [
+        -39.25,
+        104.08
+      ],
+      "grade_z": 12.68,
+      "roof_z": 24.94,
+      "top_z": 27.67,
+      "floors_above": 3,
+      "ledger_height_m": null,
+      "sources": [
+        "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+        "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+        "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+      ],
+      "uncertainty": "국가 기본도 외곽 판독. 지도에 그려진 작은 돌출부는 항공사진과 대조. 현장 실측값 모름.",
+      "min_grade_z": 9.02,
+      "height_note": "높은 가로 쪽 대표지면 26.30m. 본체 지붕 38.56m, 옥탑 41.29m.",
+      "height_sources": [
+        "https://smap.seoul.go.kr/",
+        "https://map.seoul.go.kr/"
+      ]
+    },
+    "H6": {
+      "id": "H6",
+      "name": "6호관",
+      "polygon": [
+        [
+          -157.9,
+          131.34
+        ],
+        [
+          -160.08,
+          122.73
+        ],
+        [
+          -157.95,
+          121.55
+        ],
+        [
+          -159.46,
+          115.03
+        ],
+        [
+          -71.51,
+          95.07
+        ],
+        [
+          -67.82,
+          112.43
+        ],
+        [
+          -154.72,
+          132.49
+        ],
+        [
+          -154.68,
+          135.57
+        ],
+        [
+          -157.9,
+          135.8
+        ]
+      ],
+      "parts": [],
+      "centroid": [
+        -113.95,
+        115.44
+      ],
+      "grade_z": 12.69,
+      "roof_z": 32.65,
+      "top_z": 35.49,
+      "floors_above": 5,
+      "ledger_height_m": 20.55,
+      "sources": [
+        "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+        "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+        "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+      ],
+      "uncertainty": "국가 기본도 외곽 판독. 지도에 그려진 작은 돌출부는 항공사진과 대조. 현장 실측값 모름.",
+      "min_grade_z": 12.65,
+      "height_note": "운동장 쪽 본체 대표지면 26.31m. 본체 지붕 46.27m, 옥탑 49.11~49.53m.",
+      "height_sources": [
+        "https://smap.seoul.go.kr/",
+        "https://map.seoul.go.kr/"
+      ]
+    },
+    "H7": {
+      "id": "H7",
+      "name": "7호관",
+      "polygon": [
+        [
+          -148.3,
+          186.67
+        ],
+        [
+          -161.69,
+          186.7
+        ],
+        [
+          -164.95,
+          186.7
+        ],
+        [
+          -164.13,
+          157.02
+        ],
+        [
+          -163.93,
+          149.23
+        ],
+        [
+          -156.49,
+          149.23
+        ],
+        [
+          -148.87,
+          149.51
+        ],
+        [
+          -147.31,
+          151.04
+        ],
+        [
+          -147.86,
+          167.15
+        ]
+      ],
+      "parts": [
+        {
+          "part": "south_lower_link",
+          "polygon": [
+            [
+              -163.93,
+              149.23
+            ],
+            [
+              -163.49,
+              133.15
+            ],
+            [
+              -161.31,
+              131.44
+            ],
+            [
+              -159.31,
+              132.69
+            ],
+            [
+              -156.49,
+              149.23
+            ]
+          ],
+          "note": "낮고 길게 뻗는 남단의 지붕을 본체에서 분리. 접합선은 항공사진 판독.",
+          "grade_z": 18.05,
+          "roof_z": 37.86
+        },
+        {
+          "part": "north_lower_tip",
+          "polygon": [
+            [
+              -161.69,
+              186.7
+            ],
+            [
+              -162.58,
+              191.72
+            ],
+            [
+              -164.57,
+              191.32
+            ],
+            [
+              -165.02,
+              189.37
+            ],
+            [
+              -164.95,
+              186.7
+            ]
+          ],
+          "note": "북쪽으로 뻗은 좁은 부분과 주동의 지붕 높이가 달라 별도 분리.",
+          "grade_z": 21.57,
+          "roof_z": 37.96
+        }
+      ],
+      "centroid": [
+        -156.13,
+        167.96
+      ],
+      "grade_z": 21.57,
+      "roof_z": 40.21,
+      "top_z": 43.63,
+      "floors_above": 5,
+      "ledger_height_m": 17.5,
+      "sources": [
+        "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+        "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+        "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+      ],
+      "uncertainty": "국가 기본도 외곽 판독. 지도에 그려진 작은 돌출부는 항공사진과 대조. 현장 실측값 모름.",
+      "min_grade_z": 18.05,
+      "height_note": "주동 주변 상단 지면 약 35.19m. 본체 지붕 53.83m, 남단 연결동 51.48m. 소규모 옥탑/접합부 최고점 57.25m.",
+      "height_sources": [
+        "https://smap.seoul.go.kr/",
+        "https://map.seoul.go.kr/"
+      ]
+    },
+    "H8": {
+      "id": "H8",
+      "name": "8호관",
+      "polygon": [
+        [
+          -100.48,
+          29.63
+        ],
+        [
+          -83.78,
+          26.08
+        ],
+        [
+          -81.68,
+          36.59
+        ],
+        [
+          -98.37,
+          40.14
+        ]
+      ],
+      "parts": [],
+      "centroid": [
+        -91.08,
+        33.11
+      ],
+      "grade_z": 12.16,
+      "roof_z": 16.67,
+      "top_z": 17.76,
+      "floors_above": null,
+      "ledger_height_m": 20.55,
+      "sources": [
+        "https://xdworld.vworld.kr/2d/Base/service/19/446907/203152.png",
+        "https://xdworld.vworld.kr/2d/Satellite/service/19/446907/203152.jpeg",
+        "https://www.dongyang.ac.kr/bbs/dmu/699/62644/download.do#page=4"
+      ],
+      "uncertainty": "국가 기본도 외곽 판독. 지도에 그려진 작은 돌출부는 항공사진과 대조. 현장 실측값 모름.",
+      "min_grade_z": -0.44,
+      "height_note": "운동장 쪽 옥상 출입동과 맞닿는 표면 약 25.78m. 도로 쪽 낮은 지면은 13m대. 상부 지붕 30.29m 및 31.38m.",
+      "height_sources": [
+        "https://smap.seoul.go.kr/",
+        "https://map.seoul.go.kr/"
+      ]
+    }
+  },
+  "z_reference": "13.62m를 서울시 표고에서 빼 기존 잔디광장 모형 높이 12.92m에 맞춤. min_grade_z는 외벽 주변 낮은 쪽 표고의 10분위 근삿값."
+}

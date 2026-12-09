@@ -1,0 +1,21 @@
+{
+  "exclude": "유리.*(?:기밀선|금속틀|고무패킹)|h6_window_(?:leaf|foliage)|prop_colaglass|Library / black-glass",
+  "rules": [
+    ["h4d_etched_glass", "etched"],
+    ["민트|mintGlass", "mint"],
+    ["h3d_observation_glass|어두운 창띠|사진 표본색 그늘진 문|alley_studio_glaze_[abc]|8호관 서문 사진 · (?:glass|lower-window)", "smoke"],
+    ["Plan glass|현장사진 · glass(?:\\.[0-9]+)?$|h3d_landing_daylight|waiting_frost|투명한 원통 덮개", "frost"],
+    ["alley_studio_glaze_gold|outdoor_bronze_roof", "bronze"],
+    ["h6-field-door(?:-right)?$|outdoor_rear4$|rear_corner_blue$|skyline_dark_window$|library_road_(?:blue-bus|green-bus|restaurant)-window$", "facade"],
+    ["west-(?:(?:burger|chicken)-(?:front|up)|(?:lot|toast)-front)$", "facade"],
+    ["반투명 보드|유리|glass|glaz|채광창|경사창|청록창|짙은 하부 창|열린 창의 청록 반|동쪽 창 · 청회색|윗창 작은 아래쪽 어두운 유|돌출 계단창의 푸른 반사|북동 창 자체의 빛|alley_rear_window|현장사진 · pane(?:\\.[0-9]+)?$", "facade"]
+  ],
+  "styles": {
+    "frost":  {"color":"#aab7b3","roughness":0.40,"metalness":0.12},
+    "mint":   {"color":"#9bb9a9","roughness":0.37,"metalness":0.14},
+    "etched": {"color":"#a6b6af","roughness":0.40,"metalness":0.12,"etch":true},
+    "facade": {"color":"#69858b","roughness":0.27,"metalness":0.23},
+    "smoke":  {"color":"#53676a","roughness":0.31,"metalness":0.20},
+    "bronze": {"color":"#8d7861","roughness":0.30,"metalness":0.20}
+  }
+}

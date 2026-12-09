@@ -1,0 +1,21 @@
+{
+  "source": "국토교통부 브이월드 위성지도 · 촬영일 미표기",
+  "tile_source": "https://xdworld.vworld.kr/2d/Satellite/service/19/{x}/{y}.jpeg",
+  "rectified_pixel_center_uv": [
+    -490,
+    -650,
+    924,
+    505
+  ],
+  "world_edge_bounds_m": [
+    -203.7364730943635,
+    -28.917434890812885,
+    134.4302241824979,
+    247.35161249579616
+  ],
+  "metres_per_pixel": 0.23898706521332963,
+  "size_px": [
+    1415,
+    1156
+  ]
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+<title>동양미래대학교 | 캠퍼스 3D 지도</title><!--MODEL_PRELOAD--><style>/*CAMPUS_CSS*/</style></head>
+<body><main>
+<header class="mast"><div class="identity"><span class="brand-mark" aria-hidden="true">DMU</span><div><p class="uni">동양미래대학교</p><h1>캠퍼스 3D 지도</h1></div></div>
+<div class="top-actions"><button id="rooms-open" type="button" disabled>실내 보기</button><button id="saved-views-open" type="button" aria-haspopup="dialog" hidden>저장한 시점</button><!--COMPARE_ACTION--><button type="button" id="reference">참고 사진</button><button type="button" id="download" title="블렌더에서 열 수 있는 전체 모형">GLB 저장 <span aria-hidden="true">↓</span></button></div></header>
+<div class="workspace"><aside class="directory" aria-label="장소 선택">
+<div class="dir-head"><h2>장소 선택</h2><span id="dir-count"></span></div>
+<div class="dirs" id="directory-places"></div>
+<select id="scope" aria-label="장소 선택"><option value="all">본교 캠퍼스</option></select>
+</aside>
+<section class="map-pane" aria-label="캠퍼스 모형">
+<div class="stage" id="stage"><!--POSTER--><canvas id="canvas" tabindex="0" aria-label="드래그로 회전하고 휠로 확대합니다."></canvas>
+<div class="map-labels" id="map-labels"></div>
+<div id="uncertainty-markers" aria-label="미확인 위치"></div>
+<div class="controls-a"><nav aria-label="지도 시점">
+<button data-view="campus" aria-pressed="true" type="button">3D 보기</button><button data-view="plan" aria-pressed="false" type="button">위에서 보기</button>
+</nav><span id="walk-launch"><button id="chase-launch" type="button" disabled>잔디광장 추격전</button></span><button type="button" id="labels-toggle" aria-pressed="true">건물 이름</button></div>
+<div class="place-card"><div class="scope-line"><span id="scope-dot"></span><h2 id="place-title">본교 캠퍼스</h2></div><p id="place-note">건물을 선택하면 외관을 가까이 볼 수 있습니다.</p><button id="place-room" type="button" hidden>이 건물 실내 보기</button><button id="place-photo" type="button" hidden>외관 사진 보기 ↗</button></div>
+<div class="controls-b"><button id="plus" class="zoom" type="button" aria-label="확대">+</button><button id="minus" class="zoom" type="button" aria-label="축소">−</button><button id="reset" type="button" aria-label="처음 시점">처음</button></div>
+<p class="status" id="status" role="status">모형을 여는 중입니다.</p></div>
+<div id="uncertainty-toolbar" hidden><label><input id="uncertainty-enabled" type="checkbox" checked> 미확인 표시</label><button id="uncertainty-list" type="button" aria-haspopup="dialog">미확인 목록</button></div>
+<div class="views"><p>주요 시점</p><div><button data-view="yard" type="button" aria-pressed="false">잔디광장 전체</button><button data-view="statue" type="button" aria-pressed="false">동상 앞 잔디</button><button data-view="entrance" type="button" aria-pressed="false">1호관 광장 입구</button><button data-view="road" type="button" aria-pressed="false">경인로 쪽</button><button data-view="gate" type="button" aria-pressed="false">차량 정문 오르막</button><button data-view="rear" type="button" aria-pressed="false">후문</button></div></div>
+</section></div>
+<footer><p>학교 사진 · 로드뷰 · 항공사진 기준</p><p class="hint">드래그로 회전 · 휠이나 두 손가락으로 확대</p></footer>
+<div hidden><span id="tree-note"></span><span id="plan-note"></span></div>
+</main>
+<dialog id="saved-views-dialog" aria-labelledby="saved-views-title">
+<header><h2 id="saved-views-title">저장한 시점</h2><button type="button" id="saved-views-close">닫기</button></header>
+<div class="saved-views-body">
+<p class="saved-views-info" id="saved-views-info" role="status"></p>
+<p class="saved-views-info" id="saved-views-folder-help" hidden>시점을 프로젝트에 모으려면 ‘저장 폴더 연결’을 누르고 ‘동양미래대 본교 캠퍼스’ 폴더를 선택하세요.</p>
+<div class="saved-views-tools">
+<button type="button" id="saved-views-folder" hidden>저장 폴더 연결</button>
+<button type="button" id="saved-views-export" disabled>전체 파일 받기</button>
+<button type="button" id="saved-views-import">파일 불러오기</button>
+<input id="saved-views-file" type="file" accept=".json,application/json" multiple hidden>
+</div>
+<ul id="saved-views-list" aria-label="저장한 시점 목록"></ul>
+</div></dialog>
+<dialog id="room-controls" aria-labelledby="room-title">
+<header><h2 id="room-title">실내 보기</h2><button id="room-close" type="button">닫기</button></header>
+<label for="room-floor">건물과 층</label><select id="room-floor"></select>
+<div class="room-actions"><a id="room-drawing" href="#" target="_blank" rel="noopener">평면도 ↗</a><a id="room-footage" href="#" target="_blank" rel="noopener">촬영 영상 ↗</a><button id="room-enter" type="button">이 층에서 걷기</button></div>
+</dialog>
+<dialog id="uncertainty-dialog" aria-labelledby="uncertainty-title"><header><h2 id="uncertainty-title">사진에서 확인되지 않은 부분</h2><button id="uncertainty-close" type="button">닫기</button></header>
+<div id="uncertainty-items"></div></dialog>
+<dialog id="refs" aria-labelledby="reftitle"><header><h2 id="reftitle">캠퍼스 참고 사진</h2><button id="close" type="button">닫기</button></header><p class="review-link"></p>
+<details><summary>남문·서문·후문과 차량 진입로</summary>
+<p><a href="https://map.kakao.com/?panoid=1212732290&amp;pan=31.4&amp;tilt=-1&amp;zoom=5" target="_blank" rel="noopener">경인로에서 본 1호관 남문</a> · <a href="https://www.dongyang.ac.kr/sites/dmu/images/sub/campus1-1.jpg" target="_blank" rel="noopener">1호관 현관 사진</a> · <a href="https://www.dongyang.ac.kr/bbs/dongyang/7/246884/artclView.do" target="_blank" rel="noopener">남문에서 4층 잔디광장으로 가는 길</a></p>
+<p><a href="https://map.kakao.com/?panoid=1212986291&amp;pan=52.7&amp;tilt=5&amp;zoom=0" target="_blank" rel="noopener">8호관 서문 골목 로드뷰</a> · <a href="https://www.dongyang.ac.kr/bbs/dmu/677/248558/artclView.do" target="_blank" rel="noopener">8호관 1층 주출입구 도면</a> · <a href="https://www.dongyang.ac.kr/sites/dongyang/files/guide_for_handicapped_student20240311.pdf#page=9" target="_blank" rel="noopener">1층·운동장층 출입구 사진</a></p>
+<p>8호관 엘리베이터와 운동장 사이의 평평한 보도블록길은 현장을 아는 사용자가 확인했습니다. 보도 폭과 블록 규격은 실측 전입니다. <a href="./참고 자료/8호관 보도블록길 수정 전후.jpg" target="_blank" rel="noopener">같은 위치에서 수정 전후 보기</a></p>
+<p><a href="https://map.kakao.com/?panoid=1213081021&amp;pan=230&amp;tilt=-5&amp;zoom=2" target="_blank" rel="noopener">5·6호관 사이 후문 로드뷰</a> · <a href="https://map.kakao.com/?panoid=1213084028&amp;pan=334.5&amp;tilt=32.8&amp;zoom=1" target="_blank" rel="noopener">차량 정문 오르막 로드뷰</a> · <a href="https://smap.seoul.go.kr/" target="_blank" rel="noopener">서울시 항공사진</a></p>
+<p><a href="./참고 자료/차량 정문 위성사진 대조.jpg" target="_blank" rel="noopener">브이월드 위성지도와 서울시 항공사진에 겹쳐 본 차량 진입로</a> · <a href="https://map.kakao.com/?panoid=1213084044&amp;pan=342.9&amp;tilt=5&amp;zoom=0" target="_blank" rel="noopener">주차장과 광장 갈림길 로드뷰</a></p>
+</details><div class="sources"><!--CAMPUS_CARDS--></div><details><summary>1호관·도서관과 잔디광장 세부 사진</summary><div class="sources"><!--PLAZA_CARDS--></div></details>
+<p>캠퍼스 나무는 현장 사진에 맞춰 크기와 잎의 양·색을 조정했습니다. 수목 모형은 <a href="https://vinish.dev/free-3d-models/trees">Vinish의 Trees and Plants</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), <a href="https://polyhaven.com/a/tree_small_02">Rico Cilliers의 Tree Small 02</a> (CC0)를 사용했습니다.</p></dialog>
+<dialog id="compare" aria-labelledby="compare-title"><header><h2 id="compare-title">항공사진 대조</h2><button id="compare-close" type="button">닫기</button></header>
+<div class="compare-bar" aria-label="대조 그림 확대"><button id="compare-fit" type="button">전체 보기</button><button id="compare-minus" type="button" aria-label="대조 그림 축소">−</button><button id="compare-plus" type="button" aria-label="대조 그림 확대">+</button><button id="compare-original" type="button">원본 크기</button><output id="compare-scale" aria-live="polite"></output></div>
+<div tabindex="0" class="compare-viewport" aria-label="확대한 그림은 드래그나 스크롤로 이동합니다."><div class="compare-surface"><!--COMPARE_IMAGE--></div></div></dialog>
+<!--CAMPUS_ASSET_TAGS--><!--CAMPUS_SCRIPT--><!--LICENSE--></body></html>
