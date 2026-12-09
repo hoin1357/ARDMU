@@ -28,8 +28,14 @@ const buildingNotes={
 // Values below are in Three coordinates: Blender +Y becomes -Z.
 const buildingDirections={h2:[-.4,.48,1],h3:[.2,.34,1],h4:[1,.33,.15],h5:[.38,.28,1],h6:[-.22,.35,.98],h7:[.95,.48,.30],h8:[.75,.46,.60],field:[.46,.9,1],plaza:[-.28,.7,-1]};
 
-export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,loadModel,batchIfNeeded,createPlayer}){
+export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,loadModel,batchIfNeeded,createPlayer,onContextLost}){
   const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'high-performance'});
+  let contextLost=false, stopFrames=()=>{};
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault();
+    contextLost=true;
+    try{stopFrames();}finally{onContextLost(e);}
+  },{once:true});
   renderer.setClearColor(0,0);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.0;
   const scene=new T.Scene(),perspective=new T.PerspectiveCamera(36,1,.04,1500),overhead=new T.OrthographicCamera(-1,1,1,-1,.1,1500);
   overhead.up.set(0,0,-1);
@@ -37,6 +43,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   const pan=new OrbitControls(overhead,canvas);pan.enableRotate=false;pan.mouseButtons.LEFT=T.MOUSE.PAN;pan.touches.ONE=T.TOUCH.PAN;pan.screenSpacePanning=true;pan.minZoom=.23;pan.maxZoom=22;pan.enabled=false;
   let camera=perspective,control=orbit;
   const [{scene:model},daylight]=await Promise.all([loadModel(),makeDaylight(renderer,scene)]);
+  if(contextLost)return;
   finishCampusGlazing(T,model);
   const studies=extractRoomStudies(T,model);
   scene.add(model);
@@ -102,6 +109,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   let group='all',view='campus',frame=new T.Box3(),span=fullSpan,initial=true,showLabels=true,restoring=false,player;
   let renderFrame=0,stageWidth=0,stageHeight=0;
   let playing=false,playFrame=0,prevTime=0,walkQuality=1,slowFrames=0,floorEntryHash='';
+  stopFrames=()=>{cancelAnimationFrame(renderFrame);cancelAnimationFrame(playFrame);player?.stop?.();};
   let lastCameraMove=0;
   const walkingPosition=new T.Vector3(),walkingRotation=new T.Quaternion();
   let lastPos=null,lastTarget=null;
@@ -194,6 +202,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     }
   }
   function render(){
+    if(contextLost)return;
     // Only the roofline seen from the raised campus terrace was modelled.
     // Street-level views do not expose its unsupported underside.
     const onTerrace=playing&&camera.position.y>=12.37;
@@ -210,7 +219,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     uncertainty.update(camera,group,view,playing,Boolean(survey.active));
   }
   function requestRender(){
-    if(!renderFrame)renderFrame=requestAnimationFrame(()=>{renderFrame=0;render();});
+    if(!contextLost&&!renderFrame)renderFrame=requestAnimationFrame(()=>{renderFrame=0;render();});
   }
   const avatar=byId('avatar-glb'),walk=byId('walk-data');
   async function fetchAsset(tag){
@@ -225,7 +234,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     return bytes;
   }
   function walkFrame(time){
-    if(!playing)return;
+    if(!playing||contextLost)return;
     const frameTime=prevTime?time-prevTime:0;
     const dt=Math.min(.09,frameTime/1000);
     prevTime=time;
@@ -256,6 +265,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
       console.warn('첫 화면을 그릴 때 셰이더를 준비합니다.',error);
     }
   }
+  if(contextLost)return;
   if(createPlayer&&(avatar.dataset.src||avatar.textContent.trim())){
     player=await createPlayer({THREE:T,canvas,scene,renderer,camera:perspective,orbitControls:orbit,
       avatarBytes:readAvatar,stage,campusRoot:model,meshes,survey,getScope:()=>outdoorRoutes[view]||({road:'hqstreet',entrance:'1h-4f'}[view])||group,
@@ -413,6 +423,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     control.update();requestRender();
   });
   function resize({fitView=true,force=false}={}){
+    if(contextLost)return;
     const w=stage.clientWidth,h=stage.clientHeight;
     if(!force&&w===stageWidth&&h===stageHeight)return;
     stageWidth=w;stageHeight=h;
@@ -423,7 +434,8 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     if(playing){player?.resize?.();requestRender();}
     else if(initial)fit();else requestRender();
   }
-  window.addEventListener('hashchange',()=>route(location.hash));canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();location.reload()},{once:true});
+  if(contextLost)return;
+  window.addEventListener('hashchange',()=>{if(!contextLost)route(location.hash);});
   for(const [which,attr] of [['entrance','entrance'],['statue','statueLawn']])document.querySelector('[data-view="'+which+'"]').hidden=!meshes.some(m=>m.userData[attr]);
   resize({fitView:false});route(location.hash);new ResizeObserver(()=>resize()).observe(stage);
   status.hidden=true;stage.classList.add('loaded');stage.dataset.ready='yes';

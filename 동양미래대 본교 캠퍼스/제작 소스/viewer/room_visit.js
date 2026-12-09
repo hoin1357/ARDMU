@@ -72,6 +72,15 @@ export function createRoomVisit(levels){
     const id=picker.value;
     const drawing=drawings[id];
     sheet.hidden=!drawing;
+    if(byId('glb-data')?.dataset.publicPages==='yes'){
+      if(drawing){
+        sheet.href='../'+encodeURIComponent('동양미래대 실내 구조도.html');
+        sheet.textContent='공개 층별 구조도';
+      }
+      footage.hidden=true;
+      footage.removeAttribute('href');
+      return;
+    }
     if(drawing)sheet.href='../실내 도면 자료/03 정밀 평면도/도면/'+encodeURIComponent(drawing.filename);
     const sources=drawing?.sources||levels.get(id)?.plan.sources||[];
     const video=sources.find(source=>source.includes('.mp4'))?.split('.mp4')[0];

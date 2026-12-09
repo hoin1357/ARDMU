@@ -133,12 +133,21 @@ function isStatueLawn(obj){
   }
   return false;
 }
-function fail(error) {
+function fail(error,{retry=false}={}) {
+  if(stage.dataset.ready==='fallback')return;
   console.warn('3D preview:',error);
   stage.classList.remove('loaded');stage.classList.add('failed');canvas.hidden=true;scope.hidden=true;
   document.querySelectorAll('[data-view],.controls-b button').forEach(el=>el.disabled=true);
-  status.textContent='이 브라우저에서 3D 화면을 열 수 없습니다. 상단의 GLB 저장으로 모형을 열 수 있습니다.';status.hidden=false;
-  document.querySelectorAll('.place-card,#labels-toggle,.directory').forEach(el=>el.hidden=true);stage.dataset.ready='fallback';
+  status.textContent=retry?'그래픽 연결이 끊겨 미리보기로 돌아왔습니다.':'이 브라우저에서 3D 화면을 열 수 없습니다. 상단의 GLB 저장으로 모형을 열 수 있습니다.';
+  if(retry){
+    const button=document.createElement('button');
+    button.type='button';button.id='retry-3d';button.textContent='3D 다시 열기';
+    button.onclick=()=>location.reload();
+    status.append(document.createElement('br'),button);
+  }
+  status.hidden=false;
+  document.body.classList.remove('walking-mode','chasing-mode');stage.dataset.walking='false';
+  document.querySelectorAll('.place-card,#labels-toggle,.directory,#map-labels,#uncertainty-markers,#uncertainty-toolbar,.controls-a').forEach(el=>el.hidden=true);stage.dataset.ready='fallback';
 }
 function batchIfNeeded(root) {
   const objects=[];root.updateMatrixWorld(true);
@@ -189,5 +198,6 @@ function batchIfNeeded(root) {
 
 import { buildMap } from './map.js';
 export function startMap(createPlayer){
-  buildMap({THREE,OrbitControls,stage,canvas,scope,status,loadModel,batchIfNeeded,createPlayer}).catch(fail);
+  buildMap({THREE,OrbitControls,stage,canvas,scope,status,loadModel,batchIfNeeded,createPlayer,
+    onContextLost:event=>fail(event,{retry:true})}).catch(fail);
 }

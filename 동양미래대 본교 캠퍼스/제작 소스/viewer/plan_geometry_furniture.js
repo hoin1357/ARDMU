@@ -110,7 +110,27 @@ function tabletop(item, sh) {
   const len = Math.max(w,d);
   const pairs = Math.max(2, Math.ceil(len/2.35));
   const alongX = w>=d;
-  sh.box(sh.color,0,0,top-.045,w,d,.045);
+  // The H6 lounge observation distinguishes two adjacent wooden tops.
+  // Both halves share the configured footprint, keeping the original finish.
+  if (item.tabletop_join === true) {
+    const half=w/2, gap=.004, radius=.036, base=top-.045;
+    for (const [lo,hi] of [[-half,-gap/2],[gap/2,half]]) {
+      const centers = [[hi-radius,-d/2+radius],[hi-radius,d/2-radius],
+        [lo+radius,d/2-radius],[lo+radius,-d/2+radius]];
+      const outline = centers.flatMap(([x,y],i)=>Array.from({length:5},(_,j)=>{
+        const a=(i-1)*Math.PI/2 + j*Math.PI/8;
+        return [x+radius*Math.cos(a),y+radius*Math.sin(a)];
+      }));
+      sh.face("veneer:"+sh.color,outline.map(([x,y])=>[x,y,top]));
+      sh.face("veneer:"+sh.color,outline.slice().reverse().map(([x,y])=>[x,y,base]));
+      for (let i=0;i<outline.length;i++) {
+        const [x,y]=outline[i], [u,v]=outline[(i+1)%outline.length];
+        sh.face("veneer:"+sh.color,[[x,y,base],[u,v,base],[u,v,top],[x,y,top]]);
+      }
+    }
+  } else {
+    sh.box(sh.color,0,0,top-.045,w,d,.045);
+  }
   if (/콘크리트 블록/.test(name)) {
     for (const f of [-.32,.32]) {
       sh.box(sh.color,alongX?f*w:0,alongX?0:f*d,0,alongX?w*.16:w*.75,alongX?d*.75:d*.16,top-.045);
@@ -131,10 +151,14 @@ function tabletop(item, sh) {
       // Rooms 4 and 5 have south-facing doors centred between their near chairs.
       const spacing = row===1 && southEntry ? w + .42 : w;
       const x=((i+.5)/seats[row]-.5)*spacing;
-      const fromEdge = southEntry ? .045 : .23;
+      // These observed seats are tucked partly under the paired top.
+      const fromEdge = item.tabletop_join === true ? .095 : southEntry ? .045 : .23;
       chair(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
       if (name.includes("PC")) monitor(sh,x,-side*d*.17,top,side);
     }
+  }
+  if (item.window_end_seat === true) {
+    chair(sh,w/2+.095,0,.415,.40,-90,seatColor(item));
   }
   if (/PC|모니터/.test(name) && !seats.some(n=>n>0)) monitor(sh,0,0,top,1,alongX?0:90);
   if (lampTable) {

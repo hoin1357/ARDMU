@@ -1,0 +1,50 @@
+name: Publish ARDMU on GitHub Pages
+
+on:
+  push:
+    branches: [dmu-interior-baseline]
+
+concurrency:
+  group: ardmu-pages
+  cancel-in-progress: false
+
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          lfs: false
+      - name: Fetch the reviewed full GLB, not other LFS objects
+        shell: bash
+        run: git lfs pull --include='동양미래대 본교 캠퍼스/동양미래대 전체 캠퍼스.glb' --exclude=''
+      - name: Build the walking viewer
+        working-directory: 동양미래대 본교 캠퍼스/제작 소스/viewer
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          node build.cjs --viewer-bundle "$RUNNER_TEMP/ardmu-viewer.js"
+      - name: Stage reviewed public files
+        shell: bash
+        run: |
+          python3 tools/stage_pages.py --output "$RUNNER_TEMP/ardmu-public" \
+            --viewer-bundle "$RUNNER_TEMP/ardmu-viewer.js" --revision "$GITHUB_SHA"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/ardmu-public
+
+  deploy:
+    needs: stage
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reviewed artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4

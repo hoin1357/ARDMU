@@ -1,9 +1,14 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { buildSync } = require('esbuild');
+const { bundleViewer } = require('./bundle_viewer.cjs');
 
 const [model, output, ...flags] = process.argv.slice(2);
+if (model === '--viewer-bundle') {
+  if (!output || flags.length) throw new Error('node build.cjs --viewer-bundle output.js');
+  fs.writeFileSync(output, bundleViewer(true), { flag: 'wx' });
+  return;
+}
 const web = flags.includes('--web');
 const args = flags.filter(flag => flag !== '--web');
 if (!model || !output || args.length % 2) {
@@ -86,13 +91,7 @@ async function main() {
     throw new Error('웹용 산책 페이지와 원본 GLB는 같은 폴더에 있어야 합니다.');
   }
 
-  const entry = opts['--avatar']
-    ? "import {startMap} from './scene.js';import {createPlayer} from './player.js';startMap(createPlayer);"
-    : "import {startMap} from './scene.js';startMap();";
-  const js = buildSync({
-    stdin: { contents: entry, resolveDir: __dirname, sourcefile: 'campus-viewer.js' },
-    bundle: true, write: false, format: 'iife', target: 'es2020', minify: true, legalComments: 'inline',
-  }).outputFiles[0].text;
+  const js = bundleViewer(Boolean(opts['--avatar']));
   let html = read(local('page.html'));
   const offline='캠퍼스 산책 (오프라인 원본).html';
   if(web && fs.existsSync(path.join(destination,offline))){

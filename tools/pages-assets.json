@@ -1,0 +1,151 @@
+{
+  "schema": 1,
+  "files": {
+    ".nojekyll": {
+      "sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+      "size": 1
+    },
+    "1호관과 도서관 외관/외관 3D 보기.html": {
+      "sha256": "2b83d0b9faab64a98242520c903f877b2bede9a9987797b82a251d178514df61",
+      "size": 18154886
+    },
+    "index.html": {
+      "sha256": "2be704e6fbc29d9ac04a60e18557d57a67675dad1b0650eea6d5e93b951d2295",
+      "size": 4107
+    },
+    "도서관 4층 평면도.png": {
+      "sha256": "ff079b5bb8bf1c6a8225a01cc9c616f384f990574eac60e23096f3b9ce0084b6",
+      "size": 113647
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/campus.glb": {
+      "sha256": "6ae29b03a874bebf0580bc831985d35c588a949e42c59ca9efa7880f9ba8ddfe",
+      "size": 104738900
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/donggrae-chase.mp3": {
+      "sha256": "0a8fbf43a864cbcbfb256a0bec44b09f3b8f2f19677d20f5571c714fe5d6e78b",
+      "size": 297600
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/donggrae.glb": {
+      "sha256": "aa98f6d1578bcc362eb7e196fe049575aeca89198897a23c1c60ffae041aacd9",
+      "size": 1204316
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-2045532577351b35.jpg": {
+      "sha256": "2045532577351b3508c64faebce2c4d1ac24a461e86d4a3bc73794367ec1936d",
+      "size": 25795
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-33aacd1272b5ee4b.jpg": {
+      "sha256": "33aacd1272b5ee4bc3b54425e08177d4bfc626085d5be89d126f4ef0dbc4c01a",
+      "size": 46283
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-34736b922fb720cf.jpg": {
+      "sha256": "34736b922fb720cff04065fac316c8ef7d9431bd1461259e3d025f1cd1632c4b",
+      "size": 36607
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-376d230a08bf425e.jpg": {
+      "sha256": "376d230a08bf425e187029c495bdc350902c95ed7a5536965b755ac9a5198006",
+      "size": 69403
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-54fb8fdb0c62c12b.jpg": {
+      "sha256": "54fb8fdb0c62c12bef15b855a87f960c53d62030698f0cd541351f76d8e8f37a",
+      "size": 57667
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-574e2cc7ba21dbce.jpg": {
+      "sha256": "574e2cc7ba21dbce565720985c44ea76321e20b8e871b1d01793a7239006a00c",
+      "size": 66916
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-5883c87efc7c7889.jpg": {
+      "sha256": "5883c87efc7c7889420f6ab2796bc4a5c8780c71e91ba6aa3daf292533073afa",
+      "size": 28801
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-6b77bb3e9b000f80.jpg": {
+      "sha256": "6b77bb3e9b000f80c612fe51a94e940f43b577e1d821ba3f752eff071616116b",
+      "size": 37084
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-75fd55f5757bbbde.jpg": {
+      "sha256": "75fd55f5757bbbde8ca71ac8b024f8e6d428c304f31f7f519af035969aa0f25c",
+      "size": 30623
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-86c860529f2222db.jpg": {
+      "sha256": "86c860529f2222db520a1dbb5e2237cc9f7383b541b2c5c650026031cdae66a3",
+      "size": 26862
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-978b84ba7be5ccad.jpg": {
+      "sha256": "978b84ba7be5ccad5dd8da77efa7c1eae972b239135de4334cbfb28af8a15a8e",
+      "size": 50597
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-aa4755b3153d7ff5.jpg": {
+      "sha256": "aa4755b3153d7ff577a70f602f4733bc69af8bcb6ab2f243fc51d7a6cf04f770",
+      "size": 42899
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-b259ce264d71574a.jpg": {
+      "sha256": "b259ce264d71574ad9584d3a30e4d1ea566e02fd93b7046e4261a82944d57e20",
+      "size": 21406
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-c836552e0d4da57e.jpg": {
+      "sha256": "c836552e0d4da57ec7a06836f0a6f8670665094805eff46b9b2496682995fd02",
+      "size": 24132
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-cb1544db93defd36.jpg": {
+      "sha256": "cb1544db93defd36f1f147e81688ffca37f091be7c01ee5ccb187c15b93522b6",
+      "size": 28348
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-ce90c8cb88e2c632.jpg": {
+      "sha256": "ce90c8cb88e2c632331dd9fdba6097bf5c7c1a8af2f8fc1821b8104e00b51c2e",
+      "size": 35112
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-ceb7c8c0836f7992.jpg": {
+      "sha256": "ceb7c8c0836f7992f58e4c308e5380db7fd3dca5427522cedfb94824b5cf8de0",
+      "size": 44222
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-e575d75aba053796.jpg": {
+      "sha256": "e575d75aba0537968fe786f14a1430b997c086ebd542839ff8b3f1680163bd03",
+      "size": 28853
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-e6784c81c0df1156.jpg": {
+      "sha256": "e6784c81c0df1156a0465f958018d2d9bf7014ffac442f33e1021b60c20c6d26",
+      "size": 19598
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-ea756c8e1f34e091.jpg": {
+      "sha256": "ea756c8e1f34e091d2b44c70377d4defee5dd18c3868aabdeab9e379e5abe8c6",
+      "size": 37969
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-eb1114876930f614.jpg": {
+      "sha256": "eb1114876930f614f77817b69f9b7a3c763fdb2c1b564edcee7042f848ae7dd8",
+      "size": 30245
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/img-f340d99f487a698d.jpg": {
+      "sha256": "f340d99f487a698dc7f566108d288dc7d7a56f9cd900eccf2bd34c6329297e19",
+      "size": 40488
+    },
+    "동양미래대 본교 캠퍼스/viewer-assets/walk-data.json": {
+      "sha256": "3cdff6d94c312bb25c44eb5189a260952ada37c96f82963bf74b8d4238975f2d",
+      "size": 1719417
+    },
+    "동양미래대 본교 캠퍼스/본교 미리보기.png": {
+      "sha256": "4b9af1221575d47f44461c04d1aaf6524c3865540b4b318685836ab27b245c3e",
+      "size": 1421737
+    },
+    "동양미래대 본교 캠퍼스/캠퍼스 배치 대조.png": {
+      "sha256": "cd3e0c32b7469841363e40b7977ade477619388a8e1be6a1dfddf46a26ee34c5",
+      "size": 1936319
+    },
+    "동양미래대 본교 캠퍼스/캠퍼스 산책.html": {
+      "sha256": "7361d5ffc2e68e1f816e1803e02d42bbccf7e4ff875a6a3b7102f116512a9812",
+      "size": 61404
+    },
+    "동양미래대 실내 구조도.html": {
+      "sha256": "96c26bf6de2704962217ffe60d3fe11b733ae538109bf2a1742636b162c06c70",
+      "size": 3935682
+    },
+    "동양미래대 실내 평면도.pdf": {
+      "sha256": "ce5937d34122f22441ea78dc62f06644a8c37d6c7657920713cd8aaf680a859d",
+      "size": 326598
+    },
+    "동양미래대 본교 캠퍼스/동양미래대 전체 캠퍼스.glb": {
+      "sha256": "d384bd1dcfdc7f6c69d5fd919bc949ef5690c7e74221b00592fa818ca5d3bd76",
+      "size": 149604516,
+      "lfs": true
+    }
+  },
+  "viewer_sha256": "556588334aa793d64c581c503409d492d85f479fd9b70c4b44b4d95ce36eb3a6"
+}
