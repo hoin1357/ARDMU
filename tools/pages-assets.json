@@ -18,8 +18,8 @@
       "size": 113647
     },
     "동양미래대 본교 캠퍼스/viewer-assets/campus.glb": {
-      "sha256": "adeddaf13821b3c9354382dcd16ac4ec614f3f84aea686c96efc727672d7ec84",
-      "size": 104742280
+      "sha256": "6c9c8d2d397372a742a9bee045182516f02a9154065599ad0f7244d21a379ce0",
+      "size": 104747592
     },
     "동양미래대 본교 캠퍼스/viewer-assets/donggrae-chase.mp3": {
       "sha256": "0a8fbf43a864cbcbfb256a0bec44b09f3b8f2f19677d20f5571c714fe5d6e78b",
@@ -118,7 +118,7 @@
       "size": 40488
     },
     "동양미래대 본교 캠퍼스/viewer-assets/walk-data.json": {
-      "sha256": "1cf14ddada7545802dab687882f74208b42b84dd63025c77c720a4ce3cf9d4e8",
+      "sha256": "0b659c68c1596e8f3dd505fa0d7458ad622876afc411f260d5eaa5e12977b03c",
       "size": 1720005
     },
     "동양미래대 본교 캠퍼스/본교 미리보기.png": {
@@ -142,10 +142,10 @@
       "size": 326598
     },
     "동양미래대 본교 캠퍼스/동양미래대 전체 캠퍼스.glb": {
-      "sha256": "6b7af369f9977ce4bf0a68b08f0b1faefffb681ddacd37cf160ff2b1691c162f",
-      "size": 149608020,
+      "sha256": "3e3b539c9b1c733a3de026ebfb194b7b2dc33e5a8da89728b36777a3671b63b5",
+      "size": 149613760,
       "lfs": true
     }
   },
-  "viewer_sha256": "f15266de4f368abf21403ec3d57a1e302339b60afc8fbf2bdd09509532391cdf"
+  "viewer_sha256": "4167c1f6de5402a09627781ac7d4482eeddd607575e1ed5c5810dbc2753835bc"
 }

@@ -96,6 +96,22 @@ def register_hq_fourth(plan):
             # 12.65 s sweep. The old square column passed through a side table.
             col.update(x=40.25, y=4.82, w=.75, h=.75, shape="round")
     plan["columns"].append(dict(x=44.13, y=8.70, w=.75, h=.75, shape="round"))
+    # Geometry only: add the four central glazed lounge crosspieces.
+    # Z is a relative estimate, not a measured as-built elevation.
+    lounge_transom_chords = {
+        (41.37, 4.94, 42.14, 5.48),
+        (42.14, 5.48, 42.84, 6.11),
+        (42.84, 6.11, 43.47, 6.81),
+        (43.47, 6.81, 44.01, 7.58),
+    }
+    matched_transom_chords = set()
+    for pane in plan["walls"]:
+        edge = tuple(pane[k] for k in ("x1", "y1", "x2", "y2"))
+        if pane["kind"] == "glass" and edge in lounge_transom_chords:
+            pane["transomBase"] = 2.44
+            matched_transom_chords.add(edge)
+    if matched_transom_chords != lounge_transom_chords:
+        raise ValueError("Four central 1H4 lounge glass chord identifiers changed")
     # The film pans from the pink threshold to the mint seats. The two
     # beige stools appear last, at the southern end of the curved bench.
     stools = sorted((f for f in plan["furniture"] if "원통 스툴" in f["name"]),
