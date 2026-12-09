@@ -118,6 +118,22 @@ def main():
     for name in ('8호관 보도블록길 수정 전후.jpg', '차량 정문 위성사진 대조.jpg'):
         text = exactly_once(text, r'<a href="\./참고 자료/'+re.escape(name)+r'"[^>]*>[^<]*</a>',
                             '자료는 검토본에 보관합니다.', name)
+    # Keep the public HTML and Files transaction in sync: browsers may retain
+    # an earlier packed model under the version embedded in the repository HTML.
+    packed_revision = files[WEB]['sha256'][:12]
+    original_revision = files[FULL]['sha256']
+    walk_name = PurePosixPath(CAMPUS, 'viewer-assets/walk-data.json')
+    walk_revision = files[walk_name]['sha256'][:12]
+    text, packed_count = re.subn(
+        r'(viewer-assets/campus\.glb\?v=)[0-9a-f]{12}',
+        lambda match: match.group(1) + packed_revision, text)
+    need(packed_count == 2, 'Expected viewer GLB preload and runtime routes.')
+    text = exactly_once(text, r'(data-original="[^"]+\.glb\?v=)[0-9a-f]{12}(")',
+                        lambda m: m[1] + original_revision[:12] + m[2], 'full model revision')
+    text = exactly_once(text, r'(viewer-assets/walk-data\.json\?v=)[0-9a-f]{12}',
+                        lambda m: m[1] + walk_revision, 'walk data revision')
+    text = exactly_once(text, r'data-model-sha256="[0-9a-f]{64}"',
+                        f'data-model-sha256="{original_revision}"', 'original model checksum')
     text = exactly_once(text, r'data-viewer-sha256="[0-9a-f]{64}"',
                         f'data-viewer-sha256="{digest}"', 'viewer revision')
     text = exactly_once(text, r'<script defer src="\./viewer-assets/viewer\.js\?v=[0-9a-f]{12}"></script>',

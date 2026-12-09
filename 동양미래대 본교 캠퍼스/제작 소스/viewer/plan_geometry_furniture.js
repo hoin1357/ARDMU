@@ -210,7 +210,12 @@ function longAxis(item, sh) {
 function sofa(item, sh) {
   const { len,dep,xLong,part }=longAxis(item,sh), name=item.name;
   const backSide=/북향/.test(name) ? -1 : /남향/.test(name) ? 1 : /동향/.test(name) ? -1 : /서향/.test(name) ? 1 : xLong?1:-1;
-  if (item.kind==='bench' && name.includes('중앙계단 하부')) {
+  if (item.kind==='bench' && name==='남단 동측 목재 매립 벤치 알코브') {
+    // Hall 4 south recess: one uninterrupted cap, with a shadowed recessed base.
+    // The photos establish relative proportions, not a new surveyed seat height.
+    part('#545451',0,.027,.012,len-.018,dep-.054,.373);
+    part(sh.color,0,0,.385,len,dep,.055);
+  } else if (item.kind==='bench' && name.includes('중앙계단 하부')) {
     // At 37.75 s the power socket is in a single closed seat face.
     part(sh.color,0,0,.009,len,dep,.417);
     part(sh.color,0,0,.426,len+.012,dep+.012,.024);
