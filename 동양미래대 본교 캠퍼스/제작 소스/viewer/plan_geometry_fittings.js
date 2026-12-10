@@ -1,3 +1,4 @@
+import {drawH6LoungePrinter} from './review_h6_lounge_printer.js';
 const steel = '#b3b5b2';
 const graphite = '#323737';
 const paper = '#efede3';
@@ -251,7 +252,38 @@ function appliance(item, s) {
   s.block(0, 0, item.w, item.d, 0.83);
 }
 
+// V03 14.267 / V23 47.771, 48.004: the cooler faces back towards the
+// lobby (+plan x). The two paddles share one recessed cup bay; the sides
+// have no second tap bank. Only the registered west-corridor unit changes.
+// Local profiles are estimates; retain the anchor, overall height & blocker.
+function hall3Cooler(item, s) {
+  const shell='#e5e5df', spout='#535d5a';
+  const depth=item.w*.90, width=item.d*.69, face=depth/2;
+  const recess=.078, rear=face-recess, cheek=.013;
+  s.box(rubber,0,0,0,depth-.022,width-.016,.055);
+  s.box(shell,0,0,.055,depth,width,.460);
+  // Tray runs beyond the lip of the lower cupboard. There is no solid
+  // shell behind the dispensing bay's front plane.
+  s.box(shell,.010,0,.515,depth+.020,width+.010,.036);
+  s.box(steel,face-.026,0,.551,.080,width-.028,.006);
+  s.box(shell,-recess/2,0,.551,depth-recess,width,.250);
+  // Face only, against the rear wall of the bay.
+  s.box(steel,rear+.001,0,.557,.002,width-2*cheek,.243);
+  for(const side of [-1,1])
+    s.box(shell,face-recess/2,side*(width-cheek)/2,.551,recess,cheek,.250);
+  s.box(shell,0,0,.801,depth,width,.234);
+  for(const sign of [-1,1]) {
+    const y=sign*width*.205, nose=rear+.043;
+    s.beam(spout,[rear+.002,y,.726],[nose,y,.726],.013,12);
+    s.cylinder(steel,nose,y,.698,.010,.010,.028,12);
+    s.box(steel,nose-.004,y,.683,.018,.017,.021);
+    s.box(shell,nose+.006,y,.652,.016,.059,.039);
+  }
+  s.block(0,0,item.w*.88,item.d*.88,1.03);
+}
 function water(item, s) {
+  if(s.floorId==='3h-1f' && item.name==='백색 냉온 정수기' &&
+     item.x===43.9 && item.y===13.35)return hall3Cooler(item,s);
   const p = panel(item, s);
   const width = p.width * 0.9, depth = p.depth * 0.84;
   p.box(rubber, 0, 0, 0, width, depth, 0.055);
@@ -290,6 +322,7 @@ function vending(item, s) {
 }
 
 function printer(item, s) {
+  if(drawH6LoungePrinter(item,s))return;
   const p = panel(item, s);
   p.box('#deded8', 0, 0, 0.055, p.width, p.depth, 0.67);
   p.box('#3c4241', 0, 0, 0.725, p.width * 0.91, p.depth * 0.85, 0.105);

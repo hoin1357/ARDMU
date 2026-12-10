@@ -127,16 +127,18 @@ function roomPlate(T,b,item){
   }
 }
 
-// Do not hang a panel across the existing column/gap. The podium and
-// standard locker boxes retain their footprints, paint and door hardware.
-function lavender(b,item){
+// Preserve the two independent carcasses, aprons and the lower column/gap.
+function lavenderCap(b,aisle,wall,lo,hi){
+  slab(b,'violetShade',aisleEnd(aisle-.116,wall,lo-.071,hi+.071,.101),2.423,2.452);
+  slab(b,'lavender',aisleEnd(aisle-.116,wall,lo-.071,hi+.071,.101),2.452,2.575);
+}
+function lavender(b,item,individualCap=true){
   const aisle=item.x-item.w/2,wall=item.x+item.w/2+.014;
   const lo=item.y-item.d/2,hi=item.y+item.d/2,y=item.y;
   slab(b,'apron',aisleEnd(aisle-.178,wall,lo-.08,hi+.08,.18),.0007,.0016);
   b.box('lavender',(aisle+wall)/2,y,1.944,wall-aisle,item.d-.006,.511);
   for(const v of [lo-.006,hi+.006])b.box('violetShade',(aisle+wall)/2,v,.010,wall-aisle,.013,2.438);
-  slab(b,'violetShade',aisleEnd(aisle-.116,wall,lo-.071,hi+.071,.101),2.423,2.452);
-  slab(b,'lavender',aisleEnd(aisle-.116,wall,lo-.071,hi+.071,.101),2.452,2.575);
+  if(individualCap)lavenderCap(b,aisle,wall,lo,hi);
 }
 
 function firstTread(b,tread){
@@ -205,7 +207,16 @@ export function createHall4NorthB(T,level){
   const door=d.doors.find(x=>hall4NorthStairDoorB(d,x));
   if(portal)add(hall4NorthBIds[0],'4호관 1층 북쪽 복도 입구 · 방화 셔터 가이드와 바닥 안내',b=>shutter(T,b,portal));
   if(teal)add(hall4NorthBIds[1],'4호관 1층 북쪽 복도 · 109 전산응용설계실 표찰',b=>roomPlate(T,b,teal));
-  if(lilac.length)add(hall4NorthBIds[2],'4호관 1층 북쪽 복도 · 연보라 사물함의 높은 처마와 바닥띠',b=>lilac.forEach(item=>lavender(b,item)));
+  if(lilac.length)add(hall4NorthBIds[2],'4호관 1층 북쪽 복도 · 연보라 사물함의 높은 처마와 바닥띠',b=>{
+    // The oblique 1F corridor views show one uninterrupted projecting lip
+    // above both banks. Keep the original bevels at the two outer ends only.
+    const south=lilac.find(i=>i.y===48.2&&i.w===.55&&i.d===3.4&&i.count===5);
+    const north=lilac.find(i=>i.y===52.2&&i.w===.55&&i.d===2.8&&i.count===4);
+    const joined=lilac.length===2&&south&&north;
+    for(const item of lilac)lavender(b,item,!joined);
+    if(joined)lavenderCap(b,north.x-north.w/2,north.x+north.w/2+.014,
+      south.y-south.d/2,north.y+north.d/2);
+  });
   if(stair){
     const t=level.plan.treads.find(([x0,y0,x1,y1,h])=>x0>=stair.x+.20&&x0<=stair.x+.28&&
       y0>=stair.y-.01&&y1<=stair.y+stair.h+.01&&h>.12&&h<.19&&x1>x0+.15);

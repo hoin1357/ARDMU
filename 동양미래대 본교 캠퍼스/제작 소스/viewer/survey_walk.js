@@ -4,6 +4,7 @@ import {addH8ReviewDetails} from './review_h8_details.js';
 import {addH8LiftPhotoD} from './photo_h8_lift_d.js';
 import {applyH8AuditoriumRailTopF} from './photo_h8_auditorium_rail_f.js';
 import {applyH8BlueBenchE} from './photo_h8_blue_bench_e.js';
+import {applyH8GallerySeats} from './photo_h8_gallery_seats.js';
 import {addHall3Daylight} from './plan_hall3_daylight.js';
 import {filmedLighting,localLightGain} from './plan_lighting.js';
 import {createDoorMotion} from './door_motion.js';
@@ -236,6 +237,7 @@ export function createSurvey(T, model, scene, renderer, daylight, studies) {
   addH8LiftPhotoD(T,hall8Review);
   applyH8AuditoriumRailTopF(T,hall8Review);
   applyH8BlueBenchE(T,hall8Review);
+  applyH8GallerySeats(T,hall8Review);
   const lighting=new T.HemisphereLight();
   lighting.visible=false;scene.add(lighting);
   const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;

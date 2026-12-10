@@ -5,13 +5,17 @@ from survey_interiors import door, glazed_panel, horizontal_bar, recessed_light
 from survey_h8_waiting_layout import WAITING_RECTS, WAITING_CEILINGS
 
 
-def seat_row(s, u, v, count, colour, east=True, across_u=False, window_front_e=False):
+def seat_row(s, u, v, count, colour, east=True, across_u=False, window_front_e=False, gallery_split=False):
     """Linked moulded seats with one shared steel beam and two T feet."""
     facing = 1 if east else -1
-    pitch = .53
+    pitch = .51 if gallery_split else .53
     seat_profile = [(.259,.45),(.24,.426),(.06,.414),(-.12,.422),
                     (-.181,.471),(-.207,.64),(-.242,.757),(-.272,.77)]
     name = "대기실 녹색 연결 의자" if colour == "waiting_green" else "창가 파랑 연결 의자"
+    if gallery_split:
+        if (u,v,count,colour,east,across_u) not in ((31.88,-.266,4,"waiting_green",False,True),(34.06,-.266,4,"waiting_green",False,True)):
+            raise ValueError("Hall 8 green gallery seat anchor changed")
+        name = "갤러리 연녹색 좌석 2틀 여섯 자리"
     def point(dx,dy,z):
         return (u-dy,v+dx,z) if across_u else (u+dx,v+dy,z)
     def box(label,x,y,z,w,d,h,mat):
@@ -21,6 +25,8 @@ def seat_row(s, u, v, count, colour, east=True, across_u=False, window_front_e=F
             raise ValueError("First Hall 8 window seat anchor changed")
         build_blue_caps_e(s,u,v)
     for n in range(count):
+        # Across-u frames run from right to left: skip the second for 2 / gap / 1 from the aisle.
+        if gallery_split and n == 1: continue
         y = (n-(count-1)/2)*pitch
         for (x1,z1),(x2,z2) in (() if window_front_e else zip(seat_profile, seat_profile[1:])):
             top = [point(facing*x1,y-.233,z1),point(facing*x2,y-.233,z2),
@@ -38,7 +44,11 @@ def seat_row(s, u, v, count, colour, east=True, across_u=False, window_front_e=F
         box("의자 금속 다리",0,y,.055,.068,.072,.245,"metal")
         box("의자 바닥 T자발",0,y,.015,.45,.078,.045,"steel")
     dx,dy=(count*pitch*.5,.272) if across_u else (.272,count*pitch*.5)
-    s.blocks.append([u-dx,v-dy,u+dx,v+dy,.015,.77])
+    if gallery_split:
+        # Ground footprint includes the original seat lip and rear edge, not the upper landing.
+        s.blocks.append([u-dx,v-.274,u+dx,v+.287,.015,.772])
+    else:
+        s.blocks.append([u-dx,v-dy,u+dx,v+dy,.015,.77])
 
 
 def fire_cabinet(s,u,v,normal):
@@ -140,7 +150,10 @@ def gallery(s):
     s.box("60년 전시 배너 실물 판",33.07,-6.10,.035,.105,1.05,2.46,"steel",block=True)
     s.panel("60년 전시 배너 인쇄",33.010,-6.10,.041,1.04,2.44,(-1,0),"h8f1_anniversary_visible")
     fire_cabinet(s,35.828,-8.05,(-1,0))
-    seat_row(s,33.37,-.266,3,"waiting_green",east=False,across_u=True)
+    # V12 02:10.767, 02:11.000, 02:11.500: two independent frames below the gallery.
+    # Reuse the original shell, height, facing, steelwork and depth; along-wall offsets are estimates.
+    for center in (31.88,34.06):
+        seat_row(s,center,-.266,4,"waiting_green",east=False,across_u=True,gallery_split=True)
     bins(s)
 
 

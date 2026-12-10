@@ -387,6 +387,8 @@ function counter(item,sh) {
   sh.block(0,0,item.w,item.d,.89);
 }
 
+import {drawLibraryMeetingBooth01} from './review_library_meeting_booth_01.js';
+
 function booth(item,sh) {
   const glass=item.color==="glass", arch=item.name.includes("아치"), semi=item.name.includes("반폐쇄");
   // Numbered glass booths form an east-west row. The other booths are stacked
@@ -417,6 +419,7 @@ function booth(item,sh) {
       part(frame,x,0,z-.044,w/15+.001,d,.045);
     }
   } else if (!semi) part(frame,0,0,h-.05,w,d,.05);
+  if (drawLibraryMeetingBooth01(item,sh,finishes.light_wood)) return;
   const deskDepth=Math.min(.44,d*.40), pos=back*(d/2-deskDepth/2-t);
   part(finishes.light_wood,0,pos,.72,w-2*t,deskDepth,.045);
   solid(0,pos,w-2*t,deskDepth,.765);

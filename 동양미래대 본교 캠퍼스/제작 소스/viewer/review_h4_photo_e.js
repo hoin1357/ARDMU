@@ -122,8 +122,56 @@ export function eSouthLocker(b,item){
     [face+.39,high-.63,.010],[face+.08,high+.05,.010],[x0,high+.05,.010]]);
  C(b,x+.012,y,(x1-x0),d+.03,2.77);
 }
+// North bank by room 106 only. In the reference sequence the four left-handed
+// columns sit inside a continuous dark reveal. A short circular lock projects
+// from each leaf, rather than the generic solid rectangle. Visible proportions
+// are estimates; keep the existing five rows, pitch, cabinet and aisle datum.
+function h4LilacNorthFront(b,item){
+ if(item.kind!=='locker'||item.name!=='연보라색 사물함 돌출벽 북구간 (20칸)'||
+    item.x!==11.95||item.y!==52.2||item.w!==.55||item.d!==2.8||
+    item.count!==4||(item.rot||0)!==0)return false;
+ const {x,y,w,d}=item,paint='#aa9eb5',shadow='#444a4d',face=x-w/2;
+ // The old cabinet carcass and top still meet the separate registered canopy.
+ b.box('#606e71',x,y,.045,w,d,1.84);
+ b.box(paint,x,y,1.89,w+.020,d+.024,.055);
+ const lo=.075,step=.36,hi=lo+5*step-.01,pitch=d/item.count,edge=.026;
+ // Four folded jambs sit slightly proud of the leaf plane. The exposed dark
+ // backing and the deeper perimeter gap are geometric, not a facade texture.
+ const sideBase=face-.018,sideDepth=.036,lipW=.017;
+ for(const e of [-1,1])b.box(paint,sideBase,y+e*(d/2-lipW/2),lo-.018,sideDepth,lipW,hi-lo+.036);
+ for(const h of [lo-.018,hi])b.box(paint,sideBase,y,h,sideDepth,d-2*lipW,.018);
+ const faceX=face-.011;
+ for(let i=0;i<item.count;i++)for(let j=0;j<5;j++){
+  const from=y-d/2+i*pitch+(i===0?edge:.0025);
+  const to=y-d/2+(i+1)*pitch-(i===item.count-1?edge:.0025);
+  const z0=lo+j*step+(j===0?.006:0),z1=lo+(j+1)*step-(j===4?.018:.0035);
+  b.box(paint,faceX+.009,(from+to)*.5,z0,.018,to-from,z1-z0);
+  const v=to-(to-from)*.145,h=(z0+z1)*.5;
+  // Three revolved surfaces form one washer, a short neck and a bevelled
+  // metal head. The internal mechanism is not visible and is not modelled.
+  const ring=(dx,r)=>Array.from({length:16},(_,i)=>{
+   const a=-i*Math.PI/8;return [faceX-dx,v+r*Math.cos(a),h+r*Math.sin(a)];
+  });
+  const bands=[[0,.021,shadow],[.003,.022,'frame'],[.007,.021,'frame'],
+               [.0075,.013,shadow],[.021,.013,shadow],[.022,.020,'frame'],
+               [.029,.020,'frame'],[.033,.0165,'frame']];
+  let prev=ring(bands[0][0],bands[0][1]);
+  for(const [dx,r,k] of bands.slice(1)){
+   const next=ring(dx,r);
+   for(let a=0;a<16;a++){const q=(a+1)%16;b.face(k,[prev[a],prev[q],next[q],next[a]]);}
+   prev=next;
+  }
+  b.face('frame',prev);
+ }
+ // Identical to localShape.block used by the generic locker, not the extents
+ // of the ornamental door faces or a new obstruction in the campus plan.
+ b.block(x-w/2,y-d/2,w,d,1.94,0,0);
+ return true;
+}
+
 export function h4PhotoFurniture(b,drawing,item){
  if(drawing.id!==ID)return false;
+ if(h4LilacNorthFront(b,item))return true;
  if(item.name.startsWith('하늘색 사물함 돌출벽 (남측 서벽')){eSouthLocker(b,item);return true;}
  // This is a fitted wall with doors/slots, not a free-standing low box. The wall cabinet below
  // supplies its own collision envelope. No study-booth or seat is removed.

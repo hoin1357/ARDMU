@@ -1,7 +1,7 @@
 // Reversible, photo-guided review geometry for the existing Hall 1 floor groups.
 // Dimensions/locations use the existing model frame, not a survey. No pictures,
 // floor portals, destination floors, functional fire equipment or door events.
-import {hall1PhotoBReviewItems,hall1PhotoBDirectory,drawHall1PhotoBays,addHall1PhotoBSeatCollision,createHall1PhotoB} from './review_hall1_photo_b.js';
+import {hall1PhotoBays,hall1PhotoBReviewItems,hall1PhotoBDirectory,drawHall1PhotoBays,addHall1PhotoBSeatCollision,createHall1PhotoB} from './review_hall1_photo_b.js';
 export const hall1ReviewItems = [
  ...hall1PhotoBReviewItems,
  ['hq-west-guard','1h-4f','도서관 연결문 앞 세 갈래 계단 · 가운데 가로난간',[3.4,14.17,0.85],[4.8,12.05,123],'보이는 가로 손스침과 가로살. 양끝 체결·높이는 추정. 3층 출입 미구현.'],
@@ -23,6 +23,7 @@ export const hall1ReviewItems = [
  ['hq-welcome-lintel','1h-1f','103호 입구 · 고정 기둥 사이 상부 띠',[20.62,12.73,2.96],[20.46,11.20,85],'기둥과 맞닿는 낮은 입구 띠. 문이나 새 칸막이는 추가하지 않음.'],
  ['hq-history-ledge','1h-1f','1965 연혁벽 · 낮은 전시 턱',[18.92,5.57,.22],[19.30,7.01,-104],'낮은 상판과 앞면. 너비·깊이와 통로 오른쪽 경계 추정.'],
  ['hq-gallery-seats','1h-1f','웰컴갤러리 · 화면 오른편 두 칸과 연혁 옆 직각 한 칸',[24.21,5.515,1.10],[24.36,7.19,-95],'여러 사진에서 두 칸–지도–연혁이 같은 쪽, 한 칸은 직각 반환벽. 절대 위치·치수 추정.'],
+ ['hq-gallery-screen-bay-cheeks','1h-1f','웰컴갤러리 · 화면 쪽 매입석의 짙은 안쪽 반환판',[25.64,5.57,1.15],[24.77,7.18,-65],'화면 옆 한 칸의 좌우 안쪽 입체 판. 원본 두 시야에서 보인 안쪽 반환과 밝은 외부 틀을 구분. 사면 깊이·두께 추정.'],
  ['hq-gallery-screen','1h-1f','웰컴갤러리 통로 끝 · 벽면 화면 테두리',[26.90,6.94,1.52],[25.05,6.94,0],'뒤쪽 벽에 보이는 화면과 외곽틀. 매입 여부·깊이는 미확인.'],
 ];
 export const hall1CenterBarrier = {floor:'1h-4f',center:[3.4,14.17],size:[2.64,.068,1.02],bottom:0};
@@ -222,6 +223,22 @@ export function createHall1Review(T,floorId) {
    box('ivory',18.80,5.563,.234,3.37,.331,.045);
  });
  el('hq-gallery-seats',()=>drawHall1PhotoBays(box));
+ const screenBay=hall1PhotoBays.find(a=>a.id==='near-screen'&&a.u===25.64&&a.v===5.515&&a.w===1.40&&a.dir===90);
+ if(screenBay)el('hq-gallery-screen-bay-cheeks',()=>{
+   // 162117 looks into the near (screen-side) opening. 181337 is the
+   // reverse side of the same bench. A thin lip turns into a deeper solid
+   // cheek; the outer bright jamb, cushion, hood and light stay in place.
+   for(const side of [-1,1]){
+     const rim=[[.649,.233],[.634,.233],[.627,.213],[.615,-.171],[.649,-.171]]
+       .map(([s,t])=>[side*s,t]);
+     if(side<0)rim.reverse();
+     const verts=[.522,1.774].flatMap(z=>rim.map(([s,t])=>[screenBay.u+s,screenBay.v+t,z]));
+     const idx=[],n=rim.length;
+     for(let i=1;i<n-1;i++)idx.push(0,i+1,i,n,n+i,n+i+1);
+     for(let i=0;i<n;i++){const j=(i+1)%n;idx.push(i,j,n+j,i,n+j,n+i);}
+     panel('dark',verts,idx);
+   }
+ });
  el('hq-gallery-screen',()=>{
    box('shadow',26.884,6.99,.978,.085,1.29,.799);
    box('lcd',26.833,6.99,1.007,.029,1.224,.739);
