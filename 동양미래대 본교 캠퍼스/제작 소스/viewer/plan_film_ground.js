@@ -298,8 +298,10 @@ function exhibitionBays(b) {
     }
   }
   b.centerBlock(mid,back,width,.235,2.94);
-  // Fitted case, with continuous kickboard and the pale shelf below the screens.
-  b.box(blue,26.67,27.99,0,2.77,.53,.55);
+  // Review estimate: the carpet is visible under the pale exhibition case
+  // between two dark end supports. The right return/depth is partly hidden.
+  for(const dx of [-1.10,1.10])
+    b.box('#575d63',26.67+dx,27.99,0,.142,.47,.55);
   b.box('#c4c9c8',26.67,27.96,.55,2.86,.66,.095);
   b.box('#8997a5',26.67,28.21,.645,2.82,.030,.24);
   b.centerBlock(26.67,27.99,2.86,.66,.89);

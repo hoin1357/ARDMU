@@ -2,6 +2,7 @@ import {headquartersAtrium,headquartersFlight,headquartersStairHall,headquarters
 import {addLibraryAtrium, libraryAtrium, libraryHeadroom, libraryLandings} from './plan_library_stair.js';
 import {westStair,buildWestStair} from './plan_hq_west.js';
 import {addHall4OrangeCheek} from './plan_film_hall4.js';
+import {addH4EstimatedLowerRail,addH4EstimatedDoor} from './plan_review_h4.js';
 import {addHqGroundStairEdges} from './plan_film_hqground.js';
 
 // Plan coordinates are metres east, north and up. Rectangles start at their SW corner.
@@ -136,6 +137,15 @@ function stairFlight(b, stair, opts) {
     // The two inner rails stop at the common landing for the 180-degree turn.
     const isInside = Math.sign(t) === opts.innerSide;
     const doorClearance = opts.northEntrance && t > 0 ? 0.71 : 0;
+    if(opts.northEntrance && opts.joinEnd && isInside) {
+      // H4 review estimate: only the visible inner side of the low run.
+      // Reuse both original collision calls exactly; add no new doorway/route.
+      const collisionOnly={cylinder(){},beam(){},block:(...args)=>b.block(...args)};
+      balustrade(collisionOnly,linePoint(f,0,t,start),linePoint(f,inset,t,start),opts.rail);
+      balustrade(collisionOnly,linePoint(f,inset,t,start),linePoint(f,end,t,height),opts.rail);
+      addH4EstimatedLowerRail(b,f,t,{inset,end,start,height,count,rise});
+      continue;
+    }
     if (!doorClearance && !(opts.joinStart && isInside)) {
       balustrade(b, linePoint(f, 0, t, start), linePoint(f, inset, t, start), opts.rail);
     }
@@ -370,6 +380,7 @@ function pairOfFlights(b, pair, style, northEntrance, archOverhead, atrium) {
   const x = Math.min(a.x, c.x), y = Math.min(a.y, c.y);
   const bounds = { x, y, w: Math.max(a.x + a.w, c.x + c.w) - x, h: Math.max(a.y + a.h, c.y + c.h) - y };
   if(northEntrance) {
+    addH4EstimatedDoor(b,c,height);
     // H4 ground-floor film 00:06–00:08: the warm-grey side wall runs
     // beside the orange rail. The two rising flights extend south of the
     // outer core's east wall, over a modelling cut in the ground slab.

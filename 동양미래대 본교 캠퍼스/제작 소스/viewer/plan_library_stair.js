@@ -61,28 +61,46 @@ function guard(b,x0,x1,y,h0,h1) {
   }
 }
 
-function flight(b,x0,x1,y0,y1,h0,h1) {
+function flight(b,x0,x1,y0,y1,h0,h1,woodStrip=false) {
   // Twelve rises have eleven intervening treads. The last rise meets the
   // landing. This gives a 0.28 m going within the registered 3.60 m bay.
   const going=(x1-x0)/(steps-1), rise=(h1-h0)/steps;
   const bottom=x=>h0+(h1-h0)*(x-x0)/(x1-x0)-.31;
-  const riserFace=(x,from,to)=>{
-    const p=[[x,y0,from],[x,y1,from],[x,y1,to],[x,y0,to]];
+  // Source views show the timber on the *right* of the visible upward
+  // flight, beside the middle railing. Only the east entrance/first flight
+  // is identified; far runs, both landings, guards and route stay in place.
+  const walkY=woodStrip?y0+(y1-y0)*.59:y1;
+  const riserFace=(x,from,to,far=y1)=>{
+    const p=[[x,y0,from],[x,far,from],[x,far,to],[x,y0,to]];
     b.face(stone,p.reverse());
   };
   // One closed sawtooth profile per flight. Stacked tread boxes underneath
   // a sloping slab left horizontal slivers protruding through its soffit.
   for(let i=0;i<steps-1;i++) {
     const t=h0+rise*(i+1), a=x0+i*going, c=a+going, x=(a+c)/2;
-    b.face(stone,[[a,y0,t],[c,y0,t],[c,y1,t],[a,y1,t]]);
+    b.face(stone,[[a,y0,t],[c,y0,t],[c,walkY,t],[a,walkY,t]]);
     b.face(side,[[a,y0,bottom(a)],[c,y0,bottom(c)],[c,y0,t],[a,y0,t]]);
-    b.face(side,[[c,y1,bottom(c)],[a,y1,bottom(a)],[a,y1,t],[c,y1,t]]);
-    b.tread(x,(y0+y1)/2,going,y1-y0,t);
-    riserFace(a,t-rise,t);
+    if(!woodStrip)b.face(side,[[c,y1,bottom(c)],[a,y1,bottom(a)],[a,y1,t],[c,y1,t]]);
+    b.tread(x,(y0+walkY)/2,going,walkY-y0,t);
+    riserFace(a,t-rise,t,walkY);
     const nose=x+(rise>0?-1:1)*(going/2-.028);
-    b.box('#6c6b68',nose,(y0+y1)/2,t,.023,y1-y0-.10,.003);
+    b.box('#6c6b68',nose,(y0+walkY)/2,t,.023,walkY-y0-.10,.003);
   }
-  riserFace(x1,h1-rise,h1);
+  riserFace(x1,h1-rise,h1,walkY);
+  if(woodStrip) {
+    // Six visible fronts, not six steps over the whole stair or a new floor.
+    // Width and depth are estimates bracketed by existing steel stringers.
+    const wood='veneer:#a77e55', stride=(x1-x0)/6;
+    for(let k=0;k<6;k++) {
+      const a=x0+k*stride,c=a+stride,top=h0+(h1-h0)*k/6;
+      const next=h0+(h1-h0)*(k+1)/6;
+      b.face(wood,[[a,walkY,top],[c,walkY,top],[c,y1,top],[a,y1,top]]);
+      b.face(wood,[[c,walkY,next],[c,y1,next],[c,y1,top],[c,walkY,top]]);
+      b.face(wood,[[a,walkY,bottom(a)],[c,walkY,bottom(c)],[c,walkY,top],[a,walkY,top]]);
+      b.face(wood,[[c,y1,bottom(c)],[a,y1,bottom(a)],[a,y1,top],[c,y1,top]]);
+      b.tread((a+c)/2,(walkY+y1)/2,stride,y1-walkY,top);
+    }
+  }
   b.face(underside,[[x0,y1,bottom(x0)],[x1,y1,bottom(x1)],[x1,y0,bottom(x1)],[x0,y0,bottom(x0)]]);
   riserFace(x0,bottom(x0),h0-.205);
   riserFace(x1,h1-.205,bottom(x1));
@@ -115,7 +133,8 @@ export function addLibraryAtrium(b,d) {
       const min=(a,b)=>[Math.min(a,b),Math.max(a,b)];
       flat(b,...min(outer,o),y0,y1,atOuter);
       flat(b,...min(inner,i),y0,y1,atInner);
-      flight(b,...min(o,i),y0,y1,west?atOuter:atInner,west?atInner:atOuter);
+      const filmedWood= !west && lane===back && atOuter===0 && atInner===halfRise;
+      flight(b,...min(o,i),y0,y1,west?atOuter:atInner,west?atInner:atOuter,filmedWood);
       // Bridge each level end strip to the sloping rail. Reusing the
       // flight posts avoids pairs of coincident uprights at its ends.
       for(const y of [y0+.035,y1-.035])for(const [a,c,h] of [[outer,o,atOuter],[i,inner,atInner]]) {

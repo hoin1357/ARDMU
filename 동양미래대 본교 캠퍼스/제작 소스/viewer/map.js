@@ -356,13 +356,55 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     if(!allScopes.has(k))return;
     if(playing)player.stop();group=k;view=name;fit();
   }
+  const reviewStops=Object.freeze({
+    'review-h8-crt':['h8','inside8f1',7.82,1.08,104,.014,'8호관 TV 조형물'],
+    'review-h8-rooms':['h8','inside8f1',9.10,-5.18,0,-.02,'8호관 ROOM 복도'],
+    'review-hq-rail':['hq','1h-4f',4.8,12.05,123,-.13,'1호관 가로 난간'],
+    'review-lib-stair':['lib','lib-4f',28.10,11.40,182,-.065,'도서관 목재 단'],
+    'review-lib-shelf':['lib','lib-4f',10.50,15.00,213,-.025,'도서관 서가'],
+    'review-h4-rail':['h4','4h-1f',11.56,62.45,-24,-.157,'4호관 좁은 계단'],
+    'review-h6-front':['h6','6h-1f',83.30,9.60,-43,-.02,'6호관 스터디룸'],
+    'review-h3-tactile':['h3','3h-1f',48.15,12.55,90,-.43,'3호관 점형블록'],
+  });
+  const reviewBar=document.createElement('nav');
+  reviewBar.setAttribute('aria-label','추정 위치 바로 보기');
+  reviewBar.style.cssText='display:flex;gap:.55rem;align-items:center;flex-wrap:wrap;padding:.45rem .7rem;margin-bottom:.5rem;background:#fff4da;color:#4e3617;border:1px solid #ded1ae;border-radius:.45rem;font:500 13px system-ui,sans-serif';
+  const reviewLabel=document.createElement('strong');reviewLabel.textContent='추정 형상 검토본';
+  reviewBar.append(reviewLabel);
+  for(const [id,stop] of Object.entries(reviewStops)){
+    const link=document.createElement('a');link.href='#'+id;link.textContent=stop[6];
+    link.style.cssText='color:#165145;text-decoration:underline';reviewBar.append(link);
+  }
+  const reviewHint=document.createElement('span');reviewHint.textContent='치수와 위치는 실측값이 아닙니다.';
+  reviewBar.append(reviewHint);stage.before(reviewBar);
+  function openReviewStop(id) {
+    const [,floor,u,v,heading,pitch]=reviewStops[id],level=survey.levels.get(floor);
+    if(!level)return false;
+    const {x,y,z,yaw}=level.nav.position([u,v,heading]);
+    if(!Number.isFinite(level.nav.height(x,z))||level.nav.blocked(x,z,y,.29))return false;
+    if(!player.start(floor))return false;
+    const pose=player.captureWalkView();
+    return !!pose&&player.restoreWalkView({...pose,feet:{x,y,z},yaw,pitch,avatarYaw:yaw});
+  }
   function route(hash){
     const id=(hash||'').replace(/^#/,'').toLowerCase();
     const floor=roomVisit.floorFromHash(hash);
     const dialog=byId('room-controls');
     if(dialog.open&&id!=='floors')dialog.close();
     floorEntryHash='';
-    if(floor&&player){
+    if(Object.hasOwn(reviewStops,id)&&player){
+      const [building,reviewFloor]=reviewStops[id];
+      select(building);
+      player.whenReady.then(()=>{
+        if(location.hash!==hash)return;
+        if(openReviewStop(id))floorEntryHash=hash;
+        else {
+          status.textContent='해당 검토 위치를 열 수 없습니다. 이 층의 기본 위치로 돌아갑니다.';
+          status.hidden=false;
+          player.start(reviewFloor);
+        }
+      });
+    }else if(floor&&player){
       const building=roomVisit.building(floor);
       select(allScopes.has(building)?building:'all');
       player.whenReady.then(()=>{

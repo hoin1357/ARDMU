@@ -1,4 +1,6 @@
 import {createPlanShapes} from './plan_geometry_shapes.js';
+import {addHall1ReviewCollision} from './review_hall1.js';
+import {addPlanReviewEstimates} from './review_plan_estimates.js';
 import {addFilmFinishes, filmCeiling, filmFloor, filmOwnsLights, replacesFilmFurniture} from './plan_film_finishes.js';
 import {addHall4BoothDoor, addHall4CorridorPortal} from './plan_hall4_details.js';
 import {addHall4RoofLeafGraphic} from './plan_film_hall4.js';
@@ -467,11 +469,13 @@ export function createPlanGeometry(T,drawing,registration={}) {
     const ex=d.orient==='H'?d.w/2:.073,ey=d.orient==='H'?.073:d.w/2;
     localCeilings.push({bounds:[d.x-ex,d.y-ey,d.x+ex,d.y+ey],top:Math.min((d.thresholdZ??0)+(d.headHeight??2.18),plan.height-.10)});
   }
+  addHall1ReviewCollision(drawing,b);
   applyFloorOcclusion(T,group,obstacles);
   const nav=makePlanNav(plan,drawing,obstacles.concat(doorObstacles),cuts,localCeilings);
   const fixtures=lamps.map(([u,v,h,color=0xfff4e4,power=23,reach=11])=>{
     const p=nav.world(u,v,h);
     return {p:new T.Vector3(p.x,p.y,p.z),color,power,reach,down:true};
   });
+  addPlanReviewEstimates(T,{plan,nav,group,drawing,registration});
   return {plan,nav,group,drawing,registration,fixtures,terrace,doorBanks};
 }

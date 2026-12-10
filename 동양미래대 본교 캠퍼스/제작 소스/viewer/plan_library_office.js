@@ -11,7 +11,7 @@ export function replacesLibraryOfficeItem(item) {
     || item.kind==='restroom'&&item.name==='남·여 화장실';
 }
 
-function displayRun(b,x,y,length,vertical,z0,z1,count,rows,spines=false) {
+function displayRun(b,x,y,length,vertical,z0,z1,count,rows,spines=false,oldGrid=null) {
   const depth=.34, back=.026, thickness=.029;
   const cell=(length-thickness)/count, pitch=(z1-z0-thickness)/rows;
   // Along the rear wall the cases face south; on the west return they face east.
@@ -29,10 +29,17 @@ function displayRun(b,x,y,length,vertical,z0,z1,count,rows,spines=false) {
       part(timber,u,-back/2,z+thickness,thickness,depth-back,pitch-thickness);
     }
   }
-  for(let j=0;j<rows;j++)for(let i=0;i<count;i++) {
-    const u=(i+.5-count/2)*cell;
-    const z=z0+j*pitch+thickness+.003;
-    const width=cell*.48, h=Math.min(.31,pitch*.74);
+  // When only the cabinet grid changes, preserve the old 72 face-out
+  // magazines (order, dimensions and palette). Map their old centers into
+  // distinct new cells and seat them on the new boards, leaving 40 empty.
+  const [nc,nr]=oldGrid||[count,rows];
+  const oldCell=(length-thickness)/nc, oldPitch=(z1-z0-thickness)/nr;
+  for(let j=0;j<nr;j++)for(let i=0;i<nc;i++) {
+    const ix=oldGrid?Math.floor((i+.5)*count/nc):i;
+    const iy=oldGrid?Math.floor((j+.5)*rows/nr):j;
+    const u=(ix+.5-count/2)*cell;
+    const z=z0+iy*pitch+thickness+.003;
+    const width=oldCell*.48, h=Math.min(.31,oldPitch*.74);
     // 00:45.125 and 48.125. Magazines face out on the west return.
     // The case right of the staff opening holds books and dark bound volumes.
     if(spines) {
@@ -48,7 +55,7 @@ function displayRun(b,x,y,length,vertical,z0,z1,count,rows,spines=false) {
       continue;
     }
     part('#e5e0d5',u,.050,z,width,.034,h);
-    part(covers[(3*i+5*j+count)%covers.length],u,.029,z+.003,width+.006,.006,h);
+    part(covers[(3*i+5*j+nc)%covers.length],u,.029,z+.003,width+.006,.006,h);
     part('#dfdcd3',u,.025,z+h*.72,width*.63,.003,.012);
   }
   b.centerBlock(x,y,vertical?depth:length,vertical?length:depth,z1-z0,z0);
@@ -144,7 +151,9 @@ export function addLibraryOffice(drawing,b,lamps) {
   }
   // At 00:48.625–50.5 the display turns along the west wall. The cubbies
   // run above the restroom entrance. The throat underneath remains open.
-  displayRun(b,7.46,13.20,5.80,true,.035,top,12,6);
+  // Review estimate: the longer bank to the left of the west Restroom
+  // portal reads as 16 by 7. Do not duplicate the covers or edit the portal.
+  displayRun(b,7.46,13.20,5.80,true,.035,top,16,7,false,[12,6]);
   displayRun(b,7.46,16.70,1.20,true,head,top,3,1);
   displayRun(b,7.46,18.275,1.95,true,.035,top,4,6);
   b.sign('Restroom',7.642,17.53,1.97,.40,.102,0,'#e6e2d6','#363a37');

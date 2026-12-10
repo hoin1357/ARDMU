@@ -1,3 +1,4 @@
+import {addHall6Review} from './plan_review_h6.js';
 // Hall 6. The two lift lobbies have different ceilings and finishes in the
 // entrance walkthrough (00:14–00:16 and 00:50–00:53). The retained red
 // diagonal lights and exposed services belong to the main corridor.
@@ -176,4 +177,5 @@ export function addFilmHall6(drawing,b) {
   }
   b.centerBlock(26.29,7.13,.43,.84,2.02,.02);
   entryLounge(b);
+  addHall6Review(drawing,b);
 }

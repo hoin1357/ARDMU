@@ -172,10 +172,25 @@ function tabletop(item, sh) {
   if (name.includes("플랜터")) sh.box("#748264",0,0,top,alongX?w*.62:.16,alongX?.16:d*.62,.14);
 }
 
-function roundTable(item, sh) {
+// Review estimate: open tubing seen between the paired sofas. Retain each
+// existing furniture ID, transform, cushion/top footprint and walking outline.
+function onbitUnderframe(sh, dx, dy, height, width) {
+  const m=steel;
+  for (const i of [-1,1]) for (const j of [-1,1])
+    sh.box(m,i*dx,j*dy,.004,width,width,height-.004);
+  for (const i of [-1,1]) {
+    sh.box(m,i*dx,0,.014,width,2*dy-width,width);
+    sh.box(m,0,i*dy,height-width,2*dx-width,width,width);
+  }
+}
+
+function roundTable(item, sh, onbit=false) {
   const r=item.r, top=/사이드|소파|탁자/.test(item.name) ? .49 : .73;
-  sh.cylinder(darkSteel,0,0,.012,r*.53,r*.50,.048,24);
-  sh.cylinder(steel,0,0,.06,.047,.043,top-.095);
+  if (onbit) onbitUnderframe(sh,r*.62,r*.56,top-.035,.018);
+  else {
+    sh.cylinder(darkSteel,0,0,.012,r*.53,r*.50,.048,24);
+    sh.cylinder(steel,0,0,.06,.047,.043,top-.095);
+  }
   sh.cylinder(sh.color,0,0,top-.035,r,r,.035,32);
   // Two crossing bars closely follow the circular top when testing walking clearance.
   sh.block(0,0,1.84*r,1.08*r,top); sh.block(0,0,1.08*r,1.84*r,top);
@@ -185,12 +200,15 @@ function roundTable(item, sh) {
   }
 }
 
-function stool(item, sh) {
+function stool(item, sh, onbit=false) {
   const r=item.r, tall=/하이|바테이블/.test(item.name), h=tall?.70:.43;
   if (tall) {
     sh.cylinder(darkSteel,0,0,.008,r*.74,r*.70,.04);
     sh.cylinder(steel,0,0,.048,.035,.035,h-.1);
     sh.cylinder(sh.color,0,0,h-.052,r,r,.052,24);
+  } else if (onbit) {
+    onbitUnderframe(sh,r*.78,r*.75,h-.085,.016);
+    sh.box(sh.color,0,0,h-.085,2*r,2*r,.085);
   } else if (item.name.includes("사각")) {
     sh.box("#4a4b4a",0,0,.014,r*1.79,r*1.79,.040);
     sh.box(sh.color,0,0,.054,2*r,2*r,h-.054);
@@ -383,8 +401,11 @@ const models = {
   stool, sofa, bench:sofa, bookshelf:shelf, locker, counter, study_booth:booth,
 };
 
+import {replaceHall1ReviewFurniture} from './review_hall1.js';
+
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
+    if(replaceHall1ReviewFurniture(drawing,original,builder))continue;
     let item = original;
     // Keep the paired bins along the planter, preserve a continuous aisle
     // behind the Blue Cube seats, and pull the joined sectional clear of
@@ -406,6 +427,10 @@ export function addPlanFurniture(drawing,builder) {
     }
     const shape=localShape(item,builder,drawing.id);
     const render=models[item.kind] || addFitting;
-    render(item,shape);
+    const onbit = drawing.id==="lib-4f" && (
+      item.kind==="round_table" && /^대리석 원형 탁자 #[1-6]$/.test(item.name) ||
+      item.kind==="stool" && /^(네이비|베이지|핑크) 사각 스툴$/.test(item.name));
+    if(onbit) render(item,shape,true);
+    else render(item,shape);
   }
 }
