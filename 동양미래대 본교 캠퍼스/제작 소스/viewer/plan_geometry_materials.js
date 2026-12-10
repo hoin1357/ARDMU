@@ -62,6 +62,7 @@ const palettes = {
   frame:       { rgb: '#949b9a', rough: .33, metal: .65 },
   brass:       { rgb: '#ad915d', rough: .34, metal: .62 },
   glass:       { rgb: glazingStyles.frost.color, rough: glazingStyles.frost.roughness, metal: glazingStyles.frost.metalness, glazing: true },
+  hqClearPartition:{rgb:'#b0c1c2',rough:.23,metal:.04,opacity:.32},
   mintGlass:   { rgb: glazingStyles.mint.color, rough: glazingStyles.mint.roughness, metal: glazingStyles.mint.metalness, glazing: true },
   lamp:        { rgb: '#fff7e5', rough: .40, emission: '#fff5df' },
   certificateShade: { rgb: '#f8dc88', rough: .49, emission: '#ffd578' },

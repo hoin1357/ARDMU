@@ -101,9 +101,8 @@ export function createHall1PhotoE(T,drawing){
    box(whiteMetal,u,v+.202,.711,w,.013,.015);
    for(const end of [u-w/2+.055,u+w/2-.055])box(charcoal,end,v-.051,.015,.043,.296,.70);
    box(charcoal,u,v-.20,.757,w,.029,.038);
-   quad(gloss,[u-w/2,v-.205,.795],[u+w/2,v-.205,.795],[u+w/2,v-.205,2.67],[u-w/2,v-.205,2.67]);
-   for(const x of [u-w/2,u+w/2])box(charcoal,x,v-.205,.775,.034,.04,1.907);
-   box(charcoal,u,v-.205,2.653,w+.035,.04,.03);
+   // Glazing now comes from a continuous floor-to-lintel partition.
+   // Its replacement does not move this desk or the original chairs.
    for(const x of chairU){
      const y=13.598;for(const s of [-1,1])for(const t of [-1,1])beam(leg,[x+s*.192,y+t*.187,.018],[x+s*.145,y+t*.145,.433],.013);
      for(const s of [-1,1])beam(leg,[x+s*.16,y-.147,.398],[x+s*.16,y+.145,.398],.012);

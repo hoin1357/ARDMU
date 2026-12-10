@@ -112,7 +112,8 @@ function addSurfaces(drawing,b,plan,stairHoles,lamps) {
     const x=poly.reduce((n,p)=>n+p[0],0)/poly.length,y=poly.reduce((n,p)=>n+p[1],0)/poly.length;
     return {zone:zoneAt(x,y),polygons:[poly]};
   });
-  const ceilingHoles=vertical.planStairCeilingHoles(drawing,stairHoles);
+  const ceilingHoles=[...vertical.planStairCeilingHoles(drawing,stairHoles)];
+  if(drawing.id==='1h-1f'&&drawing.hqEntryVoid)ceilingHoles.push(drawing.hqEntryVoid);
   plan.openCeilings=ceilingHoles.map(q=>[q.x,q.y,q.x+q.w,q.y+q.h]);
   function ceilingFor(z){
     return publicHallCeiling(z,drawing.id)||filmCeiling(drawing.id,z)||(/노출천장/.test(z.name)||drawing.id==='6h-1f'&&z.type==='floor_corridor'?'darkCeiling':'ceiling');
@@ -251,10 +252,11 @@ function addWall(w,drawing,b,height,registration){
   const photoEtching=w.photoRole==='robot-observation';
   const sill=base+(w.sillHeight??(photoEtching?.108:w.kind==='window'?.87:.075));
   const head=w.windowTop??(photoEtching?2.49:w.kind==='window'?Math.min(height-.25,2.55):height-.09);
-  const metal=w.frameFinish==='mint'?'#82a99a':w.frameFinish==='studyBronze'?'#7c7161':'frame';
+  const loungePane=w.photoRole==='hq-lounge-fixed-glass';
+  const metal=loungePane?'#343635':w.frameFinish==='mint'?'#82a99a':w.frameFinish==='studyBronze'?'#7c7161':'frame';
   const surround=w.frameFinish==='studyBronze'?metal:w.kind==='window'||photoEtching||w.studyFront?'wall':metal;
   stripe(surround,base,sill-base);
-  if(!photoEtching)stripe(w.kind==='mint'?'mintGlass':'glass',sill,head-sill,.021);
+  if(!photoEtching)stripe(loungePane?'hqClearPartition':w.kind==='mint'?'mintGlass':'glass',sill,head-sill,.021);
   stripe(surround,head,top-head);
   stripe(metal,sill,.038,thickness+.01);
   if(w.transomBase)stripe(metal,w.transomBase,.06,thickness+.01);
@@ -474,6 +476,17 @@ export function createPlanGeometry(T,drawing,registration={}) {
   b.filmLight=(x,y,height)=>lamps.push([x,y,height]);
   const cuts=vertical.planStairVoids(drawing);
   addSurfaces(drawing,b,plan,cuts,lamps);
+  if(drawing.id==='1h-1f'&&drawing.hqEntryVoid){
+    const {x,y,w,h,top,lintel}=drawing.hqEntryVoid;
+    const cx=x+w/2,cy=y+h/2,finish='#edede6';
+    // Side surfaces only: no overhead slab, upper floor or artificial roof.
+    // The gallery-side white return is the dedicated wall in the drawing.
+    b.box(finish,x,cy,plan.height,.125,h,top-plan.height);
+    b.box(finish,cx,y,plan.height,w,.125,top-plan.height);
+    b.box(finish,cx,y+h+.032,lintel,w,.125,top-lintel);
+    b.centerBlock(cx,y+h+.032,w,.125,top-lintel,lintel);
+    b.sign('DMU',cx+.65,y+h-.036,lintel+.23,2.16,.65,-90,null,'#676d70');
+  }
   for(const w of drawing.walls){
     if(drawing.id!=='lib-1f'||!isTerraceWall(w))addWall(hall6PhotoCWallForRender(drawing,w),drawing,b,plan.height,registration);
   }
