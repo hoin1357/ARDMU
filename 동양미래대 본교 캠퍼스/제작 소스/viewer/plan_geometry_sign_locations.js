@@ -14,10 +14,10 @@ export function addDrawingSigns(drawing, addText) {
 
   if (drawing.id === "lib-4f") {
     for (const d of drawing.doors.filter(d => d.studyRoom)) {
-      // Only room 3 is independently visible at this scale (V15 18 s).
-      if (d.studyRoom===3) {
+      // Tall separate digits: room 2 in V21 00:02.780, room 3 in V15 00:18.
+      if (d.studyRoom===2 || d.studyRoom===3) {
         addText('STUDY ROOM',d.x-.069,d.y-.23,2.31,.73,.116,180,null,'#333836');
-        addText('3',d.x-.069,d.y-.725,2.302,.184,.251,180,null,'#333836');
+        addText(String(d.studyRoom),d.x-.069,d.y-.725,2.302,.184,.251,180,null,'#333836');
         continue;
       }
       addText(`STUDY ROOM ${d.studyRoom}`, d.x-.069, d.y-.34, 2.32, 1.05, .132,

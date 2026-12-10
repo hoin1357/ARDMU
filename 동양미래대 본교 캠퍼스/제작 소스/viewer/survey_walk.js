@@ -2,6 +2,7 @@ import {createFloorReflection} from './indoor_reflection.js';
 import {addH8Crt} from './review_h8_crt.js';
 import {addH8ReviewDetails} from './review_h8_details.js';
 import {addH8LiftPhotoD} from './photo_h8_lift_d.js';
+import {applyH8AuditoriumRailTopF} from './photo_h8_auditorium_rail_f.js';
 import {addHall3Daylight} from './plan_hall3_daylight.js';
 import {filmedLighting,localLightGain} from './plan_lighting.js';
 import {createDoorMotion} from './door_motion.js';
@@ -232,6 +233,7 @@ export function createSurvey(T, model, scene, renderer, daylight, studies) {
   const hall8Review=levels.get('inside8f1');
   if(hall8Review){addH8Crt(T,hall8Review);addH8ReviewDetails(T,hall8Review);}
   addH8LiftPhotoD(T,hall8Review);
+  applyH8AuditoriumRailTopF(T,hall8Review);
   const lighting=new T.HemisphereLight();
   lighting.visible=false;scene.add(lighting);
   const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;

@@ -1,5 +1,6 @@
 import {createPlanShapes} from './plan_geometry_shapes.js';
 import {createPlanSigns} from './plan_geometry_signs.js';
+import {addLibraryDoorNoteC} from './review_library_dense_c_door_note.js';
 
 // Door vertices use the same metre scale as the drawing. The hinge is an
 // actual glTF node so handles, opaque glazing and steelwork move together.
@@ -53,6 +54,7 @@ export function createPlanDoorBank(T,group,materialFor,obstacles,id,index,d,layo
       },
       finish() {
         shapes.finish();lettering?.finish();
+        addLibraryDoorNoteC(T,pivot,id,index,d,end);
         for(const mesh of pivot.children)mesh.userData.planDoorKey=key;
       },
     };

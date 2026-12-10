@@ -1,4 +1,5 @@
 import {replaceHall1DenseCSign} from './review_h1_dense_c.js';
+import {libraryDenseStudy4} from './review_library_dense_study4.js';
 import {h6DenseCabinet} from './review_h6_dense_cabinets.js';
 import {isHall3WestPhotoMat} from './review_h3_photo_c.js';
 import {hall4DenseCReplacesExt} from './review_h4_dense_c.js';
@@ -450,6 +451,7 @@ export function addPlanFurniture(drawing,builder) {
       item = {...item, y:item.y-.29};
     }
     const shape=localShape(item,builder,drawing.id);
+    if(libraryDenseStudy4(drawing,item,shape))continue;
     if(h6DenseCabinet(drawing,item,shape))continue;
     if(isH6PhotoAIsland(drawing,item)){retainH6PhotoAIslandCollider(item,shape);continue;}
     if(h4Machine)shape.block=()=>h4VendingCollision(builder);

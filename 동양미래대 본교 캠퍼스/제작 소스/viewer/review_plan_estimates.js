@@ -23,6 +23,7 @@ import {createHall4LobbyPhotoA} from './photo_h4_lobby_a.js';
 import {buildHall3PhotoC} from './review_h3_photo_c.js';
 import {buildH3MiddleNotices} from './review_h3_middle_notices.js';
 import {createH3TailPhotoA} from './photo_h3_tail_a.js';
+import {createH3Seminar114PlaqueA} from './photo_h3_v23_seminar_114_a.js';
 import {createHall1Review} from './review_hall1.js';
 import {addH3ReviewDetails} from './review_h3_estimates.js';
 
@@ -46,6 +47,7 @@ export function addPlanReviewEstimates(T,level) {
     const c=buildHall3PhotoC(T,level.drawing);if(c)level.group.add(c);
     const p=buildH3MiddleNotices(T,level.drawing);if(p)level.group.add(p);
     const a=createH3TailPhotoA(T,level);if(a)level.group.add(a);
+    const plaque114=createH3Seminar114PlaqueA(T,level.drawing);if(plaque114)level.group.add(plaque114);
     const rear=createH3RearPhotoB(T,level);if(rear)level.group.add(rear);
   }
   if(['1h-1f','1h-4f'].includes(level.plan.id)) level.group.add(createHall1Review(T,level.plan.id));

@@ -1,3 +1,4 @@
+import { drawLibraryEastPortalDetector } from './review_library_dense_east_portal.js';
 import { buildStudentCenter, suppressStudentFurniture } from './plan_student_center.js';
 import { addLibraryCafe, omitLibraryCafeItem } from './plan_library_cafe.js';
 import { addLibraryGateDesk, addLibraryOffice, replacesLibraryOfficeItem } from './plan_library_office.js';
@@ -130,21 +131,9 @@ function gateBody(b,x,y,length){
 }
 
 function antenna(b,x,y){
-  // Two rounded aluminium book-detection loops in front of the gate bank
-  // in 도서관4층온빛마루 00:29.875–31.125. They stand beside the aisle.
-  const steel='hqGateSteel',left=x-.44,right=x+.44,bottom=.24,top=1.71,r=.12,depth=.048;
-  b.box(steel,x,y,.015,.96,.116,.31);
-  for(const u of [left,right])b.beam(steel,[u,y,bottom],[u,y,top-r],depth,10);
-  b.beam(steel,[left+r,y,top],[right-r,y,top],depth,10);
-  for(const [cx,start] of [[left+r,Math.PI/2],[right-r,0]]) {
-    for(let i=0;i<8;i++){
-      const at=a=>[cx+r*Math.cos(a),y,top-r+r*Math.sin(a)];
-      b.beam(steel,at(start+Math.PI*i/16),at(start+Math.PI*(i+1)/16),depth,10);
-    }
-  }
-  for(const z of [.52,.72,.92])b.beam(steel,[left,y,z],[right,y,z+.135],.022,8);
-  b.box('#984649',x,y,top+.024,.115,.078,.022);
-  b.centerBlock(x,y,.95,.10,top);
+  drawLibraryEastPortalDetector(b,x,y);
+  // Preserve the registered detector obstacle exactly. The facing is visual.
+  b.centerBlock(x,y,.95,.10,1.71);
 }
 
 function libraryPortal(b,lamps){
