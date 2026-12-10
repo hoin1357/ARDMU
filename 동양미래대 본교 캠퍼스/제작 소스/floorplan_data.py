@@ -282,6 +282,8 @@ def load_plans():
         if fid == "1h-1f":
             from floorplan_photo_hq_lobby import apply as correct_hq_lobby
             correct_hq_lobby(plan)
+            from floorplan_photo_hq_link import apply as fit_ground_library_door
+            fit_ground_library_door(plan)
         if fid == "3h-1f":
             plan["walls"] = mark_photo_wall(plan["walls"], 13.7, 83.0, 92.2)
         compiled[fid] = plan

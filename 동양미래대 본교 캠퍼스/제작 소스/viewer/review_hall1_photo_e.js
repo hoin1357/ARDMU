@@ -45,7 +45,7 @@ export function addPhotoECollision(drawing,b){
  b.centerBlock(wall.u,(wall.v0+wall.v1)/2,wall.width,wall.v1-wall.v0,wall.height+wall.z);
  // Short dark return behind the existing approach, rather than a solid
  // partition across the earlier library route.
- b.centerBlock(5.31,11.974,3.02,.085,3.46);
+
  b.centerBlock(26.22,13.133,3.55,.420,.75);
  for(const x of chairU)b.centerBlock(x,13.598,.405,.405,.788);
 }
@@ -89,7 +89,7 @@ export function createHall1PhotoE(T,drawing){
    // the closed service door at the stair's west side. No publicity artwork.
    const wall=screenWall;
    box(charcoal,wall.u,(wall.v0+wall.v1)/2,wall.z,wall.width,wall.v1-wall.v0,wall.height);
-   box(charcoal,5.31,11.974,.012,3.02,.085,3.45);
+
    box(seal,u+.012,v,z-.020,.044,w+.042,h+.040);
    const dw=w/3,dh=h/2,gap=.013;
    for(let c=0;c<3;c++)for(let r=0;r<2;r++)box(screenMat,u+.041,v-w/2+(c+.5)*dw,z+r*dh+gap/2,.015,dw-gap,dh-gap);

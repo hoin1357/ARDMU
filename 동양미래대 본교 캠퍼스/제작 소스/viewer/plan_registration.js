@@ -27,7 +27,7 @@ function finishHall3Wall(w, b, height) {
 export const planRegistrations = {
   // Start just inside the filmed entrances. Headings are in plan coordinates,
   // measured counterclockwise from east; the source routes can begin outdoors.
-  'lib-1f': {origin: [librarySeam - 36, -8.334, 0.03], angle: 0, spawn: [32.8, 22, 180]},
+  'lib-1f': {origin: [librarySeam + 6.80 - 36, -8.740, 0.03], angle: 0, spawn: [32.8, 22, 180]},
   'lib-4f': {origin: [librarySeam - 36, 0.743, 13.03754], angle: 0, spawn: [18.9, 21, -90]},
   '1h-1f': {origin: [librarySeam, 7.05, 0.03], angle: 0, spawn: [12, 2, 90]},
   '1h-4f': {origin: [librarySeam, 7.05, 13.51510], angle: 0, spawn: [17.5, 18.9, -62]},

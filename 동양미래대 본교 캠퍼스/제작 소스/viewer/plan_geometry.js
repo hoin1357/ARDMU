@@ -181,8 +181,11 @@ function addWall(w,drawing,b,height,registration){
   if(isWestStairBackWall(drawing,w))return;
   const dx=w.x2-w.x1,dy=w.y2-w.y1,length=Math.hypot(dx,dy);
   if(length<.001)return;
-  const cx=(w.x1+w.x2)/2,cy=(w.y1+w.y2)/2,deg=Math.atan2(dy,dx)/rad;
-  const thickness=w.finish==='displayPier'?.19:w.kind==='ext'?.18:w.kind==='int'?.12:.075;
+  // The library-facing half-wall ends at the shared threshold. Its old
+  // outward face covered the Hall 1 screen after the two sides were joined.
+  const halfShared=drawing.id==='lib-1f'&&w.kind==='ext'&&w.x1===36&&w.x2===36&&Math.min(w.y1,w.y2)>=7.5;
+  const cx=(w.x1+w.x2)/2-(halfShared?.045:0),cy=(w.y1+w.y2)/2,deg=Math.atan2(dy,dx)/rad;
+  const thickness=halfShared?.09:w.finish==='displayPier'?.19:w.kind==='ext'?.18:w.kind==='int'?.12:.075;
   const stripe=(mat,bottom,h,d=thickness)=>b.box(mat,cx,cy,bottom,length,d,h,deg);
   if(w.overhead){
     if(w.photoRole==='lobby-corridor-portal'){addHall4CorridorPortal(b,w,height);return;}
