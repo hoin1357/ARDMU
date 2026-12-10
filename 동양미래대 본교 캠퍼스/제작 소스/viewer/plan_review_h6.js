@@ -10,7 +10,7 @@ export const hall6Review = Object.freeze({
     v0:7.710, v1:9.575, bottom:.92, top:2.52}
 });
 export const hall6ReviewColors=Object.freeze({
-  glass:'#b1c0bb', transom:'#a8b8b1', edge:'#646b67', trim:'#a2a49c',
+  glass:'#b1c0bb', transom:'#a8b8b1', transomJoint:'#b7c4bf', edge:'#646b67', trim:'#a2a49c',
   hardware:'#4c524e', timber:'#c9ad8b', backing:'#b9a081', panel:'#e6e6df'
 });
 // V26 29.506 / 31.273 / 32.273, cross-angle V07 09.500:
@@ -68,18 +68,48 @@ export function addHall6Review(drawing, b) {
   // to that return: it must clear the already-placed two-panel table and
   // bar seats. The existing partition at v=9.2 and all furniture stay put.
   const edge=.043, metal=.070;
+  const liteBottom=s.head+.046, liteHeight=s.top-s.head-.097;
+  const joint=.005, outerInset=(edge+.005)/2;
   for(const z of [.032,s.head,s.top-.046])
     box(c.trim,s.u,(s.v0+s.v1)/2,z,metal,L,.046);
   for(let i=0;i<=s.bays;i++){
-    const v=s.v1-i*step;
-    box(c.edge,s.u,v,.078,metal,edge,s.top-.124);
+    const v=s.v1-i*step, end=i===0||i===s.bays;
+    box(c.edge,s.u,v,.078,metal,edge,end?s.top-.124:liteBottom-.078);
+    // A faint joint, not another wide steel upright, separates the lites.
+    // V26's side angles show the glass joint above the fixed common rail.
+    if(!end)for(const side of [-1,1]){
+      // Surface-only join across the existing panel thickness. No overlapping
+      // side faces at the butt joints, which could shimmer at a grazing view.
+      const u=s.u+side*.0111,z1=liteBottom+liteHeight;
+      const strip=[[u,v-joint/2,liteBottom],[u,v+joint/2,liteBottom],
+        [u,v+joint/2,z1],[u,v-joint/2,z1]];
+      b.face(c.transomJoint,side>0?strip:strip.reverse());
+    }
   }
   for(let i=0;i<s.bays;i++){
     const v=s.v1-(i+.5)*step;
     // Closed presentation of the fronts (not four accessible rooms): the
     // incoming film establishes neither the interior depth nor a walk path.
     box(c.glass,s.u,v,.078,.021,step-edge-.005,s.head-.083);
-    box(c.transom,s.u,v,s.head+.046,.021,step-edge-.005,s.top-s.head-.097);
+    const lo=s.v1-(i+1)*step+(i===s.bays-1?outerInset:0);
+    const hi=s.v1-i*step-(i===0?outerInset:0);
+    // Four upper lites share flush boundaries. The inside edges have no
+    // duplicate coplanar end caps beneath the pale surface seam.
+    const left=s.u-.0105,right=s.u+.0105,z1=liteBottom+liteHeight;
+    for(const x of [left,right]){
+      const side=[[x,lo,liteBottom],[x,hi,liteBottom],[x,hi,z1],[x,lo,z1]];
+      b.face(c.transom,x===right?side:side.reverse());
+    }
+    for(const z of [liteBottom,z1]){
+      const cap=[[left,lo,z],[right,lo,z],[right,hi,z],[left,hi,z]];
+      b.face(c.transom,z===z1?cap:cap.reverse());
+    }
+    if(i===0||i===s.bays-1){
+      const endV=i===0?hi:lo;
+      const endFace=[[left,endV,liteBottom],[right,endV,liteBottom],
+        [right,endV,z1],[left,endV,z1]];
+      b.face(c.transom,i===0?endFace.reverse():endFace);
+    }
     // Visible tall pull with stand-offs; do not imply a particular hinge side.
     const pull=v+step*.32;
     for(const z of [.88,1.16])

@@ -20,6 +20,7 @@ import {isWestStairBackWall} from './plan_hq_west.js';
 import {addPlanFurniture} from './plan_geometry_furniture.js';
 import {createPlanSigns,addDrawingSigns} from './plan_geometry_signs.js';
 import {buildHall4DenseC} from './review_h4_dense_c.js';
+import {buildHall4TrainingPlateC} from './review_h4_dense_c_training_note.js';
 import {addHall6WallFinish} from './plan_hall6_details.js';
 import {buildHall6PhotoC,hall6PhotoCWallForRender,hall6PhotoCReplacesWood} from './review_h6_photo_c.js';
 import {hall6StairDoorB,hall6EastStairLeafB,addHall6StairPullB,addHall6SouthCloserB} from './photo_h6_stairs_b.js';
@@ -526,6 +527,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   });
   addPlanReviewEstimates(T,{plan,nav,group,drawing,registration});
   const h4DenseC=buildHall4DenseC(T,{plan,drawing});if(h4DenseC)group.add(h4DenseC);
+  const h4TrainingPlateC=buildHall4TrainingPlateC(T,drawing);if(h4TrainingPlateC)group.add(h4TrainingPlateC);
   const h3DirectionsA=createH3V03DirectionsA(T,drawing);if(h3DirectionsA)group.add(h3DirectionsA);
   return {plan,nav,group,drawing,registration,fixtures,terrace,doorBanks};
 }
