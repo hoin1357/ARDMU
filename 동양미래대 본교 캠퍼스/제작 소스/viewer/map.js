@@ -1,4 +1,5 @@
 import {replaceHqExteriorReview} from './review_hq_exterior.js';
+import {addHall4EntryExteriorReview,addHall4FieldsidePanelReview} from './review_h4_entry_exterior.js';
 import { makeDaylight } from './render_environment.js';
 import {finishCampusGlazing} from './campus_glazing.js';
 import {removeLegacyLibraryShelf} from './review_lib_legacy_shelf.js';
@@ -47,6 +48,8 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   const [{scene:model},daylight]=await Promise.all([loadModel(),makeDaylight(renderer,scene)]);
   if(contextLost)return;
   replaceHqExteriorReview(T,model);
+  addHall4EntryExteriorReview(T,model);
+  addHall4FieldsidePanelReview(T,model);
   removeLegacyLibraryShelf(model);
   finishCampusGlazing(T,model);
   const studies=extractRoomStudies(T,model);
@@ -369,6 +372,10 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     'review-lib-stair':['lib','lib-4f',28.10,11.40,182,-.065,'도서관 목재 단'],
     'review-lib-shelf':['lib','lib-4f',10.50,15.00,213,-.025,'도서관 서가'],
     'review-h4-rail':['h4','4h-1f',11.56,62.45,-24,-.157,'4호관 좁은 계단'],
+    'review-h4-lobby':['h4','4h-1f',20,25.5,170,.04,'4호관 1층 중앙 로비'],
+    'review-h4-north':['h4','4h-1f',10.78,29.10,90,.028,'4호관 1층 승강기 쪽 복도'],
+    'review-h4-south':['h4','4h-1f',10.40,26.72,270,-.18,'4호관 1층 라운지 쪽 복도'],
+    'review-h4-club':['h4','4h-6f',12.28,62.52,-6,-.24,'4호관 6층 계단'],
     'review-h6-front':['h6','6h-1f',83.30,9.60,-43,-.02,'6호관 스터디룸'],
     'review-h3-tactile':['h3','3h-1f',48.15,12.55,90,-.43,'3호관 점형블록'],
     'review-h3-entry':['h3','3h-1f',48.55,7.27,248,-.37,'3호관 광장 현관'],

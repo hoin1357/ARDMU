@@ -40,7 +40,7 @@ const lounge = [
     { scale: [0.88, 1, 1] }),
   register([-5.50, 4.35], [6.775, 23.52], /라운지 측면 나무 마감/,
     { scale: [1, 5.15 / 5.45, 1] }),
-  register([-5.68, 3.95], [8.1, 23.29], /라운지 음료 기기/),
+  register([-5.68, 3.95], [7.12, 23.29], /라운지 음료 기기/),
   // The original survey merged its four fronts. Their separate panes,
   // tracks, handles and moving panes are built together by addHall4BoothDoor.
   register([-11.02, 2.34], [8.6, 17.85],

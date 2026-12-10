@@ -4,6 +4,7 @@ import {addPhotoPassACollision} from './photo_h1_gallery_a.js';
 import {addPhotoECollision} from './review_hall1_photo_e.js';
 import {addHall1ReviewCollision} from './review_hall1.js';
 import {addPlanReviewEstimates} from './review_plan_estimates.js';
+import {hall4NorthStairDoorB} from './photo_h4_north_b.js';
 import {addFilmFinishes, filmCeiling, filmFloor, filmOwnsLights, replacesFilmFurniture} from './plan_film_finishes.js';
 import {addHall4BoothDoor, addHall4CorridorPortal} from './plan_hall4_details.js';
 import {addHall4RoofLeafGraphic} from './plan_film_hall4.js';
@@ -286,15 +287,21 @@ function addDoor(d,index,b,height,drawing,makeBank) {
     b.box(d.frameFinish||'frame',d.x+(horizontal?off:0),d.y+(horizontal?0:off),base,post,.145,top,deg);
   }
   if(!hasFrame)b.box(d.frameFinish||'frame',d.x,d.y,base+top,width+.09,.145,.06,deg);
-  if(d.studyTransom||d.transomTop){
+  // Photo V05 00:12 shows a fixed top lite above this pair. No leaf, latch
+  // geometry, motion bank, nav head or jamb is modified by the visual trim.
+  const northHall4Top=hall4NorthStairDoorB(drawing,d)?Math.min(2.635,height-.15):undefined;
+  if(d.studyTransom||d.transomTop||northHall4Top){
     // The transom is fixed to its jambs and stays aligned with the sidelights
     // when either leaf opens. The photographed height differs between halls.
-    const glassTop=d.transomTop??2.945;
+    const glassTop=d.transomTop??northHall4Top??2.945;
     b.box('glass',d.x,d.y,top+.06,width,.021,glassTop-top-.06,deg);
     if(inner6)for(const part of [-.5,-.25,0,.25,.5]){
       b.box('frame',d.x,d.y+width*part,top+.06,.034,.055,glassTop-top-.06,deg);
     }
-    b.box(d.studyTransom?'#7c7161':'frame',d.x,d.y,glassTop,width,.075,height-glassTop,deg);
+    if(northHall4Top) {
+      b.box('frame',d.x,d.y,glassTop,width,.102,.045,deg);
+      b.box('wall',d.x,d.y,glassTop+.045,width,.110,height-glassTop-.045,deg);
+    }else b.box(d.studyTransom?'#7c7161':'frame',d.x,d.y,glassTop,width,.075,height-glassTop,deg);
   }else if(height>base+top+.06&&!layout.serviceOffice&&!(hasFrame&&d.source==='registered-library-link'))
     b.box(d.surroundFinish||'wall',d.x,d.y,base+top+.06,width,.11,height-base-top-.06,deg);
   const pair=layout.kind==='double'||layout.kind==='sliding';

@@ -412,12 +412,15 @@ const models = {
 import {isPhotoPassACurtain} from './photo_h1_gallery_a.js';
 import {replaceHall1ReviewFurniture} from './review_hall1.js';
 
+import {h4PhotoFurniture,isH4PhotoVending,h4PhotoVendingCenter,h4VendingCollision} from './review_h4_photo_e.js';
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
     if(isHall3WestPhotoMat(drawing,original))continue;
     if(isLibraryPhotoAFurniture(drawing,original)||replaceLibraryPhotoCFurniture(drawing,original,builder))continue;
     if(isPhotoPassACurtain(drawing,original)||replaceHall1ReviewFurniture(drawing,original,builder))continue;
-    let item = original;
+    if(h4PhotoFurniture(builder,drawing,original))continue;
+    const h4Machine=isH4PhotoVending(drawing,original);
+    let item = h4Machine ? {...original,x:h4PhotoVendingCenter} : original;
     // Keep the paired bins along the planter, preserve a continuous aisle
     // behind the Blue Cube seats, and pull the joined sectional clear of
     // the narrow management-room approach. Meshes and colliders move together.
@@ -437,6 +440,7 @@ export function addPlanFurniture(drawing,builder) {
       item = {...item, y:item.y-.29};
     }
     const shape=localShape(item,builder,drawing.id);
+    if(h4Machine)shape.block=()=>h4VendingCollision(builder);
     if(isLibraryPhotoBTerminal(drawing,item)){retainLibraryPhotoBTerminalCollider(item,shape);continue;}
     if(drawing.id==='lib-1f' && item.kind==='chair' &&
        (item.name==='D-Study 주 열람홀 블랙 메쉬 의자'||item.libraryPhotoChair)){

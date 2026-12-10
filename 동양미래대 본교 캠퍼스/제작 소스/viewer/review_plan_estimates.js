@@ -10,6 +10,10 @@ import {createHall1PhotoE} from './review_hall1_photo_e.js';
 import {createHall1MapReview} from './review_hall1_map.js';
 import {addH3Review104} from './review_h3_104.js';
 import {addH3PhotoD} from './photo_h3_corridor_d.js';
+import {addH4ClubPhotoD} from './photo_h4_6f_d.js';
+import {createHall4NorthB} from './photo_h4_north_b.js';
+import {buildHall4PhotoC} from './review_h4_photo_c.js';
+import {createHall4LobbyPhotoA} from './photo_h4_lobby_a.js';
 import {buildHall3PhotoC} from './review_h3_photo_c.js';
 import {buildH3MiddleNotices} from './review_h3_middle_notices.js';
 import {createH3TailPhotoA} from './photo_h3_tail_a.js';
@@ -18,6 +22,10 @@ import {addH3ReviewDetails} from './review_h3_estimates.js';
 
 // This runs in both the walking view and the native floor GLB exporter.
 export function addPlanReviewEstimates(T,level) {
+  addH4ClubPhotoD(T,level);
+  if(level.plan.id==='4h-1f')level.group.add(createHall4NorthB(T,level));
+  if(level.plan.id==='4h-1f'){const c=buildHall4PhotoC(T,level.drawing);if(c)level.group.add(c);}
+  if(level.plan.id==='4h-1f'){const a=createHall4LobbyPhotoA(T,level);if(a)level.group.add(a);}
   const libB=createLibraryPhotoB(T,level.drawing);
   if(libB)level.group.add(libB);
   if(level.plan.id==='3h-1f'){

@@ -124,7 +124,9 @@ export function decoratePlanFromSurvey(T, level, legacy) {
   if (!legacy) return;
   const id = level.plan.id;
   const sets = detailSetsForPlan(id);
-  const transforms = sets.map(set => sourceToPlan(T, legacy.plan, set));
+  const transforms = sets.map(set => sourceToPlan(T,legacy.plan,
+    id==='4h-1f'&&level.drawing?.h4PhotoLoungeDisabled&&set.match.test('라운지 음료 기기')
+      ? {...set,to:[8.10,23.29,0]} : set));
   legacy.group.updateWorldMatrix(true, true);
   level.group.updateWorldMatrix(true, false);
   const worldToPlan = level.group.matrixWorld.clone().invert();

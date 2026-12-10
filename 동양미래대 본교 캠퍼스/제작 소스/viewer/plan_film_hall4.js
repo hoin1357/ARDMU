@@ -183,7 +183,10 @@ function clubFloor(b,drawing) {
   }
 }
 
+import {h4PhotoEFixed} from './review_h4_photo_e.js';
+
 export function addFilmHall4(drawing,b){
+  h4PhotoEFixed(drawing,b);
   if(drawing.id==='4h-1f')lobby(b,drawing);
   if(drawing.id==='4h-6f')clubFloor(b,drawing);
 }

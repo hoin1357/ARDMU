@@ -176,6 +176,8 @@ function prepareFixtures(T,level,renderer){
   return sources;
 }
 
+import {placeH4TaggedVending,h4BakedLoungeMode} from './review_h4_photo_e.js';
+
 export function createSurvey(T, model, scene, renderer, daylight, studies) {
   model.updateMatrixWorld(true);
   const parts=[], placedDetails=[], levels=new Map();
@@ -196,7 +198,9 @@ export function createSurvey(T, model, scene, renderer, daylight, studies) {
     if(!level)continue;
     if(!level.plan.openAir)level.group.attach(o);
   }
-  for(const drawing of Object.values(drawings)){
+  const h4Mode=h4BakedLoungeMode(T,placedDetails);
+  for(const sourceDrawing of Object.values(drawings)){
+    const drawing=sourceDrawing.id==='4h-1f'&&!h4Mode?{...sourceDrawing,h4PhotoLoungeDisabled:true}:sourceDrawing;
     const id=drawing.id;
     const registration={...planRegistrations[id],omitFurniture:item=>isRetainedPlanFurniture(id,item)};
     const level=createPlanGeometry(T,drawing,registration);
@@ -220,6 +224,7 @@ export function createSurvey(T, model, scene, renderer, daylight, studies) {
     const level=levels.get(object.userData.campus_plan_photo);
     if(level)level.group.attach(object);
   }
+  placeH4TaggedVending(T,levels.get('4h-1f'));
   const hall8Review=levels.get('inside8f1');
   if(hall8Review){addH8Crt(T,hall8Review);addH8ReviewDetails(T,hall8Review);}
   const lighting=new T.HemisphereLight();

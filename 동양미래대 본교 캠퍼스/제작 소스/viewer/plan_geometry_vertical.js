@@ -1,3 +1,4 @@
+import {addH4ClubRectRail} from './photo_h4_6f_d.js';
 import {headquartersAtrium,headquartersFlight,headquartersStairHall,headquartersStairLanding} from './plan_hq_stair.js';
 import {addLibraryAtrium, libraryAtrium, libraryHeadroom, libraryLandings} from './plan_library_stair.js';
 import {westStair,buildWestStair} from './plan_hq_west.js';
@@ -143,6 +144,14 @@ function stairFlight(b, stair, opts) {
     // The two inner rails stop at the common landing for the 180-degree turn.
     const isInside = Math.sign(t) === opts.innerSide;
     const doorClearance = opts.northEntrance && t > 0 ? 0.71 : 0;
+    if(opts.hall4Club6Inner && opts.joinEnd && isInside) {
+      // V04 36.000. Change the single visible rail, not its route footprint.
+      const mask={cylinder(){},beam(){},block:(...args)=>b.block(...args)};
+      balustrade(mask,linePoint(f,0,t,start),linePoint(f,inset,t,start),opts.rail);
+      balustrade(mask,linePoint(f,inset,t,start),linePoint(f,end,t,height),opts.rail);
+      addH4ClubRectRail(b,f,t,{inset,end,start,height,count,rise});
+      continue;
+    }
     if(opts.northEntrance && opts.joinEnd && isInside) {
       // H4 review estimate: only the visible inner side of the low run.
       // Reuse both original collision calls exactly; add no new doorway/route.
@@ -370,7 +379,7 @@ function pairOfFlights(b, pair, style, northEntrance, archOverhead, atrium) {
   const f = frame(a);
   const inward = f.horizontal ? Math.sign(c.y - a.y) : Math.sign(c.x - a.x);
   const shared={...style,headquartersOpen:pair.headquartersOpen,sealed:pair.sealed,count:pair.count,down};
-  const landing = stairFlight(b, a, { ...shared, joinEnd: true, turnDepth: depth, innerSide: inward, northEntrance });
+  const landing = stairFlight(b, a, { ...shared, joinEnd: true, turnDepth: depth, innerSide: inward, northEntrance, hall4Club6Inner:archOverhead });
   const height = stairFlight(b, c, { ...shared, start: landing, joinStart: true, turnDepth: depth, innerSide: -inward });
   if (bridge.w > 0.001 && bridge.h > 0.001) {
     b.box(style.stone, bridge.x + bridge.w / 2, bridge.y + bridge.h / 2, landing - 0.2, bridge.w, bridge.h, 0.2);
