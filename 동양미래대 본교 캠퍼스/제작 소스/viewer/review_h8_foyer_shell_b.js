@@ -1,4 +1,5 @@
 import {createPlanShapes} from './plan_geometry_shapes.js';
+import {applyH8CentralWoodPulls} from './photo_h8_central_wood_pulls.js';
 
 // Photo-supported surface details over existing inside8f1, in its
 // established (u,v,h) survey frame. No new room, opening, nav or light point.
@@ -33,9 +34,20 @@ function woodenFace(b){
     }
     // Short relaxed strap visible in front of the existing dark pull pair.
     // No hardware mechanics or interior are added.
-    const points=[[u-.052,3.787,1.166],[u-.046,3.780,1.089],
-      [u-.031,3.776,1.042],[u-.004,3.775,1.015],[u+.024,3.778,1.031],
-      [u+.050,3.789,1.084],[u+.052,3.792,1.171]];
+    const central=bay===17.20;
+    // A fine inset border around the four central leaves, not another door/frame.
+    // Keep it shallow, inside the existing closed panel and jamb. No new texture.
+    if(central)for(const side of [-1,1]){
+      const mid=u+side*.375,w=.681,z=.108,h=2.048;
+      for(const edge of [-1,1])b.box('woodSeam',mid+edge*w/2,3.889,z,.004,.007,h);
+      for(const edgeZ of [z,z+h])b.box('woodSeam',mid,3.889,edgeZ,w+.004,.007,.004);
+    }
+    const points=central?[[u-.061,3.802,1.145],[u-.058,3.783,1.045],
+      [u-.041,3.777,.935],[u-.005,3.775,.842],[u+.032,3.780,.865],
+      [u+.055,3.786,.994],[u+.061,3.802,1.145]]:
+      [[u-.052,3.787,1.166],[u-.046,3.780,1.089],
+       [u-.031,3.776,1.042],[u-.004,3.775,1.015],[u+.024,3.778,1.031],
+       [u+.050,3.789,1.084],[u+.052,3.792,1.171]];
     for(let i=1;i<points.length;i++)b.beam('strap',points[i-1],points[i],.006,8);
   }
 }
@@ -164,5 +176,6 @@ export function addH8FoyerShellB(T,level){
     root.add(g);
   });
   level.group.add(root);
+  applyH8CentralWoodPulls(T,level);
   return root;
 }

@@ -5,6 +5,7 @@ import {addH8LiftPhotoD} from './photo_h8_lift_d.js';
 import {applyH8AuditoriumRailTopF} from './photo_h8_auditorium_rail_f.js';
 import {applyH8BlueBenchE} from './photo_h8_blue_bench_e.js';
 import {applyH8GallerySeats} from './photo_h8_gallery_seats.js';
+import {applyH3LandingSeatSupports} from './photo_h3_landing_seat_supports.js';
 import {addHall3Daylight} from './plan_hall3_daylight.js';
 import {filmedLighting,localLightGain} from './plan_lighting.js';
 import {createDoorMotion} from './door_motion.js';
@@ -230,6 +231,7 @@ export function createSurvey(T, model, scene, renderer, daylight, studies) {
     const level=levels.get(object.userData.campus_plan_photo);
     if(level)level.group.attach(object);
   }
+  applyH3LandingSeatSupports(T,levels.get('3h-1f'));
   hideH4SouthWindowMullion(T,placedDetails);
   placeH4TaggedVending(T,levels.get('4h-1f'));
   const hall8Review=levels.get('inside8f1');

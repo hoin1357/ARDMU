@@ -110,6 +110,8 @@ function exhibitDesk(item, sh) {
   chair(sh,r+.23,0,.44,.43,-90,"#abc1a5");
 }
 
+import {addLibraryNorthReadingLamps} from './review_library_north_reading_lamps.js';
+
 function tabletop(item, sh) {
   const {w, d, name} = item;
   if (name.includes("매트")) {
@@ -190,6 +192,7 @@ function tabletop(item, sh) {
     chair(sh,w/2+.095,0,.415,.40,-90,seatColor(item));
   }
   if (/PC|모니터/.test(name) && !seats.some(n=>n>0)) monitor(sh,0,0,top,1,alongX?0:90);
+  addLibraryNorthReadingLamps(item,sh,top);
   if (lampTable) {
     // Library 4F, 00:47–49. The metal foot and white shade sit on a low side table.
     sh.cylinder(steel,0,0,top,.112,.095,.024,20);
@@ -222,7 +225,20 @@ function roundTable(item, sh, onbit=false) {
   const top=hubLow?.435:collisionTop;
   const libraryDrum=sh.floorId==='lib-4f' && item.name==='흑색 원통 사이드 테이블 (00:31.6)' &&
     item.x===29.5 && item.y===23.35 && r===.35;
-  if(libraryDrum) drawLibraryCafeDrum(sh,r,top);
+  // Room 103's window-side cafe tables have straight top edges and
+  // flat rectangular feet on one slender post. Keep the three existing
+  // model anchors, table height and seating; the two proportions are
+  // visual estimates, not additional surveyed dimensions.
+  const windowSlot=[19.2,21.5,23.8].indexOf(item.x);
+  const hqCafe=sh.floorId==='1h-1f' && item.kind==='round_table' &&
+    item.y===19.3 && r===.38 && windowSlot>=0 &&
+    item.name===`북창 카페 테이블 + 보라색 시트 의자 #${windowSlot+1}`;
+  const cafeWidth=1.84*r, cafeDepth=1.52*r;
+  if(hqCafe) {
+    sh.box(darkSteel,0,0,0,.438,.370,.014);
+    sh.cylinder(steel,0,0,.014,.018,.018,top-.043,16);
+    sh.box(sh.color,0,0,top-.029,cafeWidth,cafeDepth,.029);
+  } else if(libraryDrum) drawLibraryCafeDrum(sh,r,top);
   else {
     if (onbit) onbitUnderframe(sh,r*.62,r*.56,top-.035,.018);
     else {
@@ -232,8 +248,11 @@ function roundTable(item, sh, onbit=false) {
     if(hubLow) sh.cylinder('#c4d39a',0,0,top-.021,r,r-.004,.021,48);
     else sh.cylinder(sh.color,0,0,top-.035,r,r,.035,32);
   }
-  // Two crossing bars closely follow the circular top when testing walking clearance.
-  sh.block(0,0,1.84*r,1.08*r,collisionTop); sh.block(0,0,1.08*r,1.84*r,collisionTop);
+  // Use the visible outline here rather than leaving round-table corner gaps.
+  if(hqCafe) sh.block(0,0,cafeWidth,cafeDepth,top);
+  else {
+    sh.block(0,0,1.84*r,1.08*r,collisionTop); sh.block(0,0,1.08*r,1.84*r,collisionTop);
+  }
   for (let i=0; i<(item.chairs||0); i++) {
     const a = -((item.chair_phase ?? 45)+i*360/item.chairs);
     chair(sh, Math.cos(a*radians)*(r+.24),Math.sin(a*radians)*(r+.24),.41,.39,a-90,seatColor(item));

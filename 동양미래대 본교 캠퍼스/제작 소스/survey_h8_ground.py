@@ -100,10 +100,22 @@ def auditorium_bank(s):
             x=u+leaf*.76
             s.box("강당 닫힌 나무 문짝",x,3.94,.045,1.50,.095,2.18,"wood")
             for a in (-1,1):s.box("강당 나무문 측면틀",x+a*.75,3.882,.035,.029,.066,2.23,"steel")
-            s.box("강당 문 위 표찰",x,3.878,1.50,.13,.012,.097,"white")
-            for shove in (-.044,.044):
-                s.rod("강당 검은 당김 손잡이",(x+shove,3.81,.92),(x+shove,3.81,1.23),.021,"black")
-            for z in (.92,1.23):s.rod("강당 손잡이 지지",(x,3.82,z),(x,3.89,z),.021,"steel")
+            if u == 17.20:
+                # Only the two pairs immediately below the auditorium sign.
+                # Sign offset is per *pair*, measured relative to its existing width.
+                s.box("강당 중앙 목재문 표찰",x+.19,3.878,1.425,.174,.012,.157,"white")
+                for du in (-.061,.061):
+                    t=x+du
+                    s.rod("강당 중앙 목재문 당김봉",(t,3.808,.700),(t,3.808,1.178),.012,"steel")
+                    for low,high in ((.620,.700),(1.178,1.245)):
+                        s.rod("강당 중앙 목재문 당김봉 끝",(t,3.808,low),(t,3.808,high),.015,"black")
+                    for z in (.727,1.145):
+                        s.rod("강당 중앙 목재문 당김봉 지지",(t,3.808,z),(t,3.892,z),.010,"steel")
+            else:
+                s.box("강당 문 위 표찰",x,3.878,1.50,.13,.012,.097,"white")
+                for shove in (-.044,.044):
+                    s.rod("강당 검은 당김 손잡이",(x+shove,3.81,.92),(x+shove,3.81,1.23),.021,"black")
+                for z in (.92,1.23):s.rod("강당 손잡이 지지",(x,3.82,z),(x,3.89,z),.021,"steel")
         s.box("강당 문틀 상단",u,3.91,2.24,3.07,.16,.065,"metal")
     for u in (10.645,15.015,19.385,23.755,28.125):
         s.box("강당 열 사각 기둥",u,2.91,0,.414,.74,2.69,"concrete",block=True)

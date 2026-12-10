@@ -530,9 +530,26 @@ function windowCounter(b) {
   for (const y of [cy-.87,cy+.87]) b.box('oak',1.13,y,h,.4,.06,.77);
   for (const y of [cy-.48,cy+.47]) {
     b.box('#434442',1.69,y,h+.42,.40,.41,.054);
-    b.box('#494b49',1.88,y,h+.54,.045,.39,.32);
-    for (const dx of [-.16,.16]) for(const dy of [-.155,.155]) {
-      b.cylinder('frame',1.69+dx,y+dy,h,.019,.015,.44,8);
+    // Photo 86: a clear gap under each rounded back pad and two exposed
+    // rear uprights continuing to the floor. Tubing and pitch are estimates.
+    const profile=[[-.158,.603],[.158,.603],[.178,.608],[.19,.624],
+      [.195,.643],[.195,.816],[.19,.839],[.175,.854],[.15,.86],
+      [-.15,.86],[-.175,.854],[-.19,.839],[-.195,.816],[-.195,.643],
+      [-.19,.624],[-.178,.608]];
+    const layer=offset=>profile.map(([v,z])=>
+      [1.851+(z-.603)*.103+offset,y+v,h+z]);
+    const front=layer(-.016),back=layer(.016),pad='#494b49';
+    b.face(pad,front.slice().reverse()); b.face(pad,back);
+    for(let i=0;i<profile.length;i++){
+      const j=(i+1)%profile.length;
+      b.face(pad,[front[i],front[j],back[j],back[i]]);
+    }
+    for(const s of [-1,1]){
+      const rearJoint=[1.858,y+s*.153,h+.444];
+      b.beam('frame',[1.871,y+s*.182,h+.001],rearJoint,.010,10);
+      b.beam('frame',rearJoint,[1.890,y+s*.153,h+.824],.010,10);
+      b.beam('frame',[1.51,y+s*.185,h+.001],
+        [1.541,y+s*.158,h+.444],.011,10);
     }
     b.block(1.69,y,.40,.41,.86,h);
   }

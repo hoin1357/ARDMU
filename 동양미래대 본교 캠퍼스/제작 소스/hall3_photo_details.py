@@ -186,8 +186,15 @@ def stair_landing(s):
     for v in (5.56,6.04,6.52,7.0,7.48):
         s.box("계단참 연결 의자 좌판",u-1.12,v,2.136,.35,.44,.044,"oak",block=True)
         s.box("계단참 연결 의자 등받이",u-1.31,v,2.16,.049,.43,.265,"oak")
+    # #17 and V23 show the common feet spreading toward the wall and aisle.
+    # Preserve the existing seat row, support stations, steel and landing.
+    center=u-1.13
     for v in (5.53,6.95,7.53):
-        s.rod("의자 공용 금속 다리",(u-1.13,v,1.76),(u-1.13,v,2.14),.020,"steel")
+        for side,foot in ((-1,-.145),(1,.160)):
+            s.rod("의자 공용 금속 다리 · 벌림",(center+foot,v,1.76),
+                  (center+side*.093,v,2.123),.018,"steel")
+        s.rod("의자 공용 금속 다리 · 상단 연결",(center-.099,v,2.123),
+              (center+.099,v,2.123),.016,"steel")
     s.rod("의자 아래 연결 프레임",(u-1.12,5.4,2.11),(u-1.12,7.58,2.11),.025,"steel")
     for v in (4.65,6.34,7.45):
         recessed_light(s,u-.79,v,4.325)

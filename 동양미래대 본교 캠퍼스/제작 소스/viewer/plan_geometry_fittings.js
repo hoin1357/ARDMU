@@ -1,3 +1,4 @@
+import {drawH6WestWaste} from './review_h6_west_waste.js';
 import {drawH6LoungePrinter} from './review_h6_lounge_printer.js';
 const steel = '#b3b5b2';
 const graphite = '#323737';
@@ -210,6 +211,7 @@ function hall3WestBins(item,s) {
   return true;
 }
 function appliance(item, s) {
+  if(drawH6WestWaste(item,s))return;
   if(hall3WestBins(item,s))return;
   const name = item.name;
   const p = panel(item, s);
