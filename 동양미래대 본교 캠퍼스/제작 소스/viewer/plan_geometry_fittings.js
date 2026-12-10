@@ -181,7 +181,36 @@ function kiosk(item, s) {
   s.block(0, 0, item.w * 0.91, item.d * 0.85, height);
 }
 
+// V03 14.267/14.500 and V23 47.771/48.004 show the SAME registered
+// receptacles: the broad steel one stands in front of the cooler, the
+// smaller white one farther back, next to the wall. Move each body and
+// blocker together. Offsets and sizes are estimated, not surveyed.
+function hall3WestBins(item,s) {
+  if(s.floorId!=='3h-1f' || item.y!==13.35)return false;
+  const silver=item.x===43.35 && item.name==='은색 원통형 휴지통';
+  const white=item.x===44.45 && item.name==='소형 백색 보조/배수통';
+  if(!silver&&!white)return false;
+  const dx=(silver?44.32:44.18)-item.x, dy=(silver?13.315:13.55)-item.y;
+  const r=silver?.109:.072, base=silver?.104:.061, h=silver?.320:.230;
+  const lip=silver?.004:.005, inset=silver?.026:.010, n=24;
+  const at=(rr,z,k)=>[dx+rr*Math.cos(2*Math.PI*k/n),dy+rr*Math.sin(2*Math.PI*k/n),z];
+  const ring=(rr,z)=>Array.from({length:n},(_,k)=>at(rr,z,k));
+  // No copied labels, plumbing or new finishes. The small bin's top is
+  // partly occluded: keep its inset shallow instead of inventing contents.
+  s.face(s.color,ring(base,0).reverse());
+  for(let k=0;k<n;k++){
+    const j=(k+1)%n, a=at(r,h,k), b=at(r,h,j);
+    const c=at(r-lip,h,j), d=at(r-lip,h,k);
+    s.face(s.color,[at(base,0,k),at(base,0,j),b,a]);
+    s.face(s.color,[a,b,c,d]);
+    s.face(s.color,[d,c,at(r-lip,h-inset,j),at(r-lip,h-inset,k)]);
+  }
+  s.face('#424743',ring(r-lip,h-inset));
+  s.block(dx,dy,2*r,2*r,h);
+  return true;
+}
 function appliance(item, s) {
+  if(hall3WestBins(item,s))return;
   const name = item.name;
   const p = panel(item, s);
   const r = Math.min(item.w, item.d) / 2;

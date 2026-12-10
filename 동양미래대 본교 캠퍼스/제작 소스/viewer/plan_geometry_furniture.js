@@ -1,3 +1,4 @@
+import {drawH6PCChair} from './review_h6_pc_chair.js';
 import {replaceHall1DenseCSign} from './review_h1_dense_c.js';
 import {libraryDenseStudy4} from './review_library_dense_study4.js';
 import {h6DenseCabinet} from './review_h6_dense_cabinets.js';
@@ -172,7 +173,8 @@ function tabletop(item, sh) {
       const x=((i+.5)/seats[row]-.5)*spacing;
       // These observed seats are tucked partly under the paired top.
       const fromEdge = item.tabletop_join === true ? .095 : southEntry ? .045 : .23;
-      chairShape(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
+      if(!drawH6PCChair(item,sh,row,i,x,side*(d/2+fromEdge),seatColor(item)))
+        chairShape(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
       if (name.includes("PC")) monitor(sh,x,-side*d*.17,top,side);
     }
   }
