@@ -1,3 +1,5 @@
+import {fixH8AtmMouth} from './photo_h8_atm_mouth.js';
+import atmMouth from './photo_h8_atm_mouth.json';
 import {addH8FoyerShellB} from './review_h8_foyer_shell_b.js';
 // 8호관 촬영 범위의 검토용 추정 형상. 기존 모델은 보존한다.
 // Units: inside8f1 local (u,v,height); dimensions and corridor attachment are not surveyed.
@@ -233,7 +235,8 @@ export function addH8ReviewDetails(T, level) {
   const kg=item('kiosk-front-detail',7.415,-4.02,0,-P/2,'2837');
   box(kg,'monitor',0,1.17,.008,.282,.445,.012);box(kg,'red',0,1.514,-.097,.379,.049,.22);
   box(kg,'steel',-.055,.853,.008,.11,.010,.009);box(kg,'black',.071,.816,.008,.063,.023,.009);
-  const am=item('kb-atm',7.10,-5.05,0,-P/2,'2837');
+  const [atmU,atmV]=atmMouth.atm;
+  const am=item('kb-atm',atmU,atmV,0,-P/2,'2837');
   box(am,'black',0,.046,0,.771,.092,.579);box(am,'steel',0,.448,0,.758,.727,.560);
   box(am,'pewter',0,.473,.287,.666,.658,.022);box(am,'yellow',0,.822,.288,.684,.041,.023);
   box(am,'dark',0,1.256,-.184,.743,.832,.197);
@@ -250,7 +253,7 @@ export function addH8ReviewDetails(T, level) {
   box(am,'dark',0,.991,.268,.517,.047,.140,-.14);
   box(am,'black',-.065,.978,.296,.179,.038,.045,-.14);
   for(let j=0;j<3;j++)for(let i=0;i<3;i++)box(am,'steel',.108+i*.032,1.019-j*.008,.225+j*.032,.022,.008,.018);
-  bbox(7.10,-5.05,.611,.797,1.96);
+  bbox(atmU,atmV,.611,.797,1.96);
 
   // Keep the review bay walkable *within itself*. No validated collision or portal is opened.
   level.plan.rects.push([start,vNear,stop,vFar]);
@@ -261,6 +264,7 @@ export function addH8ReviewDetails(T, level) {
     geo.setIndex(buf.i);geo.computeBoundingSphere();const mesh=new T.Mesh(geo,material[mat]);
     mesh.name=g.name+'/'+mat;mesh.userData.estimate=true;g.add(mesh);
   }
+  fixH8AtmMouth(T,level);
   addH8FoyerShellB(T,level);
   unit.dispose();circ.dispose();
   return root;

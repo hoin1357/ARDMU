@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "description": "Closed single leaf on the existing return between the green gallery seating and the three-bin bank; outline and metal closer only. Anchored to the existing wall face u=35.815; dimensions are relative estimates. Do not open the structural wall or introduce a passage, block or room.",
+  "parts": [
+    ["box","steel",35.793,-0.606,0.012,0.059,0.848,2.045],
+    ["box","black",35.783,-1.058,0.005,0.081,0.052,2.063],
+    ["box","black",35.783,-0.154,0.005,0.081,0.052,2.063],
+    ["box","black",35.783,-0.606,2.068,0.081,0.956,0.052],
+    ["box","metal",35.750,-0.870,1.977,0.029,0.190,0.030]
+  ]
+}

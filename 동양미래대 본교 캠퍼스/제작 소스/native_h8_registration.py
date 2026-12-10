@@ -109,12 +109,16 @@ def complete_paving(s, du, dv):
         s.face('바닥',[(x0,y0,0),(x1,y0,0),(x1,y1,0),(x0,y1,0)],'atrium_floor')
         s.face('천장',[(x0,y1,3.23),(x1,y1,3.23),(x1,y0,3.23),(x0,y0,3.23)],'chalk')
         for x in (x0,x1):
+            # Photo 2837: this single frontage carries the open passage beside the ATM.
+            if abs(x-RIGHT)<.00001 and abs(y1-SPLIT)<.00001:continue
             side_wall((x,y0),(x,y1))
     for x0 in (LEFT,RIGHT):
         side_wall((x0,mid),(x0+du,mid))
     for u in (1.44,4.45,6.61):
         recessed_light(s,u+du*.5,mid,3.22)
     align_stair_side_doors(s,du,dv)
+    from photo_h8_atm_mouth import add_mouth
+    add_mouth(s,sections)
     s.finish()
     return sections
 

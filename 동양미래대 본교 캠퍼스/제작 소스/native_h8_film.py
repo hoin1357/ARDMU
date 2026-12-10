@@ -12,6 +12,7 @@ from mathutils import Vector
 from survey_facade_doors import cut_prism
 from survey_geometry import Space, _materials
 from survey_interiors import horizontal_bar, recessed_light
+from photo_h8_entrance_soffit import apply_entrance_soffit
 from native_h8_car import add_ground_car
 from native_h8_field import apply_field_lobby
 from native_h8_registration import fit_ground_lobby, register_ground
@@ -105,7 +106,7 @@ def apply_h8_film(roots):
     owner=roots['H8']
     if owner.get('h8_film_lobby'):
         fit_ground_lobby(roots)
-        return 0
+        return apply_entrance_soffit(roots)
     objects=[obj for obj in owner.children_recursive if obj.get('survey_level')=='inside8f1']
     anchor=next(obj for obj in objects if obj.get('survey_plan'))
     plan=json.loads(anchor['survey_plan'])
@@ -136,5 +137,6 @@ def apply_h8_film(roots):
     apply_field_lobby(roots)
     register_ground(roots)
     fit_ground_lobby(roots)
+    apply_entrance_soffit(roots)
     owner['h8_film_lobby']=True
     return len(s.parts)

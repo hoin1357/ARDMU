@@ -184,14 +184,8 @@ def upper_gallery(s):
                      frame="chalk",pane="glass",bar=.028)
     for v in (-2.69,-.85):
         recessed_light(s,33.71,v,5.84)
-    s.box("계단 아래 화단 돌턱",30.44,.88,.008,1.84,.60,.26,"stone",block=True)
-    for i in range(24):
-        t=i*2.40
-        x=30.44+.61*math.cos(t);y=.88+.18*math.sin(t);z=.54+.29*(i%6)/5
-        s.rod("계단 아래 잎줄기",(x,y,.26),(x+.08*math.cos(t),y+.07*math.sin(t),z),.009,"green",sides=4)
-        s.face("계단 아래 잎",[(x,y,.36),(x+.11*math.cos(t)+.043,y+.11*math.sin(t),z),
-                               (x+.21*math.cos(t),y+.21*math.sin(t),z+.07),
-                               (x+.11*math.cos(t)-.043,y+.11*math.sin(t),z+.012)],"leaf")
+    from photo_h8_gallery_structure import build as photo_gallery_structure
+    photo_gallery_structure(s)
 
 
 def hall_finishes(s):
