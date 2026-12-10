@@ -344,6 +344,7 @@ function addDoor(d,index,b,height,drawing,makeBank) {
     }else b.box(d.studyTransom?'#7c7161':'frame',d.x,d.y,glassTop,width,.075,height-glassTop,deg);
   }else if(height>base+top+.06&&!layout.serviceOffice&&!(hasFrame&&d.source==='registered-library-link'))
     b.box(d.surroundFinish||'wall',d.x,d.y,base+top+.06,width,.11,height-base-top-.06,deg);
+  if(layout.kind==='open')return; // Only the frame/head; no glass leaf or collider.
   const pair=layout.kind==='double'||layout.kind==='sliding';
   const rooftop=drawing.id==='4h-6f'&&(d.photoRole==='club-roof-door'||index===2);
   const slide=layout.kind==='sliding', side=rooftop||((d.side??1)>0)?1:-1;

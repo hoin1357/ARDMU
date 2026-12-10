@@ -40,6 +40,9 @@ export function planDoorLayout(drawing,d,index=drawing.doors.indexOf(d)) {
   // room receive a closed leaf, except where the independent stair/lift model
   // already supplies the threshold.
   const sharedLink=d.source==='registered-library-link';
+  // V18 00:53–59: preserve the design corridor's trim but don't spawn a
+  // closed leaf in the opening into the wood-floored passage.
+  if(d.kind==='open'&&d.keepFrame)return {category:null,kind:'open',width:d.w,serviceOffice:false};
   if(d.kind==='gate'||d.kind==='open'&&!d.inferred&&!sharedLink)return null;
   if(d.inferred&&(listed(d,stairOpenings[drawing.id])||drawing.elevators.some(cab=>atLift(d,cab))))return null;
   const entry=d.source==='exterior-model'||Boolean(d.routeKey)||sharedLink||
