@@ -1,6 +1,7 @@
 """Library corner, courtyard rail and planted edges visible in the 2021/2025 photos."""
 from math import cos, sin, pi
 from pathlib import Path
+import json
 import random
 
 import bpy
@@ -157,12 +158,26 @@ def hall_one(root):
     obs=p.finish('1호관 광장 사진에서 차양 위의 서향 단창 중 아래서 둘째와 넷째 창이 기울어 열린 부분만 재현. 그 사이 창은 나뭇잎에 가려져 미확인.')
     obs['사진 근거']=official
     p=Piece(root,'1호관 북향 기단의 붉은 노출 부속')
-    red=surface('1호관 기단의 짙은 붉은 도장',(123,43,44),.61,.21)
-    for x,h in [(67.29,.64),(67.48,.60)]:
-        p.tube((x,37.13,GRADE+.025),(x,37.13,GRADE+h),.058,red)
-        p.tube((x,37.13,GRADE+h),(x+.22,37.13,GRADE+h),.064,red)
-    obs=p.finish('공식 광장 사진의 두 단창 사이 기단에 보이는 짧은 붉은 세로 부속과 꺾임. 용도·벽 뒤 연결은 미확인.')
-    obs['사진 근거']=official
+    src = Path(__file__).with_name('viewer')/'hq_plinth_photo29.json'
+    spec = json.loads(src.read_text(encoding='utf-8'))
+    assert abs(GRADE-spec['datum']) < .0001
+    red = surface('1호관 기단의 짙은 붉은 도장',(155,46,45),.58,.12)
+    metal = surface('1호관 기단 노출 부속의 원형 금속',(94,98,96),.47,.58)
+    light = surface('1호관 기단 노출 부속의 밝은 원형 면',(211,211,198),.43,.44)
+    dx,dy=spec['direction']
+    for x,y in spec['anchors']:
+        def point(s,h):
+            return (x+dx*s,y+dy*s,GRADE+h)
+        stations=[(0,.01),*spec['bend']]
+        for a,b in zip(stations,stations[1:]):
+            p.tube(point(*a),point(*b),spec['uprightRadius'],red,14)
+        end=spec['bend'][-1][0]
+        h,r,l=spec['height'],spec['endRadius'],spec['endLength']
+        p.tube(point(end-.003,h),point(end+l,h),r,metal,16)
+        f=end+l+spec['frontGap']
+        p.tube(point(end+l-.002,h),point(f+.006,h),spec['faceRadius'],light,16)
+    obs=p.finish('현장 사진 29에서 세 개의 붉은 곡관과 둥근 금속 앞면이 보인다. 기존 기단 고정점을 유지했고 굽힘·깊이·정확한 간격은 추정. 벽 뒤 구조는 변경하지 않음.')
+    obs['사진 근거']='캠퍼스 현장 사진 29'
 
 
 def hedge(root,label,x0,x1,y0,y1):

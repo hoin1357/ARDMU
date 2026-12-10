@@ -1,3 +1,7 @@
+import {buildPhotoPass as buildHall1GalleryA} from './photo_h1_gallery_a.js';
+import {addHall1PhotoD} from './review_hall1_photo_d.js';
+import {buildPhotoPass as buildHall1GalleryC} from './photo_h1_gallery_c.js';
+import {createHall1PhotoE} from './review_hall1_photo_e.js';
 import {createHall1MapReview} from './review_hall1_map.js';
 import {addH3Review104} from './review_h3_104.js';
 import {createHall1Review} from './review_hall1.js';
@@ -7,6 +11,15 @@ import {addH3ReviewDetails} from './review_h3_estimates.js';
 export function addPlanReviewEstimates(T,level) {
   if(level.plan.id==='3h-1f'){addH3ReviewDetails(T,level);addH3Review104(T,level);}
   if(['1h-1f','1h-4f'].includes(level.plan.id)) level.group.add(createHall1Review(T,level.plan.id));
+  const gc=buildHall1GalleryC(T,level.plan.id,level.drawing);
+  if(gc)level.group.add(gc);
+  if(['1h-1f','1h-4f'].includes(level.plan.id)){
+    const ga=buildHall1GalleryA(T,level.plan.id,level.drawing);
+    if(ga)level.group.add(ga);
+  }
+  addHall1PhotoD(T,level);
+  const e=createHall1PhotoE(T,level.drawing);
+  if(e)level.group.add(e);
   if(level.plan.id==='1h-4f') {
     const relief=createHall1MapReview(T,level.drawing);
     if(relief)level.group.add(relief);

@@ -1,7 +1,9 @@
 // Reversible, photo-guided review geometry for the existing Hall 1 floor groups.
 // Dimensions/locations use the existing model frame, not a survey. No pictures,
 // floor portals, destination floors, functional fire equipment or door events.
+import {hall1PhotoBReviewItems,hall1PhotoBDirectory,drawHall1PhotoBays,addHall1PhotoBSeatCollision,createHall1PhotoB} from './review_hall1_photo_b.js';
 export const hall1ReviewItems = [
+ ...hall1PhotoBReviewItems,
  ['hq-west-guard','1h-4f','도서관 연결문 앞 세 갈래 계단 · 가운데 가로난간',[3.4,14.17,0.85],[4.8,12.05,123],'보이는 가로 손스침과 가로살. 양끝 체결·높이는 추정. 3층 출입 미구현.'],
  ['hq-social-sash','1h-4f','소셜허브 두 문 사이 창 · 중간 가로틀',[24.2,21.76,1.51],[26.45,20.1,140],'사진의 하부 가로틀. 간격·깊이는 현행 창틀에 맞춘 추정.'],
  ['hq-social-edge','1h-4f','소셜허브 곡선 카펫 경계 · 금속 띠',[30.69,18.05,.01],[29.1,15.65,54],'카펫과 타일 사이의 얇은 띠. 단면과 폭 추정.'],
@@ -20,7 +22,7 @@ export const hall1ReviewItems = [
  ['hq-window-planter','1h-1f','103호 창가 · 화분 앞 이어진 식재대 턱',[21.56,20.11,.47],[21.69,18.62,96],'실사진 분홍 상단과 낮은 앞면, 기존 화분 유지. 보이는 중간 구간의 폭·끝 추정.'],
  ['hq-welcome-lintel','1h-1f','103호 입구 · 고정 기둥 사이 상부 띠',[20.62,12.73,2.96],[20.46,11.20,85],'기둥과 맞닿는 낮은 입구 띠. 문이나 새 칸막이는 추가하지 않음.'],
  ['hq-history-ledge','1h-1f','1965 연혁벽 · 낮은 전시 턱',[18.92,5.57,.22],[19.30,7.01,-104],'낮은 상판과 앞면. 너비·깊이와 통로 오른쪽 경계 추정.'],
- ['hq-gallery-seats','1h-1f','웰컴갤러리 · 벽 속 좌석 두 칸과 맞은편 한 칸',[23.2,8.70,1.12],[23.6,7.24,104],'같은 사진에서 구분되는 2+1개의 좌판과 개구. 깊이·방향은 현행 건물 앵커로 추정.'],
+ ['hq-gallery-seats','1h-1f','웰컴갤러리 · 화면 오른편 두 칸과 연혁 옆 직각 한 칸',[24.21,5.515,1.10],[24.36,7.19,-95],'여러 사진에서 두 칸–지도–연혁이 같은 쪽, 한 칸은 직각 반환벽. 절대 위치·치수 추정.'],
  ['hq-gallery-screen','1h-1f','웰컴갤러리 통로 끝 · 벽면 화면 테두리',[26.90,6.94,1.52],[25.05,6.94,0],'뒤쪽 벽에 보이는 화면과 외곽틀. 매입 여부·깊이는 미확인.'],
 ];
 export const hall1CenterBarrier = {floor:'1h-4f',center:[3.4,14.17],size:[2.64,.068,1.02],bottom:0};
@@ -34,7 +36,7 @@ export function createHall1Review(T,floorId) {
    door:[0x393a3b,.74,.05],glass:[0x586c73,.41,.16], wall:[0xd1cec7,.86,.01],
    bench:[0x795942,.85,.01],seat:[0x554844,.85,.01], edge:[0x847c67,.62,.19],
    tread:[0xb29758,.79,.02], stripe:[0xb68185,.81,.02], slate:[0x484b4b,.81,.01],
-   mint:[0x91b7a8,.91,.01],crimson:[0xa3454c,.87,.01],ivory:[0xd7d6d2,.83,.02],lcd:[0x3b515b,.46,.12]};
+   bayLight:[0xf0d59d,.80,.04],mint:[0x91b7a8,.91,.01],crimson:[0xa3454c,.87,.01],ivory:[0xd7d6d2,.83,.02],lcd:[0x3b515b,.46,.12]};
  function material(key){if(!matCache.has(key)){
    const [color,roughness,metalness]=materials[key];
    const m=new T.MeshStandardMaterial({color,roughness,metalness});m.name='HQ-review-'+key;matCache.set(key,m);
@@ -214,25 +216,13 @@ export function createHall1Review(T,floorId) {
    box('shadow',18.80,5.531,.010,3.27,.271,.057);box('slate',18.80,5.556,.067,3.34,.316,.167);
    box('ivory',18.80,5.563,.234,3.37,.331,.045);
  });
- el('hq-gallery-seats',()=>{
-   // The paired lining sits over the existing wide gallery bench without
-   // moving the separate string-curtain box, display plinth or route.
-   const bay=(x,y,w,sign)=>{const d=.47,h=1.475,z=.45;
-     box('seat',x,y+sign*.048,z,w-.056,d-.065,.077);
-     box('dark',x,y-sign*.190,z+.077,w-.044,.058,h-.077);
-     box('bench',x,y-sign*.155,z+.101,w-.081,.029,.319);
-     for(const s of [-1,1])box('ivory',x+s*(w/2-.030),y,z,.060,d,h);
-     box('ivory',x,y,z+h-.084,w,d,.084);
-     box('wall',x,y+sign*.179,.016,w,.071,z-.016);
-   };
-   bay(22.58,8.71,1.229,-1);bay(23.83,8.71,1.229,-1);
-   bay(24.118,5.527,1.27,1);
- });
+ el('hq-gallery-seats',()=>drawHall1PhotoBays(box));
  el('hq-gallery-screen',()=>{
    box('shadow',26.884,6.99,.978,.085,1.29,.799);
    box('lcd',26.833,6.99,1.007,.029,1.224,.739);
    box('metal',26.814,6.99,1.746,.023,1.29,.030);
  });
+ if(floorId==='1h-1f')root.add(createHall1PhotoB(T));
  return root;
 }
 
@@ -244,8 +234,9 @@ export function addHall1ReviewCollision(drawing,b) {
 // two tagged kiosk dummies and the generic Hall 1 gallery bench. Retain the
 // originals in Git and the normal floor plan: this is an editable review version.
 export function replaceHall1ReviewFurniture(drawing,item,b) {
+ if(hall1PhotoBDirectory(drawing,item))return true; // superseded portrait panel has no floor obstruction
  if(drawing.id==='1h-1f'&&item.kind==='bench'&&item.name==='화이트 벽면 매립 고정 벤치 + DMU 1F 입체 안내도'&&item.x===23.2&&item.y===8.7){
-   b.centerBlock(item.x,item.y,item.w,item.d,.50); // original two-bay bench footprint exactly
+   addHall1PhotoBSeatCollision(b); // matching footprints at the corrected three seats and their individual tables
    return true;
  }
  if(drawing.id!=='1h-4f'||item.kind!=='kiosk'||item.y!==4.65)return false;

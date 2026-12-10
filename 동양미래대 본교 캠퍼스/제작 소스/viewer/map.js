@@ -1,3 +1,4 @@
+import {replaceHqExteriorReview} from './review_hq_exterior.js';
 import { makeDaylight } from './render_environment.js';
 import {finishCampusGlazing} from './campus_glazing.js';
 import {showTerraceOutside} from './plan_terrace.js';
@@ -44,6 +45,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   let camera=perspective,control=orbit;
   const [{scene:model},daylight]=await Promise.all([loadModel(),makeDaylight(renderer,scene)]);
   if(contextLost)return;
+  replaceHqExteriorReview(T,model);
   finishCampusGlazing(T,model);
   const studies=extractRoomStudies(T,model);
   scene.add(model);
@@ -359,6 +361,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   const reviewStops=Object.freeze({
     'review-h8-crt':['h8','inside8f1',7.82,1.08,104,.014,'8호관 TV 조형물'],
     'review-h8-rooms':['h8','inside8f1',9.10,-5.18,0,-.02,'8호관 ROOM 복도'],
+    'review-hq-gallery':['hq','1h-1f',21.90,6.75,-.58,-.014,'1호관 웰컴갤러리'],
     'review-hq-rail':['hq','1h-4f',4.8,12.05,123,-.13,'1호관 가로 난간'],
     'review-lib-stair':['lib','lib-4f',28.10,11.40,182,-.065,'도서관 목재 단'],
     'review-lib-shelf':['lib','lib-4f',10.50,15.00,213,-.025,'도서관 서가'],

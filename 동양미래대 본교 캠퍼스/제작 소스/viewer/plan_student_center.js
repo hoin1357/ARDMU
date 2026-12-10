@@ -12,6 +12,8 @@ const replacements = new Set([
   'SOCIAL HUB 백라이트 루버 벽',
 ]);
 
+import {buildPhotoEBooth} from './review_hall1_photo_e.js';
+
 export function suppressStudentFurniture(id, item) {
   return id === '1h-4f' && (replacements.has(item.name) || isNumberedBooth(item));
 }
@@ -196,6 +198,7 @@ function numberedBooths(drawing,b) {
   // 00:17.12, looking west from the stairs: a straight top over each bay,
   // dark seals around the closed amber panes, and large white numerals low down.
   for(const item of drawing.furniture.filter(isNumberedBooth)) {
+    if(buildPhotoEBooth(b,item))continue;
     const {x,y,w,d}=item, faceX=x+w/2, mustard='#d7b440';
     // The plan enumerates these objects north to south. From the east stair
     // the filmed decals read 1, 2, 3 from left to right (01 at 00:17.125).

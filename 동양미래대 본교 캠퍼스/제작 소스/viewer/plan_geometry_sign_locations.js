@@ -31,7 +31,7 @@ export function addDrawingSigns(drawing, addText) {
 
   if (drawing.id === "1h-1f") {
     const board = fixture("대학본부 1F");
-    if (board) {
+    if (board && !(board.kind==='board' && board.x===40 && board.y===26.1 && board.name==='대학본부 1F 전체 층별 안내판 (EV1·EV2 사이 서벽)')) {
       addText("대학본부 1F", board.x - .057, board.y, 1.80, .90, .13, 180,
         "#426397", "#fffef7");
     }

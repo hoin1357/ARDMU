@@ -401,11 +401,12 @@ const models = {
   stool, sofa, bench:sofa, bookshelf:shelf, locker, counter, study_booth:booth,
 };
 
+import {isPhotoPassACurtain} from './photo_h1_gallery_a.js';
 import {replaceHall1ReviewFurniture} from './review_hall1.js';
 
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
-    if(replaceHall1ReviewFurniture(drawing,original,builder))continue;
+    if(isPhotoPassACurtain(drawing,original)||replaceHall1ReviewFurniture(drawing,original,builder))continue;
     let item = original;
     // Keep the paired bins along the planter, preserve a continuous aisle
     // behind the Blue Cube seats, and pull the joined sectional clear of
