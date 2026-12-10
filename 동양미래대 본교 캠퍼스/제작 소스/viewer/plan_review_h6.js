@@ -13,8 +13,53 @@ export const hall6ReviewColors=Object.freeze({
   glass:'#b1c0bb', transom:'#a8b8b1', edge:'#646b67', trim:'#a2a49c',
   hardware:'#4c524e', timber:'#c9ad8b', backing:'#b9a081', panel:'#e6e6df'
 });
+// V26 29.506 / 31.273 / 32.273, cross-angle V07 09.500:
+// the silver D is printed low on one stationary return, not on a door.
+// Keep all glazing, jambs, neighbouring panes and collisions untouched.
+function drawEastStudyReturnD(drawing,b) {
+  const w=drawing.walls.find(q=>q.kind==='glass'&&q.x1===84.5&&q.x2===85.8&&
+    q.y1===9.2&&q.y2===9.2&&!q.photoRole);
+  if(!w)return;
+  const v=w.y1+.0127; // just in front of the existing .021 m glazing, facing the corridor approach (+v)
+  const material='#c4ccc3';
+  const center=.766, zc=.720;
+  // Clockwise in (u,height) to face the approach (+v). x on the photo
+  // increases toward -u, so the curved right edge turns toward the lounge.
+  function outline(points, width) {
+    const miter = (a,p,c)=>{
+      const normal=(s,t)=>{
+        const du=t[0]-s[0], dz=t[1]-s[1], l=Math.hypot(du,dz);
+        return [-dz/l,du/l];
+      };
+      const n=normal(a,p), m=normal(p,c), k=(width/2)/(1+n[0]*m[0]+n[1]*m[1]);
+      return [(n[0]+m[0])*k,(n[1]+m[1])*k];
+    };
+    const n=points.length;
+    const edges=points.map(([u,z],i)=>{
+      const [a,c]=miter(points[(i+n-1)%n],points[i],points[(i+1)%n]);
+      return [[u-a,v,z-c],[u+a,v,z+c]];
+    });
+    for(let i=0;i<n;i++) {
+      const a=edges[i],c=edges[(i+1)%n];
+      b.face(material,[a[1],c[1],c[0],a[0]]);
+    }
+  }
+  for(let ring=0;ring<14;ring++){
+    const k=1-ring*.070, dx=.478*k, dz=.574*k;
+    const x=w.x2-center, lhs=x+.681*k;
+    const pts=[[lhs,zc+dz]];
+    for(let step=0;step<=28;step++){
+      const t=Math.PI*step/28;
+      pts.push([x-dx*Math.sin(t),zc+dz*Math.cos(t)]);
+    }
+    pts.push([lhs,zc-dz]);
+    outline(pts,ring===13?.0064:.0048);
+  }
+}
+
 export function addHall6Review(drawing, b) {
   if (drawing.id !== '6h-1f') return;
+  drawEastStudyReturnD(drawing,b);
   const c=hall6ReviewColors;
   const box=(mat,x,y,z,w,d,h)=>b.box(mat,x,y,z,w,d,h);
   const s=hall6Review.study, L=s.v1-s.v0, step=L/s.bays;
