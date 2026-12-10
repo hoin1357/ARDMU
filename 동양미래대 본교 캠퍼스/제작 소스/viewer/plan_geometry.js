@@ -17,6 +17,7 @@ import * as vertical from './plan_geometry_vertical.js';
 import {isWestStairBackWall} from './plan_hq_west.js';
 import {addPlanFurniture} from './plan_geometry_furniture.js';
 import {createPlanSigns,addDrawingSigns} from './plan_geometry_signs.js';
+import {buildHall4DenseC} from './review_h4_dense_c.js';
 import {addHall6WallFinish} from './plan_hall6_details.js';
 import {buildHall6PhotoC,hall6PhotoCWallForRender,hall6PhotoCReplacesWood} from './review_h6_photo_c.js';
 import {hall6StairDoorB,hall6EastStairLeafB,addHall6StairPullB,addHall6SouthCloserB} from './photo_h6_stairs_b.js';
@@ -250,13 +251,20 @@ function addWall(w,drawing,b,height,registration){
   stripe(surround,head,top-head);
   stripe(metal,sill,.038,thickness+.01);
   if(w.transomBase)stripe(metal,w.transomBase,.06,thickness+.01);
-  const bays=w.frameBays??(w.studyFront||photoEtching?1:Math.max(1,Math.ceil(length/1.55)));
+  // V25 09.001-09.767: one end pane, with its perimeter and horizontal rail intact.
+  // The existing collision block was already built above, before this visual division.
+  const h4SouthEndPane=drawing.id==='4h-1f'&&w.kind==='window'&&
+    w.x1===9.35&&w.x2===12.25&&w.y1===.72&&w.y2===.72;
+  const bays=h4SouthEndPane?1:(w.frameBays??(w.studyFront||photoEtching?1:Math.max(1,Math.ceil(length/1.55))));
   for(let i=0;i<=bays;i++)b.box(metal,w.x1+dx*i/bays,w.y1+dy*i/bays,sill,.036,thickness,head-sill,deg);
 }
 
 import {h6WestRole,h6WestFrame,h6WestTransom,h6WestPull,h6WestLowerEdge} from './review_h6_photo_e.js';
 
+import {denseEKind,denseEHandle} from './review_h4_dense_e.js';
+
 function addDoor(d,index,b,height,drawing,makeBank) {
+  const denseE=denseEKind(drawing,d,index);
   const h6Face=h6WestRole(drawing,d);
   if(h6Face)d=h6WestFrame(h6Face,d);
   const layout=planDoorLayout(drawing,d,index);
@@ -373,6 +381,7 @@ function addDoor(d,index,b,height,drawing,makeBank) {
     h6WestLowerEdge(widthAt,h6Face,leaf);
     const pull=-end*(leaf/2-.115);
     for(const face of [-1,1]){
+      if(denseEHandle(denseE,face,widthAt,pull))continue;
       if(h6Face)h6WestPull(widthAt,h6Face,pull,end,face);
       else if(d.leafStyle==='library-link'||d.leafStyle==='field-exit'){
         const field=d.leafStyle==='field-exit';
@@ -506,5 +515,6 @@ export function createPlanGeometry(T,drawing,registration={}) {
     return {p:new T.Vector3(p.x,p.y,p.z),color,power,reach,down:true};
   });
   addPlanReviewEstimates(T,{plan,nav,group,drawing,registration});
+  const h4DenseC=buildHall4DenseC(T,{plan,drawing});if(h4DenseC)group.add(h4DenseC);
   return {plan,nav,group,drawing,registration,fixtures,terrace,doorBanks};
 }

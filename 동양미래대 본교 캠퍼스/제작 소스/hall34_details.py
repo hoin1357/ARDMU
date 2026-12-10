@@ -73,7 +73,7 @@ def hall4_wings(s):
     s.box("복도 끝 채광창 외틀",-17.873,0,.94,.13,1.49,1.74,"h4_frame")
     s.panel("복도 끝 채광 유리",-17.798,0,1.015,1.32,1.57,(1,0),"h4_window")
     s.box("채광창 가로 살",-17.784,0,1.67,.043,1.35,.049,"metal")
-    s.box("채광창 세로 살",-17.784,.01,1.71,.042,.038,.86,"metal")
+    # V25 00:09.267 and 00:09.501 show one unobstructed upper pane; retain the horizontal transom.
     for j in range(6):
         s.box("복도 창 상단 블라인드",-17.773,0,2.597-j*.043,.048,1.35,.028,"h4_frame")
     # Door returns and shallow piers flank the long wings in 83 and 87.

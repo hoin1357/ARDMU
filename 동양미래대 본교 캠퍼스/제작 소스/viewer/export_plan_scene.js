@@ -25,7 +25,7 @@ async function exportFloors() {
       if (!obj.isMesh) return;
       for (const text of obj.userData.inscriptions || []) {
         for (const ch of text) {
-          if (!signOutlines[ch]) throw new Error(`Missing sign glyph "${ch}" in ${id}: ${text}`);
+          if (!signOutlines[ch]&&!obj.userData.inscriptionOutlineOverrides?.[text]?.includes(ch)) throw new Error(`Missing sign glyph "${ch}" in ${id}: ${text}`);
         }
       }
       meshes++;

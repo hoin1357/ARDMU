@@ -1,6 +1,8 @@
+import {h4DenseBCoreFloor,h4DenseBPlate} from './review_h4_dense_b.js';
 // The elevator-corridor film crosses the lobby at 00:34–00:46. On the club
 // floor, 00:03–00:06 records the stair portal and 00:16–00:20 the mural.
 export function hall4FilmFloor(id, zone) {
+  if(h4DenseBCoreFloor(id,zone))return h4DenseBPlate;
   if (id === '4h-6f' && zone.name.includes('옥상 목재 데크 브리지')) return 'clubRoofBoards';
   if (id === '4h-6f' && /동아리 복도|중앙 계단실|중앙 계단 상부/.test(zone.name)) return 'hall4ClubFloor';
   if (id === '4h-1f' && /^(북측 복도|남측 복도|중앙 로비|동측 정문 출입부|중앙 계단·)/.test(zone.name)) return 'hall4LobbyGranite';
@@ -114,12 +116,15 @@ function exitLight(b,x,y,z,front) {
   stripe(-.018,.174,-.019,.176,.014);
 }
 
+import {addH4DenseARoofLeaf,addH4DenseAFixed} from './photo_h4_dense_a.js';
+
 export function addHall4RoofLeafGraphic(b,d,end) {
   // At 00:19.875 "ma" turns away with the open west leaf. The east leaf
   // carries "ke" and the small "others", followed by "it" on the fixed wall.
   const x=d.x+end*d.w/4, y=d.y-.034, ink='#d8d5ca';
   b.sign(end<0?'ma':'ke',x,y,1.29,d.w*.415,.43,-90,null,ink);
   if(end>0)b.sign('others',x,y,1.73,.35,.083,-90,null,ink);
+  addH4DenseARoofLeaf(b,d,end);
 }
 
 function rooftopLettering(b,drawing) {
@@ -135,6 +140,7 @@ function rooftopLettering(b,drawing) {
 }
 
 function clubFloor(b,drawing) {
+  addH4DenseAFixed(b,drawing);
   const central=drawing.doors.find(d=>d.orient==='V'&&d.x===9.5&&d.y===26.8);
   if(central){
     const front=central.x+.086, base=2.23, top=b.ceilingHeight-.025;

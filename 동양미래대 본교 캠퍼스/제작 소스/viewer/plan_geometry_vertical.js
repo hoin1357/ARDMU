@@ -3,6 +3,7 @@ import {headquartersAtrium,headquartersFlight,headquartersStairHall,headquarters
 import {addLibraryAtrium, libraryAtrium, libraryHeadroom, libraryLandings} from './plan_library_stair.js';
 import {westStair,buildWestStair} from './plan_hq_west.js';
 import {addHall4OrangeCheek} from './plan_film_hall4.js';
+import {h4DenseBPlate} from './review_h4_dense_b.js';
 import {addH4EstimatedLowerRail,addH4EstimatedDoor} from './plan_review_h4.js';
 import {addHqGroundStairEdges} from './plan_film_hqground.js';
 
@@ -110,7 +111,8 @@ function stairFlight(b, stair, opts) {
     if(opts.central3)section(b,f,s-.003,s,0,f.width,top-rise,rise,'#202022');
     // Recess the contrasting anti-slip strip into the front of each tread.
     const nose = opts.down ? s + width - 0.052 : s + 0.032;
-    section(b, f, nose, nose + 0.024, 0, f.width - 0.15, top, 0.003, opts.strip);
+    if (!(opts.northEntrance && opts.joinEnd) || i===0)
+      section(b, f, nose, nose + 0.024, 0, f.width - 0.15, top, 0.003, opts.strip);
   }
   slab(b, f, end, f.length, height, opts.stone);
   if(opts.central3){
@@ -716,7 +718,7 @@ export function addPlanVertical(drawing, builder) {
   }
   for (const pair of pairs) {
     const pairStyle=pair.headquartersOpen?{stone:'hqStairStone',strip:'hqStairMetal',rail:STEEL}:
-      {...style,rail:drawing.id.startsWith('4h')?ORANGE:STEEL};
+      {...style,stone:drawing.id==='4h-6f'&&pair.index===1?h4DenseBPlate:style.stone,strip:drawing.id==='4h-6f'&&pair.index===1?'#788181':style.strip,rail:drawing.id.startsWith('4h')?ORANGE:STEEL};
     pairOfFlights(builder,pair,pairStyle,drawing.id==='4h-1f',drawing.id==='4h-6f',pair.headquartersOpen&&headquartersAtrium(drawing));
     if(pair.headquartersOpen)headquartersStairHall(builder,drawing,pair);
   }

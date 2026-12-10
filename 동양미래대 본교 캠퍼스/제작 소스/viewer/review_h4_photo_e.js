@@ -67,6 +67,24 @@ function prism(b,mat,poly,base,top){
  b.face(mat,lo.slice().reverse());b.face(mat,hi);
  for(let i=0;i<poly.length;i++){const j=(i+1)%poly.length;b.face(mat,[lo[i],lo[j],hi[j],hi[i]]);}
 }
+const southWindowMullion='4호관 중앙 로비 · 채광창 세로 살';
+export function hideH4SouthWindowMullion(T,nodes){
+ // V25 09.001/09.267/09.501: the upper pane is continuous. Released GLBs
+ // still carry the old single middle bar. Leave the window and collision intact.
+ const matches=nodes.filter(o=>o.isMesh && !o.children?.length &&
+   o.userData.campus_plan_photo===ID && o.userData.survey_level==='inside4' &&
+   o.userData.component_role==='survey_interior' && o.userData['부위']===southWindowMullion);
+ if(matches.length!==1)return 0;
+ const o=matches[0],g=o.geometry;
+ if(!g?.attributes?.position?.count)return 0;
+ if(!g.boundingBox)g.computeBoundingBox();
+ const c=g.boundingBox.getCenter(new T.Vector3()),s=g.boundingBox.getSize(new T.Vector3());
+ if(Math.abs(c.x-10.790)>.022 || Math.abs(c.y-2.140)>.028 || Math.abs(c.z+.870)>.022 ||
+    Math.abs(s.x-.038)>.018 || Math.abs(s.y-.860)>.035 || Math.abs(s.z-.042)>.018)return 0;
+ o.visible=false;
+ return 1;
+}
+
 export function eSouthLocker(b,item){
  const {x,y,w,d}=item;const n=item.count||7,levels=5,face=x+w/2;
  const low=y-d/2,high=y+d/2,top=2.41,doorBottom=.102,dy=d/n,dz=(top-doorBottom)/levels;
@@ -89,6 +107,14 @@ export function eSouthLocker(b,item){
  b.box(returnBlue,x,y,top,w+.012,d+.01,.19);
  const x0=x-w/2+.006,x1=face+.045;
  prism(b,returnBlue,[[x0,low-.012],[x1-.06,low-.012],[x1,low+.13],[x1,high-.14],[x1-.075,high+.020],[x0,high+.020]],2.60,2.77);
+ // V25 02.267–03.500 (approach) and 11.001 (reverse): three visible round
+ // covers in the blue underside, distinct from the existing oak downlights.
+ // Fit within the existing shallow overhang; no light sources or solids.
+ for(const f of [.17,.50,.83]){
+   const u=face+.024,v=low+d*f;
+   b.cylinder('#aab3b7',u,v,2.591,.018,.018,.009,16);
+   b.cylinder('#f1f5f6',u,v,2.587,.013,.013,.004,16);
+ }
  // Tall closed return at the north (approach) end; it stays in the cabinet plan strip.
  prism(b,returnBlue,[[x0,high-.063],[x1,high-.063],[x1-.04,high+.016],[x0,high+.016]],.024,2.60);
  // The colored floor edge tapers as it meets the stone, not a raised platform.

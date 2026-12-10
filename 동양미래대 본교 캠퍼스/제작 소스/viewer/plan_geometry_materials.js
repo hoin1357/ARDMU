@@ -1,4 +1,5 @@
 import {glazingStyles} from './campus_glazing.js';
+import {h4DenseBCheckSample,h4DenseBPlate} from './review_h4_dense_b.js';
 
 // UVs are measured in metres on each face. The RGB midtones and module sizes
 // for the stone, tile, paving and wood follow the balanced survey_assets crops.
@@ -25,6 +26,7 @@ const palettes = {
   hall4LobbyGranite: { rgb: '#68655d', rough: .29, pattern: 'hall4Granite', span: [1.10, 1.10] },
   clubRoofBoards: { rgb: '#927867', rough: .83, pattern: 'clubRoofWood', span: [1.14,.429] },
   hall4ClubFloor: { rgb: '#504a43', rough: .34, pattern: 'hall4ClubAggregate', span: [1.30, 1.30] },
+  [h4DenseBPlate]: { rgb: '#919b9c', rough: .52, metal: .25, pattern: h4DenseBPlate, span: [.245, .245] },
   hall4ClubCeiling: { rgb: '#d8d5cb', rough: .91, pattern: 'paint', span: [1, 1] },
   hall4OpenSoffit: { rgb: '#343639', rough: .89, pattern: 'paint', span: [1, 1] },
   hall4LobbyMarble: { rgb: '#ceccc1', rough: .31, pattern: 'hall4VeinedPanel', span: [1.67, 2.84] },
@@ -90,6 +92,7 @@ function edgeDistance(value) {
 function sample(pattern, x, y) {
   const u = (x + .5) / size, v = (y + .5) / size;
   const grain = noise(x, y) - .5;
+  if(pattern===h4DenseBPlate)return h4DenseBCheckSample(u,v,grain);
   if(pattern==='transomReflection'){
     // A dark opaque pane reflects the pale overhead fascia and ceiling lamps.
     // Keep the sheen and light spots on its material in both WebGL and glTF.

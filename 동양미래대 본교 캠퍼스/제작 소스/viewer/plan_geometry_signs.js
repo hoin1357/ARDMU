@@ -3,9 +3,11 @@ export { addDrawingSigns } from "./plan_geometry_sign_locations.js";
 
 const glyphCache = new Map();
 
-function glyphMesh(T, character) {
-  if (glyphCache.has(character)) return glyphCache.get(character);
-  const [advance, islands] = outlines[character] || outlines["□"];
+function glyphMesh(T, character, extraOutlines) {
+  // An optional per-sign record never changes fallback glyphs on other signs.
+  const custom=extraOutlines?.[character], key=custom??character;
+  if (glyphCache.has(key)) return glyphCache.get(key);
+  const [advance, islands] = custom || outlines[character] || outlines["□"];
   const vertices = [], indices = [];
   let low = Infinity, high = -Infinity;
   for (const island of islands) {
@@ -26,7 +28,7 @@ function glyphMesh(T, character) {
     for (const [a, b, c] of faces) indices.push(offset + a, offset + b, offset + c);
   }
   const glyph = {advance, vertices, indices, low, high};
-  glyphCache.set(character, glyph);
+  glyphCache.set(key, glyph);
   return glyph;
 }
 
@@ -34,6 +36,7 @@ function glyphMesh(T, character) {
 // on an existing object by passing null for its backing.
 export function createPlanSigns(T, group, illuminated = false) {
   const positions = [], colors = [], indices = [], labels = [];
+  const outlineOverrides = new Map();
   const colorCache = new Map();
   let luminousLetters;
 
@@ -43,9 +46,9 @@ export function createPlanSigns(T, group, illuminated = false) {
   }
 
   function addText(text, x, y, bottom, width, height, normalDegrees = 0,
-                   background = "#263b3e", color = "#ffffff", rollDegrees = 0) {
+                   background = "#263b3e", color = "#ffffff", rollDegrees = 0, extraOutlines = null) {
     if (!text || width <= 0 || height <= 0) return;
-    const glyphs = Array.from(text, char => glyphMesh(T, char));
+    const glyphs = Array.from(text, char => glyphMesh(T, char, extraOutlines));
     const low = Math.min(...glyphs.map(glyph => glyph.low));
     const high = Math.max(...glyphs.map(glyph => glyph.high));
     if (low >= high) return;
@@ -95,6 +98,11 @@ export function createPlanSigns(T, group, illuminated = false) {
       left += glyph.advance * scale;
     }
     labels.push(text);
+    // Keep exporter validation strict: only mark explicit, nonempty outlines
+    // actually used by this inscription, never its fallback square.
+    const customGlyphs=[...new Set(Array.from(text).filter((ch,i)=>!outlines[ch]&&
+      extraOutlines?.[ch]&&glyphs[i].indices.length>0))];
+    if(customGlyphs.length)outlineOverrides.set(text,customGlyphs);
   }
 
   if (!illuminated) addText.addIlluminated = (...args) => {
@@ -116,6 +124,8 @@ export function createPlanSigns(T, group, illuminated = false) {
     const mesh = new T.Mesh(geometry, material);
     mesh.name = illuminated ? "Plan backlit letters" : "Plan signs";
     mesh.userData.inscriptions = [...labels];
+    if(outlineOverrides.size)mesh.userData.inscriptionOutlineOverrides=Object.fromEntries(outlineOverrides);
+    outlineOverrides.clear();
     group.add(mesh);
     positions.length = colors.length = indices.length = labels.length = 0;
     return mesh;

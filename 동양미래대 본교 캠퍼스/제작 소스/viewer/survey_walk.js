@@ -176,7 +176,7 @@ function prepareFixtures(T,level,renderer){
   return sources;
 }
 
-import {placeH4TaggedVending,h4BakedLoungeMode} from './review_h4_photo_e.js';
+import {placeH4TaggedVending,h4BakedLoungeMode,hideH4SouthWindowMullion} from './review_h4_photo_e.js';
 
 export function createSurvey(T, model, scene, renderer, daylight, studies) {
   model.updateMatrixWorld(true);
@@ -224,6 +224,7 @@ export function createSurvey(T, model, scene, renderer, daylight, studies) {
     const level=levels.get(object.userData.campus_plan_photo);
     if(level)level.group.attach(object);
   }
+  hideH4SouthWindowMullion(T,placedDetails);
   placeH4TaggedVending(T,levels.get('4h-1f'));
   const hall8Review=levels.get('inside8f1');
   if(hall8Review){addH8Crt(T,hall8Review);addH8ReviewDetails(T,hall8Review);}

@@ -1,4 +1,5 @@
 import {isHall3WestPhotoMat} from './review_h3_photo_c.js';
+import {hall4DenseCReplacesExt} from './review_h4_dense_c.js';
 import {isH6PhotoAIsland,retainH6PhotoAIslandCollider} from './photo_h6_lobby_a.js';
 import { addFitting } from "./plan_geometry_fittings.js";
 import {isLibraryPhotoAFurniture} from './photo_lib_onbit_a.js';
@@ -418,7 +419,7 @@ import {isH6OldMural} from './review_h6_photo_e.js';
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
     if(isH6OldMural(drawing,original))continue;
-    if(isHall3WestPhotoMat(drawing,original))continue;
+    if(isHall3WestPhotoMat(drawing,original)||hall4DenseCReplacesExt(drawing,original))continue;
     if(isLibraryPhotoAFurniture(drawing,original)||replaceLibraryPhotoCFurniture(drawing,original,builder))continue;
     if(isPhotoPassACurtain(drawing,original)||replaceHall1ReviewFurniture(drawing,original,builder))continue;
     if(h4PhotoFurniture(builder,drawing,original))continue;
