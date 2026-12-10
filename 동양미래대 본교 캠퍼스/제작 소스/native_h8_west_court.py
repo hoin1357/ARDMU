@@ -10,6 +10,7 @@ import bpy
 from mathutils import Vector
 
 from survey_facade_doors import cut_prism
+from photo_h8_upper_porch import apply_h8_upper_porch
 from survey_geometry import Space, _materials
 from survey_switchback import ANGLE, CONCRETE, FULL, TURN, INNER, LEVELS, ORIGIN, OUTER, WIDTH, flight, rail_edge, slab
 
@@ -230,7 +231,7 @@ def apply_h8_west_court(roots):
     hall=roots['H8']
     if hall.get('west_court_joined_roof'):
         finish_stair_enclosure(roots)
-        return 0
+        return apply_h8_upper_porch(roots)
     for mat in bpy.data.materials:
         if mat.name.startswith('현장사진 · '):
             _materials.setdefault(mat.name.removeprefix('현장사진 · '),mat)
@@ -246,4 +247,5 @@ def apply_h8_west_court(roots):
     join_field_canopy(roots)
     hall['west_court_joined_roof']=True
     finish_stair_enclosure(roots)
+    apply_h8_upper_porch(roots)
     return 1

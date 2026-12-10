@@ -292,13 +292,14 @@ def planted_trees(land):
 def apply(roots):
     root = roots['SITE']
     dome.apply(roots)
-    if root.get(MARK):
-        return
-    level_existing_deck_ground(roots['LAND'])
-    z = deck(root)
-    shelter(root,z)
-    shelter_furniture(root,z)
-    south_edge(root)
-    lawn_and_seats(root)
-    planted_trees(roots['LAND'])
-    root[MARK] = EVIDENCE
+    if not root.get(MARK):
+        level_existing_deck_ground(roots['LAND'])
+        z = deck(root)
+        shelter(root,z)
+        shelter_furniture(root,z)
+        south_edge(root)
+        lawn_and_seats(root)
+        planted_trees(roots['LAND'])
+        root[MARK] = EVIDENCE
+    from exterior_library_photo_geometry import refit_hanbyeot
+    refit_hanbyeot(root)

@@ -203,6 +203,67 @@ def lamp(s,grade,x,y):
     dome([(.24,3.935),(.196,3.99),(.075,4.055),(.012,4.068)],"fore_lamp")
 
 
+def courtyard_gate(s, grade):
+    """Survey 40: closed twin leaves with four framed sections."""
+    # Keep the original boundary between the two existing stone piers.
+    start, end = 151.71, 155.58
+    center = (start + end) / 2
+    slope = .171
+    run = math.hypot(1., slope)
+    depth_x, depth_y = 1. / run, -slope / run
+    x_at = lambda y: -132.5 + (y-148.)*slope
+    lo, hi = grade(x_at(start),start), grade(x_at(end),end)
+    metal = "metal"
+    label = "닫힌 두짝 철문 틀"
+    wire = "철문 원형 살과 긴 고리"
+    label2 = "철문 칸막이와 곧은 살"
+
+    def pt(y,z,depth=0.):
+        return x_at(y)+depth*depth_x, y+depth*depth_y, lo+(hi-lo)*(y-start)/(end-start)+z
+
+    def block(part,y0,y1,z0,z1,thickness=.045):
+        def ring(z):
+            return (pt(y0,z,-thickness/2), pt(y0,z,thickness/2),
+                    pt(y1,z,thickness/2), pt(y1,z,-thickness/2))
+        lower, upper = ring(z0), ring(z1)
+        for i in range(4):
+            j=(i+1)%4
+            s.face(part, (lower[i],lower[j],upper[j],upper[i]), metal)
+        s.face(part, lower[::-1], metal)
+        s.face(part, upper, metal)
+
+    def stroke(vertices):
+        for a,b in zip(vertices,vertices[1:]+vertices[:1]):
+            s.rod(wire, pt(*a), pt(*b), .0078, metal, sides=6)
+
+    # The thin central seam distinguishes the two leaves without opening a route.
+    for a,b in ((start,center-.017),(center+.017,end)):
+        mid=(a+b)/2
+        jamb=.052 / run
+        for u0,u1 in ((a,a+jamb), (mid-jamb/2,mid+jamb/2), (b-jamb,b)):
+            block(label,u0,u1,.107,1.623)
+        for z0,z1 in ((.107,.149),(1.581,1.623)):
+            block(label,a+jamb,b-jamb,z0,z1)
+        for z0,z1 in ((.753,.781),(1.395,1.424)):
+            block(label2,a+jamb,b-jamb,z0,z1,.039)
+        for a0,b0 in ((a,mid),(mid,b)):
+            for fraction in (.25,.75):
+                u=a0+(b0-a0)*fraction
+                # One small ring above each tall, round-ended loop.
+                stroke([(u+.073*math.cos(k*math.tau/16)/run,
+                         1.501+.073*math.sin(k*math.tau/16)) for k in range(16)])
+                arc=[(u+.093*math.cos(k*math.pi/8)/run,
+                      1.279+.093*math.sin(k*math.pi/8)) for k in range(9)]
+                arc += [(u+.093*math.cos(math.pi+k*math.pi/8)/run,
+                         .252+.093*math.sin(math.pi+k*math.pi/8)) for k in range(9)]
+                stroke(arc)
+            u=(a0+b0)/2
+            block(label2,u-.009/run,u+.009/run,.149,1.354,.017)
+    for key in (label,label2,wire):
+        s.part_properties[key] = {"photo_reference_id":"survey-40",
+                                  "measurement_status":"photo_estimate"}
+
+
 def boundary(s,grade):
     # A low dark block wall separates the court from two existing houses. The
     # gate is the break visible in 40, not a path into the neighbouring lot.
@@ -217,12 +278,7 @@ def boundary(s,grade):
     for y in (151.50,155.80):
         x=-132.5+(y-148)*.171; z=grade(x,y)
         s.box("옆문 돌기둥",x,y,z,.42,.42,1.91,"concrete")
-    for k in range(25):
-        y=151.76+k*.159;x=-132.5+(y-148)*.171;z=grade(x,y)
-        s.rod("철문 세로살",(x,y,z+.11),(x,y,z+1.61),.014,"metal",sides=5)
-    for dz in (.16,.66,1.55):
-        endpts=[(-132.5+(y-148)*.171,y,grade(-132.5+(y-148)*.171,y)+dz) for y in (151.71,155.58)]
-        s.rod("철문 가로살",*endpts,.022,"metal")
+    courtyard_gate(s,grade)
     # Only roofs and the narrow upper walls visible above the filmed boundary.
     for x,y,w,d,eave,roof,tint in [(-122.8,152.9,7.6,10.1,23.50,"fore_roof","chalk"),
                                    (-122.1,166.0,7.3,9.4,23.84,"base","chalk")]:
