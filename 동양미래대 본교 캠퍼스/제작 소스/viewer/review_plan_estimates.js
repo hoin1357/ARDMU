@@ -2,6 +2,8 @@ import {createH3RearPhotoB} from './photo_h3_corridor_b.js';
 import {createLibraryPhotoA} from './photo_lib_onbit_a.js';
 import {buildLibraryPhotoC} from './review_library_photo_c.js';
 import {addLibraryDLoungePhotoD} from './photo_library_d_lounge.js';
+import {createHall6StairPhotoB} from './photo_h6_stairs_b.js';
+import {createHall6LobbyPhotoA} from './photo_h6_lobby_a.js';
 import {createLibraryPhotoB} from './photo_lib_stair_bench_b.js';
 import {buildPhotoPass as buildHall1GalleryA} from './photo_h1_gallery_a.js';
 import {addHall1PhotoD} from './review_hall1_photo_d.js';
@@ -50,6 +52,8 @@ export function addPlanReviewEstimates(T,level) {
     const lc=buildLibraryPhotoC(T,level.drawing);
     if(lc)level.group.add(lc);
   }
+  if(level.plan.id==='6h-1f')level.group.add(createHall6StairPhotoB(T,level));
+  const h6LobbyA=createHall6LobbyPhotoA(T,level);if(h6LobbyA)level.group.add(h6LobbyA);
   const e=createHall1PhotoE(T,level.drawing);
   if(e)level.group.add(e);
   if(level.plan.id==='1h-4f') {

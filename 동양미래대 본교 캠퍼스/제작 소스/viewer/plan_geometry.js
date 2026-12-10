@@ -18,6 +18,8 @@ import {isWestStairBackWall} from './plan_hq_west.js';
 import {addPlanFurniture} from './plan_geometry_furniture.js';
 import {createPlanSigns,addDrawingSigns} from './plan_geometry_signs.js';
 import {addHall6WallFinish} from './plan_hall6_details.js';
+import {buildHall6PhotoC,hall6PhotoCWallForRender,hall6PhotoCReplacesWood} from './review_h6_photo_c.js';
+import {hall6StairDoorB,hall6EastStairLeafB,addHall6StairPullB,addHall6SouthCloserB} from './photo_h6_stairs_b.js';
 import {northLobbyWall, publicHallFloor, publicHallCeiling, publicHallLights, replacesPublicHallFurniture, addPublicHallDetails} from './plan_hq_link.js';
 import {planDoorLayout} from './plan_door_layout.js';
 import {createPlanDoorBank} from './plan_door_bank.js';
@@ -234,7 +236,7 @@ function addWall(w,drawing,b,height,registration){
       return;
     }
     stripe(w.finish||'wall',0,top);stripe(w.finish||'baseboard',.001,.112,thickness+.022);
-    if(drawing.id==='6h-1f')addHall6WallFinish(w,b,top);
+    if(drawing.id==='6h-1f'&&!hall6PhotoCReplacesWood(w))addHall6WallFinish(w,b,top);
     registration.finishWall?.(w,b,top);
     return;
   }
@@ -248,13 +250,18 @@ function addWall(w,drawing,b,height,registration){
   stripe(surround,head,top-head);
   stripe(metal,sill,.038,thickness+.01);
   if(w.transomBase)stripe(metal,w.transomBase,.06,thickness+.01);
-  const bays=w.studyFront||photoEtching?1:Math.max(1,Math.ceil(length/1.55));
+  const bays=w.frameBays??(w.studyFront||photoEtching?1:Math.max(1,Math.ceil(length/1.55)));
   for(let i=0;i<=bays;i++)b.box(metal,w.x1+dx*i/bays,w.y1+dy*i/bays,sill,.036,thickness,head-sill,deg);
 }
 
+import {h6WestRole,h6WestFrame,h6WestTransom,h6WestPull,h6WestLowerEdge} from './review_h6_photo_e.js';
+
 function addDoor(d,index,b,height,drawing,makeBank) {
+  const h6Face=h6WestRole(drawing,d);
+  if(h6Face)d=h6WestFrame(h6Face,d);
   const layout=planDoorLayout(drawing,d,index);
   if(!layout)return;
+  const hall6StairVisual=hall6StairDoorB(drawing,d);
   const base=d.thresholdZ??0;
   const horizontal=d.orient==='H',deg=horizontal?0:90,width=layout.width,top=Math.min(d.headHeight??2.18,height-base-.10);
   const entrance=layout.category==='entrance';
@@ -290,7 +297,8 @@ function addDoor(d,index,b,height,drawing,makeBank) {
   // Photo V05 00:12 shows a fixed top lite above this pair. No leaf, latch
   // geometry, motion bank, nav head or jamb is modified by the visual trim.
   const northHall4Top=hall4NorthStairDoorB(drawing,d)?Math.min(2.635,height-.15):undefined;
-  if(d.studyTransom||d.transomTop||northHall4Top){
+  if(h6Face==='inner'||h6Face==='room')h6WestTransom(b,h6Face,d,top,height);
+  else if(d.studyTransom||d.transomTop||northHall4Top){
     // The transom is fixed to its jambs and stays aligned with the sidelights
     // when either leaf opens. The photographed height differs between halls.
     const glassTop=d.transomTop??northHall4Top??2.945;
@@ -344,13 +352,15 @@ function addDoor(d,index,b,height,drawing,makeBank) {
     const skin=clubCore?'#a6a9a5':clubStair?'mintGlass':clubEast?'#aec2a9':club?'#e0ded5':glazed?'glass':
       hall4Room?'#dedfd9':blue?'#245789':centralFire?'#858c94':oak?'hall6Wood':
       (rooftop||fireDoor)?'#8b8d8e':'veneer:#ad9781';
-    widthAt(0,0,bottom,leaf,.034,upper-bottom,d.leafFinish||skin);
+    const stairSatin=hall6StairVisual==='east'?hall6EastStairLeafB:null;
+    widthAt(0,0,bottom,leaf,.034,upper-bottom,stairSatin?.finish||d.leafFinish||skin);
     if(d.leafStyle==='library-link'||d.leafStyle==='field-exit'){
       // Both filmed frameless pairs have steel patch fittings at the pivots.
       for(const z of [bottom,upper-.047])widthAt(end*(leaf/2-.067),0,z,.134,.053,.047,edge);
     }else{
-      for(const s of [-1,1])widthAt(s*(leaf/2-.018),0,bottom,.036,.051,upper-bottom,d.frameFinish||edge);
-      for(const z of [bottom,upper-.042])widthAt(0,0,z,leaf,.051,.042,edge);
+      const leafEdge=stairSatin?.edge||d.frameFinish||edge;
+      for(const s of [-1,1])widthAt(s*(leaf/2-.018),0,bottom,.036,.051,upper-bottom,leafEdge);
+      for(const z of [bottom,upper-.042])widthAt(0,0,z,leaf,.051,.042,stairSatin?.edge||edge);
     }
     if(club&&!clubEast&&!clubStair){
       // The silver glazing bead surrounds a vertical lite in the white leaf.
@@ -360,9 +370,11 @@ function addDoor(d,index,b,height,drawing,makeBank) {
         widthAt(offset,face*.027,.208,viewWidth,.009,upper-.375,'glass');
       }
     }
+    h6WestLowerEdge(widthAt,h6Face,leaf);
     const pull=-end*(leaf/2-.115);
     for(const face of [-1,1]){
-      if(d.leafStyle==='library-link'||d.leafStyle==='field-exit'){
+      if(h6Face)h6WestPull(widthAt,h6Face,pull,end,face);
+      else if(d.leafStyle==='library-link'||d.leafStyle==='field-exit'){
         const field=d.leafStyle==='field-exit';
         widthAt(pull,face*.079,.76,.036,.038,field?.58:.78,'#535654');
         for(const z of [.80,field?1.30:1.47])widthAt(pull,face*.047,z,.031,.061,.031,'frame');
@@ -371,6 +383,8 @@ function addDoor(d,index,b,height,drawing,makeBank) {
           for(const z of [.84,1.45])widthAt(s,face*.044,z,.028,.055,.029,'frame');
           widthAt(s,face*.070,.84,.030,.029,.64,'frame');
         }
+      }else if(hall6StairVisual==='east'||hall6StairVisual==='west'){
+        addHall6StairPullB(widthAt,-pull,face);
       }else if(d.leafFinish||centralFire||blue||club||rooftop||hall4Room&&!glazed){
         const hardware=blue||clubEast?'#242928':'frame';
         widthAt(pull,face*.030,.92,.037,.038,.060,hardware);
@@ -385,6 +399,7 @@ function addDoor(d,index,b,height,drawing,makeBank) {
       widthAt(end*(leaf/2-.23),closerSide*.059,upper-.114,.318,.081,.068,'frame');
       widthAt(end*(leaf/2-.13),closerSide*.071,upper-.047,.225,.030,.019,'#515962');
     }
+    if(hall6StairVisual==='south')addHall6SouthCloserB(widthAt,leaf,end,upper);
     if(rooftop)addHall4RoofLeafGraphic(shape,d,end);
     if(mobile)mobile.finish();
     else b.centerBlock(x,y,leaf,.043,upper-bottom,base+bottom,a);
@@ -439,7 +454,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   const cuts=vertical.planStairVoids(drawing);
   addSurfaces(drawing,b,plan,cuts,lamps);
   for(const w of drawing.walls){
-    if(drawing.id!=='lib-1f'||!isTerraceWall(w))addWall(w,drawing,b,plan.height,registration);
+    if(drawing.id!=='lib-1f'||!isTerraceWall(w))addWall(hall6PhotoCWallForRender(drawing,w),drawing,b,plan.height,registration);
   }
   function makeBank(index,d,layout,top){
     const bank=createPlanDoorBank(T,group,materialFor,doorObstacles,id,index,d,layout,top);
@@ -470,6 +485,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   }
   addPublicHallDetails(drawing,b,lamps);
   addFilmFinishes(drawing,b);
+  const hall6C=buildHall6PhotoC(T,drawing);if(hall6C)group.add(hall6C);
   addDrawingSigns(drawing,b.sign);b.sign.finish?.();b.finish();
   const localCeilings=(vertical.planStairHeadrooms?.(drawing,plan.height)||[]).map(q=>({
     bounds:[q.x,q.y,q.x+q.w,q.y+q.h],top:q.top}));

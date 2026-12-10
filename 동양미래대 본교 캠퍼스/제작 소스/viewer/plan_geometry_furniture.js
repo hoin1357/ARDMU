@@ -1,4 +1,5 @@
 import {isHall3WestPhotoMat} from './review_h3_photo_c.js';
+import {isH6PhotoAIsland,retainH6PhotoAIslandCollider} from './photo_h6_lobby_a.js';
 import { addFitting } from "./plan_geometry_fittings.js";
 import {isLibraryPhotoAFurniture} from './photo_lib_onbit_a.js';
 import {replaceLibraryPhotoCFurniture} from './review_library_photo_c.js';
@@ -413,8 +414,10 @@ import {isPhotoPassACurtain} from './photo_h1_gallery_a.js';
 import {replaceHall1ReviewFurniture} from './review_hall1.js';
 
 import {h4PhotoFurniture,isH4PhotoVending,h4PhotoVendingCenter,h4VendingCollision} from './review_h4_photo_e.js';
+import {isH6OldMural} from './review_h6_photo_e.js';
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
+    if(isH6OldMural(drawing,original))continue;
     if(isHall3WestPhotoMat(drawing,original))continue;
     if(isLibraryPhotoAFurniture(drawing,original)||replaceLibraryPhotoCFurniture(drawing,original,builder))continue;
     if(isPhotoPassACurtain(drawing,original)||replaceHall1ReviewFurniture(drawing,original,builder))continue;
@@ -440,6 +443,7 @@ export function addPlanFurniture(drawing,builder) {
       item = {...item, y:item.y-.29};
     }
     const shape=localShape(item,builder,drawing.id);
+    if(isH6PhotoAIsland(drawing,item)){retainH6PhotoAIslandCollider(item,shape);continue;}
     if(h4Machine)shape.block=()=>h4VendingCollision(builder);
     if(isLibraryPhotoBTerminal(drawing,item)){retainLibraryPhotoBTerminalCollider(item,shape);continue;}
     if(drawing.id==='lib-1f' && item.kind==='chair' &&

@@ -62,11 +62,13 @@ const wallFinishes = [
   ['H', 12.5, 0, 20.30, -1, 'hall6Wood', 1.12],
   ['H', 12.5, 26, 37, -1, 'hall6Granite', 1.16],
   ['H', 12.5, 68.5, 74, -1, 'hall6Wood', 1.12],
-  ['H', 12.5, 80, 85.8, -1, 'hall6Wood', 1.12],
+  // The east stair surround in the 42 s entry view is gray, unlike the
+  // wood at the west stair and neighboring east lift/utility wall.
+  ['H', 12.5, 80, 85.8, -1, 'hall6Granite', 1.12],
   ['V', 20.30, 12.5, 18.43, 1, 'hall6Wood', 1.12],
   ['V', 26, 12.5, 20, -1, 'hall6Granite', 1.16],
   ['V', 74, 12.5, 20, 1, 'hall6Wood', 0.14],
-  ['V', 80, 12.5, 20, -1, 'hall6Wood', 0.14],
+  ['V', 80, 12.5, 20, -1, 'hall6Granite', 1.16],
   ['H', 6.4, 26, 30, 1, '#919d9c', 4],
 ];
 

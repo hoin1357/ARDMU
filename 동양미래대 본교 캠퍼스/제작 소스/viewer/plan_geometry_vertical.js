@@ -673,7 +673,7 @@ export function addPlanVertical(drawing, builder) {
     if(flight.hqWest){buildWestStair(builder);continue;}
     if(flight.fieldExit){hall4RearApproach(builder,drawing,flight);continue;}
     const libraryBlue=drawing.id==='lib-1f' && flight.stair.label==='중앙 동계단 UP';
-    const stone=libraryBlue?'#454a50':flight.central3||flight.lobby4?'charcoalTile':flight.tower?'#b1ab8f':style.stone;
+    const stone=libraryBlue?'#454a50':flight.hall6Landing?'hall6Granite':flight.central3||flight.lobby4?'charcoalTile':flight.tower?'#b1ab8f':style.stone;
     const strip = libraryBlue ? '#87909d' : flight.lobby4 ? '#d4d3c3' : flight.tower ? '#4b483b' : style.strip;
     const height = stairFlight(builder, flight.stair, { ...style, ...flight, stone, strip, libraryBlue,
       hqGroundLobby:drawing.id==='1h-1f'&&flight.index===0,libraryFourth:drawing.id==='lib-4f' });

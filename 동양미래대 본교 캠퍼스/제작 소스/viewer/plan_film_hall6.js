@@ -1,10 +1,13 @@
+import {addH6EastCeilingFins,useH6WestLiftDoorD,addH6WestCoverD} from './photo_h6_lifts_d.js';
 import {addHall6Review} from './plan_review_h6.js';
+import {h6WestFixed} from './review_h6_photo_e.js';
 // Hall 6. The two lift lobbies have different ceilings and finishes in the
 // entrance walkthrough (00:14–00:16 and 00:50–00:53). The retained red
 // diagonal lights and exposed services belong to the main corridor.
 export function hall6FilmFloor(id, zone) {
   if (id !== '6h-1f') return;
   if (zone.name.startsWith('동측 정문 방풍실')) return 'h6VestibuleFloor';
+  if (zone.name.startsWith('서중부 남측 비상계단')) return 'hall6Granite';
   if (/중앙 메인 복도|서측 승강장 #2|동측 승강장 #1/.test(zone.name)) return 'hall6Floor';
 }
 
@@ -47,6 +50,7 @@ function liftHallCeiling(b, west) {
     strip(b,22.335,18.25,2.70,2.06,.036);
     for(const y of [14.2,16.1,17.8]) b.filmLight?.(23.30,y,2.62);
   } else {
+    addH6EastCeilingFins(b,lo,hi,near,far);
     // Strips run across this lobby; in the west lobby they run lengthwise.
     for(let i=0;i<7;i++) {
       const y=13.04+i*1.03;
@@ -70,9 +74,11 @@ function liftFront(b, cab) {
   surface('#343733',.048,cy,2.163,.33,.068,.013);
   b.centerBlock(x,cy,.105,1.38,2.20);
 
-  const across=cy+cab.h/2-.26;
-  surface('#696b65',.109,across,.96,.10,.22,.025);
-  surface('frame',.127,across,1.033,.032,.038,.015);
+  if(!useH6WestLiftDoorD(b,cab,surface)){
+    const across=cy+cab.h/2-.26;
+    surface('#696b65',.109,across,.96,.10,.22,.025);
+    surface('frame',.127,across,1.033,.032,.038,.015);
+  }
   b.box('#c59843',x+facing*.53,cy,.003,.31,.43,.009);
   for(let i=-2;i<=2;i++)for(let j=-3;j<=3;j++)
     b.cylinder('#d1a54c',x+facing*.53+i*.055,cy+j*.055,.012,.014,.012,.006,8);
@@ -121,6 +127,7 @@ function shaftWall(b, west, cabs) {
   }
   const facing=face+side*.052, finishPanel=west?'#a7a49c':'#c4ac88';
   for(const [y,width] of covers){
+    if(west)addH6WestCoverD(b,facing,y,width);
     b.box(west?'#696b67':'#8d785b',facing,y,.23,.027,width,1.96);
     for(const sign of [-1,1]){
       b.box(finishPanel,facing+side*.018,y+sign*width*.243,.26,.017,width*.47,1.88);
@@ -136,7 +143,8 @@ function rearWindow(b, west) {
   // In the film the last bay of both lift lobbies is a tall six-light
   // opening. Its opaque pane covers the old high-sill schematic window.
   for(const [a,c] of [[start,left],[right,end]]) {
-    b.box(west && a===start?'hall6Wood':'#c2c0b8',(a+c)/2,y,0,c-a,.046,h);
+    const trim=a===start?'hall6Wood':west?'#c2c0b8':'hall6Granite';
+    b.box(trim,(a+c)/2,y,0,c-a,.046,h);
     b.box('baseboard',(a+c)/2,y-.025,0,c-a,.022,.092);
   }
   b.box('#8799a2',center,y,.065,right-left,.035,h-.065);
@@ -177,5 +185,5 @@ export function addFilmHall6(drawing,b) {
   }
   b.centerBlock(26.29,7.13,.43,.84,2.02,.02);
   entryLounge(b);
-  addHall6Review(drawing,b);
+  addHall6Review(drawing,b);h6WestFixed(b,drawing);
 }
