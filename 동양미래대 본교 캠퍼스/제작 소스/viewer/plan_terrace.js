@@ -74,15 +74,54 @@ function chair(b,x,y,side,size=.43){
   for(const a of [-1,1])b.beam(m,[x+a*size*.40,y+.14*side,.416],[x+a*size*.40,y+.16*side,.8],.012,6);
 }
 
+// One connected crown per plant, shared vertices and smooth normals. Keep
+// the old planter/plant anchors and footprints, not the pointed little pads.
 function foliage(b,x,y,z,rx,ry,height,seed){
-  const colors=['#546248','#707952','#6b7453','#7d8055','#616c50'];
-  // Flattened irregular clusters, with branches showing at the planter edges.
-  for(let j=0;j<7;j++){
-    const a=j*Math.PI*2/7+seed, px=x+Math.cos(a)*rx*.54,py=y+Math.sin(a)*ry*.54;
-    const crown=z+height*(.52+.13*Math.sin(a*3)), rad=Math.min(rx,ry)*(.45+.08*Math.cos(a));
-    b.cylinder(colors[(seed+j)%colors.length],px,py,crown,rad,rad*.61,height*.27,7);
-    b.cylinder(colors[(seed+j+1)%colors.length],px,py,crown+height*.27,rad*.61,.025,height*.22,7);
+  b.crown(x,y,z,rx,ry,height,seed);
+}
+function terraceCrowns(T,group){
+  const colors=['#546248','#707952','#616c50'];
+  const batches=colors.map(()=>({positions:[],indices:[]}));
+  const sides=20,rings=11;
+  function crown(x,y,z,rx,ry,h,seed){
+    const {positions:p,indices:i}=batches[seed%colors.length];
+    const floor=z+h*.07, mid=z+h*.56, top=z+h*1.06;
+    const center=p.length/3;
+    p.push(x,floor,-y);
+    for(let j=1;j<rings;j++){
+      const lat=-Math.PI/2+Math.PI*j/rings,c=Math.cos(lat),s=Math.sin(lat);
+      for(let k=0;k<sides;k++){
+        const t=k*2*Math.PI/sides;
+        const round=1+.080*Math.cos(t*3+.7*seed)*c+.035*Math.cos(t*2-lat*1.2+.2*seed)*c;
+        const px=x+rx*.91*c*round*Math.cos(t),py=y+ry*.83*c*round*Math.sin(t);
+        const hOffset=.035*h*Math.sin(2*t+seed*.38)*c*c;
+        p.push(px,mid+(top-floor)*.5*s+hOffset,-py);
+      }
+    }
+    const end=p.length/3;p.push(x,top,-y);
+    const ring=(j,k)=>center+1+(j-1)*sides+k%sides;
+    for(let k=0;k<sides;k++){
+      i.push(center,ring(1,k+1),ring(1,k));
+      for(let j=1;j<rings-1;j++){
+        const a=ring(j,k),c=ring(j,k+1),b=ring(j+1,k),d=ring(j+1,k+1);
+        i.push(a,c,b,c,d,b);
+      }
+      i.push(end,ring(rings-1,k),ring(rings-1,k+1));
+    }
   }
+  function finish(){
+    for(const [n,{positions,indices}] of batches.entries()){
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      const m=new T.MeshStandardMaterial({color:colors[n],roughness:.91});
+      m.name='Terrace crown '+(n+1);
+      const mesh=new T.Mesh(g,m);mesh.name='library-terrace-solid-crowns-'+(n+1);
+      group.add(mesh);
+    }
+  }
+  return {crown,finish};
 }
 function bistro(b,item,solid){
   const {x,y}=item;
@@ -211,6 +250,7 @@ export function addTerrace(T,levelGroup,drawing,registration,addBlock,addTread) 
   if(drawing.id!=='lib-1f')return null;
   const group=new T.Group();group.name='D-Culture · 경인로 테라스';
   const b=createPlanShapes(T,group,createPlanMaterials(T),drawing.id);
+  const foliageLayer=terraceCrowns(T,group);b.crown=foliageLayer.crown;
   const sign=createPlanSigns(T,group),solids=[];
   function solid(x,y,w,d,h){
     addBlock(x,y,w,d,h);
@@ -242,7 +282,7 @@ export function addTerrace(T,levelGroup,drawing,registration,addBlock,addTread) 
   solid(30.7,6.86,4.45,.82,.60);
   plantedBoundary(b,solid);
   portalAndWindow(b,sign,solid);
-  sign.finish();b.finish();levelGroup.add(group);
+  foliageLayer.finish();sign.finish();b.finish();levelGroup.add(group);
   return {group,solids};
 }
 
