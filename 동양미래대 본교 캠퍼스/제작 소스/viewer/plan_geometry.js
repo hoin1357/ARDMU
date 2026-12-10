@@ -388,7 +388,7 @@ function addDoor(d,index,b,height,drawing,makeBank) {
     // Photo 21. The printed blue field covers the right leaf and the upper,
     // diagonal portion of the left one; the dark observation slots are opaque.
     const x=d.x,y=d.y-.028,left=x-width/2+.008;
-    b.face('#e6e3d9',[[left,y,.015],[x-.13,y,.015],[left+.125,y,top-.008],[left,y,top-.008]]);
+    b.face('#e6e3d9',[[left,y,.015],[x-.004,y,.015],[left,y,Math.min(2.008,top-.005)]]);
     for(const off of [-.31,.31]){
       b.box('#181e22',x+off,y-.005,1.14,.102,.015,.64);
       b.box('#35434a',x+off,y-.016,1.17,.070,.010,.58);

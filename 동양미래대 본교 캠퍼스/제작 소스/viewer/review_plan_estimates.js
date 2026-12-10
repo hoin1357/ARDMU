@@ -1,3 +1,4 @@
+import {createH3RearPhotoB} from './photo_h3_corridor_b.js';
 import {createLibraryPhotoA} from './photo_lib_onbit_a.js';
 import {buildLibraryPhotoC} from './review_library_photo_c.js';
 import {addLibraryDLoungePhotoD} from './photo_library_d_lounge.js';
@@ -8,6 +9,10 @@ import {buildPhotoPass as buildHall1GalleryC} from './photo_h1_gallery_c.js';
 import {createHall1PhotoE} from './review_hall1_photo_e.js';
 import {createHall1MapReview} from './review_hall1_map.js';
 import {addH3Review104} from './review_h3_104.js';
+import {addH3PhotoD} from './photo_h3_corridor_d.js';
+import {buildHall3PhotoC} from './review_h3_photo_c.js';
+import {buildH3MiddleNotices} from './review_h3_middle_notices.js';
+import {createH3TailPhotoA} from './photo_h3_tail_a.js';
 import {createHall1Review} from './review_hall1.js';
 import {addH3ReviewDetails} from './review_h3_estimates.js';
 
@@ -15,7 +20,14 @@ import {addH3ReviewDetails} from './review_h3_estimates.js';
 export function addPlanReviewEstimates(T,level) {
   const libB=createLibraryPhotoB(T,level.drawing);
   if(libB)level.group.add(libB);
-  if(level.plan.id==='3h-1f'){addH3ReviewDetails(T,level);addH3Review104(T,level);}
+  if(level.plan.id==='3h-1f'){
+    addH3ReviewDetails(T,level);addH3Review104(T,level);
+    addH3PhotoD(T,level);
+    const c=buildHall3PhotoC(T,level.drawing);if(c)level.group.add(c);
+    const p=buildH3MiddleNotices(T,level.drawing);if(p)level.group.add(p);
+    const a=createH3TailPhotoA(T,level);if(a)level.group.add(a);
+    const rear=createH3RearPhotoB(T,level);if(rear)level.group.add(rear);
+  }
   if(['1h-1f','1h-4f'].includes(level.plan.id)) level.group.add(createHall1Review(T,level.plan.id));
   const gc=buildHall1GalleryC(T,level.plan.id,level.drawing);
   if(gc)level.group.add(gc);

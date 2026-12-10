@@ -1,3 +1,4 @@
+import {h3RearFrameYs,h3RearLightRows,isH3RearLight} from './photo_h3_corridor_b.js';
 import {addFilmGround, groundFilmFloor, hasFilmGroundLights, omitFilmGround} from './plan_film_ground.js';
 import {addFilmHall6, hall6FilmCeiling, hall6FilmFloor, hall6FilmOwnsLights, omitFilmHall6} from './plan_film_hall6.js';
 import {addFilmHall4, hall4FilmCeiling, hall4FilmFloor, omitFilmHall4} from './plan_film_hall4.js';
@@ -19,7 +20,7 @@ export function filmCeiling(id,zone) {
 }
 
 export function filmOwnsLights(id,x,y) {
-  return id==='3h-1f' && (entrance(x,y)||filmedCorridor(x,y)) ||
+  return id==='3h-1f' && (entrance(x,y)||filmedCorridor(x,y)||isH3RearLight(x,y)) ||
     hasFilmGroundLights(id,x,y) || hall6FilmOwnsLights(id,x,y);
 }
 
@@ -28,32 +29,16 @@ export function replacesFilmFurniture(drawing,item) {
     || omitFilmGround(drawing,item) || omitFilmHall6(drawing,item) || omitFilmHall4(drawing,item);
 }
 
-function hall3Directory(b) {
-  // Hall 3 film 00:05.8. The striped header and two separate notices hang
-  // directly on the wall above eye level. There is no blue screen here.
-  const cx=52.75, y=13.605;
-  b.box('#e1ded4',cx,y,1.92,1.62,.043,.67);
-  const lines=[
-    [2.48,.062,'#777e72'],[2.40,.034,'#958a76'],[2.35,.018,'#a8af9d'],
-    [2.30,.028,'#798880'],[2.24,.018,'#aba697'],[2.19,.026,'#817873']
-  ];
-  for(const [h,thickness,color] of lines)b.box(color,cx,y-.025,h,1.53,.004,thickness);
-  b.sign('INFORMATION',cx,y-.030,1.96,1.35,.146,270,null,'#454c46');
-  for(const x of [cx-.40,cx+.40]){
-    b.box('frame',x,y,1.27,.62,.052,.54);
-    b.box('#e5e4d9',x,y-.030,1.30,.57,.006,.48);
-    b.box('#788778',x-.13,y-.035,1.66,.23,.003,.039);
-    for(let i=0;i<4;i++)b.box('#b7b9af',x-.03,y-.036,1.58-i*.051,.44-i*.028,.003,.008);
-  }
-  b.box('#dee0c9',cx-1.03,y,1.59,.31,.065,.16);
-  b.sign('←',cx-1.03,y-.039,1.60,.265,.135,270,'#699f6e','#f2f4e1');
-}
+import {hall3PhotoDirectory,hall3PhotoEFixed,addH3BannerWeight} from './review_h3_photo_e.js';
+
+function hall3Directory(b){hall3PhotoDirectory(b);hall3PhotoEFixed(b);}
 
 function posterStand(b,x,y,width,height,alumniPoster) {
   // The two tall printed roll-ups stand on their own weights rather than
   // floating off the column. Keep metadata and lettering on this single face.
   const base=alumniPoster?'#3c3c3a':'#656477', ink=alumniPoster?'#e5e3d9':'#edebf0';
-  b.box(base,x,y+.03,0,width+.075,.26,.066);
+  if(alumniPoster)addH3BannerWeight(b,x,y,width,height);
+  else b.box(base,x,y+.03,0,width+.075,.26,.066);
   b.box(base,x,y+.044,.065,.036,.045,height-.12);
   b.box(alumniPoster?'#424740':'#626184',x,y,.085,width,.023,height-.085);
   b.box('#a6a9a3',x,y,height-.02,width+.02,.03,.02);
@@ -125,11 +110,13 @@ function hall3Lobby(b) {
   // Photo 15 looks along a 4.2 m structural bay. The four dark frames
   // diminish toward the rear threshold at y=24; their clear width meets
   // the two finished wall faces (x=32.76 and 36.84).
-  for(const y of [16.3,18.0,20.0,22.0]){
+  for(const y of h3RearFrameYs){
     b.box('hall3Inlay',34.8,y,.001,4.08,.10,.004);
     b.box('#303136',34.8,y,h-.025,4.08,.091,.025);
     for(const x of [32.766,36.834])b.box('#303136',x,y,.005,.012,.091,h-.030);
   }
+  // Keep both former generic light points at the same coordinates/heights.
+  for(const y of h3RearLightRows)b.filmLight(34.8,y,h-.070);
   hall3Directory(b);
   posterStand(b,50.7,10.76,.69,1.91,true);
   posterStand(b,54.03,13.02,.54,1.84,false);

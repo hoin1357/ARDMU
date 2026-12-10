@@ -1,3 +1,4 @@
+import {isHall3WestPhotoMat} from './review_h3_photo_c.js';
 import { addFitting } from "./plan_geometry_fittings.js";
 import {isLibraryPhotoAFurniture} from './photo_lib_onbit_a.js';
 import {replaceLibraryPhotoCFurniture} from './review_library_photo_c.js';
@@ -413,6 +414,7 @@ import {replaceHall1ReviewFurniture} from './review_hall1.js';
 
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
+    if(isHall3WestPhotoMat(drawing,original))continue;
     if(isLibraryPhotoAFurniture(drawing,original)||replaceLibraryPhotoCFurniture(drawing,original,builder))continue;
     if(isPhotoPassACurtain(drawing,original)||replaceHall1ReviewFurniture(drawing,original,builder))continue;
     let item = original;

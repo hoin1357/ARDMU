@@ -371,6 +371,10 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
     'review-h4-rail':['h4','4h-1f',11.56,62.45,-24,-.157,'4호관 좁은 계단'],
     'review-h6-front':['h6','6h-1f',83.30,9.60,-43,-.02,'6호관 스터디룸'],
     'review-h3-tactile':['h3','3h-1f',48.15,12.55,90,-.43,'3호관 점형블록'],
+    'review-h3-entry':['h3','3h-1f',48.55,7.27,248,-.37,'3호관 광장 현관'],
+    'review-h3-104':['h3','3h-1f',34.31,12.49,-7,.10,'3호관 104호 복도'],
+    'review-h3-rear':['h3','3h-1f',34.83,14.55,90,.13,'3호관 뒤쪽 통로'],
+    'review-h3-cleanroom':['h3','3h-1f',83.95,11.72,46,.055,'3호관 클린룸 관찰창'],
   });
   const reviewBar=document.createElement('nav');
   reviewBar.setAttribute('aria-label','추정 위치 바로 보기');
