@@ -18,7 +18,7 @@ export const hall1ReviewItems = [
  ['hq-tower-plinth','1h-1f','승강기 옆 회색 방화문 안 · 난간 받침과 짧은 손스침',[44.95,23.40,.63],[44.7,22.86,70],'상행 첫 단에 붙은 네모 받침과 손스침. 실제 하행이나 접합은 재현하지 않음.'],
  ['hq-corridor-pipes','1h-1f','밝은 끝벽 앞 긴 복도 · 가로 배관 두 줄',[32.9,11.24,3.13],[30.79,11.29,0],'사각 보 아래에 따로 보이는 두 원형 배관. 설치 위치·지름·끝단은 추정.'],
  ['hq-gray-transom','1h-1f','긴 복도 끝 회색 양개문 · 바로 위 좁은 고창',[35.75,9.99,2.45],[34.28,11.48,-43],'옆 벽창과 구분되는 양개문 윗창. 벽 개구를 새 통로로 만들지 않음.'],
- ['hq-welcome-brace','1h-1f','103호 · 중앙 공동테이블 짧은 면 하부 가로대',[20.32,16.8,.11],[19.12,15.43,47],'영상에서 확인한 카운터 쪽 두 다리만 연결. 높이·단면 추정.'],
+ ['hq-welcome-brace','1h-1f','103호 · 중앙 공동테이블 짧은 면 바닥 러너와 상부 가로대',[20.32,16.8,.34],[19.12,15.43,47],'카운터 쪽 기존 두 다리에 바닥에 가까운 가로대와 상판 바로 아래 가로대를 맞춤. 단면·높이 추정, 반대 끝은 유지.'],
  ['hq-window-planter','1h-1f','103호 창가 · 화분 앞 이어진 식재대 턱',[21.56,20.11,.47],[21.69,18.62,96],'실사진 분홍 상단과 낮은 앞면, 기존 화분 유지. 보이는 중간 구간의 폭·끝 추정.'],
  ['hq-welcome-lintel','1h-1f','103호 입구 · 고정 기둥 사이 상부 띠',[20.62,12.73,2.96],[20.46,11.20,85],'기둥과 맞닿는 낮은 입구 띠. 문이나 새 칸막이는 추가하지 않음.'],
  ['hq-history-ledge','1h-1f','1965 연혁벽 · 낮은 전시 턱',[18.92,5.57,.22],[19.30,7.01,-104],'낮은 상판과 앞면. 너비·깊이와 통로 오른쪽 경계 추정.'],
@@ -199,7 +199,12 @@ export function createHall1Review(T,floorId) {
    box('steel',x,y+.046,z+h-.025,w,.033,.031);box('metal',x,y+.046,z+.022,.034,.027,h-.048);
  });
  el('hq-welcome-brace',()=>{
-   const x=20.32;box('steel',x,16.80,.088,.041,.858,.039);
+   // V14 57.767 and the individual 103 still: an open metal rectangle,
+   // not a raised footrest. Only the photographed west end is refined.
+   // Keep both registered legs, their table centre and all collision.
+   const x=20.32,y=16.80,insideSpan=.855;
+   box('steel',x,y,.002,.042,insideSpan,.034);
+   box('steel',x,y,.649,.043,insideSpan,.050);
  });
  el('hq-window-planter',()=>{
    const x=21.325,w=6.52;

@@ -26,6 +26,7 @@ import {hall6StairDoorB,hall6EastStairLeafB,addHall6StairPullB,addHall6SouthClos
 import {northLobbyWall, publicHallFloor, publicHallCeiling, publicHallLights, replacesPublicHallFurniture, addPublicHallDetails} from './plan_hq_link.js';
 import {planDoorLayout} from './plan_door_layout.js';
 import {createPlanDoorBank} from './plan_door_bank.js';
+import {createH3CleanroomPrintA} from './photo_h3_cleanroom_face_a.js';
 
 const rad=Math.PI/180;
 const rectangle=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
@@ -436,7 +437,6 @@ function addDoor(d,index,b,height,drawing,makeBank) {
       b.box('#e9e7dd',x+off,y-.010,1.22,.255,.010,.39);
       for(let i=0;i<8;i++)b.box('#8b9599',x+off,y-.017,1.26+i*.038,.208,.005,.005);
     }
-    for(let i=0;i<19;i++)b.box('#cdd9df',x+.68,y-.010,1.70-i*.041,i%4?.39:.29,.007,.010);
   }
 }
 
@@ -505,6 +505,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   const hall6C=buildHall6PhotoC(T,drawing);if(hall6C)group.add(hall6C);
   addDrawingSigns(drawing,b.sign);b.sign.finish?.();b.finish();
   const hall1DenseB=buildHall1DenseB(T,drawing);if(hall1DenseB)group.add(hall1DenseB);
+  const h3CleanroomPrintA=createH3CleanroomPrintA(T,drawing);if(h3CleanroomPrintA)group.add(h3CleanroomPrintA);
   const localCeilings=(vertical.planStairHeadrooms?.(drawing,plan.height)||[]).map(q=>({
     bounds:[q.x,q.y,q.x+q.w,q.y+q.h],top:q.top}));
   for(const cab of drawing.elevators) localCeilings.push({bounds:[cab.x,cab.y,cab.x+cab.w,cab.y+cab.h],top:2.34});

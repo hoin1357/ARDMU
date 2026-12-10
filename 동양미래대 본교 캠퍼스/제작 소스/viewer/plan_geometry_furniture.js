@@ -11,6 +11,8 @@ import {isLibraryPhotoBTerminal,retainLibraryPhotoBTerminalCollider} from "./pho
 
 import {drawLibraryDeskEnds,drawReadingChair} from './review_library_photo_e.js';
 
+import {drawLibraryCafeDrum} from './review_library_dense_cafe_drum.js';
+
 const finishes = {
   beige: "#c9bca6", blue: "#5589aa", dark: "#363a3d", dark_wood: "#725443",
   glass: "#a7cbd3", gray: "#939596", green: "#738266", light_wood: "#d8bb8e",
@@ -205,13 +207,18 @@ function roundTable(item, sh, onbit=false) {
   const hubLow=sh.floorId==='1h-4f' && item.name==='민트그린 원형 로우 테이블' &&
     item.x===26.3 && item.y===19.9 && r===.35;
   const top=hubLow?.435:collisionTop;
-  if (onbit) onbitUnderframe(sh,r*.62,r*.56,top-.035,.018);
+  const libraryDrum=sh.floorId==='lib-4f' && item.name==='흑색 원통 사이드 테이블 (00:31.6)' &&
+    item.x===29.5 && item.y===23.35 && r===.35;
+  if(libraryDrum) drawLibraryCafeDrum(sh,r,top);
   else {
-    sh.cylinder(darkSteel,0,0,.012,r*.53,r*.50,.048,24);
-    sh.cylinder(steel,0,0,.06,.047,.043,top-(hubLow?.081:.095));
+    if (onbit) onbitUnderframe(sh,r*.62,r*.56,top-.035,.018);
+    else {
+      sh.cylinder(darkSteel,0,0,.012,r*.53,r*.50,.048,24);
+      sh.cylinder(steel,0,0,.06,.047,.043,top-(hubLow?.081:.095));
+    }
+    if(hubLow) sh.cylinder('#c4d39a',0,0,top-.021,r,r-.004,.021,48);
+    else sh.cylinder(sh.color,0,0,top-.035,r,r,.035,32);
   }
-  if(hubLow) sh.cylinder('#c4d39a',0,0,top-.021,r,r-.004,.021,48);
-  else sh.cylinder(sh.color,0,0,top-.035,r,r,.035,32);
   // Two crossing bars closely follow the circular top when testing walking clearance.
   sh.block(0,0,1.84*r,1.08*r,collisionTop); sh.block(0,0,1.08*r,1.84*r,collisionTop);
   for (let i=0; i<(item.chairs||0); i++) {

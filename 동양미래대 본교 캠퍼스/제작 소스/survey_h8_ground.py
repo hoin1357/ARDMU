@@ -6,6 +6,7 @@ from survey_interiors import (bench, door, finish, flight, glazed_panel, horizon
                              outside, recessed_light)
 from survey_h8_shops import build_shops
 from survey_h8_waiting import WAITING_CEILINGS, WAITING_RECTS, build_waiting
+from photo_h8_blue_bench_e import smooth_cap_normals
 
 
 def overhead_gallery(s):
@@ -230,3 +231,4 @@ def build_ground(roots):
     hall_finishes(s)
     finish(s,[.65,-.2,0],[outside("8호관 1층 서문",[.56,0,0],[-105,-.75,-39.05,math.pi-.22],2.45,"h8street")],
            "69–81","8호관 1층 로비·강당 홀")
+    smooth_cap_normals(s)

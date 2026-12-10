@@ -1,10 +1,11 @@
 """Photographed part of the waiting area, glazed side corridor and gallery return (#73–76)."""
 from survey_geometry import PALETTE
+from photo_h8_blue_bench_e import caps as build_blue_caps_e
 from survey_interiors import door, glazed_panel, horizontal_bar, recessed_light
 from survey_h8_waiting_layout import WAITING_RECTS, WAITING_CEILINGS
 
 
-def seat_row(s, u, v, count, colour, east=True, across_u=False):
+def seat_row(s, u, v, count, colour, east=True, across_u=False, window_front_e=False):
     """Linked moulded seats with one shared steel beam and two T feet."""
     facing = 1 if east else -1
     pitch = .53
@@ -15,9 +16,13 @@ def seat_row(s, u, v, count, colour, east=True, across_u=False):
         return (u-dy,v+dx,z) if across_u else (u+dx,v+dy,z)
     def box(label,x,y,z,w,d,h,mat):
         s.box(label,*point(x,y,z),d if across_u else w,w if across_u else d,h,mat)
+    if window_front_e:
+        if (u,v,count,colour,east,across_u)!=(38.20,-6.77,3,"waiting_blue",False,False):
+            raise ValueError("First Hall 8 window seat anchor changed")
+        build_blue_caps_e(s,u,v)
     for n in range(count):
         y = (n-(count-1)/2)*pitch
-        for (x1,z1),(x2,z2) in zip(seat_profile, seat_profile[1:]):
+        for (x1,z1),(x2,z2) in (() if window_front_e else zip(seat_profile, seat_profile[1:])):
             top = [point(facing*x1,y-.233,z1),point(facing*x2,y-.233,z2),
                    point(facing*x2,y+.233,z2),point(facing*x1,y+.233,z1)]
             bottom = [(x,y0,z-.026) for x,y0,z in top]
@@ -25,7 +30,7 @@ def seat_row(s, u, v, count, colour, east=True, across_u=False):
             s.face(name,bottom[::-1],colour)
             for a,b in ((0,1),(2,3)):
                 s.face(name,[top[a],bottom[a],bottom[b],top[b]],colour)
-        for x,z in (seat_profile[0],seat_profile[-1]):
+        for x,z in (() if window_front_e else (seat_profile[0], seat_profile[-1])):
             box(name,x*facing,y,z-.023,.028,.466,.024,colour)
         box("연결의자 받침판",0,y,.337,.34,.26,.068,"steel")
     box("의자 공통 강재 가로대",0,0,.295,.09,count*pitch-.09,.09,"steel")
@@ -169,7 +174,7 @@ def window_hall(s):
         s.box("창밖 고정창 가운데살",40.70,v+.84,.04,.039,.045,2.47,"steel")
         s.box("창밖 고정창 수평살",40.70,v+.84,1.14,.042,1.43,.044,"metal")
     for v,count in ((-6.77,3),(-4.55,3),(-2.39,3)):
-        seat_row(s,38.20,v,count,"waiting_blue",east=False)
+        seat_row(s,38.20,v,count,"waiting_blue",east=False,window_front_e=(v==-6.77))
     for v in (-10.66,-8.61):
         s.box("창가 복도 천장등",38.34,v,3.117,1.18,.18,.03,"light")
     for v in (-7.65,-3.30,-.38):
