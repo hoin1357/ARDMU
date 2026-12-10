@@ -313,8 +313,14 @@ function addDoor(d,index,b,height,drawing,makeBank) {
     // when either leaf opens. The photographed height differs between halls.
     const glassTop=d.transomTop??northHall4Top??2.945;
     b.box('glass',d.x,d.y,top+.06,width,.021,glassTop-top-.06,deg);
-    if(inner6)for(const part of [-.5,-.25,0,.25,.5]){
-      b.box('frame',d.x,d.y+width*part,top+.06,.034,.055,glassTop-top-.06,deg);
+    if(inner6){
+      // Hall 6 east vestibule: one fixed upper lite per existing double bank.
+      // Keep its edge posts and the shared divider; the glass and leaves are unchanged.
+      const eastPair=drawing.id==='6h-1f'&&!horizontal&&Math.abs(d.x-85.8)<.02&&
+        [10.2,12].some(y=>Math.abs(d.y-y)<.02);
+      for(const part of (eastPair?[-.5,.5]:[-.5,-.25,0,.25,.5])){
+        b.box('frame',d.x,d.y+width*part,top+.06,.034,.055,glassTop-top-.06,deg);
+      }
     }
     if(northHall4Top) {
       b.box('frame',d.x,d.y,glassTop,width,.102,.045,deg);

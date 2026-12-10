@@ -43,7 +43,16 @@ export function addH3ReviewDetails(T,level){
   // Front of registered west corridor door[2], normal +u. The farther opening is a different bank.
   box(sign,'상인방 앞 고정판',46.664,12.50,2.268,.023,2.017,.206,silver);
   box(sign,'옅은 청색 앞면',46.679,12.50,2.277,.009,2.003,.189,ice);
-  function label(name,txt,vc,zBottom,maxW,maxH){
+  // Existing lobby-facing plate only: V23 46.270 / 46.504 / 46.771.
+  // Four confirmed shallow head marks; no duplicated sign, casing or closer.
+  const cap=mat(0x525959,'105 shallow fixing impressions',.61,.22);
+  const head=new T.CylinderGeometry(.0059,.0065,.0018,16,1,false).rotateZ(-Math.PI/2);
+  const fixedPanelLeft=12.50-2.003/2;
+  for(const [i,[fraction,z]] of [[.017,2.294],[.400,2.296],[.400,2.447],[.819,2.294]].entries()){
+    const o=new T.Mesh(head,cap);o.name='105 체결점 '+(i+1);
+    o.position.set(46.6842,z,-(fixedPanelLeft+fraction*2.003));sign.add(o);
+  }
+  function label(name,txt,vc,zBottom,maxW,maxH,finish=ink){
     const g=Array.from(txt,ch=>glyphs[ch]);const advance=g.reduce((a,[w])=>a+w,0);
     let ymin=Infinity,ymax=-Infinity;
     for(const [,islands] of g)for(const rings of islands)for(const q of rings)for(let j=1;j<q.length;j+=2){ymin=Math.min(ymin,q[j]);ymax=Math.max(ymax,q[j]);}
@@ -55,9 +64,9 @@ export function addH3ReviewDetails(T,level){
       for(const [a,b,c] of tri)indices.push(off+a,off+b,off+c);
     }x+=w;}
     const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals();
-    const obj=new T.Mesh(geo,ink);obj.name=name;sign.add(obj);
+    const obj=new T.Mesh(geo,finish);obj.name=name;sign.add(obj);
   }
-  label('호수','105',11.718,2.307,.256,.110);
+  label('호수','105',11.718,2.307,.256,.110,mat(0x643b46,'105 burgundy numeral ink'));
   label('강의실 표기','강의실',12.030,2.310,.230,.064);
   label('영문 표기','LECTURE HALL',12.047,2.381,.260,.028);
   const board=part('h3-lobby-board','서측 전시벽 끝 게시판',

@@ -8,6 +8,8 @@ import {addFilmHqGround, omitFilmHqGround, hasFilmHqLights} from './plan_film_hq
 // window bars come from the original model. The new soffit meets those stems.
 import {drawLibraryLamp,drawStudyHeader,drawCornerSeat,drawBlueCounter,blueCounterSeats} from './review_library_photo_e.js';
 
+import {drawLibraryCaseSupport} from './review_library_dense_case_support.js';
+
 const walnut = 'veneer:#684631';
 const ivory = '#d6cdb8';
 const inStudy = (x,y) => x>=7 && x<=28.1 && y>=7.5 && y<=17.2 ||
@@ -281,10 +283,9 @@ function exhibitionBays(drawing,b) {
   b.box(blue,mid,back,0,width,.17,2.94);
   b.box('#c6cece',mid,back-.094,1.92,width,.021,1.02);
   b.centerBlock(mid,back,width,.235,2.94);
-  // Review estimate: the carpet is visible under the pale exhibition case
-  // between two dark end supports. The right return/depth is partly hidden.
+  // Keep both registered supports and open carpet strip under the case.
   for(const dx of [-1.10,1.10])
-    b.box('#575d63',26.67+dx,27.99,0,.142,.47,.55);
+    drawLibraryCaseSupport(b,26.67+dx,27.99);
   b.box('#c4c9c8',26.67,27.96,.55,2.86,.66,.095);
   b.centerBlock(26.67,27.99,2.86,.66,.89);
   // The photographed lit shelf and glass cover are emitted by the reversible

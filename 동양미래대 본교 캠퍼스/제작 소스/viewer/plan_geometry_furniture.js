@@ -32,6 +32,7 @@ function localShape(item, builder, floorId) {
   const x = (dx, dy) => item.x + dx * c - dy * s;
   const y = (dx, dy) => item.y + dx * s + dy * c;
   return {
+    floorId,
     color: finishes[item.color] || item.color || finishes.wood,
     box(mat, dx, dy, bottom, w, d, h, rot = 0) {
       const finish = woodTones.has(mat) ? "veneer:"+mat : mat;
@@ -198,15 +199,21 @@ function onbitUnderframe(sh, dx, dy, height, width) {
 }
 
 function roundTable(item, sh, onbit=false) {
-  const r=item.r, top=/사이드|소파|탁자/.test(item.name) ? .49 : .73;
+  const r=item.r, collisionTop=/사이드|소파|탁자/.test(item.name) ? .49 : .73;
+  // V20 06.521–07.521: the pale round top is near ottoman height.
+  // The hidden base, centre, diameter and existing collision stay fixed.
+  const hubLow=sh.floorId==='1h-4f' && item.name==='민트그린 원형 로우 테이블' &&
+    item.x===26.3 && item.y===19.9 && r===.35;
+  const top=hubLow?.435:collisionTop;
   if (onbit) onbitUnderframe(sh,r*.62,r*.56,top-.035,.018);
   else {
     sh.cylinder(darkSteel,0,0,.012,r*.53,r*.50,.048,24);
-    sh.cylinder(steel,0,0,.06,.047,.043,top-.095);
+    sh.cylinder(steel,0,0,.06,.047,.043,top-(hubLow?.081:.095));
   }
-  sh.cylinder(sh.color,0,0,top-.035,r,r,.035,32);
+  if(hubLow) sh.cylinder('#c4d39a',0,0,top-.021,r,r-.004,.021,48);
+  else sh.cylinder(sh.color,0,0,top-.035,r,r,.035,32);
   // Two crossing bars closely follow the circular top when testing walking clearance.
-  sh.block(0,0,1.84*r,1.08*r,top); sh.block(0,0,1.08*r,1.84*r,top);
+  sh.block(0,0,1.84*r,1.08*r,collisionTop); sh.block(0,0,1.08*r,1.84*r,collisionTop);
   for (let i=0; i<(item.chairs||0); i++) {
     const a = -((item.chair_phase ?? 45)+i*360/item.chairs);
     chair(sh, Math.cos(a*radians)*(r+.24),Math.sin(a*radians)*(r+.24),.41,.39,a-90,seatColor(item));
