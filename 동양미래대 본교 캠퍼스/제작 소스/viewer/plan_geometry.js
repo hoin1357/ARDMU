@@ -1,4 +1,5 @@
 import {createPlanShapes} from './plan_geometry_shapes.js';
+import {addLibraryPhotoACollision} from './photo_lib_onbit_a.js';
 import {addPhotoPassACollision} from './photo_h1_gallery_a.js';
 import {addPhotoECollision} from './review_hall1_photo_e.js';
 import {addHall1ReviewCollision} from './review_hall1.js';
@@ -474,6 +475,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   addHall1ReviewCollision(drawing,b);
   addPhotoECollision(drawing,b);
   addPhotoPassACollision(drawing,b);
+  addLibraryPhotoACollision(drawing,b);
   applyFloorOcclusion(T,group,obstacles);
   const nav=makePlanNav(plan,drawing,obstacles.concat(doorObstacles),cuts,localCeilings);
   const fixtures=lamps.map(([u,v,h,color=0xfff4e4,power=23,reach=11])=>{

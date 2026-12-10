@@ -1,9 +1,12 @@
+import {addLibraryDLoungePhotoCollision} from './photo_library_d_lounge.js';
 import {addPlanFurniture} from './plan_geometry_furniture.js';
 import {addLibraryGateDesk} from './plan_library_office.js';
 import {addFilmHqGround, omitFilmHqGround, hasFilmHqLights} from './plan_film_hqground.js';
 
 // Library–headquarters film, 00:06–00:23.62. Pendant stems on the south
 // window bars come from the original model. The new soffit meets those stems.
+import {drawLibraryLamp,drawStudyHeader,drawCornerSeat,drawBlueCounter,blueCounterSeats} from './review_library_photo_e.js';
+
 const walnut = 'veneer:#684631';
 const ivory = '#d6cdb8';
 const inStudy = (x,y) => x>=7 && x<=28.1 && y>=7.5 && y<=17.2 ||
@@ -22,7 +25,8 @@ export function groundFilmFloor(id,zone) {
 }
 
 export function hasFilmGroundLights(id,x,y) {
-  return id==='lib-1f' && (inStudy(x,y)||inBlueCube(x,y)) || hasFilmHqLights(id,x,y);
+  const westDisplay=x>23.80&&x<27.47&&y>25.05&&y<28.53;
+  return id==='lib-1f' && (inStudy(x,y)||inBlueCube(x,y)||westDisplay) || hasFilmHqLights(id,x,y);
 }
 
 export function omitFilmGround(drawing,item) {
@@ -113,26 +117,15 @@ function readingRoom(drawing,b) {
     b.box('#453b32',x-.12,y,.008,.032,.16,under-.008);
   }
   b.box(walnut,x,(south+north)/2,under-.145,.24,north-south+.32,.15);
+  drawStudyHeader(b,{x,jambs:[south,north]},under);
 }
 
 function deskLamps(drawing,b) {
   const desks=drawing.furniture.filter(studyDesk);
-  // Reuse the exact tabletops, chairs and collisions; replace the former flat
-  // divider with the photographed ivory box on two steel feet above a black rail.
-  addPlanFurniture({...drawing,furniture:desks.map(d=>({...d,name:'열람실 책상'}))},b);
-  for(const d of desks){
-    const xAxis=d.w>d.d, len=Math.max(d.w,d.d)-.20;
-    function part(mat,s,base,along,across,h){
-      b.box(mat,d.x+(xAxis?s:0),d.y+(xAxis?0:s),base,xAxis?along:across,xAxis?across:along,h);
-    }
-    for(const n of [-.25,.25]){
-      const seg=len*.47;
-      for(const foot of [-.37,.37])part('#313232',n*len+foot*seg,.745,.023,.028,.20);
-      part('#393738',n*len,.935,seg,.117,.090);
-      part('#e6dcc5',n*len,1.025,seg,.142,.245);
-      part('#a99c82',n*len,1.27,seg,.142,.011);
-    }
-  }
+  // Keep transforms, top outlines, floor heights and seat positions.
+  addPlanFurniture({...drawing,furniture:desks.map(d=>({...d,name:'열람실 책상',
+    libraryPhotoEnds:d.d>d.w, libraryPhotoSeating:true}))},b);
+  for(const d of desks)drawLibraryLamp(b,d);
 }
 
 function loungeCeiling(drawing,b) {
@@ -165,7 +158,9 @@ function loungeCeiling(drawing,b) {
 function loungeSeating(drawing,b) {
   const seats=drawing.furniture.filter(blueSeats);
   const corner=seats.find(s=>s.name.startsWith('동북측 라운지 좌석'));
-  const loose=seats.filter(s=>s!==corner);
+  const counter=seats.find(s=>s.name==='Blue Cube 남동 연속 라운지 좌석');
+  // Preserve all other rows. One sofa proxy is a desk with office chairs.
+  const loose=seats.filter(s=>s!==corner && s!==counter);
   addPlanFurniture({...drawing,furniture:loose.map(s=>({...s,color:'#28364e'}))},b);
   const booths=drawing.furniture.filter(blueBooth).sort((a,c)=>a.y-c.y);
   const top=b.ceilingHeight-.078, skin=.06, casing='#263342', back='#243343';
@@ -215,10 +210,11 @@ function loungeSeating(drawing,b) {
     panel(casing,(west+backX)/2,(lastEdge+end)/2,0,backX-west,end-lastEdge,top);
     if(lo>lastEdge)panel(casing,(edge+backX)/2,(lo+lastEdge)/2,0,depth,lo-lastEdge,top);
     panel('#28333e',edge-depth/2,corner.y,.007,depth-.024,corner.d-.024,.381);
-    b.box('fabric:#414b66',edge-depth/2,corner.y,.388,depth,corner.d,.068);
+    drawCornerSeat(b,corner,{edge,depth,lo,end});
     b.box('boothLight',backX+.006,(lo+end)/2,top-.16,.012,end-lo,.019);
     b.box('fabric:#304052',backX+(depth+.65)/2,corner.y,.002,depth+.65,corner.d,.005);
   }
+  if(counter){drawBlueCounter(drawing,b,counter);blueCounterSeats(drawing,b,counter,addPlanFurniture);}
   for(const seat of loose){
     const adjustedY=/^Blue Cube 북.*연속 라운지 벤치/.test(seat.name)?seat.y+.68:seat.y;
     b.box('fabric:#3d4a59',seat.x,adjustedY,.002,seat.w+.06,seat.d+.17,.005);
@@ -281,50 +277,23 @@ function bookGates(drawing,b) {
 
 // 31.50–35.13 s: a continuous band of screens and a low display case fill
 // the western bay. The eastern wall has two illuminated tiers and two carts.
-function exhibitionBays(b) {
-  const blue='#293c76', silver='#b2b4b3';
+function exhibitionBays(drawing,b) {
+  const blue='#293c76';
   const left=23.89, right=28.12, back=28.41, width=right-left, mid=(left+right)/2;
   b.box(blue,mid,back,0,width,.17,2.94);
   b.box('#c6cece',mid,back-.094,1.92,width,.021,1.02);
-  const screens=4, cell=width/screens;
-  for(let i=0;i<screens;i++){
-    const x=left+cell*(i+.5);
-    b.box('#232f48',x,back-.104,1.16,cell-.008,.028,.78);
-    b.box(i<2?'#91adf3':'#b3ccfa',x,back-.123,1.18,cell-.033,.015,.732);
-    // The film resolves the contrasting information panels, not their text.
-    if(i>=2){
-      b.box('#e2e8f2',x,back-.135,1.27,cell*.83,.013,.48);
-      b.box('#6a66a5',x,back-.145,1.67,cell*.52,.009,.065);
-    }
-  }
   b.centerBlock(mid,back,width,.235,2.94);
   // Review estimate: the carpet is visible under the pale exhibition case
   // between two dark end supports. The right return/depth is partly hidden.
   for(const dx of [-1.10,1.10])
     b.box('#575d63',26.67+dx,27.99,0,.142,.47,.55);
   b.box('#c4c9c8',26.67,27.96,.55,2.86,.66,.095);
-  b.box('#8997a5',26.67,28.21,.645,2.82,.030,.24);
   b.centerBlock(26.67,27.99,2.86,.66,.89);
-  // A row of small, coloured exhibits is visible without legible inscriptions.
-  const pieces=['#7fada3','#7096a8','#94ac64','#b27156','#759aa6','#587f82'];
-  for(let i=0;i<pieces.length;i++){
-    b.box(pieces[i],25.53+i*.44,27.93,.645,.11+(i%2)*.06,.115,.10+(i%3)*.045);
-  }
-
-  // On the east side the light is inside each recess; the shelf fronts
-  // face the centre of the room. The glass-fronted wall behind is continuous.
+  // The photographed lit shelf and glass cover are emitted by the reversible
+  // detail layer. Keep their existing registered wall and case footprints.
   const wallX=30.73,cy=26.56,len=2.36;
-  b.box(blue,wallX,cy,0,.19,len,1.76);
-  b.box('#e7ddc8',wallX-.11,cy,.57,.04,len-.06,1.16);
-  for(const z of [.53,1.11,1.72]){
-    b.box('#b6b3a9',wallX-.23,cy,z,.43,len,.055);
-    b.box('hqRing',wallX-.34,cy,z-.012,.12,len-.05,.016);
-  }
-  const covers=['#678083','#656963','#afb2b0','#7b716e'];
-  for(const z of [.59,1.17])for(let i=0;i<5;i++){
-    b.box(covers[i%4],wallX-.21,cy-.94+i*.47,z,.065,.22,.30+(i%2)*.045);
-  }
   b.centerBlock(wallX-.16,cy,.51,len,1.78);
+  addLibraryDLoungePhotoCollision(drawing,b);
 
   for(const [x,metal] of [[29.97,'#d4b651'],[30.55,'#cbcbc5']]){
     const y=28.19;
@@ -346,7 +315,7 @@ export function addFilmGround(drawing,b) {
   loungeCeiling(drawing,b);
   loungeSeating(drawing,b);
   bookGates(drawing,b);
-  exhibitionBays(b);
+  exhibitionBays(drawing,b);
   // Field correction on screenshot 115806. The east entrance faces west:
   // place the counter on the visitor's left, between the gate and south wall.
   addLibraryGateDesk(b,33.72,34.70,18.67,19.99);

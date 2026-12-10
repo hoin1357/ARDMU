@@ -6,6 +6,8 @@ import {addH4EstimatedLowerRail,addH4EstimatedDoor} from './plan_review_h4.js';
 import {addHqGroundStairEdges} from './plan_film_hqground.js';
 
 // Plan coordinates are metres east, north and up. Rectangles start at their SW corner.
+import {drawBlueFlight} from './review_library_photo_e.js';
+
 const STEEL = 'frame';
 const DARK_STEEL = '#586469';
 const ORANGE = '#bb632f';
@@ -124,6 +126,10 @@ function stairFlight(b, stair, opts) {
     return height;
   }
   const side = f.width / 2 - 0.045;
+  // For the library's opaque cheeks preserve every old collision call; do not
+  // add a second open rail behind each closed side. Keep the far barrier.
+  const sideRailing=opts.libraryBlue?{cylinder(){},beam(){},block:(...a)=>b.block(...a)}:b;
+  if(opts.libraryBlue)drawBlueFlight(b,f,{inset,end,start,height});
   for (const t of [-side, side]) {
     // Both outer edges of the 401 fire stair meet a wall. At 00:27.75
     // only the steel guard between the ascending and descending runs is visible.
@@ -147,13 +153,13 @@ function stairFlight(b, stair, opts) {
       continue;
     }
     if (!doorClearance && !(opts.joinStart && isInside)) {
-      balustrade(b, linePoint(f, 0, t, start), linePoint(f, inset, t, start), opts.rail);
+      balustrade(sideRailing, linePoint(f, 0, t, start), linePoint(f, inset, t, start), opts.rail);
     }
     const s0=Math.max(inset,doorClearance);
     const z0=start+(height-start)*(s0-inset)/(end-inset);
-    balustrade(b, linePoint(f, s0, t, z0), linePoint(f, end, t, height), opts.rail);
+    balustrade(sideRailing, linePoint(f, s0, t, z0), linePoint(f, end, t, height), opts.rail);
     if (!(opts.joinEnd && isInside)) {
-      balustrade(b, linePoint(f, end, t, height), linePoint(f, f.length, t, height), opts.rail);
+      balustrade(sideRailing, linePoint(f, end, t, height), linePoint(f, f.length, t, height), opts.rail);
     }
   }
   if (!opts.joinEnd && !opts.lobby4 && !opts.sealed) {
@@ -657,9 +663,10 @@ export function addPlanVertical(drawing, builder) {
   for (const flight of flights) {
     if(flight.hqWest){buildWestStair(builder);continue;}
     if(flight.fieldExit){hall4RearApproach(builder,drawing,flight);continue;}
-    const stone = flight.central3 || flight.lobby4 ? 'charcoalTile' : flight.tower ? '#b1ab8f' : style.stone;
-    const strip = flight.lobby4 ? '#d4d3c3' : flight.tower ? '#4b483b' : style.strip;
-    const height = stairFlight(builder, flight.stair, { ...style, ...flight, stone, strip,
+    const libraryBlue=drawing.id==='lib-1f' && flight.stair.label==='중앙 동계단 UP';
+    const stone=libraryBlue?'#454a50':flight.central3||flight.lobby4?'charcoalTile':flight.tower?'#b1ab8f':style.stone;
+    const strip = libraryBlue ? '#87909d' : flight.lobby4 ? '#d4d3c3' : flight.tower ? '#4b483b' : style.strip;
+    const height = stairFlight(builder, flight.stair, { ...style, ...flight, stone, strip, libraryBlue,
       hqGroundLobby:drawing.id==='1h-1f'&&flight.index===0,libraryFourth:drawing.id==='lib-4f' });
     stairwellShell(builder, flight.stair, Math.min(0,height), Math.max(0,height),false,flight.lobby4);
     if(flight.sealed)sealLanding(builder,flight.stair,height);

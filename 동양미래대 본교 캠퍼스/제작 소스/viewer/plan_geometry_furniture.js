@@ -1,4 +1,9 @@
 import { addFitting } from "./plan_geometry_fittings.js";
+import {isLibraryPhotoAFurniture} from './photo_lib_onbit_a.js';
+import {replaceLibraryPhotoCFurniture} from './review_library_photo_c.js';
+import {isLibraryPhotoBTerminal,retainLibraryPhotoBTerminalCollider} from "./photo_lib_stair_bench_b.js";
+
+import {drawLibraryDeskEnds,drawReadingChair} from './review_library_photo_e.js';
 
 const finishes = {
   beige: "#c9bca6", blue: "#5589aa", dark: "#363a3d", dark_wood: "#725443",
@@ -131,7 +136,9 @@ function tabletop(item, sh) {
   } else {
     sh.box(sh.color,0,0,top-.045,w,d,.045);
   }
-  if (/콘크리트 블록/.test(name)) {
+  if(item.libraryPhotoEnds){
+    drawLibraryDeskEnds(sh,item,top);
+  } else if (/콘크리트 블록/.test(name)) {
     for (const f of [-.32,.32]) {
       sh.box(sh.color,alongX?f*w:0,alongX?0:f*d,0,alongX?w*.16:w*.75,alongX?d*.75:d*.16,top-.045);
     }
@@ -153,7 +160,7 @@ function tabletop(item, sh) {
       const x=((i+.5)/seats[row]-.5)*spacing;
       // These observed seats are tucked partly under the paired top.
       const fromEdge = item.tabletop_join === true ? .095 : southEntry ? .045 : .23;
-      chair(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
+      (item.libraryPhotoSeating?drawReadingChair:chair)(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
       if (name.includes("PC")) monitor(sh,x,-side*d*.17,top,side);
     }
   }
@@ -406,6 +413,7 @@ import {replaceHall1ReviewFurniture} from './review_hall1.js';
 
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
+    if(isLibraryPhotoAFurniture(drawing,original)||replaceLibraryPhotoCFurniture(drawing,original,builder))continue;
     if(isPhotoPassACurtain(drawing,original)||replaceHall1ReviewFurniture(drawing,original,builder))continue;
     let item = original;
     // Keep the paired bins along the planter, preserve a continuous aisle
@@ -427,6 +435,11 @@ export function addPlanFurniture(drawing,builder) {
       item = {...item, y:item.y-.29};
     }
     const shape=localShape(item,builder,drawing.id);
+    if(isLibraryPhotoBTerminal(drawing,item)){retainLibraryPhotoBTerminalCollider(item,shape);continue;}
+    if(drawing.id==='lib-1f' && item.kind==='chair' &&
+       (item.name==='D-Study 주 열람홀 블랙 메쉬 의자'||item.libraryPhotoChair)){
+      drawReadingChair(shape,0,0,item.w,item.d,0,shape.color,.45);continue;
+    }
     const render=models[item.kind] || addFitting;
     const onbit = drawing.id==="lib-4f" && (
       item.kind==="round_table" && /^대리석 원형 탁자 #[1-6]$/.test(item.name) ||

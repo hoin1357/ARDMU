@@ -1,3 +1,4 @@
+import {isLibraryPhotoAShelfSet} from './photo_lib_onbit_a.js';
 // Bounds are in the original video room's Blender coordinates (east, north, up).
 // The library exporter batches by material. A single batch can hold unrelated
 // walls, furniture and signs, so every selection also has a spatial bound.
@@ -5,7 +6,7 @@ const pendantPositions = [8.65, 10.15, 11.65, 13.15, 16.25, 17.7, 19.1, 20.55, 2
 
 const northSofa = '온빛마루 북측 긴 패브릭 소파';
 const southSofa = '온빛마루 남측 긴 패브릭 소파';
-const lowShelf = '낮은 전면 진열 서가 (4칸×3단)';
+const lowShelf = '낮은 전면 진열 서가 (4칸×4단)';
 const searchDesk = '민트 타일 정보검색대 + Apple iMac 2대';
 const helloDesk = 'Hello 안내·대출·반납 데스크';
 
@@ -52,7 +53,7 @@ export const libraryVideoDetails = {
       fabricSofa(1.68, 6.75),
       fabricSofa(-1.68, 2.45),
       {
-        // Twelve cubbies, each with face-out covers and printed shelf tickets.
+        // Older native crop: active plan now uses the photo-corrected sixteen cubbies.
         match: /(?:chalk|paper|blue|coral|green|plum|amber|denim|sky-ink)$/,
         box: [-1.44, 2.68, .045, 1.44, 3.21, 1.37],
         from: [0, 2.95, 0], to: [25.25, 4.6, 0], turn: -90,
@@ -65,7 +66,7 @@ export const libraryVideoDetails = {
         from: [-3.8, 3.69, 0], to: [28.4, 5.75, 0], turn: -90,
         scale: [2.5 / 1.9, .75 / .57, 1],
       },
-    ],
+    ].filter(s => !isLibraryPhotoAShelfSet(s)),
     omitFurniture: [helloDesk, northSofa, southSofa, lowShelf, searchDesk],
   },
 };

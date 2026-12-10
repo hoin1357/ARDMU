@@ -353,22 +353,22 @@ def stool(r,x,y,color):
 def front_shelf(r,x,y):
     width=2.8
     r.box("chalk",x,y+.17,.055,width,.055,1.28)
-    for i in range(4):
-        r.box("chalk",x,y,.065+i*.417,width,.43,.035)
+    for i in range(5):
+        r.box("chalk",x,y,.065+i*.313,width,.43,.035)
     for i in range(5):
         xx=x-width/2+i*width/4
         r.box("chalk",xx,y,.065,.042,.43,1.285)
-    for row in range(3):
+    for row in range(4):
         for col in range(4):
             for k in range(2):
                 xx=x-width/2+.19+col*width/4+k*.29
-                z=.108+row*.417
+                z=.108+row*.313
                 index=(row*8+col*2+k)
                 color=COVER_COLORS[(index*3)%len(COVER_COLORS)]
-                r.box("paper",xx,y-.108,z,.218,.038,.296)
-                r.box(color,xx,y-.134,z+.012,.21,.01,.275)
-                r.box("paper",xx-.015,y-.14,z+.218,.142,.003,.018)
-                r.box("sky-ink",xx+.019,y-.141,z+.110,.096,.003,.075)
+                r.box("paper",xx,y-.108,z,.218,.038,.239)
+                r.box(color,xx,y-.134,z+.012,.21,.01,.219)
+                r.box("paper",xx-.015,y-.14,z+.169,.142,.003,.018)
+                r.box("sky-ink",xx+.019,y-.141,z+.076,.096,.003,.065)
                 r.box("chalk",xx,y-.222,z-.014,.225,.030,.026)
 
 

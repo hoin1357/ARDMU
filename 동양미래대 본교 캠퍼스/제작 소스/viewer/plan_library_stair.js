@@ -67,8 +67,9 @@ function flight(b,x0,x1,y0,y1,h0,h1,woodStrip=false) {
   const going=(x1-x0)/(steps-1), rise=(h1-h0)/steps;
   const bottom=x=>h0+(h1-h0)*(x-x0)/(x1-x0)-.31;
   // Source views show the timber on the *right* of the visible upward
-  // flight, beside the middle railing. Only the east entrance/first flight
-  // is identified; far runs, both landings, guards and route stay in place.
+  // flight, beside the middle railing. The upper far flight is also
+  // visible in the closer V21 00:06 crop; both split widths are estimates.
+  // No change to the lower flights, landings, guards or normal tread heights.
   const walkY=woodStrip?y0+(y1-y0)*.59:y1;
   const riserFace=(x,from,to,far=y1)=>{
     const p=[[x,y0,from],[x,far,from],[x,far,to],[x,y0,to]];
@@ -112,6 +113,19 @@ function flight(b,x0,x1,y0,y1,h0,h1,woodStrip=false) {
   }
 }
 
+// Photo-pass uses the current east entry geometry without changing timber
+// steps, stone stairs, guards, traversal or the surveyed floor datum.
+export function libraryPhotoEastThresholds(drawing) {
+  const {R,lanes:[up,down]}=geometry(drawing);
+  // Up: the first ordinary tread meets the old timber bank. Stop on the
+  // visible, supported stone surface rather than bridge different heights.
+  const walkY=up[0]+(up[1]-up[0])*.59;
+  return [
+    {rising:true,u:R-.09-.029,lowV:up[0]+.104,highV:walkY-.050,h:riser+.0033},
+    {rising:false,u:R-.037,lowV:down[0]+.106,highV:down[1]-.111,h:.0022},
+  ];
+}
+
 function endWall(b,x,y0,y1,bottom,top) {
   b.box('wall',x,(y0+y1)/2,bottom,.10,y1-y0,top-bottom);
   b.block(x,(y0+y1)/2,.10,y1-y0,top-bottom,bottom);
@@ -133,7 +147,9 @@ export function addLibraryAtrium(b,d) {
       const min=(a,b)=>[Math.min(a,b),Math.max(a,b)];
       flat(b,...min(outer,o),y0,y1,atOuter);
       flat(b,...min(inner,i),y0,y1,atInner);
-      const filmedWood= !west && lane===back && atOuter===0 && atInner===halfRise;
+      const firstFilmedWood=!west && lane===back && atOuter===0 && atInner===halfRise;
+      const upperFilmedWood=west && lane===back && atOuter===2*halfRise && atInner===halfRise;
+      const filmedWood=firstFilmedWood||upperFilmedWood;
       flight(b,...min(o,i),y0,y1,west?atOuter:atInner,west?atInner:atOuter,filmedWood);
       // Bridge each level end strip to the sloping rail. Reusing the
       // flight posts avoids pairs of coincident uprights at its ends.
