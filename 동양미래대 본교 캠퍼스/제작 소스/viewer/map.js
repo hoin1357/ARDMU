@@ -1,6 +1,7 @@
 import {replaceHqExteriorReview} from './review_hq_exterior.js';
 import { makeDaylight } from './render_environment.js';
 import {finishCampusGlazing} from './campus_glazing.js';
+import {removeLegacyLibraryShelf} from './review_lib_legacy_shelf.js';
 import {showTerraceOutside} from './plan_terrace.js';
 import { createUncertainty } from './uncertainty.js';
 import { createSurvey } from './survey_walk.js';
@@ -46,6 +47,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   const [{scene:model},daylight]=await Promise.all([loadModel(),makeDaylight(renderer,scene)]);
   if(contextLost)return;
   replaceHqExteriorReview(T,model);
+  removeLegacyLibraryShelf(model);
   finishCampusGlazing(T,model);
   const studies=extractRoomStudies(T,model);
   scene.add(model);
