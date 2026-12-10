@@ -173,9 +173,17 @@ function tabletop(item, sh) {
       const x=((i+.5)/seats[row]-.5)*spacing;
       // These observed seats are tucked partly under the paired top.
       const fromEdge = item.tabletop_join === true ? .095 : southEntry ? .045 : .23;
-      if(!drawH6PCChair(item,sh,row,i,x,side*(d/2+fromEdge),seatColor(item)))
+      const hall6PC=drawH6PCChair(item,sh,row,i,x,side*(d/2+fromEdge),seatColor(item));
+      if(!hall6PC)
         chairShape(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
-      if (name.includes("PC")) monitor(sh,x,-side*d*.17,top,side);
+      if (name.includes("PC")) {
+        const v=-side*d*.17;
+        // V26 36.273 / 37.007 and V07 10.500: screen and keys face the
+        // corrected lounge chair (+u). Turn the existing pair about the
+        // midpoint between its two bases, without changing their sizes.
+        if(hall6PC) monitor(sh,x-.10,v-.10,top,side,90);
+        else monitor(sh,x,v,top,side);
+      }
     }
   }
   if (item.window_end_seat === true) {
