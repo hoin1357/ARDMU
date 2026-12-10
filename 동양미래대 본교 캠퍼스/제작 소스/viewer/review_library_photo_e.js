@@ -1,6 +1,5 @@
 // Library 1F: photo review of D-Study and the Blue Cube. All lengths are
-// visual estimates in plan metres, not surveyed measurements. The old upper
-// landing, tread sequence, plan openings and protected walk paths stay put.
+// visual estimates in plan metres, not surveyed measurements.
 export function drawLibraryLamp(b,d) {
   const east=d.w>d.d,L=Math.max(d.w,d.d)-.20,seg=L*.47;
   const xyz=(along,side,z)=>[d.x+(east?along:-side),d.y+(east?side:along),z];
@@ -80,7 +79,7 @@ function prism(b,f,a,c,t0,t1,la,lc,ha,hc,m) {
   for(const q of [[a1,c1,c0,a0],[A0,C0,C1,A1],[a0,c0,C0,A0],[c1,a1,A1,C1],[a1,a0,A0,A1],[c0,c1,C1,C0]])b.face(m,q);
 }
 export function drawBlueFlight(b,f,{inset,end,start,height}) {
-  const side=f.width/2-.047, tWall=.070;
+  const side=f.width/2-.073, tWall=.12;
   for(const hand of [-1,1]){
     const t=hand*side;
     // V18 00:34.267–38.267: both blue strips run on these solid walls.
@@ -95,8 +94,7 @@ export function drawBlueFlight(b,f,{inset,end,start,height}) {
       wrap(.047,.052,.920,.958,'#667484');
     }
   }
-  // V14 00:30 looks back across a single yellow first-edge inset. The rest
-  // of the existing nosings stay grey; geometry and tread heights are fixed.
+  // V18 00:35 and 00:59 show a yellow first edge on the respective flights.
   const [x,y]=f.point(inset+.035,0);
   b.box('#d5a947',x,y,start+.165+.004,.034,f.width-.25,.003);
 }
@@ -104,7 +102,7 @@ export function drawBlueFlight(b,f,{inset,end,start,height}) {
 // solid U around the modelled flight. Do not drop a fourth wall across the
 // aisle-facing mouth or model speculative 2F rooms above the sealed end.
 export function drawBlueStairEnclosure(b, f, height) {
-  const half=f.width/2, tSide=half-.047, tWall=.070;
+  const half=f.width/2, tSide=half-.073, tWall=.12;
   const far=f.length, top=Math.max(b.ceilingHeight||3.05,height+2.52);
   const wall='#313e52';
   for(const side of [-tSide,tSide]){
@@ -120,45 +118,61 @@ export function drawBlueStairEnclosure(b, f, height) {
   const [cx,cy]=f.point(far/2,0);
   b.box('ceiling',cx,cy,top,f.horizontal?far:f.width,f.horizontal?f.width:far,.09);
 }
-export function drawCornerSeat(b,corner,{edge,depth,lo,end}) {
-  const hi=corner.y+corner.d/2,main=edge-depth/2, surface='fabric:#454c71';
-  // The same projected free end, seat junction and blue inset are visible
-  // in the previous 33.7 s view and V18 63.402. Only one corner is fitted.
-  for(const [a,c] of [[lo,end-.004],[end+.004,hi]])
-    b.box(surface,main,(a+c)/2,.388,depth,c-a,.068);
-  const length=.60,w=.415,centerX=edge+length/2,cy=lo+w/2;
-  b.box('#28333e',centerX,cy,.008,length-.02,w-.023,.378);
-  b.box(surface,centerX,cy,.388,length-.006,w,.068);
-  // A matching, short return is contained by the existing floor inset.
-  b.centerBlock(centerX,cy,length,w,.456);
-}
-export function drawBlueCounter(drawing,b,seat) {
-  const st=drawing.stairs.find(x=>x.label==='중앙 동계단 UP');
-  if(!st||!seat)return;
-  // The glazed D-Study side and the opposite promotion-centre doorway bracket
-  // this section near the south-east end of the existing Blue Cube. The
-  // precise registration along the opaque face is a reversible estimate.
-  const W=seat.w,X=seat.x,outer=st.y+.010,top=.74,dep=.49, Y=outer-.060-dep/2;
-  b.box('#34485e',X,Y,top-.044,W,dep,.044);
-  b.box('#263242',X,Y-dep/2+.010,top-.092,W-.012,.022,.048);
-  for(const sign of [-1,1])b.box('#344354',X+sign*(W/2-.022),Y,.012,.043,dep-.012,top-.056);
-  b.centerBlock(X,Y,W,dep,top);
-  // Match visible white/amber plates, without reproducing the printed text.
-  for(const k of [-1,0,1]){
-    const x=X+k*W*.33;
-    b.box('#e7e2d6',x,outer-.060,.763,.123,.009,.073);
-    b.box('#bf8373',x,outer-.065,.790,.082,.003,.011);
+
+// User's marked overhead: two parallel runs, left one above the vending
+// recess and right one below. V18 00:34–42 and 00:59–63 ground the openings
+// and wall-mounted seating; the dimensions and upper ends are estimates.
+export const isLibraryBlueFlight=(d,s)=>d.id==='lib-1f' && /^library-blue-cube-[ab]$/.test(s.photoRole??'');
+
+export function drawLibraryCubeCenter(drawing,b,addFurniture) {
+  const a=drawing.stairs.find(s=>s.photoRole==='library-blue-cube-a');
+  const c=drawing.stairs.find(s=>s.photoRole==='library-blue-cube-b');
+  const niche=drawing.zones.find(z=>z.name.startsWith('자판기·정수기 오목 니치'));
+  if(!a||!c||!niche)return;
+  const top=b.ceilingHeight, wall='#313e52', base='#28333e', fabric='fabric:#454c71';
+  const x0=a.x, x1=c.x+c.w, y0=c.y+c.h, y1=a.y+a.h-.013;
+  function solid(m,l,r,s,n,h,z=0){
+    b.box(m,(l+r)/2,(s+n)/2,z,r-l,n-s,h);
+    b.centerBlock((l+r)/2,(s+n)/2,r-l,n-s,h,z);
   }
-  // Keep the original registered sofa obstacle to preserve local approach
-  // clearance for the dark chairs. We model three visible positions, not a
-  // claim about the full bay's seat count.
-  b.centerBlock(seat.x,seat.y,seat.w,seat.d,.50);
-}
-export function blueCounterSeats(drawing,b,seat,addFurniture) {
-  const st=drawing.stairs.find(x=>x.label==='중앙 동계단 UP'),y=st.y-.728;
-  const chairs=[-.32,0,.32].map(k=>({kind:'chair',name:'1F 영상 벽카운터 회전 의자',x:seat.x+k*seat.w,y,
-    w:.42,d:.42,rot:180,color:'dark',libraryPhotoChair:true}));
-  // They sit inside the former seating band's collision. Duplicate obstacles
-  // under the chair bases would serve no purpose.
-  addFurniture({...drawing,furniture:chairs},{...b,block:()=>{}});
+  // This full-height backing continues the left flight's outside wall; the
+  // short return stops before the right-hand stair mouth. Both seat backs
+  // underlap their wall by 6 mm so no light gap can open between them.
+  const seam=a.x+a.w;
+  solid(wall,seam,x1,y1-.12,y1,top);
+  solid(wall,x1-.12,x1,y0,y1-.12,top);
+  b.box('boothLight',(x0+x1)/2,y1+.007,top-.17,x1-x0,.017,.020);
+  b.box('boothLight',x1+.008,(y0+y1)/2,top-.17,.017,y1-y0,.020);
+  function attachedBench(l,r,s,n){
+    solid(base,l,r,s,n,.382,.008);
+    b.box(fabric,(l+r)/2,(s+n)/2,.39,r-l,n-s,.065);
+    b.centerBlock((l+r)/2,(s+n)/2,r-l,n-s,.455);
+  }
+  const depth=.45;
+  attachedBench(x0+.12,x1,y1-.006,y1+depth);
+  attachedBench(x1-.006,x1+depth,y0+.12,y1+depth);
+  b.box('fabric:#304052',x1+.55,y1+.53,.001,1.46,1.16,.006);
+
+  // V18 00:40.501: recess shares its north wall with the left stair.
+  // The dark door at the far end is closed; there is no through passage.
+  const nx=niche.x+niche.w, sy=niche.y, ny=niche.y+niche.h;
+  solid(wall,niche.x,nx,sy,sy+.12,top);
+  solid(wall,nx-.12,nx,sy+.12,ny,top);
+  const dy=sy+(ny-sy)*.44;
+  b.box('#26313d',nx-.131,dy,.035,.022,1.04,2.10);
+  b.box('#404b54',nx-.147,dy-.38,.94,.019,.060,.156);
+  b.box('#283c4d',(niche.x+nx)/2,(sy+ny)/2,top-.052,niche.w,niche.h,.052);
+
+  // Keep the video desk and its three existing chairs, against the actual
+  // south cheek, not floating into the through route along D-Study glass.
+  const lo=c.x+.11, hi=x1-.14, face=c.y+.013, deskDepth=.44, h=.74;
+  const mid=(lo+hi)/2, width=hi-lo, y=face-deskDepth/2+.006;
+  solid('#34485e',lo,hi,y-deskDepth/2,y+deskDepth/2,.044,h-.044);
+  for(const ex of [lo+.025,hi-.025])
+    b.box('#344354',ex,y,.012,.042,deskDepth-.014,h-.056);
+  for(const k of [-.33,0,.33])
+    b.box('#e7e2d6',mid+k*width*.88,face-.010,.763,.123,.012,.072);
+  const chairs=[-.32,0,.32].map(k=>({kind:'chair',name:'1F 영상 벽카운터 회전 의자',
+    x:mid+k*width,y:face-.60,w:.42,d:.42,rot:180,color:'dark',libraryPhotoChair:true}));
+  addFurniture({...drawing,furniture:chairs},b);
 }

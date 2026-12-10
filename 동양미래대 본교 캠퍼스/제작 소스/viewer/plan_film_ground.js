@@ -6,7 +6,7 @@ import {addFilmHqGround, omitFilmHqGround, hasFilmHqLights} from './plan_film_hq
 
 // Library–headquarters film, 00:06–00:23.62. Pendant stems on the south
 // window bars come from the original model. The new soffit meets those stems.
-import {drawLibraryLamp,drawStudyHeader,drawCornerSeat,drawBlueCounter,blueCounterSeats} from './review_library_photo_e.js';
+import {drawLibraryLamp,drawStudyHeader,drawLibraryCubeCenter,isLibraryBlueFlight} from './review_library_photo_e.js';
 
 import {drawLibraryCaseSupport} from './review_library_dense_case_support.js';
 
@@ -16,9 +16,6 @@ const inStudy = (x,y) => x>=7 && x<=28.1 && y>=7.5 && y<=17.2 ||
   x>=6.9 && x<=14.8 && y>17.2 && y<=24.4;
 const inBlueCube = (x,y) => x>=14.8 && x<=36 && y>=17.2 && y<=25;
 const studyDesk = item => item.kind==='study_table' && /D-Study.*열람대/.test(item.name);
-const blueBooth = item => item.kind==='study_booth' && item.name.includes('동측 매립');
-const blueSeats = item => item.kind==='sofa' && (item.name.startsWith('Blue Cube') ||
-  /^(동북측|서측) 라운지 좌석/.test(item.name));
 
 export function groundFilmFloor(id,zone) {
   if(id==='1h-1f' && zone.name.startsWith('웰컴라운지'))return 'charcoalTile';
@@ -33,7 +30,7 @@ export function hasFilmGroundLights(id,x,y) {
 }
 
 export function omitFilmGround(drawing,item) {
-  return drawing.id==='lib-1f' && (studyDesk(item)||blueBooth(item)||blueSeats(item)||item.name.startsWith('D-Lounge ')) ||
+  return drawing.id==='lib-1f' && (studyDesk(item)||item.name.startsWith('D-Lounge ')) ||
     omitFilmHqGround(drawing,item);
 }
 
@@ -136,91 +133,36 @@ function loungeCeiling(drawing,b) {
   // 00:29.20–00:33.70. Dark polished modules border the open stair core.
   // The lining goes to the four edges of the actual flight cut in addSurfaces.
   // The outline of the larger furnishing zone formerly left white strips here.
-  const stair=drawing.stairs.find(s=>s.label==='중앙 동계단 UP');
+  const stairs=drawing.stairs.filter(s=>isLibraryBlueFlight(drawing,s));
+  const [stair,other]=stairs;
+  if(!stair||!other)return;
+  function clearPieces([x,y,X,Y]){
+    const l=Math.max(x,other.x),r=Math.min(X,other.x+other.w);
+    const s=Math.max(y,other.y),n=Math.min(Y,other.y+other.h);
+    if(r<=l||n<=s)return [[x,y,X,Y]];
+    return [[x,y,l,Y],[r,y,X,Y],[l,y,r,s],[l,n,r,Y]].filter(p=>p[2]-p[0]>.004&&p[3]-p[1]>.004);
+  }
   const left=stair.x, right=left+stair.w, south=stair.y, north=south+stair.h;
   const cubeCeiling=[
     [14.8,17.2,28.1,south],[14.8,south,left,north],
     [right,south,28.1,north],[14.8,north,28.1,25],
   ];
   for(const [x0,y0,x1,y1] of cubeCeiling){
-    b.box('#292d36',(x0+x1)/2,(y0+y1)/2,top+.028,x1-x0,y1-y0,b.ceilingHeight-top-.028);
+    for(const [x,y,X,Y] of clearPieces([x0,y0,x1,y1]))
+      b.box('#292d36',(x+X)/2,(y+Y)/2,top+.028,X-x,Y-y,b.ceilingHeight-top-.028);
     const nx=Math.ceil((x1-x0)/1.5),ny=Math.ceil((y1-y0)/1.55);
     for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
       const w=(x1-x0)/nx,d=(y1-y0)/ny,cx=x0+(i+.5)*w,cy=y0+(j+.5)*d;
-      b.box('blueCubeMetal',cx,cy,top,w-.013,d-.013,.028);
-      if(i%2===0 && j%2===0)twinDownlight(b,cx,cy,top-.023);
+      const pieces=clearPieces([cx-w/2+.0065,cy-d/2+.0065,cx+w/2-.0065,cy+d/2-.0065]);
+      for(const [x,y,X,Y] of pieces)b.box('blueCubeMetal',(x+X)/2,(y+Y)/2,top,X-x,Y-y,.028);
+      if(i%2===0 && j%2===0&&pieces.some(([x,y,X,Y])=>cx-x>.21&&X-cx>.21&&cy-y>.09&&Y-cy>.09))
+        twinDownlight(b,cx,cy,top-.023);
     }
   }
   // The bright eastern exit changes to black recessed lighting slots, 00:35.80.
   for(const y of [19.65,22.05,24.12]){
     b.box('#262627',32.03,y,top,7.74,.19,.028);
     for(const x of [29.1,31.15,33.2,35.2])twinDownlight(b,x,y,top-.019);
-  }
-}
-
-function loungeSeating(drawing,b) {
-  const seats=drawing.furniture.filter(blueSeats);
-  const corner=seats.find(s=>s.name.startsWith('동북측 라운지 좌석'));
-  const counter=seats.find(s=>s.name==='Blue Cube 남동 연속 라운지 좌석');
-  // Preserve all other rows. One sofa proxy is a desk with office chairs.
-  const loose=seats.filter(s=>s!==corner && s!==counter);
-  addPlanFurniture({...drawing,furniture:loose.map(s=>({...s,color:'#28364e'}))},b);
-  const booths=drawing.furniture.filter(blueBooth).sort((a,c)=>a.y-c.y);
-  const top=b.ceilingHeight-.078, skin=.06, casing='#263342', back='#243343';
-  function panel(material,x,y,z,w,d,h){
-    b.box(material,x,y,z,w,d,h);
-    b.centerBlock(x,y,w,d,h,z);
-  }
-  // 29.50 s: the first recess has a desk and chair. The next has a lower
-  // light band and a brass toe strip. Both openings share a flush full-height
-  // surround. Their old 2 m shells exposed the ceiling and the flight behind.
-  let lastEdge;
-  for(const [index,s] of booths.entries()){
-    const x=s.x-.20, y=s.y, depth=s.w, length=s.d, west=x-depth/2;
-    const lo=y-length/2, hi=y+length/2, clear=length-2*skin;
-    const head=2.20;
-    if(lastEdge!==undefined && lo>lastEdge){
-      panel(casing,x,(lo+lastEdge)/2,0,depth,lo-lastEdge,top);
-      b.box('frame',x+depth/2+.004,(lo+lastEdge)/2,.015,.008,.026,top-.015);
-    }
-    panel(back,west+skin/2,y,0,skin,clear,top);
-    for(const edge of [lo+skin/2,hi-skin/2])panel(casing,x,edge,0,depth,skin,top);
-    panel(casing,x+skin/2,y,head,depth-skin,clear,top-head);
-    const front=west+skin;
-    if(index===0){
-      const deskDepth=.58, deskX=front+deskDepth/2;
-      panel(casing,deskX,y,.71,deskDepth,clear,.045);
-      for(const edge of [lo+skin+.025,hi-skin-.025])
-        panel(casing,deskX,edge,0,deskDepth,.05,.71);
-      addPlanFurniture({...drawing,furniture:[{kind:'chair',name:'동측 매립 부스 의자',
-        x:front+.74,y,w:.45,d:.45,rot:-90,color:'#24282b'}]},b);
-      b.box('boothLight',front+.009,y,head-.045,.018,clear-.05,.026);
-    }else{
-      panel('#202d3b',front+.31,y,.008,.62,clear,.37);
-      b.box('fabric:#364458',front+.31,y,.378,.62,clear,.071);
-      b.box('boothLight',front+.009,y,1.08,.018,clear-.05,.034);
-      b.box('#b58646',front+.626,y,.084,.012,clear-.045,.028);
-    }
-    b.box('fabric:#304052',x+.15,y,.002,depth+.30,length,.005);
-    lastEdge=hi;
-  }
-  if(corner){
-    // 33.70 s: the metal side and padded seat meet; the blue seat projects
-    // past the north end of the tall panel. Its inlay continues into the aisle.
-    const edge=corner.x+corner.w/2, depth=.60, lo=corner.y-corner.d/2;
-    const backX=edge-depth, west=booths[0].x-.20-booths[0].w/2;
-    const end=corner.y+corner.d/2-.22;
-    panel(casing,(west+backX)/2,(lastEdge+end)/2,0,backX-west,end-lastEdge,top);
-    if(lo>lastEdge)panel(casing,(edge+backX)/2,(lo+lastEdge)/2,0,depth,lo-lastEdge,top);
-    panel('#28333e',edge-depth/2,corner.y,.007,depth-.024,corner.d-.024,.381);
-    drawCornerSeat(b,corner,{edge,depth,lo,end});
-    b.box('boothLight',backX+.006,(lo+end)/2,top-.16,.012,end-lo,.019);
-    b.box('fabric:#304052',backX+(depth+.65)/2,corner.y,.002,depth+.65,corner.d,.005);
-  }
-  if(counter){drawBlueCounter(drawing,b,counter);blueCounterSeats(drawing,b,counter,addPlanFurniture);}
-  for(const seat of loose){
-    const adjustedY=/^Blue Cube 북.*연속 라운지 벤치/.test(seat.name)?seat.y+.68:seat.y;
-    b.box('fabric:#3d4a59',seat.x,adjustedY,.002,seat.w+.06,seat.d+.17,.005);
   }
 }
 
@@ -312,7 +254,7 @@ export function addFilmGround(drawing,b) {
   readingRoom(drawing,b);
   deskLamps(drawing,b);
   loungeCeiling(drawing,b);
-  loungeSeating(drawing,b);
+  drawLibraryCubeCenter(drawing,b,addPlanFurniture);
   bookGates(drawing,b);
   exhibitionBays(drawing,b);
   // Field correction on screenshot 115806. The east entrance faces west:

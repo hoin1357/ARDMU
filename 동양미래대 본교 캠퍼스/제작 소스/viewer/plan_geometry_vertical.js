@@ -8,7 +8,7 @@ import {addH4EstimatedLowerRail,addH4EstimatedDoor} from './plan_review_h4.js';
 import {addHqGroundStairEdges} from './plan_film_hqground.js';
 
 // Plan coordinates are metres east, north and up. Rectangles start at their SW corner.
-import {drawBlueFlight,drawBlueStairEnclosure} from './review_library_photo_e.js';
+import {drawBlueFlight,drawBlueStairEnclosure,isLibraryBlueFlight} from './review_library_photo_e.js';
 
 const STEEL = 'frame';
 const DARK_STEEL = '#586469';
@@ -248,7 +248,8 @@ function layout(d) {
         {...profile,stair:{...lane,x:lane.x+width+gap},index:stairs.length,down:false});
       return;
     }
-    const count = central3 ? (stair.risers ?? 10) : lobbyEleven ? 11 : undefined;
+    const count = isLibraryBlueFlight(d,stair) ? stair.risers
+      : central3 ? (stair.risers ?? 10) : lobbyEleven ? 11 : undefined;
     const endLanding = central3 ? stair.h-.24-count*(stair.going ?? .25) : undefined;
     flights.push({stair,index:i,down:libraryReturn || /DN|하행/.test(stair.label),count,endLanding,
       central3,lobby4,hqWest,sealed:d.id==='lib-4f'||d.id==='1h-4f'});
@@ -691,7 +692,7 @@ export function addPlanVertical(drawing, builder) {
   for (const flight of flights) {
     if(flight.hqWest){buildWestStair(builder);continue;}
     if(flight.fieldExit){hall4RearApproach(builder,drawing,flight);continue;}
-    const libraryBlue=drawing.id==='lib-1f' && flight.stair.label==='중앙 동계단 UP';
+    const libraryBlue=isLibraryBlueFlight(drawing,flight.stair);
     const stone=libraryBlue?'#454a50':flight.hall6Landing?'hall6Granite':flight.central3||flight.lobby4?'charcoalTile':flight.tower?'#b1ab8f':style.stone;
     const strip = libraryBlue ? '#87909d' : flight.lobby4 ? '#d4d3c3' : flight.tower ? '#4b483b' : style.strip;
     const height = stairFlight(builder, flight.stair, { ...style, ...flight, stone, strip, libraryBlue,
