@@ -80,14 +80,12 @@ function prism(b,f,a,c,t0,t1,la,lc,ha,hc,m) {
   for(const q of [[a1,c1,c0,a0],[A0,C0,C1,A1],[a0,c0,C0,A0],[c1,a1,A1,C1],[a1,a0,A0,A1],[c0,c1,C1,C0]])b.face(m,q);
 }
 export function drawBlueFlight(b,f,{inset,end,start,height}) {
-  const side=f.width/2-.047, tWall=.070, roof=b.ceilingHeight||3.05;
+  const side=f.width/2-.047, tWall=.070;
   for(const hand of [-1,1]){
     const t=hand*side;
-    // The outside face is continuous with the near work-counter wall. The
-    // level return is short; the photographed glass above is not a new floor.
+    // V18 00:34.267–38.267: both blue strips run on these solid walls.
     for(const [a,c,za,zc] of [[.025,inset,start,start],[inset,end,start,height],[end,f.length-.055,height,height]]){
       if(c-a<.005)continue;
-      prism(b,f,a,c,t-tWall/2,t+tWall/2,za-.135,zc-.135,Math.max(roof+.006,za+1.20),Math.max(roof+.006,zc+1.20),'#313e52');
       const edge=t-hand*tWall/2;
       const wrap=(outer,inner,low,high,m)=>prism(b,f,a,c,Math.min(edge-hand*outer,edge-hand*inner),Math.max(edge-hand*outer,edge-hand*inner),
         za+low,zc+low,za+high,zc+high,m);
@@ -101,6 +99,26 @@ export function drawBlueFlight(b,f,{inset,end,start,height}) {
   // of the existing nosings stay grey; geometry and tread heights are fixed.
   const [x,y]=f.point(inset+.035,0);
   b.box('#d5a947',x,y,start+.165+.004,.034,f.width-.25,.003);
+}
+// Library ground floor only. The two sides and the far landing form one
+// solid U around the modelled flight. Do not drop a fourth wall across the
+// aisle-facing mouth or model speculative 2F rooms above the sealed end.
+export function drawBlueStairEnclosure(b, f, height) {
+  const half=f.width/2, tSide=half-.047, tWall=.070;
+  const far=f.length, top=Math.max(b.ceilingHeight||3.05,height+2.52);
+  const wall='#313e52';
+  for(const side of [-tSide,tSide]){
+    prism(b,f,0,far,side-tWall/2,side+tWall/2,0,0,top,top,wall);
+    const [x,y]=f.point(far/2,side);
+    b.block(x,y,f.horizontal?far:tWall,f.horizontal?tWall:far,top);
+  }
+  // Close the end under and above the landing, not the visible treads.
+  const face=far-.065, back=far+.005, span=half-.012;
+  prism(b,f,face,back,-span,span,0,0,top,top,wall);
+  const [x,y]=f.point((face+back)/2,0);
+  b.block(x,y,f.horizontal?back-face:span*2,f.horizontal?span*2:back-face,top);
+  const [cx,cy]=f.point(far/2,0);
+  b.box('ceiling',cx,cy,top,f.horizontal?far:f.width,f.horizontal?f.width:far,.09);
 }
 export function drawCornerSeat(b,corner,{edge,depth,lo,end}) {
   const hi=corner.y+corner.d/2,main=edge-depth/2, surface='fabric:#454c71';

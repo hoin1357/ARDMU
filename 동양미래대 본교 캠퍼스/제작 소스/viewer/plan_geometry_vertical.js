@@ -8,7 +8,7 @@ import {addH4EstimatedLowerRail,addH4EstimatedDoor} from './plan_review_h4.js';
 import {addHqGroundStairEdges} from './plan_film_hqground.js';
 
 // Plan coordinates are metres east, north and up. Rectangles start at their SW corner.
-import {drawBlueFlight} from './review_library_photo_e.js';
+import {drawBlueFlight,drawBlueStairEnclosure} from './review_library_photo_e.js';
 
 const STEEL = 'frame';
 const DARK_STEEL = '#586469';
@@ -130,7 +130,7 @@ function stairFlight(b, stair, opts) {
   }
   const side = f.width / 2 - 0.045;
   // For the library's opaque cheeks preserve every old collision call; do not
-  // add a second open rail behind each closed side. Keep the far barrier.
+  // add an open rail in front of the solid walls. Preserve old collision.
   const sideRailing=opts.libraryBlue?{cylinder(){},beam(){},block:(...a)=>b.block(...a)}:b;
   if(opts.libraryBlue)drawBlueFlight(b,f,{inset,end,start,height});
   for (const t of [-side, side]) {
@@ -174,7 +174,7 @@ function stairFlight(b, stair, opts) {
     }
   }
   if (!opts.joinEnd && !opts.lobby4 && !opts.sealed) {
-    balustrade(b, linePoint(f, f.length - EDGE, -side, height),
+    balustrade(sideRailing, linePoint(f, f.length - EDGE, -side, height),
       linePoint(f, f.length - EDGE, side, height), opts.rail);
   }
   return height;
@@ -696,7 +696,8 @@ export function addPlanVertical(drawing, builder) {
     const strip = libraryBlue ? '#87909d' : flight.lobby4 ? '#d4d3c3' : flight.tower ? '#4b483b' : style.strip;
     const height = stairFlight(builder, flight.stair, { ...style, ...flight, stone, strip, libraryBlue,
       hqGroundLobby:drawing.id==='1h-1f'&&flight.index===0,libraryFourth:drawing.id==='lib-4f' });
-    stairwellShell(builder, flight.stair, Math.min(0,height), Math.max(0,height),false,flight.lobby4);
+    if(libraryBlue)drawBlueStairEnclosure(builder,frame(flight.stair),height);
+    else stairwellShell(builder, flight.stair, Math.min(0,height), Math.max(0,height),false,flight.lobby4);
     if(flight.sealed)sealLanding(builder,flight.stair,height);
     if(flight.hall6Landing){
       const s=flight.stair, f=frame(s);
