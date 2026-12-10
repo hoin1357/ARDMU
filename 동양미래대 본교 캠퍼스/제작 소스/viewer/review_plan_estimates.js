@@ -1,3 +1,4 @@
+import {buildHall1ParkingMarkC} from './review_h1_dense_c_v19_parking.js';
 import {createH3RearPhotoB} from './photo_h3_corridor_b.js';
 import {createLibraryPhotoA} from './photo_lib_onbit_a.js';
 import {buildLibraryPhotoC} from './review_library_photo_c.js';
@@ -10,6 +11,7 @@ import {addHall1PhotoD} from './review_hall1_photo_d.js';
 import {buildPhotoPass as buildHall1GalleryC} from './photo_h1_gallery_c.js';
 import {createHall1PhotoE} from './review_hall1_photo_e.js';
 import {createHall1MapReview} from './review_hall1_map.js';
+import {createHall1V20RibSign} from './photo_h1_v20_rib_sign_b.js';
 import {addH3Review104} from './review_h3_104.js';
 import {addH3PhotoD} from './photo_h3_corridor_d.js';
 import {addH4ClubPhotoD} from './photo_h4_6f_d.js';
@@ -28,6 +30,7 @@ import {addH3ReviewDetails} from './review_h3_estimates.js';
 import {buildH4DenseE} from './review_h4_dense_e.js';
 
 export function addPlanReviewEstimates(T,level) {
+  const p5=buildHall1ParkingMarkC(T,level.drawing);if(p5)level.group.add(p5);
   if(level.plan.id==='4h-1f'){const north=buildH4DenseE(T,level.drawing);if(north)level.group.add(north);}
   addH4ClubPhotoD(T,level);
   if(level.plan.id==='4h-6f')level.group.add(addH4DenseB(T,level));
@@ -66,5 +69,7 @@ export function addPlanReviewEstimates(T,level) {
   if(level.plan.id==='1h-4f') {
     const relief=createHall1MapReview(T,level.drawing);
     if(relief)level.group.add(relief);
+    const ribSign=createHall1V20RibSign(T,level.drawing);
+    if(ribSign)level.group.add(ribSign);
   }
 }

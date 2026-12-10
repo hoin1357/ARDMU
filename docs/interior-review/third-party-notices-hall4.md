@@ -1,6 +1,6 @@
-# Font-outline notices for the Hall 4 model
+# Font-outline notices for the Hall 1 and Hall 4 models
 
-The small vector signs in `photo_h4_dense_a.js` and `review_h4_dense_e.js` include outlines derived from Noto Sans and Noto Sans CJK KR respectively. They are not complete fonts and the typeface data is covered by the SIL Open Font License, Version 1.1.
+The small vector signs in `photo_h4_dense_a.js` and `review_h4_dense_e.js` include outlines derived from Noto Sans and Noto Sans CJK KR respectively. The Hall 1 signs in `photo_h1_v20_rib_sign_b.js` and `review_h1_dense_c_v19_parking.js` also use a small set of Noto Sans CJK KR outlines (Adobe, including Bold © 2014–2021). They are not complete fonts and the typeface data is covered by the SIL Open Font License, Version 1.1.
 
 - Noto Sans: © 2010, 2012–2020 Google Inc.; © 2015–2020 Google LLC.
 - Noto Sans CJK KR: © Adobe and Google, Noto CJK contributors. Source: [Noto CJK](https://github.com/notofonts/noto-cjk).

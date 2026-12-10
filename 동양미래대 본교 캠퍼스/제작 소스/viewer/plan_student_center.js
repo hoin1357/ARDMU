@@ -66,7 +66,8 @@ function flutedCladding(b,start,end,returnWall=false) {
 function informationStand(b,x,y) {
   const steel='frame',width=.415;
   b.box('#474748',x,y,0,.34,.29,.025);
-  b.box(steel,x,y,.025,.038,.045,.94);
+  // V20 shows two slim posts under both existing stands; the base and collider stay.
+  for(const dx of [-.035,.035])b.box('#363839',x+dx,y,.025,.017,.033,.94);
   for(const [mat,w,h,z] of [[steel,width,.315,.92],['#f0efe8',width-.024,.284,.932]]) {
     b.face(mat,[[x-w/2,y+h/2,z],[x+w/2,y+h/2,z],[x+w/2,y-h/2,z+.103],[x-w/2,y-h/2,z+.103]].reverse());
   }
@@ -90,9 +91,11 @@ function front(b) {
   const darkBronze='#424541';
   // The lit characters have a very slim acrylic mounting strip. The flutes
   // remain visible around them, as they do at 00:00.28.
-  b.box('#e2ded6',18.67,wallY+.114,1.474,1.56,.016,.285);
+  b.box('#e2ded6',18.67,wallY+.114,1.414,1.56,.016,.345);
   b.sign('학생서비스센터',18.664,wallY+.135,1.505,1.46,.218,90,null,'#797c75');
   b.sign.addIlluminated('학생서비스센터',18.67,wallY+.158,1.513,1.46,.218,90,null,'#fffdf6');
+  // 34.011–34.778: the English line is small unlit lettering on this same sign.
+  b.sign('STUDENT SERVICE CENTER',18.67,wallY+.136,1.437,1.24,.047,90,null,'#535857');
   informationStand(b,19.74,10.02);
   informationStand(b,12.47,10.01);
   for(const [x,width] of [[11.3,1.40],[20.9,1.50]]) {

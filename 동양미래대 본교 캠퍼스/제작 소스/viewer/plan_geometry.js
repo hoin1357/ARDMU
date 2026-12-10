@@ -4,6 +4,7 @@ import {addPhotoPassACollision} from './photo_h1_gallery_a.js';
 import {addPhotoECollision} from './review_hall1_photo_e.js';
 import {addHall1ReviewCollision} from './review_hall1.js';
 import {buildHall1DenseB,replacesHall1DenseB} from './photo_h1_dense_b.js';
+import {createH3V03DirectionsA} from './photo_h3_v03_directions_a.js';
 import {addPlanReviewEstimates} from './review_plan_estimates.js';
 import {hall4NorthStairDoorB} from './photo_h4_north_b.js';
 import {addFilmFinishes, filmCeiling, filmFloor, filmOwnsLights, replacesFilmFurniture} from './plan_film_finishes.js';
@@ -518,5 +519,6 @@ export function createPlanGeometry(T,drawing,registration={}) {
   });
   addPlanReviewEstimates(T,{plan,nav,group,drawing,registration});
   const h4DenseC=buildHall4DenseC(T,{plan,drawing});if(h4DenseC)group.add(h4DenseC);
+  const h3DirectionsA=createH3V03DirectionsA(T,drawing);if(h3DirectionsA)group.add(h3DirectionsA);
   return {plan,nav,group,drawing,registration,fixtures,terrace,doorBanks};
 }

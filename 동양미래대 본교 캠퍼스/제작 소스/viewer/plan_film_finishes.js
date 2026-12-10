@@ -122,7 +122,6 @@ function hall3Lobby(b) {
   posterStand(b,54.03,13.02,.54,1.84,false);
   brochureRack(b,46.95,10.85,1);
   brochureRack(b,54.2,10.90,-1);
-  b.sign('201 – 219',48.72,13.58,2.72,.68,.076,270,'#dedbd2','#555651');
 }
 
 function hall3Corridor(b) {
