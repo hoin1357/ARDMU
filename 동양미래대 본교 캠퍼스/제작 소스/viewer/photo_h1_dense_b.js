@@ -50,11 +50,9 @@ function getLabelMetrics(text){
 }
 
 function paintAdmissions(T,b,wall){
- // In the video the two lines are on a darker return at the west/right edge
- // of 1965. No reliable camera bundle exists for that recess. Use its nearest
- // existing, corridor-facing wall face in the west margin; don't open or move
- // the studio/office door, add a new backwall, or read an unfilmed room.
- const u=wall.x1+.331, v=wall.y1+.06+.0035;
+ // The inscription is on the wall facing out of the shallow public pocket,
+ // not on the main gallery frontage. The backwall's depth is not a survey.
+ const u=(wall.x1+wall.x2)/2, v=wall.y1+.06+.0035;
  const lines=['← 입시지원팀','← 원서접수처'];
  const metrics=lines.map(getLabelMetrics);
  const scale=Math.min(.376/Math.max(...metrics.map(m=>m.width)),
@@ -96,8 +94,7 @@ export function buildHall1DenseB(T,drawing){
   return cache.get(name);
  };
 
- const edge=drawing.walls.find(w=>w.kind==='int'&&near(w.x1,16.5)&&near(w.x2,20.7)&&
-  near(w.y1,5.15)&&near(w.y2,5.15));
+ const edge=drawing.walls.find(w=>w.photoRole==='hq-admissions-pocket-back');
  if(edge){
   const g=fit(T,mount,signId,['V14@00:51.267','V14@00:51.767','V14@00:52.000']);
   g.userData.inscriptions=['← 입시지원팀','← 원서접수처'];

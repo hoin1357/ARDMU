@@ -167,7 +167,7 @@ function addSurfaces(drawing,b,plan,stairHoles,lamps) {
     lamps.push([x,y,h-.035]);
   }
   for(const [i,z] of drawing.zones.entries()){
-    if(!indoors(z)||['unseen','void','official_only'].includes(z.type))continue;
+    if(z.skipAutoLights||!indoors(z)||['unseen','void','official_only'].includes(z.type))continue;
     const [x1,y1,x2,y2]=boundsOf(zonePolys[i]);
     const cols=Math.max(1,Math.round((x2-x1)/4.4)), rows=Math.max(1,Math.round((y2-y1)/4.4));
     for(let a=0;a<cols;a++)for(let c=0;c<rows;c++){

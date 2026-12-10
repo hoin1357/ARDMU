@@ -279,6 +279,9 @@ def load_plans():
             walls.append(w)
         plan["walkPolygons"], plan["floorPatches"] = floor_surfaces(plan["zones"])
         plan["walls"] = split_walls(expose_glazing(walls), plan["doors"])
+        if fid == "1h-1f":
+            from floorplan_photo_hq_lobby import apply as correct_hq_lobby
+            correct_hq_lobby(plan)
         if fid == "3h-1f":
             plan["walls"] = mark_photo_wall(plan["walls"], 13.7, 83.0, 92.2)
         compiled[fid] = plan

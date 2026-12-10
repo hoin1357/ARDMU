@@ -7,14 +7,14 @@ const palette={wall:0x929d9e,mapfield:0x939e9d,back:0x9eaaa9,header:0xc7c5b5,car
   dark:0x626766,print:0x90918a,alum:0xa2aaa5,ivory:0xe8e4d6,gray:0xb3b4a9,edge:0xd0cebd,relief:0x7a8282};
 export const galleryCReviewItems=[
  ['hq-photo-gallery-map','1h-1f','웰컴갤러리 · 벽면 캠퍼스 부조 지도와 2열 안내판',[22.90,5.25,1.29],[22.87,7.30,-90],'매입석과 연혁 전시 사이의 지도. 지도 내부 위치는 사진 기준, 모델의 벽 부착 좌표·돌출 깊이는 추정.'],
- ['hq-photo-1965','1h-1f','웰컴갤러리 · 1965 연혁벽의 9개 세로 패널',[18.80,5.46,1.38],[18.85,7.54,-90],'기존 낮은 전시단/벽 위치를 유지. 관람면의 9개 패널, 큰 제목·사진틀만 복원. 기록사진과 작은 본문은 복제하지 않음.']
+ ['hq-photo-1965','1h-1f','웰컴갤러리 · 1965 연혁벽의 9개 세로 패널',[20.66,5.01,1.38],[20.71,7.09,-90],'지도 옆 연속 벽면에 직접 부착. 관람면의 9개 패널, 큰 제목·사진틀만 복원. 기록사진과 작은 본문은 복제하지 않음.']
 ];
 // All panels face north (+plan-v); a reader looking at that face sees east on the left.
 export function buildPhotoPass(T,floorId,drawing){
  if(floorId!=='1h-1f'||drawing?.id!==floorId)return null;
  const history=drawing.furniture.find(i=>i.name==='1965 연혁 타임라인 벽'&&i.kind==='display_wall');
- const door=drawing.doors.find(d=>d.orient==='H'&&Math.abs(d.x-21.5)<.02&&Math.abs(d.y-5.15)<.02);
- if(!history||!door)return null;
+ // The photographed display does not depend on a generic drawing door.
+ if(!history)return null;
  const root=new T.Group();root.name='photo-reviewed/1h-1f/gallery-map-timeline';root.userData={estimate:true,campus_plan_floor:floorId};
  let grp,bins,ox,oy,oz,W,H;
  function begin(id,x,y,z,w,h){const item=galleryCReviewItems.find(r=>r[0]===id);grp=new T.Group();grp.name='estimate/'+id;grp.userData={estimate:true,reviewId:id,label:item[2],floor:floorId};root.add(grp);bins=new Map();[ox,oy,oz,W,H]=[x,y,z,w,h];}
@@ -52,7 +52,7 @@ export function buildPhotoPass(T,floorId,drawing){
  const uv=([x,y])=>{const div=1+Hm[6]*x+Hm[7]*y;return [(Hm[0]*x+Hm[1]*y+Hm[2])/div,(Hm[3]*x+Hm[4]*y+Hm[5])/div];};
  function traced(k,pts,depth,thickness){prism(k,[pts.map(uv)],depth,depth+thickness);}
  function strip(k,a,b,width,d,t){const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy);if(l<=1e-8)return;const u=width*dy/l/2,v=-width*dx/l/2;traced(k,[[a[0]+u,a[1]+v],[b[0]+u,b[1]+v],[b[0]-u,b[1]-v],[a[0]-u,a[1]-v]],d,t);}
- // The door ends at u22.30. The map stops at u23.41 before the paired gallery bays (>=23.51).
+ // Existing map attachment before the paired gallery bays (>=23.51); no frontal door.
  begin('hq-photo-gallery-map',22.90,5.21,.525,1.02,1.38);
  rect('mapfield',-.036,-.031,1.072,1.074,-.001,.017);
  rect('header',0,.924,1,.076,.016,.006);glyph('ink','캠퍼스 지도',.216,.933,.348,.054,.022,.002);
@@ -89,14 +89,17 @@ export function buildPhotoPass(T,floorId,drawing){
     glyph('ink',title,cx,z,.28,.019,.025);glyph('dark',sub,cx,z-.020,.31,.013,.025);
  }));
  end();
- const y=history.y+.079;
+ const backing=drawing.walls.find(w=>w.photoRole==='hq-timeline-face');
+ if(!backing)throw new Error('Hall 1 gallery exhibits must reference their own rear wall');
+ // Generic interior partition has a 0.12 m thickness. The real timeline's
+ // cards and lettering sit on that face; the plinth is at the front portal.
+ const y=backing.y1+.060;
  begin('hq-photo-1965',history.x,y,.285,history.w+.008,2.055);
- // Full-width front of the original navy generic plate; rear and the low ledge are unchanged.
- rect('wall',0,0,1,1,-.004,.023);
- glyph('ink','DMU',.11,.895,.082,.035,.0194);
+ // There is no continuous mounted plate or raised base at the rear wall.
+ glyph('ink','DMU',.11,.895,.082,.035,.0014);
  const words=['DONGYANG','MIRAE','UNIVERSITY','HISTORY','TIMELINE'];
- for(let j=0;j<words.length;j++)glyph('ink',words[j],.637,.822-j*.045,.132,.032,.020,.002);
- glyph('relief','1965',.84,.642,.292,.246,.021,.018);
+ for(let j=0;j<words.length;j++)glyph('ink',words[j],.637,.822-j*.045,.132,.032,.002,.002);
+ glyph('relief','1965',.84,.642,.292,.246,.003,.018);
  // A separate header on each of nine vertical exhibit cards; never use or fabricate archival photographs.
  const years=['1965년 이전','1970년대','1980년대','1990년대','2000–2004','2004–2009','2010–2014','2015–2020','2020년 이후'];
  const dates=[
@@ -106,17 +109,17 @@ export function buildPhotoPass(T,floorId,drawing){
   ['2016','2016','2017','2018','2018'],['2021','2022']
  ];
  for(let i=0;i<9;i++){
-  const x=.041+i*.103,w=.097;rect('back',x,.097,w,.374,.020,.004);
-  rect('relief',x+.002,.435,w-.004,.0025,.0245,.001);rect('edge',x+.002,.431,w-.004,.0015,.0245,.001);
-  glyph('ink',years[i],x+w*.5,.45,w-.007,.025,.025,.0005);
+  const x=.041+i*.103,w=.097;rect('back',x,.097,w,.374,.002,.004);
+  rect('relief',x+.002,.435,w-.004,.0025,.0065,.001);rect('edge',x+.002,.431,w-.004,.0015,.0065,.001);
+  glyph('ink',years[i],x+w*.5,.45,w-.007,.007,.007,.0005);
   const rows=dates[i];
-  rows.forEach((entry,j)=>{const z=.409-j*(.151/Math.max(1,rows.length-1));glyph('dark',entry,x+w*.275,z,w*.46,.014,.025);});
+  rows.forEach((entry,j)=>{const z=.409-j*(.151/Math.max(1,rows.length-1));glyph('dark',entry,x+w*.275,z,w*.46,.014,.007);});
   // The original print strip is physically raised. Neutral mat windows denote the print areas,
   // but no print imagery, real people, or invented historical records are reproduced.
-  rect('paper',x+.003,.101,w-.006,.138,.0245,.0045);
+  rect('paper',x+.003,.101,w-.006,.138,.0065,.0045);
   const div=(i===0||i===4||i===8)?.56:(i===3||i===6)?.46:.67;
-  rect('print',x+.008,.120,(w-.014)*div,.102,.0291,.0008);
-  rect(i%2?'gray':'print',x+.010+(w-.014)*div,.123,(w-.014)*(1-div)-.003,.099,.0291,.0008);
+  rect('print',x+.008,.120,(w-.014)*div,.102,.0111,.0008);
+  rect(i%2?'gray':'print',x+.010+(w-.014)*div,.123,(w-.014)*(1-div)-.003,.099,.0111,.0008);
  }
  end();return root;
 }

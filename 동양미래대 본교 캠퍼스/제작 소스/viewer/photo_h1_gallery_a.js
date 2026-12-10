@@ -90,7 +90,7 @@ export function buildPhotoPass(T,floorId,drawing={}){
  if(floorId==='1h-1f'){
   item('hq-front-gallery-portal',()=>{
    // Seen from the north: the blue case is on camera-right, the upright is
-   // camera-left. The existing rear history ledge is at v5.57, not this plinth.
+   // camera-left. This front plinth does not continue beneath the rear timeline.
    box('side',22.05,8.81,0,.46,.76,2.51);
    box('side',20.54,8.90,.024,3.18,.58,.397);
    box('cap',20.54,8.90,.421,3.18,.58,.025);

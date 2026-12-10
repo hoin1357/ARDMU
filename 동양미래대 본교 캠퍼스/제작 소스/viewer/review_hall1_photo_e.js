@@ -1,7 +1,7 @@
 // Hall 1, three reversible, floor-local corrections (u,v,height; metres).
 // Only the visible section is reconstructed. A drawing anchor is not a survey.
 export const hall1PhotoEItems=[
- ['hq-lobby-six-panel','1h-1f','광폭계단 왼쪽 · 벽걸이 3×2 전광판',[6.82,9.17,1.52],[10.1,9.06,178],'사진 두 방향에서 문과 직각인 벽에 붙은 화면 6칸. 화면 내용·계절 장식 제외; 폭과 벽면 끝 추정.'],
+ ['hq-lobby-six-panel','1h-1f','광폭계단 왼쪽 · 벽걸이 3×2 전광판',[6.82,9.69,1.52],[10.1,9.69,178],'사진 두 방향에서 문과 직각인 벽에 붙은 화면 6칸. 화면 내용·계절 장식 제외; 폭과 벽면 끝 추정.'],
  ['hq-lounge-side-desks','1h-1f','103호 · 긴 테이블 옆 벽면 일렬 좌석',[26.28,13.28,.76],[25.02,14.53,-49],'창가 식재대 맞은편 검은 상판·좌석. 보이는 구간만 배치; 개수·폭·유리 투명도 추정.'],
  ['hq-amber-booth-glass','1h-4f','노란 셀프존 · 1·2·3번 부스의 투명한 정면',[30.61,4.30,1.14],[33.55,5.8,-153],'보이는 각진 검은 틀과 황색 유리. 기존 번호·위치·충돌 유지. 안 쪽 좌석 규격·보이지 않는 뒷면 추정.']
 ];
@@ -9,7 +9,11 @@ const floor1='1h-1f',floor4='1h-4f';
 const chairU=[24.86,25.53,26.20,26.87,27.54];
 const boothNumbers=new Map([[5.6,'3'],[4.3,'2'],[3.0,'1']]);
 function isBooth(row){return row?.kind==='study_booth'&&row.x===30.1&&row.w===1&&row.d===1.1&&boothNumbers.has(row.y)&&row.name.startsWith('노란 아치형 개별 부스');}
-const screen={u:6.816,v:9.06,w:3.04,h:1.14,z:.85,d:.052};
+const screen={u:6.816,v:9.69,w:3.04,h:1.14,z:.85,d:.052};
+// The backing reaches the closed stair-side return. Its library-side jamb
+// is untouched. The same six panels move together to the photographed
+// centre of the resulting full-height face, not into the library opening.
+const screenWall={u:screen.u-.048,v0:7.31,v1:11.994,width:.085,z:.012,height:3.45};
 // Called only for the original three source items by numberedBooths. Drawing
 // item, closed collision, number and orientation are unchanged. No door event.
 export function buildPhotoEBooth(b,item){
@@ -37,7 +41,8 @@ export function buildPhotoEBooth(b,item){
 // furnishing starts past the recorded diagonal entry to preserve its clearance.
 export function addPhotoECollision(drawing,b){
  if(drawing.id!==floor1)return;
- b.centerBlock(screen.u-.036,screen.v,.105,3.50,3.46);
+ const wall=screenWall;
+ b.centerBlock(wall.u,(wall.v0+wall.v1)/2,wall.width,wall.v1-wall.v0,wall.height+wall.z);
  // Short dark return behind the existing approach, rather than a solid
  // partition across the earlier library route.
  b.centerBlock(5.31,11.974,3.02,.085,3.46);
@@ -82,11 +87,9 @@ export function createHall1PhotoE(T,drawing){
    const {u,v,w,h,z}=screen;
    // Front is east. Independent mounting strip alongside, not on top of
    // the closed service door at the stair's west side. No publicity artwork.
-   box(charcoal,u-.048,v,.012,.085,3.50,3.45);
+   const wall=screenWall;
+   box(charcoal,wall.u,(wall.v0+wall.v1)/2,wall.z,wall.width,wall.v1-wall.v0,wall.height);
    box(charcoal,5.31,11.974,.012,3.02,.085,3.45);
-   // The top continues round the corner; the low gap between the cladding
-   // and return deliberately leaves the model's existing path clear.
-   box(charcoal,u-.048,11.396,2.963,.085,1.195,.498);
    box(seal,u+.012,v,z-.020,.044,w+.042,h+.040);
    const dw=w/3,dh=h/2,gap=.013;
    for(let c=0;c<3;c++)for(let r=0;r<2;r++)box(screenMat,u+.041,v-w/2+(c+.5)*dw,z+r*dh+gap/2,.015,dw-gap,dh-gap);
