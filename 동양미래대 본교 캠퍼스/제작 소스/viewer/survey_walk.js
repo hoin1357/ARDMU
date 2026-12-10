@@ -1,6 +1,7 @@
 import {createFloorReflection} from './indoor_reflection.js';
 import {addH8Crt} from './review_h8_crt.js';
 import {addH8ReviewDetails} from './review_h8_details.js';
+import {addH8LiftPhotoD} from './photo_h8_lift_d.js';
 import {addHall3Daylight} from './plan_hall3_daylight.js';
 import {filmedLighting,localLightGain} from './plan_lighting.js';
 import {createDoorMotion} from './door_motion.js';
@@ -177,9 +178,11 @@ function prepareFixtures(T,level,renderer){
 }
 
 import {placeH4TaggedVending,h4BakedLoungeMode,hideH4SouthWindowMullion} from './review_h4_photo_e.js';
+import {addHall2CanopyFasteners} from './review_h2_glass_shelter.js';
 
 export function createSurvey(T, model, scene, renderer, daylight, studies) {
   model.updateMatrixWorld(true);
+  addHall2CanopyFasteners(T,model);
   const parts=[], placedDetails=[], levels=new Map();
   model.traverse(o=>{
     if(o.userData.campus_plan_photo)placedDetails.push(o);
@@ -228,6 +231,7 @@ export function createSurvey(T, model, scene, renderer, daylight, studies) {
   placeH4TaggedVending(T,levels.get('4h-1f'));
   const hall8Review=levels.get('inside8f1');
   if(hall8Review){addH8Crt(T,hall8Review);addH8ReviewDetails(T,hall8Review);}
+  addH8LiftPhotoD(T,hall8Review);
   const lighting=new T.HemisphereLight();
   lighting.visible=false;scene.add(lighting);
   const coarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;

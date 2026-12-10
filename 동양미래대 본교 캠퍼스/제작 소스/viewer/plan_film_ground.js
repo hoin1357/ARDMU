@@ -1,3 +1,4 @@
+import {drawLibraryBookDetector} from './review_library_dense_detector.js';
 import {addLibraryDLoungePhotoCollision} from './photo_library_d_lounge.js';
 import {addPlanFurniture} from './plan_geometry_furniture.js';
 import {addLibraryGateDesk} from './plan_library_office.js';
@@ -265,10 +266,7 @@ function bookGates(drawing,b) {
       const {x,y,spacing}=d.bookDetector;
       for(const side of [-1,1]){
         const at=y+side*spacing/2;
-        // Tall RF portals stand separately in front of the low speed gates.
-        b.box('frame',x,at,.01,.46,.068,.18);
-        for(const edge of [-1,1])b.box('frame',x+edge*.20,at,.17,.050,.047,1.43);
-        b.box('frame',x,at,1.57,.45,.047,.066);
+        drawLibraryBookDetector(b,x,at);
         b.centerBlock(x,at,.46,.068,1.636,0);
       }
     }

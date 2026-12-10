@@ -6,6 +6,7 @@ import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { addH8Crt } from './review_h8_crt.js';
 import { addH8ReviewDetails } from './review_h8_details.js';
+import { addH8LiftPhotoD } from './photo_h8_lift_d.js';
 
 class NodeFileReader {
   async readAsArrayBuffer(blob){
@@ -32,6 +33,7 @@ model.add(group);
 const level={group,nav,plan};
 addH8Crt(T,level);
 addH8ReviewDetails(T,level);
+addH8LiftPhotoD(T,level);
 model.updateMatrixWorld(true);
 const exporter=new GLTFExporter();
 const buffer=await exporter.parseAsync(model,{binary:true,onlyVisible:false});

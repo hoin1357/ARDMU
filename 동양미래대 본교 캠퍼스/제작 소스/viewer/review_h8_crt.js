@@ -15,11 +15,14 @@ export function createH8Crt(T) {
     const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);
     o.name=n; o.position.set(x,y,z); g.add(o); return o;
   };
-  function rounded(w,h,r) {
-    const a=w/2,b=h/2, s=new T.Shape();
-    s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);
-    s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);
-    s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);
+  function rounded(w,h,r,dx=0,dy=0) {
+    const a=w/2,b=h/2,s=new T.Shape();
+    const M=(x,y)=>s.moveTo(x+dx,y+dy),L=(x,y)=>s.lineTo(x+dx,y+dy);
+    const Q=(u,v,x,y)=>s.quadraticCurveTo(u+dx,v+dy,x+dx,y+dy);
+    M(-a+r,-b);L(a-r,-b);Q(a,-b,a,-b+r);
+    L(a,b-r);Q(a,b,a-r,b);
+    L(-a+r,b);Q(-a,b,-a,b-r);
+    L(-a,-b+r);Q(-a,-b,-a+r,-b);
     return s;
   }
   function bezel(g,n,w,h,r,d,x,y,z,m,b=.008) {
@@ -45,6 +48,34 @@ export function createH8Crt(T) {
     o.position.copy(p.addScaledVector(v,.5));o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());
     o.name=n;g.add(o);return o;
   };
+  // The three user angles show pressed side and back panels, not solid unmarked wood blocks.
+  // Preserve the original 16 cabinet placements, depths and front silhouettes.
+  const sidePanel=material(0x3e332d,.74), recess=material(0x292525,.72);
+  const probeBack=new Set([0,1,5,6,10,12,13,15]);
+  function stampedCabinetFaces(g,w,h) {
+    for(const sign of [-1,1]){
+      const face=rounded(.204,h*.73,.010);
+      for(let k=0;k<4;k++){
+        const cut=rounded(.012,h*.069,.005,-sign*.076,(k-1.5)*h*.145);
+        face.holes.push(cut);
+      }
+      const shell=new T.Mesh(new T.ExtrudeGeometry(face,{depth:.004,bevelEnabled:false,curveSegments:5}),sidePanel);
+      shell.name='side service panel with recessed slits';
+      shell.rotation.y=sign*Math.PI/2;
+      shell.position.set(sign*(w*.44+.001),0,-.061);
+      g.add(shell);
+      for(const y of [-.335*h,.335*h]){
+        tube(g,'side circular fastener',[sign*(w*.44+.005),y,-.126],[sign*(w*.44+.007),y,-.126],.006,grille);
+      }
+    }
+    const p=new T.Shape();
+    const xy=[[-.34,.29],[-.12,.29],[-.12,.12],[.27,.12],[.27,-.31],[-.32,-.31],[-.34,-.21]];
+    for(let i=0;i<xy.length;i++)p[i?'lineTo':'moveTo'](w*xy[i][0],h*xy[i][1]);
+    p.closePath();
+    const panel=new T.Mesh(new T.ExtrudeGeometry(p,{depth:.002,bevelEnabled:true,bevelThickness:.002,bevelSize:.002,bevelSegments:2}),recess);
+    panel.name='stepped rear pressed inset';panel.rotation.y=Math.PI;panel.position.z=-.177;
+    g.add(panel);
+  }
   box(exhibit,'2-tier plinth lower',1.12,.115,.71,0,.0575,0,plinth);
   box(exhibit,'2-tier plinth upper',1.02,.16,.60,0,.195,-.01,plinth);
   box(exhibit,'upright support',.37,1.46,.29,0,.98,-.058,cabinet);
@@ -75,6 +106,7 @@ export function createH8Crt(T) {
     const shell=bezel(g,'wood front frame',w,h,.012,.11,0,0,.064,body,.013);
     shell.castShadow=true;
     box(g,'tapered rear case',w*.88,h*.88,.24,0,0,-.055,back);
+    if(probeBack.has(i))stampedCabinetFaces(g,w,h);
     bezel(g,'wood faceplate',w*.88,h*.91,.011,.014,0,0,.181,sand,.004);
     bezel(g,'wood CRT inset',w*.68,h*.342,.027,.006,0,h*.229,.197,grille,.004);
     screen(g,'wood curved tube',w*.578,h*.270,.027,0,h*.233,.208,.014);
@@ -87,7 +119,14 @@ export function createH8Crt(T) {
     tube(exhibit,'black back support',[0,y0,-.178],[x,y,-.153],.044,frame);
   }
   tube(exhibit,'upright back member',[0,1.35,-.18],[0,2.71,-.18],.064,frame);
-  // Stand-off border seen in the same view; no extra signage or room geometry.
+  // The close side and frontal views both show the small object label on the display side.
+  // Use neutral lines instead of a source image, logo or unaudited text.
+  const label=new T.Group();label.name='small display label';label.position.set(.302,.62,.229);label.rotation.x=-.18;
+  box(label,'dark display placard',.207,.111,.009,0,0,0,plinth);
+  for(let i=0;i<4;i++)box(label,'plain light marking',i===0?.089:.131-(i%2)*.015,.003,.001,0,.033-i*.017,.005,rail);
+  tube(exhibit,'narrow exhibit label stand',[.302,.135,.23],[.302,.568,.23],.009,rail);
+  box(exhibit,'label foot',.102,.011,.055,.302,.14,.23,rail);exhibit.add(label);
+  // The original stand-off border and all floor geometry remain unchanged.
   const p=[[-.50,.24],[-.50,.64],[.50,.64],[.50,.24]];
   for(const [x,z] of p) {
     tube(exhibit,'rope stand stem',[x,.027,z],[x,.77,z],.017,rail);

@@ -191,6 +191,15 @@ def glass_shelter(s, height):
         s.box("화단 옆 차양 윗틀",x+dx,y,base+2.21,.08,d+.13,.084,"metal")
         s.face("차양 측면 투명 유리",[(x+dx,y-d/2,base+.04),(x+dx,y+d/2,base+.04),
                                      (x+dx,y+d/2,base+2.14),(x+dx,y-d/2,base+2.14)],"glass")
+    # Survey 25 shows the roof resting on small metal standoffs above the
+    # sloped courtyard edge. Four corner supports are a reversible estimate;
+    # keep the roof line, existing posts, panes, and ground collision untouched.
+    for dx in (-w/2,w/2):
+        for dy in (-d/2,d/2):
+            s.rod("유리 차양 지붕 모서리 연결구",(x+dx,y+dy,base+2.289),
+                  (x+dx,y+dy,base+2.391),.026,"metal",sides=10)
+            s.rod("유리 차양 고정 받침",(x+dx,y+dy,base+2.373),
+                  (x+dx,y+dy,base+2.391),.044,"metal",sides=12)
     for i in range(3):
         s.box("화단 옆 옅은 유리 지붕",x+(i-1)*(w+.38)/3,y,base+2.39,(w+.38)/3-.018,d+.39,.017,"pane")
     s.face("차양의 긴 유리면",[(x-w/2,y-d/2,base+.04),(x+w/2,y-d/2,base+.04),

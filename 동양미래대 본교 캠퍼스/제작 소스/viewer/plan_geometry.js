@@ -3,6 +3,7 @@ import {addLibraryPhotoACollision} from './photo_lib_onbit_a.js';
 import {addPhotoPassACollision} from './photo_h1_gallery_a.js';
 import {addPhotoECollision} from './review_hall1_photo_e.js';
 import {addHall1ReviewCollision} from './review_hall1.js';
+import {buildHall1DenseB,replacesHall1DenseB} from './photo_h1_dense_b.js';
 import {addPlanReviewEstimates} from './review_plan_estimates.js';
 import {hall4NorthStairDoorB} from './photo_h4_north_b.js';
 import {addFilmFinishes, filmCeiling, filmFloor, filmOwnsLights, replacesFilmFurniture} from './plan_film_finishes.js';
@@ -484,7 +485,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   vertical.addPlanVertical(drawing,{...b,block:b.centerBlock});
   const terrace=addTerrace(T,group,drawing,registration,b.centerBlock,b.tread);
   const originals=drawing.furniture.filter(item=>!replacesPublicHallFurniture(drawing,item)&&
-    !replacesFilmFurniture(drawing,item)&&!(terrace&&isTerraceItem(item)));
+    !replacesFilmFurniture(drawing,item)&&!replacesHall1DenseB(drawing,item)&&!(terrace&&isTerraceItem(item)));
   const furnishings=registration.omitFurniture?originals.filter(item=>!registration.omitFurniture(item)):originals;
   addPlanFurniture({...drawing,furniture:furnishings},b);
   if(furnishings.length!==originals.length) {
@@ -496,6 +497,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   addFilmFinishes(drawing,b);
   const hall6C=buildHall6PhotoC(T,drawing);if(hall6C)group.add(hall6C);
   addDrawingSigns(drawing,b.sign);b.sign.finish?.();b.finish();
+  const hall1DenseB=buildHall1DenseB(T,drawing);if(hall1DenseB)group.add(hall1DenseB);
   const localCeilings=(vertical.planStairHeadrooms?.(drawing,plan.height)||[]).map(q=>({
     bounds:[q.x,q.y,q.x+q.w,q.y+q.h],top:q.top}));
   for(const cab of drawing.elevators) localCeilings.push({bounds:[cab.x,cab.y,cab.x+cab.w,cab.y+cab.h],top:2.34});

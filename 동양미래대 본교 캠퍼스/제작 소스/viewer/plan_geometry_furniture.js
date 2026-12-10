@@ -1,3 +1,4 @@
+import {replaceHall1DenseCSign} from './review_h1_dense_c.js';
 import {isHall3WestPhotoMat} from './review_h3_photo_c.js';
 import {hall4DenseCReplacesExt} from './review_h4_dense_c.js';
 import {isH6PhotoAIsland,retainH6PhotoAIslandCollider} from './photo_h6_lobby_a.js';
@@ -106,7 +107,7 @@ function tabletop(item, sh) {
   const {w, d, name} = item;
   if (name.includes("매트")) {
     sh.box("rubber", 0,0,.004,w,d,.012);
-    sh.box("fabric:"+sh.color, 0,0,.016,w-.04,d-.04,.004);
+    sh.box(item.h3DenseEastMat ? "h3DenseEastMat" : "fabric:"+sh.color, 0,0,.016,w-.04,d-.04,.004);
     return;
   }
   if (/원형.*전시대/.test(name)) {
@@ -418,6 +419,7 @@ import {h4PhotoFurniture,isH4PhotoVending,h4PhotoVendingCenter,h4VendingCollisio
 import {isH6OldMural} from './review_h6_photo_e.js';
 export function addPlanFurniture(drawing,builder) {
   for (const original of drawing.furniture || []) {
+    if(replaceHall1DenseCSign(drawing,original,builder))continue;
     if(isH6OldMural(drawing,original))continue;
     if(isHall3WestPhotoMat(drawing,original)||hall4DenseCReplacesExt(drawing,original))continue;
     if(isLibraryPhotoAFurniture(drawing,original)||replaceLibraryPhotoCFurniture(drawing,original,builder))continue;
@@ -425,6 +427,9 @@ export function addPlanFurniture(drawing,builder) {
     if(h4PhotoFurniture(builder,drawing,original))continue;
     const h4Machine=isH4PhotoVending(drawing,original);
     let item = h4Machine ? {...original,x:h4PhotoVendingCenter} : original;
+    // V03 07.000/07.267: only the face of the east entry mat changes.
+    if(drawing.id==='3h-1f'&&item.kind==='table'&&item.name==='동측 정문 대형 현관 매트'&&item.x===52.62&&item.y===4)
+      item={...item,h3DenseEastMat:true};
     // Keep the paired bins along the planter, preserve a continuous aisle
     // behind the Blue Cube seats, and pull the joined sectional clear of
     // the narrow management-room approach. Meshes and colliders move together.

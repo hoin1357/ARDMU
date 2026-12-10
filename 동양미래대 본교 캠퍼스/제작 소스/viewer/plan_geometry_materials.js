@@ -44,6 +44,7 @@ const palettes = {
   libCafeGlobeCrown:{ rgb: '#f6dbb1', rough: .46, emission: '#ffcf91', intensity: 1.35 },
   libCafeScript:{ rgb: '#ffd5a3', rough: .36, emission: '#ffbc78', intensity: 1.65 },
   libLogoWhite:{ rgb: '#f0edff', rough: .39, emission: '#e7eaff', intensity: 1.25 },
+  libDetectorClear:{ rgb: '#aecbd1', rough: .17, opacity: .14 },
   libOpenCeiling:{ rgb: '#2c2e2e', rough: .92, pattern: 'paint', span: [1.0, 1.0] },
   carpet:      { rgb: '#767979', rough: .98, pattern: 'carpet', span: [.48, .48] },
   oak:         { rgb: '#a8977f', rough: .49, pattern: 'oak', span: [1.26, 1.05] },
@@ -55,6 +56,7 @@ const palettes = {
   hall6Plenum: { rgb: '#303235', rough: .91, pattern: 'paint', span: [.60, .60] },
   stone:       { rgb: '#afa99d', rough: .54, pattern: 'stoneTile', span: [1.20, 1.20] },
   rubber:      { rgb: '#494a46', rough: .94, pattern: 'rubber', span: [.64, .64] },
+  h3DenseEastMat:{ rgb: '#353632', rough: .96, pattern: 'h3DenseEastMat', span: [.144, .144] },
   neutralFloor:{ rgb: '#b9b8ae', rough: .72, pattern: 'paint', span: [.64, .64] },
   baseboard:   { rgb: '#777770', rough: .60 },
   frame:       { rgb: '#949b9a', rough: .33, metal: .65 },
@@ -175,6 +177,12 @@ function sample(pattern, x, y) {
     const warp = Math.sin(cycle * (x + y%2) / 4);
     return [grain*22 + warp*5, (grain + warp)*.0005];
   }
+  if (pattern === 'h3DenseEastMat') {
+    // Small diagonal woven checks are visible; their pitch is a visual estimate.
+    const a=1-edgeDistance(16*(u+v))*2, b=1-edgeDistance(16*(u-v))*2;
+    const relief=Math.max(a,b)**6*.47+(a*b)**5*.51;
+    return [7.5*relief+grain*2.5-3.2,.00015*relief];
+  }
   if (pattern === 'fabric') {
     const raisedWarp = (Math.floor(x / 4) + Math.floor(y / 4)) % 2 === 0;
     const thread = Math.cos(cycle * ((raisedWarp ? x : y) + .5) / 4);
@@ -263,6 +271,7 @@ export function createPlanMaterials(T) {
       Object.assign(settings, maps.get(family));
     }
     if (spec.glazing) settings.side = T.DoubleSide;
+    if (spec.opacity !== undefined) Object.assign(settings,{ transparent:true, opacity:spec.opacity, depthWrite:false, side:T.DoubleSide, forceSinglePass:true });
     if (spec.emission) Object.assign(settings, { emissive: spec.emission, emissiveIntensity: spec.intensity??.78 });
     if (spec.pattern === 'transomReflection') settings.emissiveMap = settings.map;
     const result = new T.MeshStandardMaterial(settings);

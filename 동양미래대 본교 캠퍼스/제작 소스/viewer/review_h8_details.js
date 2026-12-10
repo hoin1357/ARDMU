@@ -1,3 +1,4 @@
+import {addH8FoyerShellB} from './review_h8_foyer_shell_b.js';
 // 8호관 촬영 범위의 검토용 추정 형상. 기존 모델은 보존한다.
 // Units: inside8f1 local (u,v,height); dimensions and corridor attachment are not surveyed.
 // All lettering is procedurally drawn. No on-site images or recorded textures.
@@ -111,6 +112,22 @@ export function addH8ReviewDetails(T, level) {
   for(let u=start+1.10;u<stop-.4;u+=2.31){
     cyl(shell,'bright',u,H-.008,-vc,.101,.017);cyl(shell,'lens',u,H-.019,-vc,.078,.007);
   }
+  // 2827/2828: keep the current ceiling plane and place only visible joint
+  // marks, a gray disc, and a terminal grille on the underside.
+  const skin=item('photo-ceiling-facing',0,0,0,0,'2827,2828');
+  for(const v of [vNear+.42,vc,vFar-.42])
+    box(skin,'grout',(start+stop)/2,H-.001,-v,stop-start-.015,.003,.004);
+  for(let i=0;i<4;i++){
+    const edges=[vNear,vNear+.42,vc,vFar-.42,vFar],a=edges[i],b=edges[i+1],len=b-a;
+    for(let u=start+.24+(i%2)*.37;u<stop-.07;u+=.74)
+      box(skin,'grout',u,H-.001,-(a+b)/2,.004,.003,len-.004);
+  }
+  cyl(skin,'midgray',12.10,H-.012,-(vc-.39),.073,.014);
+  cyl(skin,'pewter',12.10,H-.020,-(vc-.39),.063,.003);
+  const ventU=24.17;
+  box(skin,'bright',ventU,H-.011,-vc,.48,.017,.57);
+  box(skin,'dark',ventU,H-.022,-vc,.436,.013,.524);
+  for(let i=-7;i<=7;i++)box(skin,'steel',ventU,H-.029,-vc+i*.032,.415,.006,.006);
   // Facades use local +Z toward the corridor; x is right to an observer in front.
   const doors=[];
   function pane(g,a,b,lower,wash){
@@ -137,6 +154,8 @@ export function addH8ReviewDetails(T, level) {
     box(g,'frosted',doorX,.739,.006,dw-.068,1.405,.026);
     box(g,'glass',doorX,1.76,.006,dw-.068,.60,.022);
     box(g,band,doorX,1.474,.024,dw-.07,.088,.005);
+    // 2833: little pale unreadable strip on ROOM 02 only.
+    if(id==='02')box(g,'cream',doorX+.011,1.474,.030,.142,.046,.004);
     words(g,'ROOM '+id,doorX-.045,1.368,.027,.298,.047,'black');
     for(const x of [l,r])box(g,'bright',x,1.043,.009,.042,2.085,.065);
     for(const y of [.050,2.078])box(g,'bright',doorX,y,.009,dw,.062,.061);
@@ -242,6 +261,7 @@ export function addH8ReviewDetails(T, level) {
     geo.setIndex(buf.i);geo.computeBoundingSphere();const mesh=new T.Mesh(geo,material[mat]);
     mesh.name=g.name+'/'+mat;mesh.userData.estimate=true;g.add(mesh);
   }
+  addH8FoyerShellB(T,level);
   unit.dispose();circ.dispose();
   return root;
 }
