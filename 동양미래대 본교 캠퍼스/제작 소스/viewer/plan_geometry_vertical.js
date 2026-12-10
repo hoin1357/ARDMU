@@ -214,7 +214,7 @@ function layout(d) {
     const hqWest = d.id === '1h-4f' && i === 0;
     if(hqWest){
       flights.push({stair:{...original,...westStair},index:i,hqWest:true,down:true,sealed:true,
-        count:westStair.count,inset:westStair.entry,endLanding:westStair.landing});
+        count:westStair.count,rise:-westStair.rise,inset:westStair.entry,endLanding:westStair.landing});
       return;
     }
     const stair = original;
@@ -309,7 +309,10 @@ export function planStairLandings(drawing) {
   }
   const single = flights.map(o => {
     const run = flightProfile(o.stair, o);
-    return record(o.index, o.stair.label, o.down, run, run);
+    const point=record(o.index, o.stair.label, o.down, run, run);
+    // The middle is a lower return, not an upper stair entrance.
+    if(o.hqWest)point.entry=[westStair.x+westStair.w-.96,westStair.y-.40];
+    return point;
   });
   for (const {a,c,index,down,count} of pairs) {
     const turnDepth = turnBridge({a,c}).depth;

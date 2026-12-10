@@ -1,10 +1,12 @@
-// The university's 4F plan shows 13 tread lines and two solid dividers
-// across the 6.8 m library-side bay. Its north wall is the back of the
-// common landing, rather than a wall standing in front of the treads.
-export const westStair = {
-  x:.08, y:14.09, w:6.64, h:5.57, dir:'N',
-  count:13, rise:.165, going:.255, entry:.17, landing:2.085,
+// Hall 1 4F, library link: the upper corridor is level all the way to the
+// library door. Only the two OUTER flights descend to the window landing.
+// The center flight is a lower return; its corridor end is below the guard.
+// Scale follows the existing bay, not a new field survey.
+export const westStair={
+  x:.08,y:14.26,w:6.64,h:5.40,dir:'N',count:13,rise:.126,going:.250,
+  entry:.075,landing:2.075,
 };
+export const westGuard={left:2.03,right:4.77,y:westStair.y+.027};
 
 const backWall={west:0,east:6.8,y:19.75,depth:.18};
 
@@ -14,88 +16,68 @@ export function isWestStairBackWall(drawing,wall){
     Math.min(wall.x1,wall.x2)===backWall.west && Math.max(wall.x1,wall.x2)===backWall.east;
 }
 
-export function buildWestStair(b) {
-  const {x,y,w,h,count,rise,going,entry}=westStair;
-  const right=x+w, rear=y+h, bottom=-count*rise, crown=b.ceilingHeight;
-  const dividers=[2.03,4.77], dividerWidth=.25;
-  const halfDivider=dividerWidth/2, first=y+entry;
-  const end=first+(count+1)*going;
-  const lanes=[[x,dividers[0]-halfDivider,0],
-    [dividers[0]+halfDivider,dividers[1]-halfDivider,going],
-    [dividers[1]+halfDivider,right,0]];
-
-  function slab(left, edge, start, finish, top, strip=false) {
-    if(finish<=start)return;
-    const cx=(left+edge)/2,cy=(start+finish)/2;
-    b.box('stone',cx,cy,top-.20,edge-left,finish-start,.20);
-    b.tread(cx,cy,edge-left,finish-start,top);
-    if(strip)b.box('#68645e',cx,finish-.038,top,edge-left-.10,.023,.004);
+export function buildWestStair(b){
+  const {x,y,w,h,count,rise,going,entry}=westStair, {left:a,right:c}=westGuard;
+  const right=x+w,rear=y+h,front=y+entry,end=front+count*going;
+  const bottom=-count*rise,low=2*bottom,crown=b.ceilingHeight;
+  const rim=.12,half=rim/2,stone='stone',edge='#68645e',cap='#a47b4a';
+  function slab(left,rightEdge,start,finish,z,strip=0){
+    const width=rightEdge-left,depth=finish-start;if(width<=0||depth<=0)return;
+    const cx=(left+rightEdge)/2,cy=(start+finish)/2;
+    b.box(stone,cx,cy,z-.195,width,depth,.195);b.tread(cx,cy,width,depth,z);
+    if(strip)b.box(edge,cx,strip>0?finish-.035:start+.035,z,width-.09,.027,.004);
   }
-  for(const [left,edge,delay] of lanes){
-    const start=first+delay;
-    slab(left,edge,y,start,0);
-    for(let i=0;i<count;i++){
-      const front=start+i*going;
-      slab(left,edge,front,front+going,-(i+1)*rise,true);
-    }
-    slab(left,edge,start+count*going,end,bottom);
+  // The two high sides share an entrance line and an uninterrupted broad
+  // landing. There is no half-step/stagger and no center tread at 4F height.
+  for(const [l,r] of [[x,a-half],[c+half,right]]){
+    slab(l,r,y,front,0);
+    for(let i=0;i<count;i++)slab(l,r,front+i*going,front+(i+1)*going,-(i+1)*rise,1);
+    b.box(edge,(l+r)/2,front-.031,.001,r-l-.035,.047,.005);
   }
-  // One uninterrupted landing across all three lanes, including the full
-  // width previously occupied by the two dividers.
   slab(x,right,end,rear,bottom);
+  for(let i=0;i<count;i++)
+    slab(a+half,c-half,front+i*going,front+(i+1)*going,low+i*rise,-1);
+  // Slim sill carries the pre-existing transverse guard. The sealed lower
+  // end is underneath the corridor, not across the shared window landing.
+  slab(a-half,c+half,y,front,0);
+  b.box('wall',(a+c)/2,front+.005,low-.21,c-a+rim,.09,-.185-(low-.21));
+  b.block((a+c)/2,front+.005,c-a+rim,.09,-.185-(low-.21),low-.21);
 
-  for(const railX of dividers){
-    const curbTop=.20, lowX=railX-halfDivider, highX=railX+halfDivider;
-    // Wedges meet the exposed riser of each neighbouring lane. Build only
-    // their boundary faces: intersecting tread/curb boxes left coincident
-    // stone faces down both sides and an unsupported last length of rail.
-    function curb(start,finish,deck,drop){
-      const base=deck-.37, top=deck+curbTop;
-      b.face('stone',[[lowX,start,top],[highX,start,top],[highX,finish,top],[lowX,finish,top]]);
-      b.face('stone',[[lowX,start,base],[lowX,start,top],[lowX,finish,top],[lowX,finish,base]]);
-      b.face('stone',[[highX,start,base],[highX,finish,base],[highX,finish,top],[highX,start,top]]);
-      b.face('stone',[[lowX,start,base],[lowX,finish,base],[highX,finish,base],[highX,start,base]]);
-      if(start>y)b.face('stone',[[lowX,start,base],[highX,start,base],[highX,start,base+rise],[lowX,start,base+rise]]);
-      b.face('stone',[[lowX,finish,top-drop],[lowX,finish,top],[highX,finish,top],[highX,finish,top-drop]]);
-    }
-    curb(y,first+going,0,rise);
-    for(let i=1;i<=count;i++){
-      const start=first+i*going;
-      curb(start,start+going,-i*rise,i===count?curbTop+.37:rise);
-    }
-    b.face('stone',[[lowX,y,-.37],[highX,y,-.37],[highX,y,curbTop],[lowX,y,curbTop]]);
-    const from=y+.08,to=end-.08;
-    for(const height of [.42,.66,.96]){
-      b.beam('frame',[railX,from,height],[railX,to,bottom+height],height>.8?.025:.014,10);
-    }
-    for(let n=0;n<=3;n++){
-      const t=n/3,py=from+(to-from)*t;
-      const level=Math.max(0,Math.min(count,Math.floor((py-first)/going)));
-      b.beam('frame',[railX,py,-level*rise+curbTop],[railX,py,bottom*t+.96],.018,8);
-    }
-    b.block(railX,(y+end)/2,dividerWidth,end-y,1.05-bottom,bottom-.03);
+  // A shallow stringer edge rather than a solid slab across the central well.
+  function stringer(xc,from,to,z0,z1,width){
+    const l=xc-width/2,r=xc+width/2;
+    const q=[[l,from,z0],[r,from,z0],[r,to,z1],[l,to,z1]];
+    const p=q.map(([xx,yy,zz])=>[xx,yy,zz-.22]); b.face(edge,q);b.face(edge,[...p].reverse());
+    for(let i=0;i<4;i++){const j=(i+1)%4;b.face(edge,[p[i],p[j],q[j],q[i]]);}
   }
-  // Two wall-mounted handrails, clear of the two central guards. The ends
-  // turn back to the lining rather than projecting into the shared landing.
-  for(const [wallX,railX] of [[x,x+.085],[right,right-.085]]){
-    const from=y+.075,to=first+count*going-.055;
-    b.beam('frame',[railX,from,.94],[railX,to,bottom+.94],.025,10);
-    for(let n=0;n<=3;n++){
-      const t=n/3,py=from+(to-from)*t,pz=.94+bottom*t;
-      b.beam('frame',[wallX,py,pz-.065],[railX,py,pz],.015,8);
-    }
-    for(const [py,pz] of [[from,.94],[to,bottom+.94]]){
-      b.beam('frame',[wallX,py,pz],[railX,py,pz],.025,10);
+  function handrail(xc,from,to,z0,z1,level){
+    const at=(t,z)=>[xc,from+(to-from)*t,z0+(z1-z0)*t+z];
+    for(const [height,rad,mat] of [[.24,.010,'frame'],[.45,.010,'frame'],[.66,.012,'frame'],[.94,.033,cap]])
+      b.beam(mat,at(0,height),at(1,height),rad,height>.8?14:8);
+    for(let i=0;i<=3;i++){
+      const t=i/3,[xx,yy]=at(t,0);
+      b.beam('frame',[xx,yy,level(yy)-.04],at(t,.94),.017,8);
     }
   }
-
-  // A continuous shell joins the actual outside wall; the closure for the
-  // unavailable third floor therefore sits behind the full-depth landing.
-  const base=bottom-.24,thickness=.11,lining=.026;
-  const sides=[[x-thickness/2+lining,y+h/2,thickness,h],[right+thickness/2,y+h/2,thickness,h]];
-  for(const [cx,cy,wide,deep] of sides){
-    b.box('wall',cx,cy,base,wide,deep,crown-base+.07);
-    b.block(cx,cy,wide,deep,crown-base+.07,base);
+  const sideHeight=yy=>-Math.min(count,Math.max(0,Math.ceil((yy-front)/going)))*rise;
+  const returnHeight=yy=>low+Math.min(count,Math.max(0,Math.floor((yy-front)/going)))*rise;
+  for(const [div,outer] of [[a,-1],[c,1]]){
+    const xo=div+outer*.040,xi=div-outer*.040;
+    stringer(xo,front,end,.035,bottom+.035,.055);
+    stringer(xi,front,end,low+.035,bottom+.035,.055);
+    handrail(xo,westGuard.y,end,0,bottom,sideHeight);
+    handrail(xi,front+.075,end,low,bottom,returnHeight);
+    // Narrow U-turn caps meet at the level landing. Four-way travel onto
+    // adjoining lanes happens only here; the gray closure stays at 3F end.
+    b.beam(cap,[xo,end,bottom+.94],[xi,end,bottom+.94],.033,12);
+    b.block(div,(y+end)/2,rim,end-y+.015,1.02-low,low-.03);
+  }
+  // Bare outer stair walls; the steel/wood guards run around the center,
+  // not on the side walls. Keep the original portal and solid far boundary.
+  const base=low-.24,thickness=.11,lining=.026;
+  for(const cx of [x-thickness/2+lining,right+thickness/2]){
+    b.box('wall',cx,y+h/2,base,thickness,h,crown-base+.07);
+    b.block(cx,y+h/2,thickness,h,crown-base+.07,base);
   }
   // The large fixed window faces the library-side descent. The wall width
   // follows the school plan. Field footage does not resolve sash divisions.
@@ -120,14 +102,10 @@ export function buildWestStair(b) {
     b.box('frame',cx,backY,z,innerWidth,.085,frameWidth);
   }
   b.box('stone',cx,rear-.063,sill-.060,windowWidth+.17,.126,.060);
-  // Continue the skirting down beside the treads. The flat lobby skirting
-  // on the existing outer wall ends behind this deeper stair lining.
   for(const wallX of [x+lining+.008,right-.008]){
-    for(let i=0;i<count;i++){
-      b.box('baseboard',wallX,y+entry+(i+.5)*going,-(i+1)*rise,.018,going,.103);
-    }
-    const landingY=y+entry+count*going;
-    b.box('baseboard',wallX,(landingY+rear)/2,bottom,.018,rear-landingY,.103);
+    for(let i=0;i<count;i++)
+      b.box('baseboard',wallX,front+(i+.5)*going,-(i+1)*rise,.018,going,.103);
+    b.box('baseboard',wallX,(end+rear)/2,bottom,.018,rear-end,.103);
   }
   b.box('baseboard',x+w/2,rear-.0125,bottom,w,.025,.103);
   b.box('ceiling',x+w/2,y+h/2,crown,w,h,.09);

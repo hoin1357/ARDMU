@@ -202,7 +202,7 @@ def load_plans():
     import floorplan_photo_hall4
     import floorplan_photo_hall4_upper
     import floorplan_photo_hall6
-    from floorplan_data_library import register_fourth_floor
+    from floorplan_data_library import open_toktok_stair_front, register_fourth_floor
     corrections_by_floor = {
         "1h-4f": west.register_hq_fourth,
         "3h-1f": floorplan_photo_hall3.apply,
@@ -279,6 +279,8 @@ def load_plans():
             walls.append(w)
         plan["walkPolygons"], plan["floorPatches"] = floor_surfaces(plan["zones"])
         plan["walls"] = split_walls(expose_glazing(walls), plan["doors"])
+        if fid == "lib-4f":
+            open_toktok_stair_front(plan)
         if fid == "1h-1f":
             from floorplan_photo_hq_lobby import apply as correct_hq_lobby
             correct_hq_lobby(plan)

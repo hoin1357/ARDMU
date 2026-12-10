@@ -66,3 +66,23 @@ def register_fourth_floor(plan):
         elif item["name"] == "중앙계단 하부 2단 붙박이 목재 벤치":
             item.update(name="중앙계단 하부 목재 붙박이 벤치", x=20.8, y=15.0,
                         w=7.8, d=.76, color="veneer:#916d4d", rot=180)
+
+
+def open_toktok_stair_front(plan):
+    """Keep the photographed flush stone-to-wood approach, not the inferred glass screen."""
+    if plan.get("id") != "lib-4f":
+        return
+    # The lounge and the view back from the central stair show the same clear
+    # approach. Remove only this erroneously placed desk and this wall span;
+    # the neighboring bar, sofas, wire tables, rail and other glazing are real.
+    plan["walls"] = [
+        w for w in plan["walls"]
+        if not (w.get("kind") == "glass" and w["x1"] == w["x2"] == 15.2
+                and sorted((w["y1"], w["y2"])) == [10.5, 16.0])
+    ]
+    plan["furniture"] = [
+        f for f in plan["furniture"]
+        if not (f.get("kind") == "study_table"
+                and f.get("name") == "톡톡마루 남측 6인 열람 테이블 + 스탠드"
+                and (f["x"], f["y"], f["w"], f["d"]) == (11.5, 10.8, 4.2, .95))
+    ]

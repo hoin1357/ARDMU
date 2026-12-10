@@ -1,10 +1,11 @@
+import {westGuard} from './plan_hq_west.js';
 // Reversible, photo-guided review geometry for the existing Hall 1 floor groups.
 // Dimensions/locations use the existing model frame, not a survey. No pictures,
 // floor portals, destination floors, functional fire equipment or door events.
 import {hall1PhotoBays,hall1PhotoBReviewItems,hall1PhotoBDirectory,drawHall1PhotoBays,addHall1PhotoBSeatCollision,createHall1PhotoB} from './review_hall1_photo_b.js';
 export const hall1ReviewItems = [
  ...hall1PhotoBReviewItems,
- ['hq-west-guard','1h-4f','도서관 연결문 앞 세 갈래 계단 · 가운데 가로난간',[3.4,14.17,0.85],[4.8,12.05,123],'보이는 가로 손스침과 가로살. 양끝 체결·높이는 추정. 3층 출입 미구현.'],
+ ['hq-west-guard','1h-4f','도서관 연결문 앞 계단 · 위 통로 중앙 가로난간',[3.4,westGuard.y,0.85],[4.8,12.05,123],'보이는 가로 손스침과 가로살. 양끝 체결·높이는 추정. 3층 출입 미구현.'],
  ['hq-social-sash','1h-4f','소셜허브 두 문 사이 창 · 중간 가로틀',[24.2,21.76,1.51],[26.45,20.1,140],'사진의 하부 가로틀. 간격·깊이는 현행 창틀에 맞춘 추정.'],
  ['hq-social-edge','1h-4f','소셜허브 곡선 카펫 경계 · 금속 띠',[30.69,18.05,.01],[29.1,15.65,54],'카펫과 타일 사이의 얇은 띠. 단면과 폭 추정.'],
  ['hq-vest-dots','1h-4f','광장 방풍실 · 소셜허브 쪽 끝문 바닥 돌기띠',[21.8,21.08,.015],[20.4,19.05,53],'안문 앞뒤와 바깥문 실내 쪽 세 영역. 수량·간격·높이는 추정.'],
@@ -25,7 +26,7 @@ export const hall1ReviewItems = [
  ['hq-gallery-screen-bay-cheeks','1h-1f','웰컴갤러리 · 화면 쪽 매입석의 짙은 안쪽 반환판',[25.64,5.57,1.15],[24.77,7.18,-65],'화면 옆 한 칸의 좌우 안쪽 입체 판. 원본 두 시야에서 보인 안쪽 반환과 밝은 외부 틀을 구분. 사면 깊이·두께 추정.'],
  ['hq-gallery-screen','1h-1f','웰컴갤러리 통로 끝 · 벽면 화면 테두리',[26.90,6.94,1.52],[25.05,6.94,0],'뒤쪽 벽에 보이는 화면과 외곽틀. 매입 여부·깊이는 미확인.'],
 ];
-export const hall1CenterBarrier = {floor:'1h-4f',center:[3.4,14.17],size:[2.64,.068,1.02],bottom:0};
+export const hall1CenterBarrier = {floor:'1h-4f',center:[(westGuard.left+westGuard.right)/2,westGuard.y],size:[2.64,.068,1.02],bottom:0};
 export function createHall1Review(T,floorId) {
  const root=new T.Group();root.name='review-estimate/'+floorId;
  root.userData={estimate:true,campus_plan_floor:floorId};
@@ -87,7 +88,7 @@ export function createHall1Review(T,floorId) {
    beam('steel',[x+w*.345,y-.078,1.02],[x+w*.23,y-.078,1.02],.012);
  }
  el('hq-west-guard',()=>{
-   const a=2.030,b=4.770,y=14.170;
+   const {left:a,right:b,y}=westGuard;
    beam('wood',[a,y,.965],[b,y,.965],.033,16);
    for(const z of [.259,.482,.705])beam('metal',[a,y,z],[b,y,z],.013,10);
    // The two cap ends land on the existing divider posts, not the side flights.
