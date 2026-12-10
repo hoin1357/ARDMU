@@ -11,7 +11,7 @@ import {hall4NorthStairDoorB} from './photo_h4_north_b.js';
 import {addFilmFinishes, filmCeiling, filmFloor, filmOwnsLights, replacesFilmFurniture} from './plan_film_finishes.js';
 import {addHall4BoothDoor, addHall4CorridorPortal} from './plan_hall4_details.js';
 import {addHall4RoofLeafGraphic} from './plan_film_hall4.js';
-import {addTerrace,isTerraceItem,isTerraceWall} from './plan_terrace.js';
+import {addTerrace,isTerraceItem,isTerraceWall,terraceCrowns} from './plan_terrace.js';
 import {hasFilmedReflection} from './plan_lighting.js';
 import {applyFloorOcclusion} from './plan_floor_occlusion.js';
 import {makePlanNav, boundsOf, withinPoly} from './plan_geometry_nav.js';
@@ -508,6 +508,8 @@ export function createPlanGeometry(T,drawing,registration={}) {
   }
   vertical.addPlanVertical(drawing,{...b,block:b.centerBlock});
   const terrace=addTerrace(T,group,drawing,registration,b.centerBlock,b.tread);
+  const treeMasses=id==='lib-1f'?terraceCrowns(T,group,'Terrace tree mass'):null;
+  if(treeMasses)b.crown=treeMasses.crown;
   const originals=drawing.furniture.filter(item=>!replacesPublicHallFurniture(drawing,item)&&
     !replacesFilmFurniture(drawing,item)&&!replacesHall1DenseB(drawing,item)&&!(terrace&&isTerraceItem(item)));
   const furnishings=registration.omitFurniture?originals.filter(item=>!registration.omitFurniture(item)):originals;
@@ -515,12 +517,12 @@ export function createPlanGeometry(T,drawing,registration={}) {
   if(furnishings.length!==originals.length) {
     const kept=new Set(furnishings), omit=()=>{};
     addPlanFurniture({...drawing,furniture:originals.filter(item=>!kept.has(item))},
-      {...b,box:omit,cylinder:omit,beam:omit,sign:omit});
+      {...b,box:omit,cylinder:omit,beam:omit,sign:omit,crown:b.crown?omit:undefined});
   }
   addPublicHallDetails(drawing,b,lamps);
   addFilmFinishes(drawing,b);
   const hall6C=buildHall6PhotoC(T,drawing);if(hall6C)group.add(hall6C);
-  addDrawingSigns(drawing,b.sign);b.sign.finish?.();b.finish();
+  addDrawingSigns(drawing,b.sign);b.sign.finish?.();treeMasses?.finish();b.finish();
   const hall1DenseB=buildHall1DenseB(T,drawing);if(hall1DenseB)group.add(hall1DenseB);
   const h3CleanroomPrintA=createH3CleanroomPrintA(T,drawing);if(h3CleanroomPrintA)group.add(h3CleanroomPrintA);
   const localCeilings=(vertical.planStairHeadrooms?.(drawing,plan.height)||[]).map(q=>({

@@ -79,7 +79,7 @@ function chair(b,x,y,side,size=.43){
 function foliage(b,x,y,z,rx,ry,height,seed){
   b.crown(x,y,z,rx,ry,height,seed);
 }
-function terraceCrowns(T,group){
+export function terraceCrowns(T,group,style="Terrace crown"){
   const colors=['#546248','#707952','#616c50'];
   const batches=colors.map(()=>({positions:[],indices:[]}));
   const sides=20,rings=11;
@@ -111,13 +111,14 @@ function terraceCrowns(T,group){
   }
   function finish(){
     for(const [n,{positions,indices}] of batches.entries()){
+      if(!positions.length)continue;
       const g=new T.BufferGeometry();
       g.setAttribute('position',new T.Float32BufferAttribute(positions,3));
       g.setIndex(indices);
       g.computeVertexNormals();
       const m=new T.MeshStandardMaterial({color:colors[n],roughness:.91});
-      m.name='Terrace crown '+(n+1);
-      const mesh=new T.Mesh(g,m);mesh.name='library-terrace-solid-crowns-'+(n+1);
+      m.name=style+' '+(n+1);
+      const mesh=new T.Mesh(g,m);mesh.name=style.toLowerCase().replaceAll(' ','-')+'-'+(n+1);
       group.add(mesh);
     }
   }

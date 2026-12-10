@@ -476,6 +476,12 @@ function planter(item, s) {
     }
     const stem = outdoor ? 0.72 : name.includes('야자수') ? 0.82 : 0.35;
     s.cylinder('#776b50', x, y, height, radius * 0.14, radius * 0.085, stem, 8);
+    // Library street planter: one opaque, rounded mass above the original
+    // stem, not individual angular leaf clusters. Other buildings are unchanged.
+    if(outdoor&&s.floorId==='lib-1f'&&s.crown){
+      s.crown(x,y,height+.40,1.07,1.09,1.09,i);
+      continue;
+    }
     const colors = ['#49664b', '#638158', '#486e53', '#718655'];
     for (let leaf = 0; leaf < 7; leaf++) {
       const angle = (leaf * 137.5 + i * 23) * Math.PI / 180;

@@ -37,6 +37,7 @@ function localShape(item, builder, floorId) {
   const y = (dx, dy) => item.y + dx * s + dy * c;
   return {
     floorId,
+    crown:builder.crown?(dx,dy,z,rx,ry,h,seed)=>builder.crown(x(dx,dy),y(dx,dy),elevation+z,rx,ry,h,seed):null,
     color: finishes[item.color] || item.color || finishes.wood,
     box(mat, dx, dy, bottom, w, d, h, rot = 0) {
       const finish = woodTones.has(mat) ? "veneer:"+mat : mat;
