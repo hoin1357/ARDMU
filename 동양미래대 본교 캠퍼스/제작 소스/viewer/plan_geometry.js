@@ -1,3 +1,4 @@
+import {addHqAtriumFaces,addHqAtriumWhiteReturn} from './plan_hq_atrium.js';
 import {createPlanShapes} from './plan_geometry_shapes.js';
 import {addLibraryPhotoACollision} from './photo_lib_onbit_a.js';
 import {addPhotoPassACollision} from './photo_h1_gallery_a.js';
@@ -114,6 +115,13 @@ function addSurfaces(drawing,b,plan,stairHoles,lamps) {
   });
   const ceilingHoles=[...vertical.planStairCeilingHoles(drawing,stairHoles)];
   if(drawing.id==='1h-1f'&&drawing.hqEntryVoid)ceilingHoles.push(drawing.hqEntryVoid);
+  const surfaceCuts=[...ceilingHoles];
+  if(drawing.id==='1h-1f'&&drawing.hqEntryVoid){
+    const q=drawing.hqEntryVoid, lip=q.y+q.h;
+    // The photographed dropped soffit replaces the generated flat ceiling
+    // here. Keep the atrium and the stairwell classed as open separately.
+    surfaceCuts.push({x:q.westSoffit,y:lip,w:q.x+q.w-q.westSoffit,h:q.canopyEnd-lip});
+  }
   plan.openCeilings=ceilingHoles.map(q=>[q.x,q.y,q.x+q.w,q.y+q.h]);
   function ceilingFor(z){
     return publicHallCeiling(z,drawing.id)||filmCeiling(drawing.id,z)||(/노출천장/.test(z.name)||drawing.id==='6h-1f'&&z.type==='floor_corridor'?'darkCeiling':'ceiling');
@@ -143,7 +151,7 @@ function addSurfaces(drawing,b,plan,stairHoles,lamps) {
         if(hasFilmedReflection(drawing.id,z))plan.polishedFloor.push(piece);
       }
       if(indoors(z)){
-        for(const piece of removeCuts(poly,ceilingHoles)){
+        for(const piece of removeCuts(poly,surfaceCuts)){
           if(drawing.id==='lib-4f'&&z.name.startsWith('동측 홀')){
             slab(b,ceilingFor(z),cut(piece,1,16.75,-1),plan.height,true);
             slab(b,'#e4e1d8',cut(piece,1,16.75,1),plan.height,true);
@@ -155,7 +163,7 @@ function addSurfaces(drawing,b,plan,stairHoles,lamps) {
   const occupied=new Set();
   function light(x,y,z){
     if(filmOwnsLights(drawing.id,x,y))return;
-    if(!indoors(z)||retainedLight(x,y)||ceilingHoles.some(r=>x>=r.x&&y>=r.y&&x<=r.x+r.w&&y<=r.y+r.h))return;
+    if(!indoors(z)||retainedLight(x,y)||surfaceCuts.some(r=>x>=r.x&&y>=r.y&&x<=r.x+r.w&&y<=r.y+r.h))return;
     const key=Math.round(x*2)+','+Math.round(y*2);
     if(occupied.has(key))return;occupied.add(key);
     const along=z.type==='floor_corridor';
@@ -179,6 +187,7 @@ function addSurfaces(drawing,b,plan,stairHoles,lamps) {
 }
 
 function addWall(w,drawing,b,height,registration){
+  if(drawing.id==='1h-1f'&&w.photoRole==='hq-high-white-return'){addHqAtriumWhiteReturn(b,w);return;}
   if(isWestStairBackWall(drawing,w))return;
   const dx=w.x2-w.x1,dy=w.y2-w.y1,length=Math.hypot(dx,dy);
   if(length<.001)return;
@@ -476,17 +485,7 @@ export function createPlanGeometry(T,drawing,registration={}) {
   b.filmLight=(x,y,height)=>lamps.push([x,y,height]);
   const cuts=vertical.planStairVoids(drawing);
   addSurfaces(drawing,b,plan,cuts,lamps);
-  if(drawing.id==='1h-1f'&&drawing.hqEntryVoid){
-    const {x,y,w,h,top,lintel}=drawing.hqEntryVoid;
-    const cx=x+w/2,cy=y+h/2,finish='#edede6';
-    // Side surfaces only: no overhead slab, upper floor or artificial roof.
-    // The gallery-side white return is the dedicated wall in the drawing.
-    b.box(finish,x,cy,plan.height,.125,h,top-plan.height);
-    b.box(finish,cx,y,plan.height,w,.125,top-plan.height);
-    b.box(finish,cx,y+h+.032,lintel,w,.125,top-lintel);
-    b.centerBlock(cx,y+h+.032,w,.125,top-lintel,lintel);
-    b.sign('DMU',cx+.65,y+h-.036,lintel+.23,2.16,.65,-90,null,'#676d70');
-  }
+  if(drawing.id==='1h-1f'&&drawing.hqEntryVoid)addHqAtriumFaces(T,group,b,drawing.hqEntryVoid);
   for(const w of drawing.walls){
     if(drawing.id!=='lib-1f'||!isTerraceWall(w))addWall(hall6PhotoCWallForRender(drawing,w),drawing,b,plan.height,registration);
   }

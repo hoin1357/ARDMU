@@ -68,11 +68,13 @@ export function addHqGroundStairEdges(b,stair,{inset,end,height}){
   b.box('#596264',(west+east)/2,north-.116,height+.85,stair.w,.025,.035);
 }
 
-function stairCanopy(b) {
+function stairCanopy(b, q) {
   // The black soffit covers the approach to the stairs; the stair void above
   // the treads must stay open. Small round inset lights follow the front lip.
-  b.box(ceiling,11.64,9.98,3.365,9.44,2.83,.135);
-  b.box('#6c6c66',11.64,11.405,3.366,9.44,.035,.024);
+  const lip=q ? q.y+q.h : 8.565, end=q?.canopyEnd??11.395;
+  const left=q?.westSoffit??6.92, right=q ? q.x+q.w : 16.36;
+  b.box(ceiling,(left+right)/2,(lip+end)/2,q?.soffit??3.365,right-left,end-lip,.135);
+  b.box('#6c6c66',(left+right)/2,end+.010,3.366,right-left,.035,.024);
   for(const y of [9.17,10.68])for(const x of [8.11,10.50,12.89,15.28]){
     b.cylinder('#222525',x,y,3.352,.080,.080,.018,12);
     b.cylinder('lamp',x,y,3.349,.052,.053,.008,12);
@@ -168,7 +170,7 @@ export function addFilmHqGround(drawing,b) {
     b.box('neutralFloor',cx,cy,-.09,z.w,z.h,.09);
   }
   informationBooth(b);
-  stairCanopy(b);
+  stairCanopy(b,drawing.hqEntryVoid);
   exposedCeiling(b);
   towerCeiling(b);
   loungeCeiling(b);
