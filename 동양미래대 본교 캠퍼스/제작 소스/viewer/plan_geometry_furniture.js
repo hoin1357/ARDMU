@@ -9,6 +9,7 @@ import {isLibraryPhotoAFurniture} from './photo_lib_onbit_a.js';
 import {replaceLibraryPhotoCFurniture} from './review_library_photo_c.js';
 import {isLibraryPhotoBTerminal,retainLibraryPhotoBTerminalCollider} from "./photo_lib_stair_bench_b.js";
 
+import {drawHall1Room103Shell,isHall1Room103ChairHost} from './photo_h1_103_shell_b.js';
 import {drawLibraryDeskEnds,drawReadingChair} from './review_library_photo_e.js';
 
 import {drawLibraryCafeDrum} from './review_library_dense_cafe_drum.js';
@@ -160,6 +161,8 @@ function tabletop(item, sh) {
   }
   sh.block(0,0,w*.97,d*.96,top);
   const seats=item.seats || [];
+  const chairShape=isHall1Room103ChairHost(sh,item)?drawHall1Room103Shell:
+    item.libraryPhotoSeating?drawReadingChair:chair;
   const southEntry=/^스터디룸 [45] 테이블/.test(name);
   for (let row=0; row<seats.length; row++) {
     const side = row===0 ? 1 : -1;
@@ -169,7 +172,7 @@ function tabletop(item, sh) {
       const x=((i+.5)/seats[row]-.5)*spacing;
       // These observed seats are tucked partly under the paired top.
       const fromEdge = item.tabletop_join === true ? .095 : southEntry ? .045 : .23;
-      (item.libraryPhotoSeating?drawReadingChair:chair)(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
+      chairShape(sh,x,side*(d/2+fromEdge),.415,.40,side===1?0:180,seatColor(item),tall?.67:.45);
       if (name.includes("PC")) monitor(sh,x,-side*d*.17,top,side);
     }
   }
