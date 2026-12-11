@@ -1,4 +1,4 @@
-# 동양미래대학교 · 실내외 통합 3D v41
+# 동양미래대학교 · 실내외 통합 3D v42
 
 [공개 통합 뷰어 열기](https://hoin1357.github.io/ARDMU/campus-walk/)
 
@@ -38,3 +38,8 @@
 - [6호관 뒤 일반 길에서 7호관으로](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=review-h67-approach): 별도 시작 위치로 이동하지 않고 일반 길에서 6·7호관 기존 보행로로 오가게 했습니다. 기존에 막아 둔 철문과 샛길 출입문은 열지 않았습니다.
 - [8호관 서쪽 외부 계단](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=h8-west-stair-lower): 보이는 계단과 참을 밟아 거리와 운동장 쪽을 오갑니다. 실내의 미등록 출입문을 추가하지 않았습니다.
 - 2·5·7호관의 지정 외부 검토 위치에서는 '1인칭 걷기'를 누르면 선택한 외부 장소에서 시작합니다. 5호관 뒤쪽과 7호관 난간·화단 등은 기존 참조 형태를 유지합니다.
+
+### v42: 현장 사진으로 골라낸 외부 수정
+- 사진을 호관별로 나누어 직접 대조했습니다. 실제 사진이나 동영상 파일은 공개물에 넣지 않고, 확인되는 구조와 표면을 재현했습니다. 비교된 근거와 수정 범위는 [v42 외부 수정](src/campus-exterior/PHOTO-EXTERIOR-v42.md)에 있습니다.
+- [광장 보행](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=main), [4호관 운동장 쪽 경사로](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=review-h4-field-ramp), [8호관 계단 위쪽](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=h8-west-stair-photo-down)을 같은 1인칭 보기에서 열 수 있습니다.
+- 기존 실내 12층과 출입 등록을 유지했습니다. 사진에서 가려진 부위는 임의 구조로 대체하지 않습니다. [다음에 필요한 사진](src/campus-exterior/PHOTO-QUESTIONS-v42.md).

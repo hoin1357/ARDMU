@@ -1,3 +1,4 @@
+import {applyH4RampWalkV42} from './photo-h45-v42.mjs';
 import {withHall8ExteriorStairs} from './hall8-exterior-stairs-v41.mjs';
 import {registerExteriorReviewStarts,exteriorFocusStarts} from './outdoor-review-starts-v41.mjs';
 import {restoreHall6RearWalk} from './hall6-rear-v40.mjs';
@@ -30,6 +31,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(!resp.ok)throw Error('walk geometry unavailable');
    const a=new Uint8Array(await resp.arrayBuffer()),buf=a[0]===31&&a[1]===139?gunzipSync(a):a;
    const data=restoreHall6RearWalk(restorePlazaWalk(JSON.parse(new TextDecoder().decode(buf))));
+   applyH4RampWalkV42(data);
+   viewport.dataset.h4PhotoWalk=String(!!data.base?.h4EntranceSlopeV42);
    registerExteriorReviewStarts(data);
    rig=createDoorRig(data.doors??data.world?.doors??[],nodes=>{doorMoved?.(nodes);changed();});
    const world=extendWorldWalk(withHall8ExteriorStairs(createReviewWalk(data)),data,{leafBlocked:(from,to)=>rig.blocks(from,to)});

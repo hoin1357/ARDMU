@@ -22,7 +22,7 @@ export class SoftwareOrbit{
     let mw=o.matrixWorld;if(o.isInstancedMesh){const iM=new Matrix4();o.getMatrixAt(ii,iM);mw=iM.premultiply(o.matrixWorld);}
     const geom=o.geometry, wpos=new Float32Array(a.count*3), faceColor=new Uint32Array(faceN),v=new Vector3(), mats=Array.isArray(o.material)?o.material:[o.material], matDefault=mats[0];if(!matDefault)continue;
     for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(mw);v.toArray(wpos,3*i);}
-    const tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas||o.userData.dmuRoofIllustratedV38||o.userData.dmuRiverAtlas)?matDefault.map?.userData.dmuContextMips:null;
+    const tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas||o.userData.dmuRoofIllustratedV38||o.userData.dmuRiverAtlas||o.userData.dmuPlazaPavers||o.userData.dmuCampusMasonryV42)?matDefault.map?.userData.dmuContextMips:null;
     const tile=tex&&geom.attributes.uv?{tex,uv:geom.attributes.uv.array,light:new Uint16Array(faceN),perFace:o.userData.dmuRoofIllustratedV38?new Array(faceN):null}:null;
     const ranges=Array.isArray(o.material)?geom.groups:[{start:0,count:faceN*3,materialIndex:0}];
     for(const rg of ranges){

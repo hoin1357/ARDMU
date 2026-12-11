@@ -36,6 +36,8 @@ function heights(u,v){
 const close=(hs,y,lim=.235)=>hs.reduce((p,h)=>Math.abs(h-y)<=lim&&(p===null||Math.abs(h-y)<Math.abs(p-y))?h:p,null);
 const diskBox=(u,v,a,b,c,d)=>Math.hypot(u-Math.max(a,Math.min(b,u)),v-Math.max(c,Math.min(d,v)))<R+.029;
 function blocked(u,v,y){
+ // Observed concrete pier on the second landing, #64 and V12 52s; v41 only tested the centreline.
+ if(y>3.15&&y<3.65&&diskBox(u,v,1.30,1.60,.32,.64))return true;
  if(y>3.15&&y<3.65&&(diskBox(u,v,-1.075,1.65,-4.38,-4.077)||diskBox(u,v,-1.05,-1.05,-4.07,-3.625)||diskBox(u,v,1.625,1.625,-4.07,-3.625)))return true;
  if(y>3.2&&y<8.2&&diskBox(u,v,1.65,5.95,-1.845,-1.845))return true; // divider between flights
  if(y>3.4&&y<8.12&&(diskBox(u,v,1.65,7.65,-.04,.10)||diskBox(u,v,7.65,7.81,-1.91,.10)))return true;
@@ -54,6 +56,7 @@ const near=(u,v)=>u>=-10.7&&u<=19.25&&v>=-4.68&&v<=1.85;
 export function withHall8ExteriorStairs(base){
  const keys={'h8-west-stair-lower':['8호관 서쪽 외부계단 · 거리에서 오르기',-10.52,-2.75,-.72,Math.atan2(C,-S),.11],
              'h8-west-stair-turn':['8호관 서쪽 외부계단 · 2~3층 사이 꺾이는 참',6.74,-.94,5.636,Math.atan2(-C,S),.13],
+             'h8-west-stair-photo-down':['8호관 서문 · 사진처럼 계단 내려다보기',11.89,-2.73,12.356,Math.atan2(-C,S),-.47],
              'h8-west-stair-field':['8호관 서쪽 외부계단 · 운동장 쪽에서 내려가기',18.16,-1.02,12.356,Math.atan2(-C,S),-.11]};
  const starts={...base.starts};for(const [k,[name]] of Object.entries(keys))starts[k]={name,r:'base'};
  function sample(s,x,z,spawn){

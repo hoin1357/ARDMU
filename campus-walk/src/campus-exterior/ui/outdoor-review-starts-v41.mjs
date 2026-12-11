@@ -2,6 +2,8 @@
 // All origins are player feet on exported existing ground, never the orbit camera height.
 // Heading at the rear of H5 is toward the documented bend, not an invented door/entry.
 const starts = [
+ ['review-h4-field-ramp','4호관 · 운동장 쪽 경사로',[-73,12.37,-51.1],Math.PI/2,-.065,'base'],
+ ['review-h5-bricks','5호관 · 숫자 5가 있는 벽돌 외벽',[-38.2,12.6726,-89.7],.1132,-.0254,'base'],
  ['h5-rear-walk','5호관 · 뒤 골목에서 외벽 보기',[-60,12.028,-123],2.393,.255,'base'],
  ['h2-outside-walk','2호관 · 건물 바깥 보기',[93,6.943,-44],-.234,.20,'base'],
  ['h7-entry-rail-walk','7호관 · 입구에서 난간 보기',[-145.48,21.5822,-161.52],2.7873,-.0886,'route'],
@@ -21,7 +23,7 @@ export function registerExteriorReviewStarts(data) {
 // send the visitor to the most recently viewed unrelated building.
 export const exteriorFocusStarts=Object.freeze({
  'h8-stairs':'h8-west-stair-field','h8-turn':'h8-west-stair-turn',
- H5:'h5-rear-walk','h5-back':'h5-rear-walk',H2:'h2-outside-walk',
+ 'h4-rear-review':'review-h4-field-ramp',H5:'h5-rear-walk','h5-back':'h5-rear-walk',H2:'h2-outside-walk',
  'h7-entry-to-rail':'h7-entry-rail-walk','h7-bench-rail':'h7-bench-walk','h7-side-from-below':'h7-side-below-walk','h7-shutter-oblique':'h7-side-below-walk','h7-shutter-section':'h7-side-below-walk',
  'h7-planter-eye':'h7-planter-walk','h7-ramp-planter':'h7-planter-walk','shot-court':'h7-court-side-walk','h7-side-approach':'h7-side-walk','h7-left-dark-rail':'h7-sideturn-walk','h7-side-turn':'h7-sideturn-walk',
  'h7-approach-top':'h7ramp','h7-rail-ramp':'h7ramp','h7-whole':'h7','h7-rear-doors':'fork', 'h7-approach-layout':'h7entry'
