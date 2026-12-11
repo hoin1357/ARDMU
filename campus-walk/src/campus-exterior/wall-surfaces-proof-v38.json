@@ -1,0 +1,89 @@
+{
+  "roleCounts": {
+    "road": 1268,
+    "lane": 335,
+    "rear": 1517,
+    "adjacent": 566,
+    "inner": 0
+  },
+  "exactNativeShell": {
+    "count": 108,
+    "reassigned": 106,
+    "alreadyCoveredByPhoto": 2,
+    "unmatched": 0
+  },
+  "existingPhotoOrPhotoReferentialEmbeddedGroups": {
+    "meshes": 7,
+    "triangles": 36,
+    "photoTriangleCount": 3020,
+    "byBuilding": {
+      "medical wing 1": 4,
+      "407459:0.0": 4,
+      "203187:0.0": 4,
+      "507974:0.0": 8,
+      "7bc5c569-5fc5-417d-ba28-2b31ad93da25": 16
+    }
+  },
+  "tests": {
+    "registeredFootprints": {
+      "complete": 3686,
+      "partial": 0,
+      "none": 0,
+      "coveredAreaPct": 100.0
+    },
+    "certifiedNativeWallPanels": {
+      "complete": 166,
+      "partial": 0,
+      "none": 0,
+      "coveredAreaPct": 100.0
+    },
+    "nOriginalBuffersUnchanged": 3751,
+    "schoolTriangleChanges": 0,
+    "doorsPassed": 11,
+    "desktopAndEmulatedTouch": {
+      "canvas-new": {
+        "renderer": "canvas2d",
+        "singleScene": true,
+        "newRequestsAfterLoad": 0,
+        "repeatedCameraSamePixels": true
+      },
+      "canvas-v39-wall-return": {
+        "visiblyChangedPixels": 346916
+      },
+      "canvas-v39-apartment": {
+        "visiblyChangedPixels": 257872
+      },
+      "canvas-v39-six-facade": {
+        "visiblyChangedPixels": 171610
+      },
+      "phone-new": {
+        "renderer": "canvas2d",
+        "singleScene": true,
+        "newRequestsAfterLoad": 0,
+        "repeatedCameraSamePixels": true
+      },
+      "phone-v39-wall-return": {
+        "visiblyChangedPixels": 665204
+      },
+      "phone-v39-apartment": {
+        "visiblyChangedPixels": 652846
+      },
+      "phone-v39-six-facade": {
+        "visiblyChangedPixels": 365339
+      }
+    },
+    "GPU": {
+      "renderer": "webgl",
+      "focus": "neighbor-403-photo",
+      "wallBuildings": "507",
+      "imageMedia": "2293",
+      "backing": [
+        560,
+        386
+      ],
+      "changedOnZoom": true,
+      "pageErrors": []
+    }
+  },
+  "limits": "2D-compatibility renderer and local Chromium SwiftShader tested; not the physical user phone. Source-level gray materials and other overlaid existing structural details are kept. This is not a photo survey of every wall, a hardware benchmark or altered native Blender scene."
+}

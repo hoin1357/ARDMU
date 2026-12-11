@@ -1,0 +1,20 @@
+{
+  "campusHash": "980019a3b7d475b6cc1aa5cdcefaa8c5f4da8cdcce9d253c15794202411aac94",
+  "walkHash": "a2b9f54fc275de2ba31be557d63364e0d0b0b635aed9d1f0adfd15d136545e97",
+  "protectedTriangleOverlaps": 0,
+  "newDuplicateVertexTripleSets": 0,
+  "originalDomePhotoRoofTrianglesPreserved": 1399,
+  "newLandmarkTriangles": 16143,
+  "walls": 3686,
+  "olderWallPanels": 166,
+  "outsideRoofGroups": 519,
+  "riverTrianglesExcludedInCampusGuard": 7,
+  "scope": "Web render exterior only. Protected campus geometry and materials, campus/walk file hashes and existing room/entrance navigation preserved. Coverage is not available photography.",
+  "realPhotoBuildingCounts": {
+    "anyFaceOrRoof": 146,
+    "colorReferencedOnly": 145,
+    "visualEstimateOnly": 228,
+    "photoRoof": 144,
+    "photoFacade": 5
+  }
+}

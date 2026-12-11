@@ -1,0 +1,24 @@
+{
+  "scope":"학교 밖 경인로 430, 고척스카이돔 기존 3D 외피. 2020년 현장 사진과 공개 설계 설명을 참고한 외관 재현이며 현대화 후 실측 모델이나 모든 면의 정사 입면 사진이 아닙니다.",
+  "actualPhoto": {
+    "id":"06G00808Db60000",
+    "attribution":"서울경관기록화 사업 2019/2020, 서울특별시. A Photographic Record of Seoul, Seoul Metropolitan Government. 서울연구데이터서비스, 서울연구원.",
+    "photoDate":"2020-01",
+    "sourcePage":"https://data.si.re.kr/photo/06g00808db60000",
+    "image":"https://data.si.re.kr/sites/default/files/photos6/06G00808Db60000.jpg",
+    "rights":["https://www.kogl.or.kr/info/licenseType1.do","https://creativecommons.org/licenses/by/4.0/","https://data.si.re.kr/node/65064"],
+    "sourceSHA256":"b73ceab18db7963a69e4eb7fde9a07f2df9412088a572cbd6332816d54942031",
+    "sourceSizePixels":[900,600],
+    "sourceQuadPixelsUL_LL_LR_UR":[[14,143],[13,181],[146,205],[146,166]],
+    "changes":"경인로 방향 은빛 금속 세로골 판의 아주 일부만 투시 보정·화이트밸런스 및 노출 보정·가장자리 블렌딩해 같은 앞면 상단 한 곳에 씀. 사진에서 건물명·상표·옛 로고·인물·차량·거리·주변 건물을 복제하지 않음. 텍스처의 나머지와 이름 글씨는 별도 재현.",
+    "photographicCoverage":"Single estimated patch on the observed north/infield side, not a full wall survey. No other side is labelled photo-backed from this image."
+  },
+  "observationOnly":[
+    {"source":"https://data.si.re.kr/photo/06G00804Db62000","date":"2020-01","use":"교량에서 비스듬히 본 은색 외피, 여러 줄의 휘어진 금속 경계, 큰 아치형 유리창, 아래로 들어간 기둥 열과 개방 층. 사진 픽셀 복제 없음."},
+    {"source":"https://data.si.re.kr/photo/06G00802Db72000","date":"2020-01","use":"안양천 건너에서 본 측면 아치 두 구간, 처마와 상부 띠의 굴곡. 사진 픽셀 복제 없음."},
+    {"source":"https://english.seoul.go.kr/gocheok-sky-dome/","use":"2016년 서울시 외부 야간 사진에서 외피와 하부의 개방층 관계를 확인. 픽셀 사용 없음."},
+    {"source":"https://www.aurum.re.kr/Bits/BuildingDoc.aspx?mm=4&num=6896&ss=1","use":"설계 설명의 철골·테플론 중앙 지붕, 안쪽테 개폐창, 양측 대형 채광창. 사진·도면 사용 없음."}
+  ],
+  "roof":{"source":"https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_52SCG_20261008_0_L2A","credit":"Contains modified Copernicus Sentinel data (2026).","resolutionMetres":10,"changes":"기존 배포에 있던 1,399개 지붕 삼각형과 위성 RGB를 유지하고, Canvas에서도 삼각형당 단색 대신 같은 자료를 픽셀 사이로 보간함. 실측하지 않은 금속 솔기·상단 환기창 외형을 별도 기하로 표현. 지붕 실사진 해상도가 올라간 것은 아님."},
+  "estimated":"원래 외곽·높이를 보존. 굽은 은색 띠 3개, 내측 환기창 테두리, 양측 아치형 유리/세로 창틀, 도로 쪽 하부 콘코스/기둥을 재현. 세부 간격과 정확한 개수/위치는 추정. 실내·기존 충돌 및 통행은 수정하지 않음."
+}

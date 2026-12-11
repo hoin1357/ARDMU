@@ -6,6 +6,24 @@ import {buildings,infill,drum} from './context-wall-layout.mjs';
 import RoofRegistration from './roof-layout.mjs';
 import {makeFacadeTile,facadeStyles} from './context-facade-tiles.mjs';
 
+import {wallAspect} from './wall-aspects-v38.mjs';
+import {appendNativeWallSurfaces} from './native-wall-surface-v38.mjs';
+import {finishPhotoMargins} from './panel-margins-v38.mjs';
+function chooseStyle(e){
+ if(e.style===6)return 6;
+ const shape=Math.max(0,Math.min(4,e.style===5?2:e.style));
+ if(e.row.finish===undefined){
+   // The base shape bucket primarily encodes footprint/estimated height, NOT an
+   // observed wall finish. Keep one finish per property, with real variation
+   // across a block; use the verified nearby panel palette where available.
+   const known={'407459:0.0':1,'203187:0.0':3,'507974:0.0':2,'7bc5c569-5fc5-417d-ba28-2b31ad93da25':2};
+   let h=2166136261;for(const a of e.row.id)h=Math.imul(h^a.charCodeAt(0),16777619);
+   const family=[[0,1,2,0,3,1,0,2],[1,0,1,3,0,2,1,2],[2,0,2,4,3,2,0,1],[3,2,0,3,1,4,3,2],[4,2,4,3,2,4,0,4]];
+   e.row.finish=known[e.row.id]??(e.row.source==='map'?family[shape][(h>>>0)%8]:shape);
+ }
+ const f=e.row.finish;
+ return e.w<1.45?17+f:e.aspect===0?f:e.aspect===1?7+f:e.aspect===3?17+f:12+f;
+}
 const EPS=.022,BIN=.16,WALL_BATCHES=['180_168_156','180_168_156','168_168_156','192_180_168','180_180_180'];
 const INFILL_BATCH='168_156_144', DRUM_BATCH='156_156_156';
 const SHAPE_1=7,SHAPE_2=14;
@@ -26,9 +44,9 @@ function protectedPoint(x,z){x*=100;z*=100;return school.some(({rings,minX,maxX,
 function finitePlan(rows,protect){
  const list=[], grid=new Map(), perBuilding=[];
  function add(id,source){const r={id,source,expectedEdges:0,fallbackEdges:0,existingSurfaceEdges:0,protectedEdges:0,unresolvedEdges:0};perBuilding.push(r);return r;}
- function edge(row,k,style,ax,az,bx,bz,y0a,y1a,y0b,y1b){
+ function edge(row,k,style,ax,az,bx,bz,y0a,y1a,y0b,y1b,aspect=2){
    const dx=bx-ax,dz=bz-az,width=Math.hypot(dx,dz);
-   const e={row,k,style,w:width,poly:[[ax,y0a,az],[ax,y1a,az],[bx,y0b,bz],[bx,y1b,bz]],records:[],existing:false,risk:false};row.expectedEdges++;list.push(e);
+   const e={row,k,style,aspect,w:width,poly:[[ax,y0a,az],[ax,y1a,az],[bx,y0b,bz],[bx,y1b,bz]],records:[],existing:false,risk:false};row.expectedEdges++;list.push(e);
    // Check slightly inside the span; touching the edge of an exterior map outline isn't crossing it.
    const inSchool=Array.from({length:7},(_,i)=>(i+1)/8).some(u=>protectedPoint(ax+dx*u,az+dz*u));
    if(inSchool||protect?.some(p=>p===row.id)){e.risk=true;row.protectedEdges++;return;}
@@ -39,14 +57,14 @@ function finitePlan(rows,protect){
     }
    }
  }
- for(const [id,lo,hi,style,parts] of rows){
+ for(const [ri,[id,lo,hi,style,parts]] of rows.entries()){let side=0;
    const row=add(id,'map');
    for(let j=0;j<parts.length;j++){
     const r=parts[j], hole=j>0;
     let area=0; for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length];area+=a[0]*b[1]-a[1]*b[0];}
     for(let i=0;i<r.length;i++){
      let a=r[i],b=r[(i+1)%r.length];if((area<0)!==hole)[a,b]=[b,a];
-     edge(row,WALL_BATCHES[style],style,a[0]/100,a[1]/100,b[0]/100,b[1]/100,lo/1e3,hi/1e3,lo/1e3,hi/1e3);
+     edge(row,WALL_BATCHES[style],style,a[0]/100,a[1]/100,b[0]/100,b[1]/100,lo/1e3,hi/1e3,lo/1e3,hi/1e3,Number(wallAspect[ri][side++]));
     }
    }
  }
@@ -142,10 +160,10 @@ export function applyFallbackContextWalls(model,{anisotropy=1,detail=false,prote
    if(r.length!==2||r[0].tag[0]===r[1].tag[0]){row.unresolvedEdges++;unresolved.push({id:row.id,faces:r.length,k:e.k,from:e.poly[0],to:e.poly[2]});continue;}
    if(r.some(({mesh,offset})=>updates.get(mesh)?.has(offset))){row.unresolvedEdges++;unresolved.push({id:row.id,faces:r.length,reason:'duplicate triangle reference',from:e.poly[0],to:e.poly[2]});continue;}
    const height=(poly[1][1]-poly[0][1]+poly[3][1]-poly[2][1])*.5;
-   const kind=e.style===6?6:w<1.48?5:e.style;
-   const rows=Math.max(1,Math.round(height/(kind===2||kind===4?3.32:2.95)));
-   const step=kind===6?5.75:kind===5?2.1:kind===4?3.5:kind===2?3.4:2.7;
-   const cols=kind===6||kind===5?w/step:Math.max(1,Math.round(w/step));
+   const kind=chooseStyle(e);
+   const rows=Math.max(1,Math.round(height/(e.style===2||e.style===4?3.32:2.95)));
+   const step=kind===6?5.75:e.aspect===3?2.25:e.style===4?3.50:e.style===2?3.36:3.0;
+   const cols=kind===6||e.aspect===3?w/step:Math.max(1,Math.round(w/step));
    const tile=bins[kind];
    for(const {mesh,offset,indices,tag} of r){
     const X=mesh.coords;
@@ -157,7 +175,7 @@ export function applyFallbackContextWalls(model,{anisotropy=1,detail=false,prote
     for(let j=0;j<3;j++){
      const p=indices[j]*3,corner=tag[j+1];
      tile.positions.push(X[p],X[p+1],X[p+2]);tile.normals.push(nx/n,ny/n,nz/n);
-     tile.uv.push(corner<2?0:cols,(corner&1)===0?0:kind===6?(poly[corner][1]+2.8)/5:rows);
+     const units=kind===6?1:.5;tile.uv.push(corner<2?0:cols*units,(corner&1)===0?0:kind===6?(poly[corner][1]+2.8)/5:rows*units);
     }
     tile.triangles++;
     if(detail)replaced.push({o:mesh.o.name,offset,kind,id:row.id,points:indices.map(x=>Array.from(X.subarray(x*3,x*3+3)))});
@@ -165,6 +183,18 @@ export function applyFallbackContextWalls(model,{anisotropy=1,detail=false,prote
    row.fallbackEdges++;
    if(row.source==='map'){mappedWallTriangles+=2;mappedEdges++;}else nativeWalls++;
  }
+ for(const [mesh,offsets] of updates){
+  const g=mesh.o.geometry,idx=g.index.array.slice();
+  for(const i of offsets)idx[i+1]=idx[i+2]=idx[i];
+  // No duplicate overlays and no offsets even on large surfaces. Original
+  // indices are replaced only at certified corners; nearby campus fills are untouched.
+  const out=geometryOwners.get(g)>1?g.clone():g;
+  out.setIndex(new BufferAttribute(idx,1));if(out!==g)mesh.o.geometry=out;baseBatchReplacements++;
+ }
+
+ const margins=finishPhotoMargins(ex,references,bins,chooseStyle);
+ const nativeV38=appendNativeWallSurfaces(ex,bins,geometryOwners,detail);
+ const aspects=[0,0,0,0,0];for(const e of list)if(e.row.source==='map')aspects[e.aspect]++;
  const tree=new Group();tree.name='교외 확인되지 않은 입면 · 재질 추정';tree.userData.dmuExternalOnly=true;tree.userData.dmuContextWallsInferred=true;
  let totalTriangles=0,textureBytes=0,vertexBytes=0;
  for(let i=0;i<bins.length;i++){
@@ -175,18 +205,10 @@ export function applyFallbackContextWalls(model,{anisotropy=1,detail=false,prote
   const m=new Mesh(g,mat);m.name='교외 소재 추정 '+i;m.userData.dmuContextWallsInferred=true;tree.add(m);totalTriangles+=triangles;
   textureBytes+=map.mipmaps.reduce((a,l)=>a+l.data.length,0);vertexBytes+=positions.length*4+normals.length*4+uv.length*4;
  }
- for(const [mesh,offsets] of updates){
-  const g=mesh.o.geometry,idx=g.index.array.slice();
-  for(const i of offsets)idx[i+1]=idx[i+2]=idx[i];
-  // No duplicate overlays and no offsets even on large surfaces. Original
-  // indices are replaced only at certified corners; nearby campus fills are untouched.
-  const out=geometryOwners.get(g)>1?g.clone():g;
-  out.setIndex(new BufferAttribute(idx,1));if(out!==g)mesh.o.geometry=out;baseBatchReplacements++;
- }
  if(totalTriangles)ex.add(tree);
  const out={applied:totalTriangles>0,mappedBuildings:perBuilding.filter(r=>r.source==='map'&&(r.fallbackEdges||r.existingSurfaceEdges)).length,
   mappedEdges,mappedWallTriangles,photoPreservedEdges,nativeWalls,meshes:tree.children.length,textureBytes,vertexBytes,baseBatchReplacements,protectedSchool:true,
-  nativeAssetsPreserved:true,registeredBuildingCount:buildings.length,unresolvedCount:unresolved.length,coverage:'visual estimates, not building photographs',
+  nativeAssetsPreserved:true,nativeV38,photoMargins:margins,wallAspectCounts:aspects,wallTextureVersion:'v38-four-exposures',registeredBuildingCount:buildings.length,unresolvedCount:unresolved.length,coverage:'visual estimates, not building photographs',
   perBuilding};
  if(detail)Object.assign(out,{replaced,unresolved});ex.userData.dmuContextWallFallback=out;return out;
 }

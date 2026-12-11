@@ -1,0 +1,27 @@
+{
+  "title": "안양천·고척교 수변 재현",
+  "updatedUTC": "2026-12-11",
+  "scope": "기존 동미대 주변 타원형 모형 안의 안양천 구간에 한함. 안양천 전체가 아님. 기존 캠퍼스 및 고척스카이돔 건물과 출입문, 보행 충돌 데이터는 수정하지 않았습니다.",
+  "sourceCoverage": {
+    "waterAreaM2": 37047,
+    "riverRelation": "https://www.openstreetmap.org/relation/4482990",
+    "westCycleway": {"url":"https://www.openstreetmap.org/way/314992673","visibleCentrelineM":802.62},
+    "oppositeWalkingPath": {"wayIds":[313497967,313497968,313497969],"visibleCentrelineM":507.37},
+    "steppingStoneCrossing": {"url":"https://www.openstreetmap.org/way/566310660","mappedLengthM":55.88,"geometryNote":"지도에 실제 징검다리 경로가 표시되고 서울시 사진에도 고척교 인근의 징검다리가 등장합니다. 돌의 개별 개수·높이·간격은 모형 추정입니다."},
+    "bridgeRoadwayWays": [1258921401,1258921404],
+    "bridgeSidewalkWays":[572370771,572370773],
+    "raisedPlaza":{"polygon":"https://www.openstreetmap.org/way/842076953","areaM2InMap":4414.5,"associatedInclinedWays":[842076954,842076957,842076958],"minimumHorizontalClearanceFromNativeDomeM":3.83},
+    "sportsGroundFeatures": [924827161,924827163,774607083],
+    "changes": "등록된 제방·녹지·차도·하천의 기존 삼각형 1,872개에 대하여 지형 연결부와 재질을 교체했습니다. 교내 보호 경계(모형 자료의 0.3m 여유와 추가 2.5cm)와 닿는 원래 면 7개는 재질도 바꾸지 않았습니다. 물 위에 두 번째 판을 겹치지 않았습니다. 수면 고도는 지역 모형 좌표 약 –6.22~–5.92m의 완만한 추정 구배입니다. 종전 지형 샘플 –9.87~+6m는 실측 수위가 아니었습니다."
+  },
+  "sources": [
+    {"credit":"© OpenStreetMap contributors. 물길·도로·자전거 및 보행로·징검다리·광장의 위치. ODbL 1.0.","source":"https://api.openstreetmap.org/api/0.6/map?bbox=126.8626,37.4970,126.8718,37.5052","license":"https://www.openstreetmap.org/copyright","licenseText":"https://opendatacommons.org/licenses/odbl/1-0/","derivative":"해당 구간만 골라 캠퍼스 좌표로 변환, 경계 절단. 제공된 OSM 파생 좌표의 데이터베이스 라이선스 ODbL 1.0."},
+    {"credit":"국토지리정보원 국토위성센터 CAS500-1 L2G, 2024-06-06, 약 2m급 가시광 영상. 공공누리 제1유형 출처표시.","source":"https://www.data.go.kr/data/15101976/fileData.do","policy":"https://www.ngii.go.kr/nlsc/service/datause1","use":"녹지·수면의 저주파 명암과 색 변화, 둔치 체육 공간의 색 경계를 참고했습니다. 재현한 재질이며 특정 날짜의 사진을 그대로 지면에 붙인 것은 아닙니다. 놀이하는 사람·차량·문구·시설물 사진은 추출하지 않았습니다."},
+    {"credit":"구로구, 2017 구정백서, 237쪽","source":"https://www.guro.go.kr/e-book/access/ecatalogt.jsp?Dir=146&callmode=normal&catimage=&eclang=ko&start=236&um=s","use":"2016년 5월 확장 준공, 폭 52.5m, 총연장 203m. 모형 타원형 경계에 들어오는 중심선 약 187m만 표현했습니다."},
+    {"credit":"서울시 도시기반시설본부, 구일역 서측 출입구 및 교통개선","source":"https://news.seoul.go.kr/citybuild/archives/230986","use":"고척교 왕복 10차로. 교각 위치·난간 모양, 차선 너비·도색과 종단고는 재현."},
+    {"credit":"서울특별시 2020 서울경관기록화, 1월. 서울연구원 서울연구데이터서비스. 사진은 외형의 참고용으로만 사용.","sources":["https://data.si.re.kr/photo/06G00802Db72000","https://data.si.re.kr/photo/06G00804Db62000"],"use":"서측 둔치에서 휘어지는 병렬 포장길, 반대편 보행로, 완만한 강기슭, 고척교의 교각과 난간, 교량 옆 고가 경사통로 및 광장 하부의 반복된 아치를 확인했습니다. 공공 지형과 결합한 합리적 재현으로 정확한 개수·높이를 뜻하지 않습니다."},
+    {"credit":"서울시 문화포털, 고척스카이돔","source":"https://culture.seoul.go.kr/night/sub/viewSpot/view.do?listType=list&pageIndex=1&viewId=55","use":"안양천 길과 고척교 사이 고가형 보행광장 확인."},
+    {"credit":"구로구청, 안양천 산책로 / 서울시 시민기자 홍지영, 2021-02-10 (사진은 참고만)","sources":["https://www.guro.go.kr/www/contents.do?key=2987","https://mediahub.seoul.go.kr/archives/2000428"],"use":"안양천 둔치·제방 및 보행로와 자전거도로, 고척교 인근 징검다리 확인."}
+  ],
+  "limits":"모형용 수위·계절 색감, 교각과 아치의 형상·간격 및 체육 공간 세부선, 경사로·개별 돌 폭/간격은 재현 추정입니다. 하천 보행교·징검다리에 새 1인칭 보행 충돌 경로를 추가하지 않았습니다. 추정 시설을 현재 실측 상태로 보지 마세요. 기존 차도·도시 데이터에 남은 위치 단순화까지 전부 다시 측량한 것은 아닙니다."
+}

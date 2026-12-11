@@ -1,6 +1,7 @@
 /** ARDMU context materials. Measured in approximate building metres; not historical photos.
  *  Same pixels feed WebGL's native mipmaps and the software renderer's mip pyramid. */
 import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RGBAFormat,RepeatWrapping,SRGBColorSpace} from 'three';
+import {drawV38} from './wall-finishes-v38.mjs';
 const SIZE=64;
 const srgb=(v)=>v<=.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055;
 const linear=(v)=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
@@ -21,7 +22,7 @@ const recipes=[
 const shadeLUT=new Uint8Array(32*256);
 for(let d=0;d<32;d++)for(let a=0;a<256;a++)shadeLUT[d*256+a]=byte(255*srgb(linearBytes[a]*(.73+d/31*.33)));
 export const estimateShade=light=>Math.round(clamp((light-.73)/.33,0,1)*31)*256;
-export const facadeStyles=recipes.length;
+export const facadeStyles=31;
 function surface(recipe,x,y){
  const {solid,glass,from,to,b,t,trim,k}=recipe;
  // Tile edges agree: board seams and plaster noise are periodic at full tile boundaries.
@@ -43,7 +44,7 @@ function surface(recipe,x,y){
  const glassTint=(y-b)/Math.max(t-b,.1)*8-2+2.4*Math.sin(4*p)+5*Math.cos(q*1.8)+beam*27;
  return solid.map((v,i)=>byte(mix(v+fineMat+bands+grain-sill,glass[i]+glassTint,pane)+(edge*.60-frame)*trim));
 }
-function pyramid(rgba){let n=SIZE,src=rgba,mips=[];
+function pyramid(rgba){let n=Math.sqrt(rgba.length/4),src=rgba,mips=[];
  while(true){
   mips.push({n,mask:n-1,bytes:src});
   if(n===1)return mips;
@@ -57,9 +58,10 @@ function pyramid(rgba){let n=SIZE,src=rgba,mips=[];
  }
 }
 export function makeFacadeTile(kind,anisotropy=1){
- const rgba=new Uint8Array(SIZE*SIZE*4),r=recipes[kind];
+ const n=kind===6?64:128,rgba=new Uint8Array(n*n*4),r=recipes[kind];
+ if(kind!==6)drawV38(kind,n,rgba);else
  for(let y=0,i=0;y<SIZE;y++)for(let x=0;x<SIZE;x++,i+=4){let [a,b,c]=surface(r,(x+.5)/SIZE,(y+.5)/SIZE);rgba[i]=a;rgba[i+1]=b;rgba[i+2]=c;rgba[i+3]=255;}
- const mips=pyramid(rgba),map=new DataTexture(rgba,SIZE,SIZE,RGBAFormat);
+ const mips=pyramid(rgba),map=new DataTexture(rgba,n,n,RGBAFormat);
  map.name='Illustrative off-campus wall texture '+kind;map.colorSpace=SRGBColorSpace;
  map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;
  map.wrapS=map.wrapT=RepeatWrapping;map.anisotropy=clamp(anisotropy,1,4);

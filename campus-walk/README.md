@@ -1,4 +1,4 @@
-# 동양미래대학교 · 실내외 통합 3D v37
+# 동양미래대학교 · 실내외 통합 3D v39
 
 [공개 통합 뷰어 열기](https://hoin1357.github.io/ARDMU/campus-walk/)
 
@@ -18,5 +18,11 @@
 
 `npm install` 후 `npm run build:viewer`로 브라우저 번들을 만들 수 있습니다. `src/campus-exterior/`의 등록 구성과 통합 스크립트는 v34 층별 자산과 원 제작 GLB를 입력으로 사용합니다. 검증된 공개 실행본 해시는 `SHA256SUMS`에 있습니다.
 
-### v38: Closer opening view
-The public campus and campus-with-neighborhood views open closer by default. Use the full-view control or zoom out to see the entire extent. Individual view presets, walk entry points, and model data are unchanged.
+### v38: 첫 화면 확대
+캠퍼스와 주변 거리 화면이 더 가까이서 열립니다. 원래 범위까지 보려면 **전체 보기**를 누릅니다. 기존 바로 가기와 1인칭 출발 위치는 유지했습니다.
+
+### v39: 안양천·고척돔과 학교 밖 외관
+- [안양천 고척교 구간](https://hoin1357.github.io/ARDMU/campus-walk/?spot=anyangcheon-gocheok): 물길, 양쪽 제방 및 보행·자전거길, 고척교와 징검다리를 표현합니다. 높이와 일부 시설 간격은 현장 측량치가 아닙니다.
+- [고척스카이돔](https://hoin1357.github.io/ARDMU/campus-walk/?spot=neighbor-dome-detail): 기존 위성 지붕을 유지하고, 외피의 은빛 띠와 하부 아치형 유리 및 기둥을 더했습니다. 서울시 기록 사진 일부는 확인된 외장 구간에만 사용했습니다.
+- 등록된 학교 밖 519동의 앞·옆·뒤 외벽과 지붕에 면별 재질을 적용했습니다. 실제 사진은 같은 면이 확인된 부분에만 사용했고, 나머지는 재현입니다. [현재 재질과 지도 출처](dist/context-sources.json).
+- 위 개선은 공개 웹 뷰어에서 열 때 표시됩니다. 원래 캠퍼스 GLB, 교내 실내·외부와 1인칭 보행·출입문 데이터는 변경하지 않았습니다.

@@ -1,0 +1,83 @@
+{
+  "title": "동양미래대 학교 밖 건물: 모든 방위 외벽의 재질",
+  "licensing": [
+    {
+      "credit": "서울특별시, 서울경관기록화 사업 2019/2020 · 서울연구데이터서비스(서울연구원), CC BY 4.0/공공누리 제1유형. 2020년 1월 경인로 일대 촬영.",
+      "sources": [
+        "https://data.si.re.kr/node/57834",
+        "https://data.si.re.kr/photo/06G00808Db60000"
+      ],
+      "policy": "https://data.si.re.kr/node/65064",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "changes": "기존 v36에서 원근을 보정한 서울시 공개 사진 아틀라스에서 고척동 석재(145,78–164,132)와 벽돌(346,170–418,196)의 문양 없는 작은 면 한 곳씩만 잘랐습니다. 8×8 회색 밝기 변화로 줄이고 평균 제거·변화량 제한·상하좌우 반사를 적용해 16×16 재질 표본 두 개를 만들었습니다. 외벽의 새 창문과 틀, 마감 색, 반복 단위는 별도로 그린 것이며 해당 사진 속 건물을 다른 필지에 복제한 것이 아닙니다. 공개 표본에는 간판, 상호, 인물, 번호판, 실내가 없습니다."
+    },
+    {
+      "credit": "© OpenStreetMap contributors 및 Overture Maps Foundation. 도로 위치·외곽선의 좌표를 이용해 벽이 도로·측면·뒤편·인접 건물 중 어디를 향하는지 추정.",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "sources": [
+        "https://www.openstreetmap.org/copyright",
+        "https://docs.overturemaps.org/attribution/"
+      ],
+      "changes": "기존 v18 공개 도로 포장 영역과 건물 외곽선을 같은 평면에 래스터화하고, 각 벽에서 도로로 향하는 짧은 시선과 이웃 건물 차폐 여부를 등급화. 이미지 타일·상업 로드뷰 화면은 전재하지 않음."
+    },
+    {
+      "credit": "Seo, B., Park, S. J. & Park, J. (2026), Korean building material stock dataset, v3. 서울 건물 윤곽, CC BY 4.0. 기타 지오메트리 출처와 ODbL/CC BY 4.0 표기는 기존 context-sources.json 참조.",
+      "source": "https://doi.org/10.5281/zenodo.21881381",
+      "license": "https://creativecommons.org/licenses/by/4.0/"
+    }
+  ],
+  "scope": "캠퍼스 밖에 등록된 공개 윤곽 507동과 기존 모델 12개 건물·동별 묶음. 물리적 외벽과 모형 상부면에 대한 표현이며 숨은 지하 봉합면이나 건물 내부 용도를 뜻하지 않습니다.",
+  "interpretation": "확인된 개별 사진 조각은 살리고 남는 부분만 재질을 추정했습니다. 단독 사진이 없는 면에서도 석재·벽돌 질감과 용도 미확정 창·줄눈을 볼 수 있습니다. 모든 면의 개별 실제 사진을 확보했다는 뜻은 아닙니다. 촬영이 없는 모서리·앞/뒤·창 수·층고·재료는 실측 정보가 아닙니다.",
+  "publicFacets": {
+    "total": 3686,
+    "towardRoad": 1268,
+    "sideLane": 335,
+    "rearOrShielded": 1517,
+    "partyClose": 566,
+    "interiorRing": 0,
+    "orientation": {
+      "east": 970,
+      "south": 933,
+      "west": 864,
+      "north": 919
+    },
+    "notes": "방위는 각 면의 법선에 따라 가장 가까운 4방위로 분류. ‘도로쪽’은 베이스맵상 도로까지의 거리가 짧고 중간 건물로 가리지 않을 때. 실제 정문/출입구 여부는 나타내지 않음."
+  },
+  "nativeShell": {
+    "extraSourceFaces": 108,
+    "sourceNodes": [
+      4667,
+      4672,
+      4734,
+      4738,
+      4739,
+      4745,
+      4758,
+      4765,
+      4772,
+      4873,
+      4876,
+      4877,
+      4884
+    ],
+    "preserved": "기존 확인된 병원 사진과 실제 기록에 맞춘 창, 발코니, 건물번호 표지, 가게 간판 등 별도 형상은 유지. 기존 원본 좌표·재료·학교 출입, 충돌, 문은 바꾸지 않았습니다."
+  },
+  "verifiedCoverage": {
+    "publicBuildingFootprints": 507,
+    "legacyBuildingsAndWings": 12,
+    "total": 519,
+    "publicWallPlanes": 3686,
+    "nativeWallSurfaces": 166,
+    "newNativeTexturedTriangles": 106,
+    "preservedNativePhotoTriangles": 2,
+    "illustratedTrianglesAroundExistingPhotoPanels": 36,
+    "inferredOrientationCounts": {
+      "mainStreet": 1268,
+      "sideStreet": 335,
+      "rearOrScreened": 1517,
+      "closelyAdjacent": 566
+    },
+    "unresolvedRegisteredWalls": 0,
+    "method": "Exact source geometry and independent projected-surface comparison within the original 3.3 cm registration margin. Covered means textured, not photographed."
+  }
+}

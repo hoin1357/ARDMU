@@ -4,6 +4,7 @@
 import {Color, Matrix4, Sphere, Vector3, Frustum} from 'three';
 import {estimateShade,rasterFacade} from './context-facade-tiles.mjs';
 import {displayPlan} from './zoom-quality.js';
+import {tintRoofMips} from './roof-finishes-v38.mjs';
 const pack=(r,g,b)=>(0xff000000|(b<<16)|(g<<8)|r)>>>0;
 const byte=v=>Math.min(255,Math.max(0,Math.round(255*(v<.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055))));
 const sky=pack(231,238,235);
@@ -19,8 +20,8 @@ export class SoftwareOrbit{
     let mw=o.matrixWorld;if(o.isInstancedMesh){const iM=new Matrix4();o.getMatrixAt(ii,iM);mw=iM.premultiply(o.matrixWorld);}
     const geom=o.geometry, wpos=new Float32Array(a.count*3), faceColor=new Uint32Array(faceN),v=new Vector3(), mats=Array.isArray(o.material)?o.material:[o.material], matDefault=mats[0];if(!matDefault)continue;
     for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(mw);v.toArray(wpos,3*i);}
-    const tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas)?matDefault.map?.userData.dmuContextMips:null;
-    const tile=tex&&geom.attributes.uv?{tex,uv:geom.attributes.uv.array,light:new Uint16Array(faceN)}:null;
+    const tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas||o.userData.dmuRoofIllustratedV38||o.userData.dmuRiverAtlas)?matDefault.map?.userData.dmuContextMips:null;
+    const tile=tex&&geom.attributes.uv?{tex,uv:geom.attributes.uv.array,light:new Uint16Array(faceN),perFace:o.userData.dmuRoofIllustratedV38?new Array(faceN):null}:null;
     const ranges=Array.isArray(o.material)?geom.groups:[{start:0,count:faceN*3,materialIndex:0}];
     for(const rg of ranges){
      const mat=mats[rg.materialIndex]||matDefault;if(mat.visible===false||mat.opacity<.08)continue;
@@ -34,7 +35,7 @@ export class SoftwareOrbit{
        light=.73+.33*Math.max(0,(-.32*nx+.83*ny+.45*nz)/n);
       let r=mc.r,g=mc.g,b=mc.b;
       if(col&&(baked||mat.vertexColors)){r*=(col.getX(A)+col.getX(B)+col.getX(C))/3;g*=(col.getY(A)+col.getY(B)+col.getY(C))/3;b*=(col.getZ(A)+col.getZ(B)+col.getZ(C))/3;}
-      if(tile)tile.light[k]=estimateShade(light);
+      if(tile){tile.light[k]=estimateShade(light);if(tile.perFace)tile.perFace[k]=tintRoofMips(tex,r,g,b);}
       faceColor[k]=pack(byte(r*light),byte(g*light),byte(b*light));
      }
     }
@@ -103,7 +104,7 @@ export class SoftwareOrbit{
     const c=faceColor[k];if(c===0)continue;const t=k*3,a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,j=idx?idx[t+2]:t+2;
     const da=ii[a],db=ii[b],dc=ii[j];
     if(da&&db&&dc){
-     if(tile){const uv=tile.uv;rasterFacade(zb,px,w,h,tile.tex,tile.light[k],
+     if(tile){const uv=tile.uv;rasterFacade(zb,px,w,h,tile.perFace?.[k]||tile.tex,tile.light[k],
        xx[a],yy[a],da,uv[a*2],uv[a*2+1],xx[b],yy[b],db,uv[b*2],uv[b*2+1],xx[j],yy[j],dc,uv[j*2],uv[j*2+1]);}
      else draw(c,xx[a],yy[a],da,xx[b],yy[b],db,xx[j],yy[j],dc);
      continue;
@@ -118,7 +119,7 @@ export class SoftwareOrbit{
      if(v[2]>=near)clipped.push(pxpt(v));old=v;
     }
     for(let q=1;q+1<clipped.length;q++){
-     if(tile)rasterFacade(zb,px,w,h,tile.tex,tile.light[k],...clipped[0],...clipped[q],...clipped[q+1]);
+     if(tile)rasterFacade(zb,px,w,h,tile.perFace?.[k]||tile.tex,tile.light[k],...clipped[0],...clipped[q],...clipped[q+1]);
      else draw(c,...clipped[0],...clipped[q],...clipped[q+1]);
     }
    }

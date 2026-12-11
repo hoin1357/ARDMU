@@ -1,0 +1,27 @@
+{
+  "id": "west shop envelope 2",
+  "mode": "actual",
+  "source": "CAS500-1 L2G 2024-06-06",
+  "roofHeightModelM": 9.8,
+  "projectedXYShiftPx": [
+    -1.8605,
+    1.2452
+  ],
+  "edgeContinuity": 25.79,
+  "strongEdgeSupport": 0.786,
+  "areaSatellitePixels": 68.76,
+  "independentFootprintID": 405726,
+  "footprintIoU": 0.704,
+  "acceptedStrictCAS500Pixels": 10,
+  "strictFraction": 0.145,
+  "modelSourceNode": 4749,
+  "nativeMesh": 4749,
+  "publishedPhotoRoofPixels": 10,
+  "publishedCoverageRatio": 0.1454,
+  "operatorConfirmation": "Uniform brown roof surface in the eroded common polygon, no adjacent roof pixels. The other shop and both medical wings were rejected after visual and independent geospatial checks.",
+  "sourceURL": "https://www.ngii.go.kr/nlsc/service/datause1",
+  "dataset": "CAS500-1 L2G C1_20240606014634_17816_00317899_L2G",
+  "license": "국토교통부 국토지리정보원 제공, 공공누리 제1유형, 2024-06-06 수집한 위성정사영상. 지붕 내부 10개 표본만 발췌·색 보정, 나머지 영역은 가장 가까운 표본으로 연장.",
+  "independentFootprint": "https://doi.org/10.5281/zenodo.21881381",
+  "independentFootprintLicense": "CC BY 4.0, Seo, Park & Park, 2026"
+}

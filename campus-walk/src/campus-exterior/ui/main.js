@@ -5,6 +5,9 @@ import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {gunzipSync} from 'three/addons/libs/fflate.module.js';
 import {campusHomeDirection,campusHomeFit,overviewOpeningDistance} from './campus-framing.js';
 import {applyNeighborhoodSurfaces} from './neighborhood-surfaces.mjs';
+import roofLayout from './roof-layout.mjs';
+import {applyAnyangcheonV38} from './anyangcheon-v38.mjs';
+import {applyDomeDetail} from './dome-detail-v38.mjs';
 import {SoftwareOrbit} from './software.js';
 import {bindNeighborhoodLegend} from './neighborhood-legend.js';
 import {coverageFromSurfaces} from './neighborhood-coverage.mjs';
@@ -16,8 +19,13 @@ const scene=new Scene();scene.background=new Color(0xe7eeeb);scene.add(new Hemis
 const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);scene.add(sun);
 const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
 let stopDisplayScale=null,doorDraw=null;
-const neighborhoodLegend=bindNeighborhoodLegend({showExterior:()=>{if(ready&&contextBox)focus('all');}});
+const neighborhoodLegend=bindNeighborhoodLegend({showExterior:()=>{if(ready&&contextBox)focus('all');},showDetail:id=>{if(ready&&spots.has(id))focus(id);}});
 let openingFrame=false;
+// Roof samples are already loaded for the photo layer; read their bounds once
+// for the neighbourhood's opening composition, without touching scene geometry.
+const domeBounds=new Box3(),domePoint=new Vector3();
+for(const p of roofLayout.dome||[])if(validVec(p))domeBounds.expandByPoint(domePoint.fromArray(p));
+if(!domeBounds.isEmpty())domeBounds.min.y=Math.min(0,domeBounds.min.y);
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
 function renderWorld(){
  // Conservative whole-floor rejection only: do not switch floors at doors.
@@ -67,6 +75,7 @@ function indexBounds(data){
   spots.set(id,r);sections.append(new Option(r.label,id));
  }
  if(sectionCount())select.add(sections);
+ neighborhoodLegend.setDetailViews(spots);
  disable(!ready);
  function sectionCount(){return sections.children.length;}
 }
@@ -77,6 +86,24 @@ function labels(){if(walkControl.active()){layer.hidden=true;return;}v.dataset.e
   if((x>w-57&&y<155)||(x<115&&y<43)||placed.some(([a,b,c,d])=>l<b+2&&r>a-2&&t<d+2&&y>c-2)){row.el.hidden=true;continue;}
   placed.push([l,r,t,y]);row.el.hidden=false;row.el.style.left=x+'px';row.el.style.top=y+'px';row.el.classList.toggle('is-active',selected===row.id);
  }}
+// Keep both banks and the whole dome visible in landscape and portrait while
+// preserving the author’s eye direction. The four river anchors are the bridge
+// deck centreline's two ends, then the two ends of the modelled crossing.
+const riverDetailSubjects=[[171.71,0,-16.09],[349.91,0,-69.42],[176.25,-6.10,-189.79],[228.50,-6.09,-204.85]];
+function fitNewLandmark(id) {
+ const dome=id==='neighbor-dome-detail',river=id==='anyangcheon-gocheok';
+ if(!dome&&!river)return false;
+ const axis=cam.position.clone().sub(orbit.target),nativeDistance=axis.length();if(!nativeDistance)return false;
+ axis.divideScalar(nativeDistance);
+ const side=new Vector3().crossVectors(new Vector3(0,1,0),axis).normalize(),vertical=new Vector3().crossVectors(axis,side),p=new Vector3();
+ const tanV=Math.tan(MathUtils.degToRad(cam.fov/2)),tanH=tanV*cam.aspect;
+ let distance=nativeDistance;
+ const include=(x,y,z)=>{p.set(x,y,z).sub(orbit.target);distance=Math.max(distance,p.dot(axis)+Math.max(Math.abs(p.dot(side))/(tanH*.89),Math.abs(p.dot(vertical))/(tanV*.88)));};
+ if(dome){for(const [x,y,z] of roofLayout.dome||[]){include(x,y,z);include(x,Math.min(0,y),z);}}
+ else for(const [x,y,z] of riverDetailSubjects)include(x,y,z);
+ if(distance>nativeDistance)cam.position.copy(orbit.target).addScaledVector(axis,distance);
+ return true;
+}
 function focus(id,preserve=false,opening=false){if(!world)return;
  const detail=spots.get(id);
  openingFrame=opening&&!detail&&(id==='all'||id==='campus');
@@ -86,7 +113,7 @@ function focus(id,preserve=false,opening=false){if(!world)return;
   orbit.target.set(...detail.target);cam.position.set(...detail.eye);
   cam.fov=Number.isFinite(detail.fov)?MathUtils.clamp(detail.fov,32,65):45;
   orbit.minDistance=.8;orbit.maxDistance=Math.max(120,boxRadius*6);cam.near=.055;cam.far=Math.max(700,boxRadius*10);
-  cam.updateProjectionMatrix();orbit.update();autoFrame=false;schedule();return;
+  const responsive=fitNewLandmark(id);cam.updateProjectionMatrix();orbit.update();autoFrame=responsive;schedule();return;
  }
  cam.fov=45;
  const row=bounds.get(id),wide=Boolean(!row&&id==='all'&&contextBox);
@@ -107,10 +134,22 @@ function focus(id,preserve=false,opening=false){if(!world)return;
  if(fit)center.copy(fit.center);
  let distance=fullDistance;
  if(openingFrame&&(isCampus||wide)){
-   const anchors=[...bounds.values()].map(b=>b.anchor);
-   const dome=spots.get('neighbor-dome-roof');
-   if(wide&&validVec(dome?.target))anchors.push(new Vector3(...dome.target));
-   distance=overviewOpeningDistance(fullDistance,wide,center,off,right,up,tanV,cam.aspect,anchors);
+   if(wide&&!domeBounds.isEmpty()){
+     // Fit the actual stadium outline and campus rather than centring the
+     // rectangular map tile, which truncates the dome at this magnification.
+     const subjects=[...bounds.values()].map(b=>b.box).concat(domeBounds);
+     const subjectBounds=campusBox.clone().union(domeBounds);
+     const riverTarget=spots.get('anyangcheon-gocheok')?.target;
+     if(validVec(riverTarget)){
+       const point=new Vector3(...riverTarget);
+       subjects.push(new Box3(point,point));subjectBounds.expandByPoint(point);
+     }
+     const composed=campusHomeFit(subjects,subjectBounds.getCenter(domePoint),off,right,up,tanV,cam.aspect);
+     center.copy(composed.center);distance=Math.min(fullDistance,Math.max(fullDistance*.5,composed.distance));
+   }else{
+     const anchors=[...bounds.values()].map(b=>b.anchor);
+     distance=overviewOpeningDistance(fullDistance,wide,center,off,right,up,tanV,cam.aspect,anchors);
+   }
  }
  orbit.target.copy(center);cam.position.copy(center).addScaledVector(off,distance);orbit.minDistance=Math.max(.8,boxRadius*.002);orbit.maxDistance=Math.max(distance*3,extentDistance*3,boxRadius*9);cam.near=Math.max(.04,boxRadius/4000);cam.far=Math.max(500,boxRadius*16+fullDistance*3);cam.updateProjectionMatrix();orbit.update();autoFrame=true;schedule();
 }
@@ -144,7 +183,7 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
 (async()=>{try{
  init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
  const navReady=walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
- const opts=fetch('./buildings.json?v=unified-v37',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const opts=fetch('./buildings.json?v=unified-v39',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
  const bytes=await readGLB();phase('건물 안팎과 나무를 함께 배치하는 중이야.');
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);
@@ -152,10 +191,16 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  const surfaces=await applyNeighborhoodSurfaces(model,renderer,canvasFallback).catch(err=>{console.warn('Surrounding surfaces:',err);return{};});
  v.dataset.roofPhotoTriangles=String(surfaces.roof?.photoTriangles||0);
  v.dataset.surroundingRoofs=String(surfaces.roof?.mappedRoofCount||0);
+ v.dataset.totalOutsideRoofSkins=String((surfaces.roof?.mappedRoofCount||0)+(surfaces.roof?.nativeApartmentRoofs||0)+(surfaces.roof?.nativeOtherRoofs||0)+(surfaces.roof?.domePhotoFaces>0?1:0));
+ v.dataset.illustratedOutsideRoofs=String(surfaces.roof?.illustratedRoofs||0);
  v.dataset.contextWallBuildings=String(surfaces.wall?.mappedBuildings||0);
  v.dataset.contextWallEdges=String(surfaces.wall?.mappedEdges||0);
  v.dataset.contextWallNativeEdges=String(surfaces.wall?.nativeWalls||0);
  v.dataset.contextWallsInferred='true';
+ v.dataset.contextWallUnresolved=String(surfaces.wall?.unresolvedCount??-1);
+ v.dataset.contextWallOrientations=(surfaces.wall?.wallAspectCounts||[]).join(',');
+ v.dataset.olderOutsideWalls=String(surfaces.wall?.nativeV38?.reassigned||0);
+ v.dataset.wallPhotoMargins=String(surfaces.wall?.photoMargins?.modeledTriangles||surfaces.wall?.photoMargins?.reassigned||surfaces.wall?.photoMargins?.triangles||0);
  const coverage=coverageFromSurfaces(surfaces);
  neighborhoodLegend.setCoverage(coverage?.stats);
  v.dataset.neighborhoodTotal=String(coverage?.stats.total||0);
@@ -165,6 +210,17 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
 
  v.dataset.streetMaterialPanels=String(surfaces.street?.applied||0);
  v.dataset.streetMaterialBuildings=(surfaces.street?.buildings||[]).join(',');
+ const dome=await applyDomeDetail(model,{anisotropy:renderer.capabilities?.getMaxAnisotropy?.()||1}).catch(err=>{console.warn('Gocheok Sky Dome:',err);return null;});
+ v.dataset.domeDetailed=String(Boolean(dome?.applied));
+ v.dataset.domeDetailShellTriangles=String(dome?.shellTriangles||0);
+ v.dataset.domeDetailTrimTriangles=String(dome?.trimTriangles||0);
+ v.dataset.domeDetailPhotoPatches=String(dome?.frontPhotoPatches||0);
+ v.dataset.domeDetailReasons=dome?.reason||'';
+ const river=await applyAnyangcheonV38(model,renderer).catch(err=>{console.warn('Anyangcheon:',err);return null;});
+ v.dataset.anyangcheonDetailed=String(Boolean(river?.applied&&river.atlas));
+ v.dataset.anyangcheonReasons=river?.reason||'';
+ if(river?.applied){v.dataset.anyangcheonRoadTriangles=String(river.additionalTriangles);v.dataset.anyangcheonArea=String(river.surfaceM2);}
+
  model.updateMatrixWorld(true);world=new Box3().setFromObject(model);
  if(world.isEmpty()||!world.min.toArray().every(Number.isFinite)||!world.max.toArray().every(Number.isFinite))throw Error('empty scene');
  boxRadius=Math.max(2,world.min.distanceTo(world.max)*.5);scene.add(model);
