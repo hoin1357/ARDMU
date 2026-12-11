@@ -1,3 +1,4 @@
+import {createDonggraeView} from './donggrae-view.mjs';
 import {refineH23PhotoExteriors} from './photo-exteriors-h23-v42.mjs';
 import {applyH67PhotoV42} from './h67-photo-v42.mjs';
 import {restoreHall1PlazaFacing} from './h1-plaza-facing-v42.mjs';
@@ -60,7 +61,7 @@ function renderWorld(){
  const h8Ground=!!h8GroundSkin&&isHall8GroundView(cam.userData.walk,v.dataset.walkZone);
  if(h8GroundSkin)h8GroundSkin.visible=!h8Ground;
  v.dataset.hall8GroundRestored=String(h8Ground);
- const eligible=!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&!!v.dataset.walkDoor;
+ const eligible=!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
  if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible);v.dataset.doorDraw=used?'cached-color-depth':'scene';}
  else renderer.render(scene,cam,eligible);
 }
@@ -186,8 +187,9 @@ function rotate(dx,dy){if(!ready)return;autoFrame=false;const off=cam.position.c
 const showFull=()=>focus(selected==='all'?'all':'campus');
 $('all').onclick=$('home').onclick=showFull;$('zoomIn').onclick=()=>zoom(.80);$('zoomOut').onclick=()=>zoom(1.25);$('tags').onclick=()=>{tags=!tags;$('tags').setAttribute('aria-pressed',String(tags));labels();};$('retry').onclick=()=>location.reload();select.onchange=()=>focus(select.value);
 document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':showFull();break;default:hit=false;}if(hit)e.preventDefault();});
+const donggrae=createDonggraeView(scene);
 const walkControl=setupWalkControls({
- viewport:v,canvasHost:stage,camera:cam,changed:schedule,setLayout:schedule,
+ viewport:v,canvasHost:stage,camera:cam,changed:schedule,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
  setControls(on){if(orbit)orbit.enabled=on;cam.userData.walk=!on;},
  getStage(){return renderer?.domElement;},
  getFlightBox(){if(!world)return null;const b=contextBox?world.clone().union(contextBox):world;return {minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,top:Math.ceil(b.max.y)+70,far:Math.max(800,b.min.distanceTo(b.max)*1.35)};},

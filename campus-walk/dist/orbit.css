@@ -49,3 +49,10 @@
 @media(max-width:560px){.neighborhood-panel .landmark-actions button{min-height:44px}}
 
 #viewer[data-locomotion=fly] .legend .dot{background:#236baf}
+
+.avatar-toggle{position:absolute;top:11px;right:max(12px,env(safe-area-inset-right));z-index:3;min-height:39px;max-width:46%;padding:6px 10px;border-radius:24px;background:#f9fcf5ef;font-weight:750;white-space:nowrap;touch-action:manipulation}
+.avatar-toggle[aria-pressed=true]{background:#145949;color:white;border-color:#e5f1ea}
+@media(max-width:560px){.avatar-toggle{top:9px;right:max(8px,env(safe-area-inset-right));min-height:36px;font-size:11px}#viewer[data-mode=walk] .legend{max-width:57%;top:10px;left:8px;font-size:10px;white-space:nowrap}.legend #place{overflow:hidden;text-overflow:ellipsis}}
+
+button.avatar-toggle[aria-pressed=true]:hover:not(:disabled){background:#206e59;color:white}
+@media(max-width:560px){#viewer[data-walk-view=avatar] .walk-status{bottom:auto;top:54px;max-width:calc(100% - 26px)}}
