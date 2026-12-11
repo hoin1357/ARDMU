@@ -190,6 +190,7 @@ const walkControl=setupWalkControls({
  viewport:v,canvasHost:stage,camera:cam,changed:schedule,setLayout:schedule,
  setControls(on){if(orbit)orbit.enabled=on;cam.userData.walk=!on;},
  getStage(){return renderer?.domElement;},
+ getFlightBox(){if(!world)return null;const b=contextBox?world.clone().union(contextBox):world;return {minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z,top:Math.ceil(b.max.y)+70,far:Math.max(800,b.min.distanceTo(b.max)*1.35)};},
  doorMoved(nodes){if(canvasFallback)renderer.updateDoors(nodes);},
  enterOrbit(){autoFrame=true;focus(selected);},
 });

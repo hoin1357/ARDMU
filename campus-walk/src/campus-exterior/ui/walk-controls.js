@@ -8,15 +8,20 @@ import {createReviewWalk} from './walk-navigation.js';
 import {extendWorldWalk} from './walk-world.js';
 import {createDoorRig} from './doors.js';
 
-export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,setLayout,getStage,enterOrbit,doorMoved}){
+export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,setLayout,getStage,getFlightBox,enterOrbit,doorMoved}){
  const el=id=>document.getElementById(id),button=el('toggleWalk'),select=el('walkStart'),pad=el('walkPad'),tip=el('walkStatus'),doorBtn=el('doorAction'),
+       thumb=el('walkThumb'),flightControls=el('flightControls'),flightVertical=el('flightVertical'),flyButton=el('toggleFlight'),
        defaultPrompts={main:'main',field:'field',LIB:'library',H6:'h67',H7:'h7','library-terrace':'library','h6-rear':'h67','h6-covered':'h67','h67-steps':'h67','h67-turn':'fork','h67-gate':'fork','transition-floor':'transition','h7-rear':'fork','h7-shelter':'h7','h7-court':'h7','h7-side-door':'h7','h7-front-entry':'h7entry'};
  const floorLabel=id=>{const m=String(id||'').match(/(?:floor:)?(?:(1h|3h|4h|6h|8h|lib(?:rary)?)-(\d+)f|inside8f(\d+))$/i);if(!m)return null;return (m[3]?'8호관':m[1].startsWith('lib')?'도서관':m[1][0]+'호관')+' '+(m[3]||m[2])+'층';};
  const keys=new Map([['w','go'],['arrowup','go'],['s','back'],['arrowdown','back'],['a','left'],['arrowleft','left'],['d','right'],['arrowright','right']]);
  let mode=false, loading=null, nav=null, state=null, pitch=0, drag=null, frame=0, stamp=0, lastDraw=0, selected='h67', entering=false,rig=null,nearDoor=null,doorClock=0,doorFrame=0,lastDoorAction=null,lastDoorObstructed=false;
- const held=new Set();
+ let flight=null,stick=null;
+ const held=new Map();
  const vector={go:[1,0],back:[-1,0],left:[0,-1],right:[0,1]};
- const normalHelp=matchMedia('(pointer:coarse)').matches?'방향 버튼으로 걷기 · 드래그로 둘러보기':'WASD·방향키로 걷기 · 드래그로 둘러보기';
+ const coarse=matchMedia('(pointer:coarse)').matches,walkSpeed=2.8,flySpeed=12,verticalSpeed=7;
+ const normalHelp=coarse?'조이스틱으로 걷기 · 드래그로 시점 돌리기':'WASD·방향키 이동 · Space 비행';
+ const flightHelp=coarse?'조이스틱으로 이동 · 상승/하강 · 착지':'WASD 이동 · R 상승 / F 하강 · Space 착지';
+ const clip=(v,a,b)=>Math.min(b,Math.max(a,v));
  const valid=k=>nav?.starts[k];
  const updateURL=(active,key)=>{
   const u=new URL(location.href);
@@ -46,16 +51,16 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   camera.position.set(state.x,h,state.z);camera.lookAt(state.x+f*c,h+Math.sin(pitch),state.z+z*c);
   viewport.dataset.walkPosition=[state.x,state.y,state.z].map(v=>v.toFixed(3)).join(',');
   viewport.dataset.walkYaw=state.yaw.toFixed(4);
-  viewport.dataset.walkZone=state.floor||state.zone||state.r||'outside';
+  viewport.dataset.walkZone=flight?'flight':state.floor||state.zone||state.r||'outside';
   const zone=state.floor||state.zone||(typeof state.r==='string'&&!['base','route'].includes(state.r)?state.r:null);
   const adjusted=floorLabel(zone);
-  const place=(adjusted||nav.starts[selected]?.name||'캠퍼스 외부')+' · 1인칭';
+  const place=flight?'캠퍼스 자유 비행':(adjusted||nav.starts[selected]?.name||'캠퍼스 외부')+' · 1인칭';
   if(el('place').textContent!==place)el('place').textContent=place;
   refreshDoor();changed();
  }
  function activeTip(text){if(tip.textContent!==text)tip.textContent=text;}
  function refreshDoor(){
-  nearDoor=mode&&state&&rig?rig.nearest(state,pitch):null;
+  nearDoor=mode&&!flight&&state&&rig?rig.nearest(state,pitch):null;
   const id=nearDoor?.id||'';
   viewport.dataset.walkDoor=id;doorBtn.hidden=!nearDoor;
   if(!nearDoor)return;
@@ -73,11 +78,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function animateDoor(now){
   doorFrame=0;if(!rig)return;
   const dt=doorClock?Math.min(.10,Math.max(0,(now-doorClock)*.001)):1/60;doorClock=now;
-  const r=rig.tick(dt,mode?state:null);
+  const r=rig.tick(dt,mode&&!flight?state:null);
   if(r.changed||r.obstructed){refreshDoor();publishDoors();}
-  if(r.obstructed){if(lastDoorAction?.id===r.obstructed)lastDoorObstructed=true;activeTip('문이 닿는 자리야. 한 걸음 물러나서 다시 해봐.');}
+  if(r.obstructed){if(lastDoorAction?.id===r.obstructed)lastDoorObstructed=true;if(!flight)activeTip('문이 닿는 자리야. 한 걸음 물러나서 다시 해봐.');}
   if(r.active)doorFrame=requestAnimationFrame(animateDoor);
-  else{doorClock=0;if(mode&&lastDoorAction&&!lastDoorObstructed)activeTip(lastDoorAction.label+' · '+(lastDoorAction.t===1?'열렸어. 그대로 걸어갈 수 있어.':'닫혔어.'));lastDoorAction=null;}
+  else{doorClock=0;if(mode&&!flight&&lastDoorAction&&!lastDoorObstructed)activeTip(lastDoorAction.label+' · '+(lastDoorAction.t===1?'열렸어. 그대로 걸어갈 수 있어.':'닫혔어.'));lastDoorAction=null;}
 
  }
  function interact(){
@@ -87,41 +92,143 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  doorBtn.addEventListener('click',interact);
 
- function makeStep(f,d,ds){
-  if(!mode||!state)return false;
-  const norm=Math.hypot(f,d)||1;f*=ds/norm;d*=ds/norm;
+ function directions(){
+  let f=stick?.f||0,d=stick?.d||0,u=0;
+  for(const k of new Set(held.values())){
+   if(k==='up')u++;else if(k==='down')u--;else{f+=vector[k][0];d+=vector[k][1];}
+  }
+  const norm=Math.max(1,Math.hypot(f,d));return [f/norm,d/norm,u];
+ }
+ function advanceWalk(f,d,ds){
   const sn=Math.sin(state.yaw),cs=Math.cos(state.yaw);
-  const moved=nav.advance(state,sn*f+cs*d,-cs*f+sn*d);
-  if(moved)aim();
-  return moved;
+  return nav.advance(state,(sn*f+cs*d)*ds,(-cs*f+sn*d)*ds);
+ }
+ function advanceFlight(f,d,u,dt){
+  const sn=Math.sin(state.yaw),cs=Math.cos(state.yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),b=flight.bounds;
+  const x=clip(state.x+(sn*f*cp+cs*d)*flySpeed*dt,b.minX,b.maxX),
+        z=clip(state.z+(-cs*f*cp+sn*d)*flySpeed*dt,b.minZ,b.maxZ),
+        y=clip(state.y+(sp*f*flySpeed+u*verticalSpeed)*dt,b.bottom,b.top);
+  if(x===state.x&&y===state.y&&z===state.z)return false;
+  Object.assign(state,{x,y,z});return true;
+ }
+ function tap(k,ds=.18){
+  if(!mode||!state)return;
+  if(k==='up'||k==='down'){if(flight&&advanceFlight(0,0,k==='up'?1:-1,.09))aim();return;}
+  const [f,d]=vector[k];
+  if(flight?advanceFlight(f,d,0,ds/walkSpeed):advanceWalk(f,d,ds))aim();
  }
  function loop(t){
   frame=0;
-  if(!mode||!held.size){stamp=0;return;}
+  if(!mode||(!held.size&&!stick)){stamp=0;return;}
   if(!stamp)stamp=t-22;
-  let dt=Math.max(0,Math.min(.115,(t-stamp)*.001));stamp=t;
-  let f=0,d=0;for(const k of new Set(held.values())){const v=vector[k];f+=v[0];d+=v[1];}
+  const dt=clip((t-stamp)*.001,0,.115);stamp=t;
+  const [f,d,u]=directions();
   let moved=false;
-  if(f||d){
-   // Keep movement substeps shorter than a tread even if software rendering is busy.
-   const n=Math.max(1,Math.ceil(dt/.033));
-   for(let i=0;i<n;i++)moved=makeStep(f,d,dt*1.78/n)||moved;
+  if(flight){
+   if(f||d||u)moved=advanceFlight(f,d,u,dt);
+  }else if(f||d){
+   // Retain the original collision sampling density after increasing speed.
+   const dist=dt*walkSpeed,n=Math.max(1,Math.ceil(dist/.055));
+   for(let i=0;i<n;i++)moved=advanceWalk(f,d,dist/n)||moved;
   }
-  if(t-lastDraw>380){activeTip(nearDoor&&!nearDoor.goal?nearDoor.label+' · E 또는 문 열기':moved?normalHelp:'걸을 수 있는 길 끝이야. 방향을 바꿔봐.');lastDraw=t;}
+  if(moved)aim();
+  if(t-lastDraw>380&&(!flight||moved)){
+   if(flight)activeTip(flightHelp);
+   else if(f||d)activeTip(nearDoor&&!nearDoor.goal?nearDoor.label+' · E 또는 문 열기':moved?normalHelp:'보행로 끝이야. 방향을 바꿔봐.');
+   lastDraw=t;
+  }
   frame=requestAnimationFrame(loop);
  }
- function press(k){if(!mode)return;held.add(k);if(!frame){const [a,b]=vector[k];makeStep(a,b,.09);frame=requestAnimationFrame(loop);}}
- function release(k){held.delete(k);}
- function clear(){held.clear();drag=null;if(frame)cancelAnimationFrame(frame);frame=0;stamp=0;}
+ function startLoop(){if(!frame)frame=requestAnimationFrame(loop);}
+ function press(source,k){
+  if(!mode)return;
+  const initial=!held.size&&!stick;held.set(source,k);
+  if(initial){
+   if(flight){const [f,d,u]=directions();if(advanceFlight(f,d,u,.028))aim();}
+   else{const [f,d]=vector[k];if(advanceWalk(f,d,.052))aim();}
+  }
+  startLoop();
+ }
+ function drawStick(x,y){thumb.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';}
+ function endStick(id){
+  if(!stick||id!==undefined&&id!==stick.id)return;
+  const pointer=stick.id;stick=null;delete pad.dataset.active;drawStick(0,0);
+  if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer);
+ }
+ function clear(){held.clear();endStick();drag=null;if(frame)cancelAnimationFrame(frame);frame=0;stamp=0;}
+ function flightUi(){
+  flyButton.setAttribute('aria-pressed',String(!!flight));
+  flyButton.textContent=flight?'착지':'비행';
+  flightVertical.hidden=!flight;
+  viewport.dataset.locomotion=flight?'fly':'walk';
+ }
+ function toggleFlight(){
+  if(!mode||!state)return;
+  clear();
+  if(!flight){
+   const b=getFlightBox?.();if(!b)return;
+   const top=Math.max(state.y+12,b.top);
+   flight={home:{...state},homePitch:pitch,bounds:{...b,bottom:Math.min(-6.5,state.y-.5),top}};
+   state={...state,y:Math.min(top,state.y+1.55)};
+   camera.far=b.far;camera.updateProjectionMatrix();flightUi();aim();activeTip(flightHelp);
+  }else{
+   const {home,homePitch}=flight;
+   const nearHome=Math.abs(home.x-state.x)<.015&&Math.abs(home.z-state.z)<.015&&!rig?.blocks(home,home);
+   let p=nearHome?{...home,yaw:state.yaw}:null;
+   // Stay on the takeoff navigation layer. Only snap to a nearby supported,
+   // unobstructed walking position; don't drop through roofs into other floors.
+   for(let j=0;!p&&j<12;j++){
+    const y=nav.sample({...home,y:state.y+.28-.40*j},state.x,state.z,true);
+    if(!Number.isFinite(y)||y>state.y+.35||y<state.y-4.5)continue;
+    const q={...home,x:state.x,y,z:state.z,yaw:state.yaw};
+    delete q.portal;
+    if(!rig?.blocks(q,q)&&[[.16,0],[-.16,0],[0,.16],[0,-.16]].every(([a,b])=>Number.isFinite(nav.sample(q,q.x+a,q.z+b))))p=q;
+   }
+   if(!p&&rig?.blocks(home,home)){
+    const spawn=nav.spawn(selected);
+    if(!spawn||rig.blocks(spawn,spawn)){activeTip('착지할 수 있는 곳 가까이 내려가 봐.');return;}
+    p=spawn;pitch=spawn.pitch??0;
+   }
+   state=p||home;if(!p)pitch=homePitch;
+   flight=null;camera.far=380;camera.updateProjectionMatrix();flightUi();aim();
+   activeTip(p?'착지했어. · '+normalHelp:'착지할 바닥이 없어서 이륙 지점으로 돌아왔어.');
+  }
+  getStage()?.focus({preventScroll:true});
+ }
+ flyButton.addEventListener('click',toggleFlight);
+ function moveStick(e){
+  const rx=e.clientX-stick.cx,ry=e.clientY-stick.cy,dist=Math.hypot(rx,ry);
+  const thumbDist=Math.min(stick.rad,dist),px=dist?rx/dist:0,py=dist?ry/dist:0;
+  const scale=clip((dist-5)/(stick.rad-5),0,1);
+  stick.f=-py*scale;stick.d=px*scale;drawStick(px*thumbDist,py*thumbDist);startLoop();
+ }
+ pad.addEventListener('pointerdown',e=>{
+  if(!mode||stick||e.button!==0)return;
+  e.preventDefault();const r=pad.getBoundingClientRect();
+  stick={id:e.pointerId,cx:r.x+r.width*.5,cy:r.y+r.height*.5,rad:Math.min(r.width,r.height)*.30,f:0,d:0};
+  pad.setPointerCapture(e.pointerId);pad.dataset.active='';moveStick(e);
+ });
+ pad.addEventListener('pointermove',e=>{if(stick?.id===e.pointerId)moveStick(e);});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(event,e=>endStick(e.pointerId));
+ for(const c of pad.querySelectorAll('[data-walk]'))c.addEventListener('click',e=>{if(e.detail===0)tap(c.dataset.walk);});
+ for(const c of flightVertical.querySelectorAll('[data-flight-dir]')){
+  c.addEventListener('pointerdown',e=>{
+   if(!flight||e.button!==0)return;
+   e.preventDefault();c.setPointerCapture(e.pointerId);press('p'+e.pointerId,c.dataset.flightDir);
+  });
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(event,e=>held.delete('p'+e.pointerId));
+  c.addEventListener('click',e=>{if(e.detail===0)tap(c.dataset.flightDir);});
+ }
  function relocate(key){
   const p=nav.spawn(key);
   if(!p||rig?.blocks(p,p))return false;
+  clear();flight=null;flightUi();camera.far=380;camera.updateProjectionMatrix();
   selected=key;state=p;pitch=p.pitch??0;
   viewport.dataset.walkStart=key;select.value=key;
   el('place').textContent=nav.starts[key].name+' · 1인칭';
   aim();activeTip(normalHelp);
   if(key==='review-h67-approach')activeTip('앞쪽 갈색 길을 따라 7호관 쪽으로 걸어가.');
-  else if(nav.starts[key].r==='route')activeTip('이 구간은 확인한 보행로 안에서만 움직여. · WASD 또는 화면 방향 버튼');
+  else if(nav.starts[key].r==='route')activeTip('이 구간은 확인한 보행로 안에서만 걸을 수 있어.');
   updateURL(true,key);return true;
  }
  async function enter(key){
@@ -144,10 +251,10 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    const options=(key?[key]:[selected,'h67','main']).filter(valid);
    if(!options.length)throw Error('no starting points');
    clear();mode=true;setControls(false);
-   viewport.dataset.mode='walk';pad.hidden=false;el('orbitHelp').hidden=true;el('orbitControls').hidden=true;
+   viewport.dataset.mode='walk';pad.hidden=false;flightControls.hidden=false;el('orbitHelp').hidden=true;el('orbitControls').hidden=true;
    el('orbitSelect').hidden=true;el('walkSelect').hidden=false;el('walkStatus').hidden=false;
    el('all').hidden=true;el('tags').hidden=true;
-   const cv=getStage();if(cv)cv.setAttribute('aria-label','캠퍼스 1인칭 걷기. WASD나 방향키로 이동, 드래그로 둘러보기.');
+   const cv=getStage();if(cv)cv.setAttribute('aria-label','캠퍼스 1인칭. WASD나 방향키로 이동, 스페이스로 비행과 착지, 드래그로 둘러보기.');
    button.setAttribute('aria-pressed','true');button.textContent='회전 보기';
    camera.fov=64;camera.near=.065;camera.far=380;camera.updateProjectionMatrix();
    if(!options.some(relocate))throw Error('no available starting points');
@@ -161,8 +268,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  function exit(){
   if(!mode)return;
-  mode=false;clear();nearDoor=null;doorBtn.hidden=true;viewport.dataset.walkDoor='';setControls(true);viewport.dataset.mode='orbit';
-  pad.hidden=true;el('walkStatus').hidden=true;el('orbitHelp').hidden=false;el('orbitControls').hidden=false;
+  mode=false;clear();flight=null;flightUi();delete viewport.dataset.locomotion;nearDoor=null;doorBtn.hidden=true;viewport.dataset.walkDoor='';setControls(true);viewport.dataset.mode='orbit';
+  pad.hidden=true;flightControls.hidden=true;el('walkStatus').hidden=true;el('orbitHelp').hidden=false;el('orbitControls').hidden=false;
   el('orbitSelect').hidden=false;el('walkSelect').hidden=true;el('all').hidden=false;el('tags').hidden=false;
   button.setAttribute('aria-pressed','false');button.textContent='1인칭 걷기';
   updateURL(false);enterOrbit();setLayout();
@@ -180,19 +287,19 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  button.addEventListener('click',()=>{if(mode)exit();else enter(preferredEntrance(viewport.dataset.focus)||exteriorFocusStarts[viewport.dataset.focus]||defaultPrompts[viewport.dataset.focus]||selected);});
  select.addEventListener('change',()=>{if(mode&&!relocate(select.value))select.value=selected;});
  document.addEventListener('keydown',e=>{
-  if(!mode||e.altKey||e.ctrlKey||e.metaKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;
+  if(!mode||e.altKey||e.ctrlKey||e.metaKey||e.target?.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;
   if(e.key==='Escape'){e.preventDefault();exit();return;}
-  if(e.key.toLowerCase()==='e'){e.preventDefault();if(!e.repeat)interact();return;}
-  const k=keys.get(e.key.toLowerCase());if(!k)return;
-  e.preventDefault();if(!e.repeat)press(k);
+  const key=e.key.toLowerCase();
+  if(e.code==='Space'||key===' '){
+   if(/^(BUTTON|A|SUMMARY)$/.test(e.target?.tagName))return;
+   e.preventDefault();if(!e.repeat)toggleFlight();return;
+  }
+  if(key==='e'){e.preventDefault();if(!e.repeat)interact();return;}
+  const k=keys.get(key)||(flight?(key==='r'?'up':key==='f'?'down':null):null);
+  if(!k)return;
+  e.preventDefault();if(!e.repeat)press('k'+(e.code||key),k);
  });
- document.addEventListener('keyup',e=>{const k=keys.get(e.key.toLowerCase());if(k)release(k);});
- for(const c of pad.querySelectorAll('[data-walk]')){
-   const k=c.dataset.walk;
-   c.addEventListener('pointerdown',e=>{if(!mode||e.button!==0)return;e.preventDefault();c.setPointerCapture(e.pointerId);press(k);});
-   for(const event of ['pointerup','pointercancel','lostpointercapture'])c.addEventListener(event,()=>release(k));
-   c.addEventListener('click',e=>{if(mode&&e.detail===0){const [a,b]=vector[k];makeStep(a,b,.18);}});
- }
+ document.addEventListener('keyup',e=>held.delete('k'+(e.code||e.key.toLowerCase())));
  canvasHost.addEventListener('pointerdown',e=>{
    if(!mode||e.button!==0||drag||!state)return;
    drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvasHost.setPointerCapture(e.pointerId);
@@ -207,7 +314,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
  return {active:()=>mode,defaultStart:()=>preferredEntrance('all')||'h67',preload:load,bindModel(model){if(!nav||!rig)return false;rig.bind(model);publishDoors();viewport.dataset.walkPreloaded='true';return true;},enable(ok=true){button.disabled=!ok;if(!ok){tip.hidden=false;activeTip('보행 자료를 읽지 못했어. 회전 보기는 사용할 수 있어.');}},start:enter,restoreCanvas(){
    if(!mode)return;
-   getStage()?.setAttribute('aria-label','캠퍼스 1인칭 걷기. WASD나 방향키로 이동, 드래그로 둘러보기.');
+   getStage()?.setAttribute('aria-label','캠퍼스 1인칭. WASD나 방향키로 이동, 스페이스로 비행과 착지, 드래그로 둘러보기.');
    setControls(false);aim();
  }};
 }
