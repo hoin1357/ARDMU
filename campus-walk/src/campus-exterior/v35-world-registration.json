@@ -1,0 +1,1415 @@
+{
+  "floors": {
+    "1h-1f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "1h-4f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "lib-1f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "lib-4f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "inside8f1": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "inside8f2": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "inside8f3": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "inside8f4": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    "3h-1f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.24,
+        0.47,
+        0.39,
+        1
+      ]
+    },
+    "4h-1f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.7,
+        -0.1,
+        -0.02,
+        1
+      ],
+      "fixtureMoves": [
+        {
+          "id": "h4-plaza-north-cabinet",
+          "nodes": [
+            100,
+            101,
+            102,
+            103,
+            104,
+            105,
+            106,
+            107
+          ],
+          "bounds": [
+            -46.34,
+            12.77,
+            -56.4,
+            -45.06,
+            14.31,
+            -55.84
+          ],
+          "delta": [
+            -2.17,
+            0,
+            0
+          ]
+        },
+        {
+          "id": "h4-plaza-return-wall-notice",
+          "nodes": [
+            336,
+            337,
+            447,
+            448,
+            449,
+            450,
+            451
+          ],
+          "bounds": [
+            -49.3,
+            13.76,
+            -54.91,
+            -45.7,
+            14.72,
+            -54.79
+          ],
+          "delta": [
+            -0.78,
+            0,
+            0
+          ]
+        }
+      ],
+      "walkBlocks": [
+        {
+          "id": "h4-plaza-closed-facing",
+          "bounds": [
+            -46.62,
+            -57.02,
+            -43.92,
+            -48.7
+          ],
+          "low": 12.45,
+          "high": 13.15
+        },
+        {
+          "id": "h4-plaza-north-cabinet",
+          "bounds": [
+            -48.47,
+            -56.37,
+            -47.27,
+            -55.87
+          ],
+          "radius": 0.26,
+          "low": 12.45,
+          "high": 13.15
+        }
+      ]
+    },
+    "4h-6f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -0.7,
+        -0.1,
+        -0.02,
+        1
+      ]
+    },
+    "6h-1f": {
+      "matrix": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "omitNodes": [
+        "geometry_305",
+        "geometry_306",
+        "geometry_346",
+        "geometry_347",
+        "geometry_348",
+        "geometry_349",
+        "geometry_350",
+        "geometry_351"
+      ],
+      "omitReason": "Only the explicitly documented window-view proxy fragment: survey_hall6.py lines 55–88. Keep actual window, approach, frame and exterior."
+    }
+  },
+  "doors": [
+    {
+      "id": "h8-street",
+      "floor": "inside8f1",
+      "outside": [
+        -104.97996,
+        -0.75,
+        -38.9205
+      ],
+      "inside": [
+        -104.62004,
+        -0.75,
+        -40.4795
+      ],
+      "width": 1.86,
+      "typedEvidence": "native GLB jamb & leaf; v34 floor grid and v34 campus disk .22 at threshold endpoints",
+      "leaves": [
+        {
+          "id": "h8-street-left",
+          "bank": "h8-street",
+          "floor": "inside8f1",
+          "hinge": [
+            -105.70616,
+            -0.75,
+            -39.9092
+          ],
+          "end": [
+            -104.8,
+            -0.75,
+            -39.7
+          ],
+          "top": 1.81,
+          "angle": -1.6231562,
+          "node": "Door_v35_h8_street_L",
+          "outside": [
+            -104.97996,
+            -0.75,
+            -38.9205
+          ],
+          "inside": [
+            -104.62004,
+            -0.75,
+            -40.4795
+          ],
+          "width": 1.86,
+          "typedEvidence": "native GLB jamb & leaf; v34 floor grid and v34 campus disk .22 at threshold endpoints",
+          "originNode": 4290
+        },
+        {
+          "id": "h8-street-right",
+          "bank": "h8-street",
+          "floor": "inside8f1",
+          "hinge": [
+            -103.89384,
+            -0.75,
+            -39.4908
+          ],
+          "end": [
+            -104.8,
+            -0.75,
+            -39.7
+          ],
+          "top": 1.81,
+          "angle": 1.6231562,
+          "node": "Door_v35_h8_street_R",
+          "outside": [
+            -104.97996,
+            -0.75,
+            -38.9205
+          ],
+          "inside": [
+            -104.62004,
+            -0.75,
+            -40.4795
+          ],
+          "width": 1.86,
+          "typedEvidence": "native GLB jamb & leaf; v34 floor grid and v34 campus disk .22 at threshold endpoints",
+          "originNode": 4287
+        }
+      ]
+    },
+    {
+      "id": "h8-field-entrance",
+      "floor": "inside8f4",
+      "outside": [
+        -84.98095,
+        12.54,
+        -34.59367
+      ],
+      "inside": [
+        -86.54994,
+        12.54,
+        -34.90717
+      ],
+      "width": 1.66,
+      "typedEvidence": "native GLB jamb & leaf; v34 floor grid and v34 campus disk .22 at threshold endpoints",
+      "leaves": [
+        {
+          "id": "h8-field-entrance-left",
+          "bank": "h8-field-entrance",
+          "floor": "inside8f4",
+          "hinge": [
+            -85.92807,
+            12.54,
+            -33.93651
+          ],
+          "end": [
+            -85.76544,
+            12.54,
+            -34.75042
+          ],
+          "top": 14.76,
+          "angle": -1.6231562,
+          "node": "Door_v35_h8_field_entrance_L",
+          "outside": [
+            -84.98095,
+            12.54,
+            -34.59367
+          ],
+          "inside": [
+            -86.54994,
+            12.54,
+            -34.90717
+          ],
+          "width": 1.66,
+          "typedEvidence": "native GLB jamb & leaf; v34 floor grid and v34 campus disk .22 at threshold endpoints",
+          "originNode": 4196
+        },
+        {
+          "id": "h8-field-entrance-right",
+          "bank": "h8-field-entrance",
+          "floor": "inside8f4",
+          "hinge": [
+            -85.60281,
+            12.54,
+            -35.56433
+          ],
+          "end": [
+            -85.76544,
+            12.54,
+            -34.75042
+          ],
+          "top": 14.76,
+          "angle": 1.6231562,
+          "node": "Door_v35_h8_field_entrance_R",
+          "outside": [
+            -84.98095,
+            12.54,
+            -34.59367
+          ],
+          "inside": [
+            -86.54994,
+            12.54,
+            -34.90717
+          ],
+          "width": 1.66,
+          "typedEvidence": "native GLB jamb & leaf; v34 floor grid and v34 campus disk .22 at threshold endpoints",
+          "originNode": 4199
+        }
+      ]
+    },
+    {
+      "id": "hq1-south_registered_half",
+      "floor": "1h-1f",
+      "outside": [
+        49.349,
+        0.12644,
+        -6.25
+      ],
+      "inside": [
+        49.349,
+        0.03,
+        -7.85
+      ],
+      "width": 1.36,
+      "cutDepth": 0.6,
+      "cutByAsset": {
+        "1h-1f": {
+          "top": 2.22,
+          "cutDepth": 0.58
+        }
+      },
+      "typedEvidence": "single original leaf wholly within both interior and exterior aperture; alternate leaf remains static; v34 optical-ray in both directions, .22m capsule threshold endpoints.",
+      "leaves": [
+        {
+          "id": "hq1-south-west",
+          "bank": "hq1-south_registered_half",
+          "floor": "1h-1f",
+          "hinge": [
+            48.669,
+            0.03,
+            -7.05
+          ],
+          "end": [
+            50.029,
+            0.03,
+            -7.05
+          ],
+          "top": 2.26,
+          "angle": -1.6231562,
+          "node": "Door_v35_hq1_south_W",
+          "outside": [
+            49.349,
+            0.12644,
+            -6.25
+          ],
+          "inside": [
+            49.349,
+            0.03,
+            -7.85
+          ],
+          "width": 1.36,
+          "originNode": 1426,
+          "cutDepth": 0.6,
+          "cutByAsset": {
+            "1h-1f": {
+              "top": 2.22,
+              "cutDepth": 0.58
+            }
+          },
+          "typedEvidence": "single original leaf wholly within both interior and exterior aperture; alternate leaf remains static; v34 optical-ray in both directions, .22m capsule threshold endpoints."
+        }
+      ]
+    },
+    {
+      "id": "lib4-plaza-1_registered_half",
+      "floor": "lib-4f",
+      "outside": [
+        17.33,
+        12.92,
+        -28.725
+      ],
+      "inside": [
+        17.33,
+        13.03754,
+        -27.125
+      ],
+      "width": 1.42313,
+      "cutDepth": 0.6,
+      "cutByAsset": {
+        "lib-4f": {
+          "top": 15.22,
+          "cutDepth": 0.58
+        }
+      },
+      "typedEvidence": "single original leaf wholly within both interior and exterior aperture; alternate leaf remains static; v34 optical-ray in both directions, .22m capsule threshold endpoints.",
+      "leaves": [
+        {
+          "id": "lib4-plaza-1-east",
+          "bank": "lib4-plaza-1_registered_half",
+          "floor": "lib-4f",
+          "hinge": [
+            18.04213,
+            13.03754,
+            -27.91217
+          ],
+          "end": [
+            16.619,
+            13.03754,
+            -27.91217
+          ],
+          "top": 15.8943,
+          "angle": -1.57079633,
+          "node": "Door_v35_lib4_plaza_1_E",
+          "outside": [
+            17.33,
+            12.92,
+            -28.725
+          ],
+          "inside": [
+            17.33,
+            13.03754,
+            -27.125
+          ],
+          "width": 1.42313,
+          "originNode": 645,
+          "cutDepth": 0.6,
+          "cutByAsset": {
+            "lib-4f": {
+              "top": 15.22,
+              "cutDepth": 0.58
+            }
+          },
+          "typedEvidence": "single original leaf wholly within both interior and exterior aperture; alternate leaf remains static; v34 optical-ray in both directions, .22m capsule threshold endpoints."
+        }
+      ]
+    },
+    {
+      "id": "lib4-plaza-2_registered_half",
+      "floor": "lib-4f",
+      "outside": [
+        20.28,
+        12.92,
+        -28.725
+      ],
+      "inside": [
+        20.28,
+        13.03754,
+        -27.125
+      ],
+      "width": 1.42285,
+      "cutDepth": 0.6,
+      "cutByAsset": {
+        "lib-4f": {
+          "top": 15.22,
+          "cutDepth": 0.58
+        }
+      },
+      "typedEvidence": "single original leaf wholly within both interior and exterior aperture; alternate leaf remains static; v34 optical-ray in both directions, .22m capsule threshold endpoints.",
+      "leaves": [
+        {
+          "id": "lib4-plaza-2-east",
+          "bank": "lib4-plaza-2_registered_half",
+          "floor": "lib-4f",
+          "hinge": [
+            20.99085,
+            13.03754,
+            -27.91217
+          ],
+          "end": [
+            19.568,
+            13.03754,
+            -27.91217
+          ],
+          "top": 15.8943,
+          "angle": -1.57079633,
+          "node": "Door_v35_lib4_plaza_2_E",
+          "outside": [
+            20.28,
+            12.92,
+            -28.725
+          ],
+          "inside": [
+            20.28,
+            13.03754,
+            -27.125
+          ],
+          "width": 1.42285,
+          "originNode": 643,
+          "cutDepth": 0.6,
+          "cutByAsset": {
+            "lib-4f": {
+              "top": 15.22,
+              "cutDepth": 0.58
+            }
+          },
+          "typedEvidence": "single original leaf wholly within both interior and exterior aperture; alternate leaf remains static; v34 optical-ray in both directions, .22m capsule threshold endpoints."
+        }
+      ]
+    },
+    {
+      "id": "h3-plaza",
+      "floor": "3h-1f",
+      "nativeKey": "h3-plaza",
+      "nativeSide": "outer",
+      "nativeLeaf": -1,
+      "nativeNodes": [
+        2217,
+        2218,
+        2219
+      ],
+      "outside": [
+        11.05,
+        13,
+        -66.63
+      ],
+      "inside": [
+        11.05,
+        13,
+        -68.9
+      ],
+      "width": 1.82,
+      "cutDepth": 0.65,
+      "cutAssets": [
+        "exterior",
+        "3h-1f"
+      ],
+      "label": "3호관 광장 쪽 동측 현관",
+      "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+      "leaves": [
+        {
+          "id": "h3-plaza-left",
+          "bank": "h3-plaza",
+          "floor": "3h-1f",
+          "hinge": [
+            10.14,
+            13,
+            -67.78
+          ],
+          "end": [
+            11.05,
+            13,
+            -67.78
+          ],
+          "top": 15.32,
+          "node": "Door_v35_h3_plaza_L",
+          "angle": -1.6231562043547265,
+          "nativeKey": "h3-plaza",
+          "nativeSide": "outer",
+          "nativeLeaf": -1,
+          "originNode": 2217,
+          "nativeNodes": [
+            2217,
+            2218,
+            2219
+          ],
+          "outside": [
+            11.05,
+            13,
+            -66.63
+          ],
+          "inside": [
+            11.05,
+            13,
+            -68.9
+          ],
+          "width": 1.82,
+          "cutDepth": 0.65,
+          "cutAssets": [
+            "exterior",
+            "3h-1f"
+          ],
+          "label": "3호관 광장 쪽 동측 현관",
+          "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+          "sourceFloor": "3h-1f",
+          "floorLeafNodes": [
+            5,
+            6
+          ]
+        },
+        {
+          "id": "h3-plaza-right",
+          "bank": "h3-plaza",
+          "floor": "3h-1f",
+          "hinge": [
+            11.96,
+            13,
+            -67.78
+          ],
+          "end": [
+            11.05,
+            13,
+            -67.78
+          ],
+          "top": 15.32,
+          "node": "Door_v35_h3_plaza_R",
+          "angle": 1.6231562043547265,
+          "nativeKey": "h3-plaza",
+          "nativeSide": "outer",
+          "nativeLeaf": 1,
+          "originNode": 2214,
+          "nativeNodes": [
+            2214,
+            2215,
+            2216
+          ],
+          "outside": [
+            11.05,
+            13,
+            -66.63
+          ],
+          "inside": [
+            11.05,
+            13,
+            -68.9
+          ],
+          "width": 1.82,
+          "cutDepth": 0.65,
+          "cutAssets": [
+            "exterior",
+            "3h-1f"
+          ],
+          "label": "3호관 광장 쪽 동측 현관",
+          "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+          "sourceFloor": "3h-1f",
+          "floorLeafNodes": [
+            7,
+            8
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h4-lift",
+      "floor": "4h-1f",
+      "nativeKey": "h4-lift",
+      "nativeSide": "outer",
+      "nativeLeaf": -1,
+      "nativeNodes": [
+        2835,
+        2836,
+        2837
+      ],
+      "outside": [
+        -54.9,
+        12.79,
+        -90.51
+      ],
+      "inside": [
+        -54.9,
+        12.75,
+        -88.01
+      ],
+      "width": 1.84,
+      "cutDepth": 0.65,
+      "cutAssets": [
+        "exterior",
+        "4h-1f"
+      ],
+      "label": "4호관 승강기 쪽 북측 현관",
+      "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+      "leaves": [
+        {
+          "id": "h4-lift-left",
+          "bank": "h4-lift",
+          "floor": "4h-1f",
+          "hinge": [
+            -53.98,
+            12.75,
+            -89.31
+          ],
+          "end": [
+            -54.9,
+            12.75,
+            -89.31
+          ],
+          "top": 15.07,
+          "node": "Door_v35_h4_lift_L",
+          "angle": -1.6231562043547265,
+          "nativeKey": "h4-lift",
+          "nativeSide": "outer",
+          "nativeLeaf": -1,
+          "originNode": 2835,
+          "nativeNodes": [
+            2835,
+            2836,
+            2837
+          ],
+          "outside": [
+            -54.9,
+            12.79,
+            -90.51
+          ],
+          "inside": [
+            -54.9,
+            12.75,
+            -88.01
+          ],
+          "width": 1.84,
+          "cutDepth": 0.65,
+          "cutAssets": [
+            "exterior",
+            "4h-1f"
+          ],
+          "label": "4호관 승강기 쪽 북측 현관",
+          "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+          "sourceFloor": "4h-1f",
+          "floorLeafNodes": [
+            19,
+            20
+          ]
+        },
+        {
+          "id": "h4-lift-right",
+          "bank": "h4-lift",
+          "floor": "4h-1f",
+          "hinge": [
+            -55.82,
+            12.75,
+            -89.31
+          ],
+          "end": [
+            -54.9,
+            12.75,
+            -89.31
+          ],
+          "top": 15.07,
+          "node": "Door_v35_h4_lift_R",
+          "angle": 1.6231562043547265,
+          "nativeKey": "h4-lift",
+          "nativeSide": "outer",
+          "nativeLeaf": 1,
+          "originNode": 2832,
+          "nativeNodes": [
+            2832,
+            2833,
+            2834
+          ],
+          "outside": [
+            -54.9,
+            12.79,
+            -90.51
+          ],
+          "inside": [
+            -54.9,
+            12.75,
+            -88.01
+          ],
+          "width": 1.84,
+          "cutDepth": 0.65,
+          "cutAssets": [
+            "exterior",
+            "4h-1f"
+          ],
+          "label": "4호관 승강기 쪽 북측 현관",
+          "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+          "sourceFloor": "4h-1f",
+          "floorLeafNodes": [
+            17,
+            18
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h6-court",
+      "floor": "6h-1f",
+      "nativeKey": "h6-court",
+      "nativeSide": "outer",
+      "nativeLeaf": -1,
+      "nativeNodes": [
+        3381,
+        3382,
+        3383
+      ],
+      "outside": [
+        -144.512577,
+        12.76,
+        -111.089118
+      ],
+      "inside": [
+        -143.859685,
+        12.73,
+        -113.965962
+      ],
+      "width": 2.25,
+      "cutDepth": 0.65,
+      "cutAssets": [
+        "exterior",
+        "6h-1f"
+      ],
+      "label": "6호관 농구장 쪽 현관",
+      "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+      "leaves": [
+        {
+          "id": "h6-court-left",
+          "bank": "h6-court",
+          "floor": "6h-1f",
+          "hinge": [
+            -145.244502,
+            12.73,
+            -112.947184
+          ],
+          "end": [
+            -144.1474,
+            12.73,
+            -112.6982
+          ],
+          "top": 15.03,
+          "node": "Door_v35_h6_court_L",
+          "angle": -1.6231562043547265,
+          "nativeKey": "h6-court",
+          "nativeSide": "outer",
+          "nativeLeaf": -1,
+          "originNode": 3381,
+          "nativeNodes": [
+            3381,
+            3382,
+            3383
+          ],
+          "outside": [
+            -144.512577,
+            12.76,
+            -111.089118
+          ],
+          "inside": [
+            -143.859685,
+            12.73,
+            -113.965962
+          ],
+          "width": 2.25,
+          "cutDepth": 0.65,
+          "cutAssets": [
+            "exterior",
+            "6h-1f"
+          ],
+          "label": "6호관 농구장 쪽 현관",
+          "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+          "sourceFloor": "6h-1f",
+          "floorLeafNodes": [
+            23,
+            24,
+            25,
+            26,
+            27,
+            28
+          ]
+        },
+        {
+          "id": "h6-court-right",
+          "bank": "h6-court",
+          "floor": "6h-1f",
+          "hinge": [
+            -143.050298,
+            12.73,
+            -112.449216
+          ],
+          "end": [
+            -144.1474,
+            12.73,
+            -112.6982
+          ],
+          "top": 15.03,
+          "node": "Door_v35_h6_court_R",
+          "angle": 1.6231562043547265,
+          "nativeKey": "h6-court",
+          "nativeSide": "outer",
+          "nativeLeaf": 1,
+          "originNode": 3378,
+          "nativeNodes": [
+            3378,
+            3379,
+            3380
+          ],
+          "outside": [
+            -144.512577,
+            12.76,
+            -111.089118
+          ],
+          "inside": [
+            -143.859685,
+            12.73,
+            -113.965962
+          ],
+          "width": 2.25,
+          "cutDepth": 0.65,
+          "cutAssets": [
+            "exterior",
+            "6h-1f"
+          ],
+          "label": "6호관 농구장 쪽 현관",
+          "source": "calibrated facade jambs; native survey leaf; physical surfaces and navigation both sides sampled",
+          "sourceFloor": "6h-1f",
+          "floorLeafNodes": [
+            29,
+            30,
+            31,
+            32,
+            33,
+            34
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h6-west-inner",
+      "floor": "6h-1f",
+      "inside": [
+        -143.306388,
+        12.73,
+        -116.403966
+      ],
+      "outside": [
+        -143.660499,
+        12.73,
+        -114.843643
+      ],
+      "fromFloor": "6h-1f",
+      "outsideFloor": "6h-1f",
+      "insideFloor": "6h-1f",
+      "kind": "internal",
+      "width": 2.8,
+      "interiorOnly": true,
+      "cutAssets": [
+        "6h-1f"
+      ],
+      "cutDepth": 0.36,
+      "label": "6호관 농구장 쪽 방풍실 안쪽 문",
+      "source": "photographed second vestibule bank; interior plan index 5; in/out sampled on same floor",
+      "leaves": [
+        {
+          "id": "h6-west-inner-left",
+          "bank": "h6-west-inner",
+          "floor": "6h-1f",
+          "hinge": [
+            -144.848726,
+            12.73,
+            -115.933651
+          ],
+          "end": [
+            -143.483443,
+            12.73,
+            -115.623804
+          ],
+          "top": 14.91,
+          "node": "Door_v35_h6_west_inner_L",
+          "angle": 1.5707963267948966,
+          "inside": [
+            -143.306388,
+            12.73,
+            -116.403966
+          ],
+          "outside": [
+            -143.660499,
+            12.73,
+            -114.843643
+          ],
+          "fromFloor": "6h-1f",
+          "outsideFloor": "6h-1f",
+          "insideFloor": "6h-1f",
+          "kind": "internal",
+          "width": 2.8,
+          "interiorOnly": true,
+          "cutAssets": [
+            "6h-1f"
+          ],
+          "cutDepth": 0.36,
+          "label": "6호관 농구장 쪽 방풍실 안쪽 문",
+          "source": "photographed second vestibule bank; interior plan index 5; in/out sampled on same floor",
+          "sourceFloor": "6h-1f",
+          "floorLeafNodes": [
+            35,
+            36,
+            37,
+            38,
+            39
+          ]
+        },
+        {
+          "id": "h6-west-inner-right",
+          "bank": "h6-west-inner",
+          "floor": "6h-1f",
+          "hinge": [
+            -142.118161,
+            12.73,
+            -115.313958
+          ],
+          "end": [
+            -143.483443,
+            12.73,
+            -115.623804
+          ],
+          "top": 14.91,
+          "node": "Door_v35_h6_west_inner_R",
+          "angle": -1.5707963267948966,
+          "inside": [
+            -143.306388,
+            12.73,
+            -116.403966
+          ],
+          "outside": [
+            -143.660499,
+            12.73,
+            -114.843643
+          ],
+          "fromFloor": "6h-1f",
+          "outsideFloor": "6h-1f",
+          "insideFloor": "6h-1f",
+          "kind": "internal",
+          "width": 2.8,
+          "interiorOnly": true,
+          "cutAssets": [
+            "6h-1f"
+          ],
+          "cutDepth": 0.36,
+          "label": "6호관 농구장 쪽 방풍실 안쪽 문",
+          "source": "photographed second vestibule bank; interior plan index 5; in/out sampled on same floor",
+          "sourceFloor": "6h-1f",
+          "floorLeafNodes": [
+            40,
+            41,
+            42,
+            43,
+            44
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h4-north-inner",
+      "floor": "4h-1f",
+      "inside": [
+        -56.9,
+        12.75,
+        -83.52
+      ],
+      "outside": [
+        -56.9,
+        12.75,
+        -85.52
+      ],
+      "fromFloor": "4h-1f",
+      "outsideFloor": "4h-1f",
+      "insideFloor": "4h-1f",
+      "kind": "internal",
+      "width": 2.2,
+      "interiorOnly": true,
+      "cutAssets": [
+        "4h-1f"
+      ],
+      "cutDepth": 0.36,
+      "label": "4호관 북측 승강기 홀 안쪽 문",
+      "source": "photographed second vestibule bank; interior plan index 4; in/out sampled on same floor",
+      "leaves": [
+        {
+          "id": "h4-north-inner-left",
+          "bank": "h4-north-inner",
+          "floor": "4h-1f",
+          "hinge": [
+            -58,
+            12.75,
+            -84.52
+          ],
+          "end": [
+            -56.9,
+            12.75,
+            -84.52
+          ],
+          "top": 14.93,
+          "node": "Door_v35_h4_north_inner_L",
+          "angle": -1.5707963267948966,
+          "inside": [
+            -56.9,
+            12.75,
+            -83.52
+          ],
+          "outside": [
+            -56.9,
+            12.75,
+            -85.52
+          ],
+          "fromFloor": "4h-1f",
+          "outsideFloor": "4h-1f",
+          "insideFloor": "4h-1f",
+          "kind": "internal",
+          "width": 2.2,
+          "interiorOnly": true,
+          "cutAssets": [
+            "4h-1f"
+          ],
+          "cutDepth": 0.36,
+          "label": "4호관 북측 승강기 홀 안쪽 문",
+          "source": "photographed second vestibule bank; interior plan index 4; in/out sampled on same floor",
+          "sourceFloor": "4h-1f",
+          "floorLeafNodes": [
+            21,
+            22,
+            23,
+            24
+          ]
+        },
+        {
+          "id": "h4-north-inner-right",
+          "bank": "h4-north-inner",
+          "floor": "4h-1f",
+          "hinge": [
+            -55.8,
+            12.75,
+            -84.52
+          ],
+          "end": [
+            -56.9,
+            12.75,
+            -84.52
+          ],
+          "top": 14.93,
+          "node": "Door_v35_h4_north_inner_R",
+          "angle": 1.5707963267948966,
+          "inside": [
+            -56.9,
+            12.75,
+            -83.52
+          ],
+          "outside": [
+            -56.9,
+            12.75,
+            -85.52
+          ],
+          "fromFloor": "4h-1f",
+          "outsideFloor": "4h-1f",
+          "insideFloor": "4h-1f",
+          "kind": "internal",
+          "width": 2.2,
+          "interiorOnly": true,
+          "cutAssets": [
+            "4h-1f"
+          ],
+          "cutDepth": 0.36,
+          "label": "4호관 북측 승강기 홀 안쪽 문",
+          "source": "photographed second vestibule bank; interior plan index 4; in/out sampled on same floor",
+          "sourceFloor": "4h-1f",
+          "floorLeafNodes": [
+            25,
+            26,
+            27,
+            28
+          ]
+        }
+      ]
+    }
+  ],
+  "staticCuts": [
+    {
+      "id": "hq-lib-1f-shared-shell",
+      "assets": [
+        "exterior"
+      ],
+      "hinge": [
+        44.69,
+        0.03,
+        -14.36
+      ],
+      "end": [
+        44.69,
+        0.03,
+        -12.16
+      ],
+      "top": 2.23,
+      "cutDepth": 0.28,
+      "reason": "photographed and double registered already-open 1F seam is 1.06m to the west of obsolete exterior-only partition; remove duplicate skin only off the shared doorway.",
+      "onlyNodes": [
+        "exterior_192_192_192@1"
+      ]
+    }
+  ],
+  "sourceSHA256": {
+    "1h-1f": "3081d1475a63f8f489beaaba0d9cdb36b6b0c91b1965d9d26d3a79ccc742fcde",
+    "1h-4f": "0c497958ecb14066b063e5615b3f5a4be67c64f3ea575ddf3c902a103cd80ceb",
+    "lib-1f": "df19203aa0950c1a04070db19bdc8f53b58e55702e7ff386a8d298580986233c",
+    "lib-4f": "5675c3b9b8ad9dc5b7a0a5fe48278cddd772bfb061ac95f7e154d4e97cfab3c8",
+    "inside8f1": "3e56590e85167d5302b5c1cff8ff60beee0a66804a1186bea4cb1f164ab76b31",
+    "inside8f2": "6aca570fcd72f6c5e02a0c8c810d1d7f6cd25ac569a04cdac2ea98bca2e3012a",
+    "inside8f3": "aed8f56985a49d9ece8ecdcae3baf54daf77bcaf70f8b813764e6d6b9e96b91c",
+    "inside8f4": "b2c0fcc948cf9f0127dfbc1ba1b2b57bb8c299a0df076ad1b3db3c215300d96d",
+    "3h-1f": "903be5af8f1e61a318f94042262394619824bf0eb57d516f807d02b3170cf2a9",
+    "4h-1f": "f1477a72bf97241290a3e5f62f068ab51128bdd404bfd1ac069b01b626f0c521",
+    "4h-6f": "73fb9c508e7d10276b8e2e1bac62f158ee50df73b1b6e0d852ca2bcb8ad54c61",
+    "6h-1f": "9d0f80c4e577be4e5043afc9202d64e23bdb2646c17c28e773349452fe287571",
+    "exterior": [
+      "39e01e650b2f98240896aa2523b4a8b062f55cdd0541bf281fec1a83f5bdfdc5",
+      "3ad3a58ef2f638808683af688050140fb534e7c0c1da616c77734896ac766702"
+    ],
+    "native": "6c9c8d2d397372a742a9bee045182516f02a9154065599ad0f7244d21a379ce0"
+  },
+  "boundedTrims": [
+    {
+      "id": "h4-plaza-closed-coplanar-interior-front",
+      "asset": "4h-1f",
+      "bounds": [
+        -46.38,
+        12.65,
+        -57.02,
+        -43.9,
+        16.1,
+        -48.7
+      ],
+      "onlyNodes": [
+        "geometry_0",
+        "geometry_1",
+        "geometry_2",
+        "geometry_3",
+        "geometry_28",
+        "geometry_29",
+        "geometry_30",
+        "geometry_31",
+        "geometry_49",
+        "overhead_50",
+        "geometry_54",
+        "geometry_56",
+        "geometry_57",
+        "geometry_58",
+        "geometry_318",
+        "geometry_335",
+        "geometry_336",
+        "overhead_425",
+        "geometry_446",
+        "geometry_447",
+        "overhead_451"
+      ],
+      "reason": "Remove only the 1F surrogate frontage beyond the real exterior closed glass doors at x=-46.30; other floors and the exterior skin stay untouched."
+    }
+  ]
+}

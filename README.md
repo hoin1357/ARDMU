@@ -2,7 +2,13 @@
 
 동양미래대학교 구로 캠퍼스의 3D 산책, 건물 외관, 실내 평면도를 모은 프로젝트입니다.
 
-## 최신 3D 캠퍼스 · v34
+## 최신 3D 캠퍼스 · 통합 모델
+
+**[한 모델로 캠퍼스 걷기](https://hoin1357.github.io/ARDMU/campus-walk/)** · [모델·소스](campus-walk/)
+
+실외와 모델링된 실내가 한 장면에 들어 있습니다. 연결된 출입문 앞에서 `E` 또는 화면의 문 열기 버튼을 누른 뒤 걸어 들어갑니다.
+
+## 이전 분리형 3D 검토본 · v34
 
 **[실내 3D 보기](https://hoin1357.github.io/ARDMU/campus-review-v34/dist/)** · **[전체 외부 3D 보기](https://hoin1357.github.io/ARDMU/campus-review-v34/dist/campus/)**
 

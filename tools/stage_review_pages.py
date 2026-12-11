@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,6 +44,39 @@ def stage(root, revision):
             "verified_files": len(manifest)}
     (root / "pages-review.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
     print(f"Staged {len(manifest)} verified v34 files beside the legacy viewer")
+    stage_integrated(root, revision)
+
+
+def stage_integrated(root, revision):
+    snap = ROOT / "campus-walk"
+    expected = {
+        "app.js", "buildings.json", "campus.bin", "context-map-data.json.gz",
+        "context-sources.json", "index.html", "orbit.css", "walk.bin",
+    }
+    manifest = {}
+    for row in (snap / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
+        digest, name = row.split("  ", 1)
+        if name in manifest or name not in expected:
+            raise ValueError(f"Unexpected integrated runtime entry: {name}")
+        manifest[name] = digest
+    dist = snap / "dist"
+    if set(manifest) != expected or {p.name for p in dist.iterdir()} != expected - {"campus.bin"}:
+        raise ValueError("Integrated runtime file list does not match")
+    for name in expected - {"campus.bin"}:
+        source = dist / name
+        if source.is_symlink() or not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != manifest[name]:
+            raise ValueError(f"Unverified integrated runtime file: {name}")
+    output = root / "campus-walk"
+    shutil.copytree(dist, output)
+    subprocess.run([sys.executable, str(snap / "tools" / "assemble-campus.py"),
+                    "--output", str(output / "campus.bin")], check=True)
+    if hashlib.sha256((output / "campus.bin").read_bytes()).hexdigest() != manifest["campus.bin"]:
+        raise ValueError("Unified campus GLB did not reconstruct to the exact verified bytes")
+    info = {"revision": revision, "review": "v35",
+            "campus_walk": "campus-walk/", "previous_interior": f"{REVIEW}/dist/",
+            "previous_exterior": f"{REVIEW}/dist/campus/", "verified_files": len(manifest)}
+    (root / "pages-review.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")
+    print(f"Staged {len(manifest)} integrated campus runtime files")
 
 
 if __name__ == "__main__":

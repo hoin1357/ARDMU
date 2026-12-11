@@ -1,0 +1,16 @@
+{
+  "name": "ardmu-campus-walk",
+  "version": "35.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:viewer": "esbuild src/campus-exterior/ui/main.js --bundle --minify --legal-comments=none --outfile=dist/app.js"
+  },
+  "dependencies": {
+    "three": "0.180.0",
+    "meshoptimizer": "0.25.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
