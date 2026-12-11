@@ -1,0 +1,77 @@
+{
+  "file": "403-a-west-upper.webp",
+  "source": "https://data.si.re.kr/photo/06G00805Db32000",
+  "sourcePhoto": "https://data.si.re.kr/sites/default/files/photos6/06G00805Db32000.jpg",
+  "capture": "2020-01",
+  "license": [
+    "https://creativecommons.org/licenses/by/4.0/",
+    "https://www.kogl.or.kr/info/licenseType1.do"
+  ],
+  "photoRights": "https://data.si.re.kr/node/65064#photo-rights",
+  "credit": "© 서울특별시, 서울경관기록화 사업 2019/2020 / 서울연구데이터서비스(서울연구원). CC BY 4.0; 자르기 및 원근 보정.",
+  "cameraEvidence": {
+    "sourceRecordedLatitude": 37.49878,
+    "sourceRecordedLongitude": 126.8627833,
+    "campusLocalXZ": [
+      -262.36,
+      342.82
+    ],
+    "photoPixelQuad900x603": [
+      [
+        799,
+        458
+      ],
+      [
+        849,
+        473
+      ],
+      [
+        846,
+        596
+      ],
+      [
+        795,
+        580
+      ]
+    ],
+    "digitalChanges": "projective crop and bicubic resampling only (no generative fill, content/contrast replacement, or repeated source rows)"
+  },
+  "identity": {
+    "address": "서울특별시 구로구 경인로 403 원메디타운 A동",
+    "addressSource": "https://www.guro.go.kr/www/selectBbsNttList.do?bbsNo=748&key=3015",
+    "addressPoint": {
+      "lat": 37.497976,
+      "lon": 126.8643784,
+      "modelXZ": [
+        -95.6545,
+        344.3595
+      ]
+    },
+    "addressPointCrosscheck": "https://findby.co.kr/details/08227-115303000028-st-652b60c08c641f9e38a432a7",
+    "footprintId": "507974:0.0",
+    "footprintSource": "seoul_open",
+    "osmWayA": "https://www.openstreetmap.org/way/1456205753",
+    "osmWayBNotUsed": "https://www.openstreetmap.org/way/1456205752",
+    "photoCrosscheck": "In the photo, B is the near, beige, vertically labeled tower on the left. A is the gray, tall green-grid building behind it to the right. A address point is inside the only matching released footprint, B polygon is absent."
+  },
+  "wall": {
+    "aRightXZ": [
+      -105.13,
+      354.99
+    ],
+    "bLeftXZ": [
+      -101.68,
+      339.55
+    ],
+    "side": "photo-facing west (northwest geographic side)",
+    "photoScope": "Upper gray cladding and narrow green glass panel only; excludes labels, people, vehicles, roof, and other structures. The lower parts, side turned away from camera and other tower should remain as before.",
+    "placement": "0.12–0.60 along right (a) to left (b), relative height 0.22–0.93; fit 96:232 crop at approximately its image aspect. These extents are local texture placement estimates, not a measured elevation.",
+    "modelHeightRange": [
+      -1.23,
+      23.75
+    ],
+    "geometry": "Two matched triangles (exterior 168_168_156@1) replaced by a coplanar split; no raised plane, no roof/campus/adjacent geometry touched."
+  },
+  "v36Entry": "https://hoin1357.github.io/ARDMU/campus-walk/",
+  "sha256": "617bf1927aa9c4b8719acb9d0dbc4e334cdf41e95733febcd88db24755a4fd04"
+}

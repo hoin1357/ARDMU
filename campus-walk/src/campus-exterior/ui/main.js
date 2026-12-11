@@ -6,6 +6,8 @@ import {gunzipSync} from 'three/addons/libs/fflate.module.js';
 import {campusHomeDirection,campusHomeFit} from './campus-framing.js';
 import {applyNeighborhoodSurfaces} from './neighborhood-surfaces.mjs';
 import {SoftwareOrbit} from './software.js';
+import {bindNeighborhoodLegend} from './neighborhood-legend.js';
+import {coverageFromSurfaces} from './neighborhood-coverage.mjs';
 import {displayPlan,watchDisplayScale} from './zoom-quality.js';
 import {setupWalkControls} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
@@ -13,7 +15,9 @@ const $=id=>document.getElementById(id),v=$('viewer'),stage=$('stage'),select=$(
 const scene=new Scene();scene.background=new Color(0xe7eeeb);scene.add(new HemisphereLight(0xfffcef,0xb1c4bd,1.76));
 const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);scene.add(sun);
 const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
-let stopDisplayScale=null,doorDraw=null;const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
+let stopDisplayScale=null,doorDraw=null;
+const neighborhoodLegend=bindNeighborhoodLegend({showExterior:()=>{if(ready&&contextBox)focus('all');}});
+const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
 function renderWorld(){
  // Conservative whole-floor rejection only: do not switch floors at doors.
  // A window or doorway remains visually continuous even if the camera is outside.
@@ -130,14 +134,25 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
 (async()=>{try{
  init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
  const navReady=walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
- const opts=fetch('./buildings.json?v=unified-v36',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const opts=fetch('./buildings.json?v=unified-v37',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
  const bytes=await readGLB();phase('건물 안팎과 나무를 함께 배치하는 중이야.');
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);
  phase('학교 밖 건물의 표면을 준비하고 있어.');
  const surfaces=await applyNeighborhoodSurfaces(model,renderer,canvasFallback).catch(err=>{console.warn('Surrounding surfaces:',err);return{};});
- v.dataset.roofPhotoTriangles=String(surfaces.roof?.domePhotoFaces||0);
+ v.dataset.roofPhotoTriangles=String(surfaces.roof?.photoTriangles||0);
  v.dataset.surroundingRoofs=String(surfaces.roof?.mappedRoofCount||0);
+ v.dataset.contextWallBuildings=String(surfaces.wall?.mappedBuildings||0);
+ v.dataset.contextWallEdges=String(surfaces.wall?.mappedEdges||0);
+ v.dataset.contextWallNativeEdges=String(surfaces.wall?.nativeWalls||0);
+ v.dataset.contextWallsInferred='true';
+ const coverage=coverageFromSurfaces(surfaces);
+ neighborhoodLegend.setCoverage(coverage?.stats);
+ v.dataset.neighborhoodTotal=String(coverage?.stats.total||0);
+ v.dataset.neighborhoodActual=String(coverage?.stats.actual||0);
+ v.dataset.neighborhoodDerived=String(coverage?.stats.derived||0);
+ v.dataset.neighborhoodEstimated=String(coverage?.stats.estimated||0);
+
  v.dataset.streetMaterialPanels=String(surfaces.street?.applied||0);
  v.dataset.streetMaterialBuildings=(surfaces.street?.buildings||[]).join(',');
  model.updateMatrixWorld(true);world=new Box3().setFromObject(model);

@@ -19,3 +19,19 @@
 .credits{flex:none;max-height:35vh;overflow:auto;border-top:1px solid var(--line);font-size:12px;color:#52675f;background:var(--paper)}
 .credits summary{padding:4px 16px;cursor:pointer;font-size:11px}
 .credits>p{padding:0 1rem;line-height:1.6}.credits a{display:inline;padding:1px 4px;white-space:normal}
+
+/* Neighborhood coverage: narrow, collapsible overlay; when closed it never
+   changes the canvas viewport or reserves a new row of mobile controls. */
+#viewer[data-mode=walk] .neighborhood-legend,#viewer:not([data-state=ready]) .neighborhood-legend{display:none}
+.neighborhood-legend{position:absolute;z-index:3;top:49px;left:max(12px,env(safe-area-inset-left));width:max-content;max-width:min(18.5rem,calc(100% - 72px));color:var(--ink)}
+.neighborhood-legend>summary{box-sizing:border-box;max-width:100%;width:max-content;padding:5px 8px;min-height:29px;line-height:17px;background:var(--paper);border:1px solid var(--line);border-radius:7px;font-size:11px;font-weight:680;cursor:pointer;box-shadow:0 2px 6px #21352414}
+.neighborhood-legend>summary:focus-visible{outline:3px solid #2b75bb;outline-offset:-2px}
+.neighborhood-panel{margin-top:5px;padding:8px 10px 10px;max-height:min(16rem,max(62px,calc(100dvh - 190px)));overflow:auto;overscroll-behavior:contain;background:var(--paper);border:1px solid var(--line);border-radius:8px;font-size:12px;box-shadow:0 3px 10px #2135242a}
+.neighborhood-panel #showNeighborhood{display:block;width:100%;min-height:34px;padding:4px 9px;font-weight:700}
+.neighborhood-panel ul{list-style:none;margin:7px 0 0;padding:0}
+.neighborhood-panel li{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:4px 0 3px;border-bottom:1px solid var(--line)}
+.neighborhood-panel li data{font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--accent)}
+.neighborhood-panel p{margin:8px 0;line-height:1.42;color:var(--muted);word-break:keep-all}
+.neighborhood-panel a{display:inline-block;max-width:100%;font-size:11px;padding:6px 8px;white-space:normal}
+@media(max-width:560px){.neighborhood-legend>summary{min-height:34px;padding-block:8px}.neighborhood-panel #showNeighborhood{min-height:39px}}
+#viewer:not([data-renderer=canvas2d]) .neighborhood-canvas-note{display:none}

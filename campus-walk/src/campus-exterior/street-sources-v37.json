@@ -1,0 +1,22 @@
+{
+  "version": 37,
+  "scope": "동양미래대학교 캠퍼스 밖 공개 외벽만. 기존 3곳 입면·검증되지 않은 면은 이 모듈에서 변경하지 않음.",
+  "attribution": "서울경관기록화 사업 2019/2020, 서울특별시. 서울연구데이터서비스, 서울연구원. A Photographic Record of Seoul, Seoul Metropolitan Government.",
+  "assetLicense": "공공누리 제1유형 및 CC BY 4.0에 따라 출처 표기. 아래 변환 텍스처에도 CC BY 4.0.",
+  "sourcePolicy": "https://data.si.re.kr/node/65064",
+  "licenseUrls": ["https://www.kogl.or.kr/info/licenseType1.do","https://creativecommons.org/licenses/by/4.0/"],
+  "sources": [
+    {"id":"06G00805Db32000","url":"https://data.si.re.kr/photo/06G00805Db32000","date":"2020-01","figure":"공개 900픽셀 원본; 촬영 기록(37.49878,126.8627833). 사진 상세 HTML에서 공공누리 제1유형·CC BY 4.0 두 배지를 확인.","pixelsUsed":"외벽 창띠와 밝은 외장재의 2개 부분만 정면 보정·잘라내기·리샘플링·압축. 전체 사진, 옥상, 학생·차량·간판·학내 내부는 포함하지 않음."}
+  ],
+  "panels": [
+    {"id":"7bc5c569-5fc5-417d-ba28-2b31ad93da25","address":"서울고산초등학교 별도 강당 고산마루, 구로구 중앙로 6","matches":"공식 구로구청 시설명·주소, 공개 지적 도형과 항공 사진의 별도 파란 지붕 매스/운동장 배치. 동양미래대와 다른 대지.","sourceId":"06G00805Db32000","panelClass":"실제 사진의 일부를 원 모형 벽에 재투영","edge":[[-89.6,253.04],[-82.56,216.87]],"sourceQuadPx":[[352,448.9],[430,477.9],[430,485.1],[352,456.4]],"scope":"긴 면의 연속 작은 창띠; 비율은 정합 추정, 사진 해상도 한계"},
+    {"id":"7bc5c569-5fc5-417d-ba28-2b31ad93da25","address":"서울고산초등학교 별도 강당 고산마루, 구로구 중앙로 6","sourceId":"06G00805Db32000","panelClass":"실제 사진의 일부를 원 모형 벽에 재투영","edge":[[-72.5,256.33],[-89.6,253.04]],"sourceQuadPx":[[444,479],[473,462.7],[473,468.8],[444,486.9]],"scope":"짧은 면의 밝은 상부 외장; 아래쪽 현관/시설을 추정하거나 추가하지 않음"}
+  ],
+  "identityReference": ["https://www.guro.go.kr/www/contents.do?key=2568","https://www.openstreetmap.org/way/249854002"],
+  "reviewOnlyNotRedistributed": [
+    {"url":"https://data.si.re.kr/node/57833","note":"2020 경인로 거리 사진: 기존 경인로 435는 독립 각도로 상층 창을 재확인. 추가 면은 신호등 및 영상 가림."},
+    {"url":"https://www.printcafe.io/board/view.php?bdId=open&sno=370","note":"경인로47길 6 프린트카페 공식 매장 사진/주소, 밝은 문 위 조적만 확인 가능. 2020 원경의 창 배치와 어느 면인지 독립 확정하지 못해 미사용."},
+    {"url":"https://kartaview.org/terms","note":"CC BY-SA 4.0 KartaView 2016 경계 메타데이터 27점. 원본 다운로드 가능한 동일 건물 사진은 확인하지 못해 미사용."},
+    {"url":"https://help.mapillary.com/hc/en-us/articles/115001770409-CC-BY-SA-license-for-open-data","note":"CC BY-SA 공식 재사용 조건은 확인. 37.5001,126.8674 공개 지도는 로딩 화면에서 멈추어 이미지·위치·제공자를 확인하지 못해 미사용."}
+  ]
+}

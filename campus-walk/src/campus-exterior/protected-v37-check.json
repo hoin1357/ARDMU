@@ -1,0 +1,30 @@
+{
+  "protected": {
+    "maskAreaM2": 36537.53,
+    "bufferM": 0.3,
+    "libraryGroundSeamBothDirections": true,
+    "allFixedSideWindowsBlockWalk": true,
+    "allKnownDoorBanksRecheckedBothDirections": 11,
+    "allOriginalVertexNormalUvBuffersUnchanged": 3751,
+    "unchangedOriginalMeshCount": 3736,
+    "noAssetOrCollisionDataChanges": true,
+    "modifiedSchoolTriangles": 0,
+    "protectedAreaHasNoOverlay": true
+  },
+  "target": {
+    "eligibleMappedFacilities": 507,
+    "actuallyReplacedMappedFacadesOrRoofs": 507,
+    "originalTrianglesReassigned": 11574,
+    "photoSubdivisions": 3056,
+    "sceneNewTriangles": 14616,
+    "exactEdgeAliasTouched": {
+      "walls": 12,
+      "roofs": 4
+    }
+  },
+  "fingerprints": {
+    "campusSha256": "980019a3b7d475b6cc1aa5cdcefaa8c5f4da8cdcce9d253c15794202411aac94",
+    "walkSha256": "a2b9f54fc275de2ba31be557d63364e0d0b0b635aed9d1f0adfd15d136545e97"
+  },
+  "note": "Scene/runtime verification only. Browser image decoding, published link and user device not covered by this report."
+}

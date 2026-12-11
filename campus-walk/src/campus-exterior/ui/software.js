@@ -2,6 +2,7 @@
 // Reuses the mobile interior viewer's projection / reciprocal depth-buffer approach,
 // adapted to a whole exterior: precompute face colors, frustum-cull meshes, render on change.
 import {Color, Matrix4, Sphere, Vector3, Frustum} from 'three';
+import {estimateShade,rasterFacade} from './context-facade-tiles.mjs';
 import {displayPlan} from './zoom-quality.js';
 const pack=(r,g,b)=>(0xff000000|(b<<16)|(g<<8)|r)>>>0;
 const byte=v=>Math.min(255,Math.max(0,Math.round(255*(v<.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055))));
@@ -18,17 +19,22 @@ export class SoftwareOrbit{
     let mw=o.matrixWorld;if(o.isInstancedMesh){const iM=new Matrix4();o.getMatrixAt(ii,iM);mw=iM.premultiply(o.matrixWorld);}
     const geom=o.geometry, wpos=new Float32Array(a.count*3), faceColor=new Uint32Array(faceN),v=new Vector3(), mats=Array.isArray(o.material)?o.material:[o.material], matDefault=mats[0];if(!matDefault)continue;
     for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(mw);v.toArray(wpos,3*i);}
+    const tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas)?matDefault.map?.userData.dmuContextMips:null;
+    const tile=tex&&geom.attributes.uv?{tex,uv:geom.attributes.uv.array,light:new Uint16Array(faceN)}:null;
     const ranges=Array.isArray(o.material)?geom.groups:[{start:0,count:faceN*3,materialIndex:0}];
     for(const rg of ranges){
      const mat=mats[rg.materialIndex]||matDefault;if(mat.visible===false||mat.opacity<.08)continue;
      const mc=mat.color||new Color(.65,.65,.65);
      for(let k=Math.floor(rg.start/3),end=Math.min(faceN,Math.floor((rg.start+rg.count)/3));k<end;k++){
-      const ix=k*3,A=idx?idx[ix]:ix,B=idx?idx[ix+1]:ix+1,C=idx?idx[ix+2]:ix+2,
+      const ix=k*3,A=idx?idx[ix]:ix,B=idx?idx[ix+1]:ix+1,C=idx?idx[ix+2]:ix+2;
+      if(A===B||B===C||A===C)continue;
+      const
        i=A*3,j=B*3,l=C*3,ux=wpos[j]-wpos[i],uy=wpos[j+1]-wpos[i+1],uz=wpos[j+2]-wpos[i+2],vx=wpos[l]-wpos[i],vy=wpos[l+1]-wpos[i+1],vz=wpos[l+2]-wpos[i+2],
        nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,n=Math.sqrt(nx*nx+ny*ny+nz*nz)||1,
        light=.73+.33*Math.max(0,(-.32*nx+.83*ny+.45*nz)/n);
       let r=mc.r,g=mc.g,b=mc.b;
       if(col&&(baked||mat.vertexColors)){r*=(col.getX(A)+col.getX(B)+col.getX(C))/3;g*=(col.getY(A)+col.getY(B)+col.getY(C))/3;b*=(col.getZ(A)+col.getZ(B)+col.getZ(C))/3;}
+      if(tile)tile.light[k]=estimateShade(light);
       faceColor[k]=pack(byte(r*light),byte(g*light),byte(b*light));
      }
     }
@@ -36,7 +42,7 @@ export class SoftwareOrbit{
     let owner=o;
     while(owner&&!owner.userData.dmuMovingDoor)owner=owner.parent;
     let floor=o;while(floor&&!floor.userData.dmuFloor&&!floor.name.startsWith('DMU_FLOOR_'))floor=floor.parent;
-    const part={floor,p:wpos,idx,faceColor,sphere,n:a.count,alpha:(owner&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
+    const part={floor,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:(owner&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
     if(owner){
      const records=this.doorParts.get(owner)||[];this.doorParts.set(owner,records);
      const extra=o.isInstancedMesh?new Matrix4():null;if(extra)o.getMatrixAt(ii,extra);
@@ -89,24 +95,32 @@ export class SoftwareOrbit{
   }
   const near=cam.near+1e-5;
   const pass=parts=>{for(const part of parts){if(part.floor?.visible===false||!this.fr.intersectsSphere(part.sphere))continue;
-   const {p,idx,faceColor,n}=part;alpha=part.alpha;usedGlass=usedGlass||alpha<255;
+   const {p,idx,faceColor,n,tile}=part;alpha=part.alpha;usedGlass=usedGlass||alpha<255;
    for(let j=0,k=0;j<n;j++,k+=3){const X=p[k],Y=p[k+1],Z=p[k+2],W=m[3]*X+m[7]*Y+m[11]*Z+m[15];if(W<=near){ii[j]=0;continue;}const q=1/W;ii[j]=q;xx[j]=hw*(1+(m[0]*X+m[4]*Y+m[8]*Z+m[12])*q);yy[j]=hh*(1-(m[1]*X+m[5]*Y+m[9]*Z+m[13])*q);}
-   const hom=i=>{const k=i*3,X=p[k],Y=p[k+1],Z=p[k+2];return [m[0]*X+m[4]*Y+m[8]*Z+m[12],m[1]*X+m[5]*Y+m[9]*Z+m[13],m[3]*X+m[7]*Y+m[11]*Z+m[15]];};
-   const pxpt=v=>[hw*(1+v[0]/v[2]),hh*(1-v[1]/v[2]),1/v[2]];
+   const hom=i=>{const k=i*3,X=p[k],Y=p[k+1],Z=p[k+2],v=[m[0]*X+m[4]*Y+m[8]*Z+m[12],m[1]*X+m[5]*Y+m[9]*Z+m[13],m[3]*X+m[7]*Y+m[11]*Z+m[15]];if(tile)v.push(tile.uv[2*i],tile.uv[2*i+1]);return v;};
+   const pxpt=v=>{const p=[hw*(1+v[0]/v[2]),hh*(1-v[1]/v[2]),1/v[2]];if(tile)p.push(v[3],v[4]);return p;};
    for(let k=0;k<faceColor.length;k++){
     const c=faceColor[k];if(c===0)continue;const t=k*3,a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,j=idx?idx[t+2]:t+2;
     const da=ii[a],db=ii[b],dc=ii[j];
-    if(da&&db&&dc){draw(c,xx[a],yy[a],da,xx[b],yy[b],db,xx[j],yy[j],dc);continue;}
+    if(da&&db&&dc){
+     if(tile){const uv=tile.uv;rasterFacade(zb,px,w,h,tile.tex,tile.light[k],
+       xx[a],yy[a],da,uv[a*2],uv[a*2+1],xx[b],yy[b],db,uv[b*2],uv[b*2+1],xx[j],yy[j],dc,uv[j*2],uv[j*2+1]);}
+     else draw(c,xx[a],yy[a],da,xx[b],yy[b],db,xx[j],yy[j],dc);
+     continue;
+    }
     // Close orbit and first-person cameras both straddle walls or paving.
     // Clip through the near plane instead of dropping the whole face.
     if(!(da||db||dc))continue;
     const src=[hom(a),hom(b),hom(j)],clipped=[];
     let old=src[2];
     for(const v of src){
-     if((old[2]>=near)!==(v[2]>=near)){const u=(near-old[2])/(v[2]-old[2]);clipped.push(pxpt([old[0]+u*(v[0]-old[0]),old[1]+u*(v[1]-old[1]),near]));}
+     if((old[2]>=near)!==(v[2]>=near)){const u=(near-old[2])/(v[2]-old[2]);const p=[old[0]+u*(v[0]-old[0]),old[1]+u*(v[1]-old[1]),near];if(tile)p.push(old[3]+u*(v[3]-old[3]),old[4]+u*(v[4]-old[4]));clipped.push(pxpt(p));}
      if(v[2]>=near)clipped.push(pxpt(v));old=v;
     }
-    for(let q=1;q+1<clipped.length;q++)draw(c,...clipped[0],...clipped[q],...clipped[q+1]);
+    for(let q=1;q+1<clipped.length;q++){
+     if(tile)rasterFacade(zb,px,w,h,tile.tex,tile.light[k],...clipped[0],...clipped[q],...clipped[q+1]);
+     else draw(c,...clipped[0],...clipped[q],...clipped[q+1]);
+    }
    }
   }
   };

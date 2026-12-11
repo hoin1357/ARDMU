@@ -1,0 +1,315 @@
+{
+  "title": "주변 지붕: 위성 실사진·색상 표본·추정 재질 구분",
+  "sceneId": "S2B_52SCG_20261008_0_L2A",
+  "acquiredUTC": "2026-10-08T02:27:12.132000Z",
+  "image": "Contains modified Copernicus Sentinel data (2026). ESA / EU Copernicus Sentinel-2B Level-2A, 10 m red/green/blue surface reflectance converted to sRGB.",
+  "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_52SCG_20261008_0_L2A",
+  "STAC": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_52SCG_20261008_0_L2A",
+  "qualityMask": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/SCL.tif",
+  "license": "https://cds.climate.copernicus.eu/licences/ec-sentinel",
+  "publishedSpectralBands": {
+    "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/B04.tif",
+    "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/B03.tif",
+    "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/B02.tif"
+  },
+  "rendition": "RGB from original Sentinel-2 surface reflectance B04/B03/B02, scale .0001 (earthsearch:boa_offset_applied = true; do not double-subtract BOA offset), then sRGB transfer; not clipped display TCI.",
+  "protection": {
+    "observedCampusOverlapBeforeConservativeGuardM2": 0,
+    "campusGroundAndBuildingGuard": "Union of native campus boundary, OSM campus parcel, exact H2 through H8 footprint and conservative Hall 1 + Library public bounding footprint. Also only exact original exterior triangle vertices may match.",
+    "candidateNeighbourRoofsExcludedToProtectCampus": [
+      "202862:0.0"
+    ]
+  },
+  "pixelRegistration": "EPSG:32652, pixel size 10 m, true colour, fixed model→site_frame→WGS84→UTM registration; verified using original site_frame, footprint rings aligned independently with existing aerial visual reference. No Google/Esri/Kakao/Seoul map imagery/restricted user material redistributed.",
+  "photoTextured": [
+    {
+      "id": "Gocheok Sky Dome, native source 4835 roof only",
+      "pixelCountStrict": 141,
+      "roofProjectedAreaM2": 27767,
+      "edgePolicy": "Atlas samples must be class 5 (built/nonvegetated), with entire 10 m grid cell + 2 m margin + building-height × tan(2.805°) inside the existing roof outline. Filtered/marginal cells extended only from nearest valid roof cell. Not a drone survey; no invented raster resolution."
+    }
+  ],
+  "satelliteColourOnly": {
+    "595920:0.0": {
+      "sampleCenters10m": [
+        [
+          45,
+          101
+        ],
+        [
+          46,
+          101
+        ]
+      ],
+      "sRGB": [
+        136,
+        134,
+        132
+      ],
+      "acceptedSampleCount": 2
+    },
+    "562265:0.0": {
+      "sampleCenters10m": [
+        [
+          35,
+          70
+        ]
+      ],
+      "sRGB": [
+        110,
+        111,
+        106
+      ],
+      "acceptedSampleCount": 1
+    },
+    "595921:0.0": {
+      "sampleCenters10m": [
+        [
+          47,
+          104
+        ]
+      ],
+      "sRGB": [
+        121,
+        120,
+        114
+      ],
+      "acceptedSampleCount": 1
+    },
+    "544561:0.0": {
+      "sampleCenters10m": [
+        [
+          60,
+          19
+        ],
+        [
+          60,
+          20
+        ]
+      ],
+      "sRGB": [
+        84,
+        82,
+        78
+      ],
+      "acceptedSampleCount": 2
+    },
+    "528710:0.0": {
+      "sampleCenters10m": [
+        [
+          55,
+          108
+        ]
+      ],
+      "sRGB": [
+        77,
+        79,
+        79
+      ],
+      "acceptedSampleCount": 1
+    },
+    "224782:0.0": {
+      "sampleCenters10m": [
+        [
+          30,
+          47
+        ]
+      ],
+      "sRGB": [
+        132,
+        134,
+        133
+      ],
+      "acceptedSampleCount": 1
+    }
+  },
+  "estimatedMappedRoofs": 500,
+  "otherRoofTreatment": "Procedurally authored fine granular waterproofing/mineral/metal colour families; existing base roof classification is approximate. No invented rooftop equipment or photographic detail. Earth Search STAC/COG.",
+  "geometrySource": "See context-sources.json for credits: Seo, Park & Park (CC BY 4.0); OSM, Overture (ODbL); East Asian building outlines Shi et al. (CC BY 4.0). Footprint positions, heights, walk surfaces, walls unchanged.",
+  "additionalImageryChecks": {
+    "OpenAerialMap": "No survey in entire model bbox, API: https://api.openaerialmap.org/meta?bbox=126.8600,37.4945,126.8750,37.5070&limit=1. This catalogue is not distributed as imagery.",
+    "NGII": "Official high-resolution raw orthophoto catalogue: https://www.data.go.kr/data/15059919/fileData.do (12 cm urban aerial sources); original TIFF delivered through the NGII mass-file client, not obtained. No unauthorized WMTS keys or site tiles reused.",
+    "alternativeAcquisition": {
+      "scene": "S2C_52SCG_20261122_0_L2A",
+      "fullClearDomeCells": 69,
+      "selectedSceneFullClearDomeCells": 141,
+      "selection": "Use a single physical acquisition with better clear interior coverage; imagery dates are not mixed."
+    }
+  },
+  "publishedRasterRecipe": {
+    "sourceCRS": "EPSG:32652",
+    "cropWindowUTMMeters": [
+      310880,
+      4153220,
+      312120,
+      4151940
+    ],
+    "RGBGridPixelSizeMeters": 10,
+    "sceneClassificationResolutionMeters": 20,
+    "previewReferenceOnly": false,
+    "roofInteriorCellDefinition": "Entire 10x10 m cell within the public footprint buffered inward by 2 m plus building height × tan(scene incidence angle 2.805°); only Sentinel scene classification 5 allowed. Nearest valid sample extension only, never ground pixels.",
+    "streetPixelsOrPrivateReferenceImagesInPublishedAtlas": 0
+  },
+  "cas500": {
+    "product": "국토지리정보원 국토위성센터 CAS500-1 위성정사영상 L2G, C1_20240606014634_17816_00317899_L2G",
+    "acquisitionUTC": "2024-06-06",
+    "officialSampleIndex": "https://www.ngii.go.kr/nlsc/service/datause1",
+    "publishedSample": "https://www.ngii.go.kr/nlsc/attach/sample/C1_20240606014634_17816_00317899_L2G.zip",
+    "licenceCatalogue": "https://www.data.go.kr/data/15101976/fileData.do",
+    "license": "공공누리 제1유형 (출처표시, 변경·상업 활용 허용)",
+    "licenseUrl": "https://www.kogl.or.kr/info/licenseType1.do",
+    "credit": "본 저작물은 국토교통부 국토지리정보원이 제공한 2024년 국토위성센터 위성정사영상(L2G), 공공누리 제1유형을 이용하였으며, 국토위성센터에서 무료로 내려받으실 수 있습니다. ARDMU 별도 가공: 등록, 16비트 RGB 표시 변환, 기존 주변 지붕 안쪽 표본만 마스킹, UV 아틀라스 구성.",
+    "gsd": "Official public sample approximately 2 m/px; actual sensor GSD 2.186 x 2.104 m per MS XML; the display alignment is the 2 m GRS80 UTM-K grid inferred from original source corners and checked against existing coordinates, not an authoritative survey.",
+    "registration": {
+      "initialLocalToPixel": [
+        [
+          434.57401826849673,
+          0.4235494461026974,
+          -0.26747240021359175
+        ],
+        [
+          354.30463247268926,
+          0.26646860071923584,
+          0.4215477441903204
+        ]
+      ],
+      "recommendedHighContrastRoofShiftXY": [
+        -1.2625695145559532,
+        -0.1489624221339358
+      ],
+      "sourceSensorAzimuthDegrees": 79.783429568,
+      "sourceIncidenceDegrees": 15.755357403000001,
+      "heightParallaxPixelsPerMetre": [
+        -0.13882837850650712,
+        0.02502062027493268
+      ],
+      "histogramBlack": [
+        407.0,
+        823.0,
+        582.0
+      ],
+      "histogramWhite": [
+        1161.0,
+        1704.0,
+        1087.0
+      ]
+    },
+    "cropEvidence": {
+      "sampleFile": "cas-official-sample-downloading.zip",
+      "bytes": 206532233,
+      "source": "https://www.ngii.go.kr/nlsc/attach/sample/C1_20240606014634_17816_00317899_L2G.zip",
+      "knownLicenseCatalogue": "https://www.data.go.kr/data/15101976/fileData.do",
+      "bands": [
+        {
+          "file": "C1_20240606014634_17816_00317899_L2G/C1_20240606014634_17816_00317899_L2G_R.tif",
+          "band": "R",
+          "min": 358,
+          "max": 4231,
+          "seconds": 0.87,
+          "uncompressedBytesNeeded": 71055434,
+          "crc32ZipDirectory": "0x62512def",
+          "cropSHA256": "06f84108329e921041ab7a0ecb78037e627beacb5785565d1472f0ae2e19f464",
+          "tiffGazetteTags": [
+            256,
+            257,
+            258,
+            259,
+            262,
+            273,
+            277,
+            278,
+            279,
+            284,
+            339
+          ],
+          "xRange": [
+            2160,
+            3036
+          ],
+          "yRange": [
+            3620,
+            4510
+          ]
+        },
+        {
+          "file": "C1_20240606014634_17816_00317899_L2G/C1_20240606014634_17816_00317899_L2G_G.tif",
+          "band": "G",
+          "min": 746,
+          "max": 4191,
+          "seconds": 0.86,
+          "uncompressedBytesNeeded": 71055434,
+          "crc32ZipDirectory": "0xc05e4bb4",
+          "cropSHA256": "d993cac30678cc3459280129bfb1508e663b94919e37aba10cb531cd5f114c20",
+          "tiffGazetteTags": [
+            256,
+            257,
+            258,
+            259,
+            262,
+            273,
+            277,
+            278,
+            279,
+            284,
+            339
+          ],
+          "xRange": [
+            2160,
+            3036
+          ],
+          "yRange": [
+            3620,
+            4510
+          ]
+        },
+        {
+          "file": "C1_20240606014634_17816_00317899_L2G/C1_20240606014634_17816_00317899_L2G_B.tif",
+          "band": "B",
+          "min": 549,
+          "max": 2497,
+          "seconds": 0.88,
+          "uncompressedBytesNeeded": 71055434,
+          "crc32ZipDirectory": "0x71cb2644",
+          "cropSHA256": "4ead702fc70d18a962acf9456c70657f09c9ea4dbb2533a8c72f22148d1e918f",
+          "tiffGazetteTags": [
+            256,
+            257,
+            258,
+            259,
+            262,
+            273,
+            277,
+            278,
+            279,
+            284,
+            339
+          ],
+          "xRange": [
+            2160,
+            3036
+          ],
+          "yRange": [
+            3620,
+            4510
+          ]
+        }
+      ],
+      "officialSampleZipSHA256": "d8ad053fac0b490e90e173faac2feac9bd1c84a28c90f4549579f32787163719"
+    },
+    "edgeQualityPolicy": "Bounded photometric edge score in more than one orientation. Projected roof shape using existing estimated heights and XML sensor azimuth/incidence. Pixel center eroded by at least 1.53 raster pixels (=3.06 m), 1.88px or more for weak fits, plus shape, darkness, other roof, native Gocheok Dome occlusion and protected school checks. Four or more valid noncollinear roof pixels and at least 11.5% sampled footprint for photo. Disagreements/occlusions do not receive a photo. Nearest valid roof pixel padding within each tile only.",
+    "layout": {
+      "publicAsset": "roof-atlas-v37.webp",
+      "width": 512,
+      "height": 512,
+      "contentBytes": 16740,
+      "sha256": "69cc90e586abd4c63edbc682dfd2a5223f645b8bc83094127f3f97c976d320a1",
+      "atlasNoGroundOrSchoolImagery": true
+    },
+    "counts": {
+      "actual": 142,
+      "derived": 145,
+      "estimate": 225
+    },
+    "coverageManifest": "roof-coverage-v37.json"
+  }
+}

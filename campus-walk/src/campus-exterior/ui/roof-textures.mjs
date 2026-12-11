@@ -1,17 +1,21 @@
 /**
- * ARDMU v36 surrounding roofs. Reassign existing roof triangles only. No overlay, new roof outline,
- * campus/road changes, map API, photo requests, or synchronous image download. Data and exact
+ * ARDMU v37 surrounding roofs only. Reassign existing roof triangles, no overlaps/offsets.
+ * CAS500-1 official L2G orthophoto, KOGL Type 1 (modified), additional Copernicus Sentinel-2 data (2026).
+ * No school/road/ground geometry or third-party imagery. Data and exact
  * provenance: ./ROOF-SOURCES.json; Contains modified Copernicus Sentinel data (2026).
  */
 import D from './roof-layout.mjs';
+import embeddedCAS from './roof-atlas-v37.mjs';
 const source='Contains modified Copernicus Sentinel data (2026)';
-const acceptedBatches=["exterior_84_84_96@1", "exterior_156_156_144@1", "exterior_156_156_156@1", "exterior_120_132_144@1", "exterior_156_144_144@1", "exterior_156_144_132@1", "exterior_144_168_180@1", "exterior_120_132_108@1"]; // generated allow-list for v35's large merged colour bins
+const nativeMatch=new Map(Object.entries(D.native).map(([id,r])=>[id,new Set(r.exactFaces.map(v=>v.join('|')))]));
+const nearbyShopBatch='exterior_156_144_132@1',nearbyShopFaces=new Set([10908,10911,10914,10917]);
+const acceptedBatches=["exterior_84_84_96@1", "exterior_156_156_144@1", "exterior_156_156_156@1", "exterior_120_132_144@1", "exterior_156_144_144@1", "exterior_156_144_132@1", "exterior_144_168_180@1", "exterior_120_132_108@1","exterior_144_144_144@1"]; // generated allow-list for v35's large merged colour bins
 const EPS=.027, CELL=.125, grads=['#a09c92','#a69e91','#9a9d93','#9a9f96','#a7acad','#759788','#79969e'];
 const materials=[1,1,1,1,1,0,2];
 function refIndex(){
  const idx=new Map; const put=(x,y,z,id)=>{const kf=v=>Math.round(v/CELL),a=kf(x),b=kf(y),c=kf(z),key=a+','+b+','+c;
  let list=idx.get(key);if(!list)idx.set(key,list=[]);if(!list.some(([u,v,w,j])=>u===x&&v===y&&w===z&&j===id))list.push([x,y,z,id]);};
- for(let id=0;id<D.roof.length;id++){const [,y,,rs]=D.roof[id];for(const r of rs)for(const [x,z]of r)put(x/100,y/100,z/100,id);}
+ for(let id=0;id<D.roof.length;id++){const [key,y,,rs]=D.roof[id];if(D.native[key]){for(const [x,Y,z] of D.native[key].points)put(x,Y,z,id);}else{for(const r of rs)for(const [x,z]of r)put(x/100,y/100,z/100,id);}}
  for(const [x,y,z]of D.dome)put(x,y,z,D.roof.length);
  return function(x,y,z) {
  // Only visit adjacent cells when tolerance reaches a bin boundary. Rare adjoining equal-height corners kept.
@@ -48,17 +52,55 @@ function dataPhoto(T,aniso){
  const sample=(u,v)=>{const X=Math.max(0,Math.min(p.width-1,Math.floor(u*p.width))),Z=Math.max(0,Math.min(p.height-1,Math.floor(v*p.height))),ix=(Z*p.width+X)*4;return new T.Color().setRGB(rgba[ix]/255,rgba[ix+1]/255,rgba[ix+2]/255,T.SRGBColorSpace);};
  return[tex,pUV,sample];
 }
-export async function applyRoofTextures(T,model,{software=false,anisotropy=4,log=false}={}){
+function uvCAS(x,z,row){
+ const {matrix,w,h}=D.cas,[M,N]=matrix;
+ return [(row[0]+M[0]+M[1]*x+M[2]*z+row[6]-row[2]+.5)/w,(row[1]+N[0]+N[1]*x+N[2]*z+row[7]-row[3]+.5)/h];
+}
+const linear=Uint16Array.from({length:256},(_,v)=>Math.round(65535*((v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4)));
+const fromLin=v=>Math.round(255*(v<.0031308?12.92*v:1.055*v**(1/2.4)-.055));
+function pyramid(bytes,n){
+ const result=[];
+ for(;;){
+  result.push({n,mask:n-1,bytes});if(n===1)return result;
+  const next=new Uint8Array(n*n);
+  for(let x=0;x<n/2;x++)for(let y=0;y<n/2;y++){
+   const a=(y*2*n+x*2)*4,b=(y*n/2+x)*4;
+   for(let k=0;k<3;k++)next[b+k]=fromLin((linear[bytes[a+k]]+linear[bytes[a+4+k]]+linear[bytes[a+4*n+k]]+linear[bytes[a+4*n+4+k]])/262140);
+   next[b+3]=255;
+  }bytes=next;n/=2;
+ }
+}
+async function casTexture(T,aniso,{testPixels}){
+ let pixels=testPixels;
+ const {w,h}=D.cas;if(!pixels){
+  if(!globalThis.document)return null;
+  try{
+   const decoded=await new T.TextureLoader().loadAsync(embeddedCAS);
+   if(decoded.image.width!==w||decoded.image.height!==h){decoded.dispose();throw Error('Bad CAS atlas dimensions');}
+   const surface=document.createElement('canvas');surface.width=w;surface.height=h;
+   const context=surface.getContext('2d',{willReadFrequently:true});if(!context)throw Error('CAS atlas decode unavailable');
+   context.drawImage(decoded.image,0,0);pixels=new Uint8Array(context.getImageData(0,0,w,h).data);
+   decoded.dispose();
+  }catch(e){console.warn('CAS rooftop sampler:',e);return null;}
+ }
+ if(pixels.length!==w*h*4||w!==h||(w&(w-1))!==0)throw Error('Bad CAS atlas');
+ const t=image(T,pixels,w,h,false,aniso);
+ t.name='CAS500-1 actual surrounding rooftop RGB';
+ const mips=pyramid(pixels,w);t.userData.dmuContextMips=mips;
+ return {t,mips};
+}
+export async function applyRoofTextures(T,model,{software=false,anisotropy=4,log=false,...opts}={}){
  const base=model.getObjectByName('DMU_EXTERIOR');if(!base)return{applied:false,reason:'Missing tagged exterior'};
  if(base.userData.v36Roofs)return base.userData.v36Roofs;
  base.updateWorldMatrix(true,true);
  const ref=refIndex(), transform=new T.Matrix4, inv=base.matrixWorld.clone().invert(),v=new T.Vector3;
+ const cas=await casTexture(T,anisotropy,opts);
  const [photo,photoUV,photoSample]=dataPhoto(T,anisotropy),white=new T.Color(0xffffff),cs=D.roof.map((_,i)=>color(T,i)),ang=D.roof.map(x=>orientation(x[3][0])),
- bins=Array.from({length:4},()=>({pos:[],colors:[],normal:[],uv:[],softwareColor:[]})),matched=new Set,batches={},share=new Map,meshes=[];let photoFaces=0,total=0;
- const mats=Array.from({length:4},(_,i)=>{
+ bins=Array.from({length:5},()=>({pos:[],colors:[],normal:[],uv:[],softwareColor:[]})),matched=new Set,casReplaced=new Set,nativeReplaced=new Set,batches={},share=new Map,meshes=[];let photoFaces=0,casFaceCount=0,total=0;
+ const mats=Array.from({length:5},(_,i)=>{
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:i===3?.8:.91,metalness:0,color:0xffffff,side:T.DoubleSide});
-  m.name=i===3?'outside roof / registered Sentinel, 10 m':'outside roof / authored, not photographic '+i;
-  if(!software)m.map=i===3?photo:authored(T,i,anisotropy);return m;});
+  m.name=i===4?'outside roof / registered CAS500, approx. 2 m':(i===3?'outside roof / registered Sentinel, 10 m':'outside roof / authored, not photographic '+i);
+  if(i===4)m.map=cas?.t;if(i<4&&!software)m.map=i===3?photo:authored(T,i,anisotropy);return m;});
  base.traverse(o=>{if(o.isMesh&&o.geometry?.attributes.position){share.set(o.geometry,(share.get(o.geometry)||0)+1);meshes.push(o);}});
  for(const o of meshes){
   if(o.isInstancedMesh||o.userData?.v36RoofLayer||!o.name.startsWith('exterior')||(acceptedBatches&&!acceptedBatches.includes(o.name)))continue;
@@ -68,25 +110,47 @@ export async function applyRoofTextures(T,model,{software=false,anisotropy=4,log
   if(!any)continue;let newIndex=null;
   for(let j=0;j<list.length;j+=3){
    const a=list[j],b=list[j+1],c=list[j+2],aa=ids[a],bb=ids[b],cc=ids[c];if(!aa||!bb||!cc||a===b||b===c||a===c)continue;
-   const id=aa.find(i=>bb.includes(i)&&cc.includes(i));if(id==null)continue;
+   const id=aa.find(i=>bb.includes(i)&&cc.includes(i));if(id==null)continue;const idKey=D.roof[id]?.[0],native=nativeMatch.get(idKey), exactShop=(idKey==='202862:0.0'&&o.name===nearbyShopBatch&&nearbyShopFaces.has(j));if(idKey==='202862:0.0'&&!exactShop)continue;if(native&&!native.has(o.name+'|'+j))continue;
    const ax=co[a*3],az=co[a*3+2],dx=co[b*3]-ax,dy=co[b*3+1]-co[a*3+1],dz=co[b*3+2]-az,ex=co[c*3]-ax,ey=co[c*3+1]-co[a*3+1],ez=co[c*3+2]-az;
    const ny=dz*ex-dx*ez,nx=dy*ez-dz*ey,nz=dx*ey-dy*ex, up=ny/(Math.hypot(nx,ny,nz)||1), dome=id===D.roof.length;
-   if(up<(dome?.195:.985))continue;
-   if(isSchool(ax+(dx+ex)/3,az+(dz+ez)/3)||isSchool(ax,az)||isSchool(ax+dx,az+dz)||isSchool(ax+ex,az+ez))continue;
+   if((native?Math.abs(up):up)<(dome?.195:.985))continue;
+   if(!exactShop&&(isSchool(ax+(dx+ex)/3,az+(dz+ez)/3)||isSchool(ax,az)||isSchool(ax+dx,az+dz)||isSchool(ax+ex,az+ez)))continue;
    if(!dome&&!inside((ax+(dx+ex)/3)*100,(az+(dz+ez)/3)*100,D.roof[id][3]))continue;
    if(!newIndex)newIndex=list.slice();newIndex[j+1]=newIndex[j+2]=a; // ORIGINAL offsets retained for independent façade selection. No overlapping triangles.
-   const bin=bins[dome?3:(materials[D.roof[id][2]]??1)];if(dome)photoFaces++;else matched.add(id);
+   
+   const casRow=cas&&D.cas.tiles[idKey];
+   const bin=bins[dome?3:(casRow?4:(materials[D.roof[id][2]]??1))];
+   if(dome)photoFaces++;
+   else {matched.add(id);if(native)nativeReplaced.add(idKey);}
+   if(casRow){casFaceCount++;casReplaced.add(idKey);}
+
    for(const i of [a,b,c]){
     const x=co[3*i],y=co[3*i+1],z=co[3*i+2];bin.pos.push(x,y,z);
     if(norm)v.fromBufferAttribute(norm,i).applyNormalMatrix(nmat);else v.set(nx,ny,nz).normalize();bin.normal.push(v.x,v.y,v.z);
     let C;if(dome){const uv=photoUV(x,z);bin.uv.push(...uv);const rgb=photoSample(...uv);bin.softwareColor.push(rgb.r,rgb.g,rgb.b);C=software?rgb:white;}
-    else{const [ca,sa]=ang[id];bin.uv.push((x*ca+z*sa)/4.3,(-x*sa+z*ca)/4.3);C=cs[id];}
+    else if(casRow){
+     const u=uvCAS(x,z,casRow);bin.uv.push(...u);
+     // Per-vertex fallback for clients without the specialized Canvas raster path.
+     C=white;const m=cs[id];bin.softwareColor.push(m.r,m.g,m.b);
+    }else{const [ca,sa]=ang[id];bin.uv.push((x*ca+z*sa)/4.3,(-x*sa+z*ca)/4.3);C=cs[id];}
     bin.colors.push(C.r,C.g,C.b);
    }total++;batches[o.name]=(batches[o.name]||0)+1;
   }
   if(newIndex){const dest=share.get(g)>1?g.clone():g;dest.setIndex(new T.BufferAttribute(newIndex,1));if(dest!==g)o.geometry=dest;}
  }
- bins.forEach((b,i)=>{if(!b.pos.length){mats[i].dispose();return;}const geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(b.normal,3));geo.setAttribute('color',new T.Float32BufferAttribute(b.colors,3));geo.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));if(b.softwareColor.length)geo.setAttribute('softwareColor',new T.Float32BufferAttribute(b.softwareColor,3));geo.computeBoundingBox();geo.computeBoundingSphere();const o=new T.Mesh(geo,mats[i]);o.name=i===3?'Gocheok roof · Sentinel 2B':'Neighbourhood roofs · modeled surface '+i;o.userData={v36RoofLayer:true,kind:i===3?'registered-10m-satellite':'estimated-material'};base.add(o);});
- const counts={applied:total>0,mappedRoofCount:matched.size,roofTriangles:total,domePhotoFaces:photoFaces,source,photoDate:'2026-10-08',sourcePixelSizeM:10,clearInteriorPhotoCells:D.photo.geolocatedCells,protectedSchoolGround:true,satelliteColourOnly:D.roof.filter((r,id)=>r[4]&&matched.has(id)).length};
- if(log){counts.sourceBatches=batches;counts.missing=D.roof.filter((r,id)=>!matched.has(id)).map(r=>r[0]);}base.userData.v36Roofs=counts;return counts;
+ bins.forEach((b,i)=>{if(!b.pos.length){mats[i].dispose();return;}const geo=new T.BufferGeometry;geo.setAttribute('position',new T.Float32BufferAttribute(b.pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(b.normal,3));geo.setAttribute('color',new T.Float32BufferAttribute(b.colors,3));geo.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));if(b.softwareColor.length)geo.setAttribute('softwareColor',new T.Float32BufferAttribute(b.softwareColor,3));geo.computeBoundingBox();geo.computeBoundingSphere();const o=new T.Mesh(geo,mats[i]);o.name=i===4?'Surrounding rooftops · CAS500-1 · 2m':(i===3?'Gocheok roof · Sentinel 2B':'Neighbourhood roofs · modeled surface '+i);o.userData={v36RoofLayer:true,v37RoofLayer:true,dmuRoofPhotoAtlas:i===4,kind:i===4?'registered-2m-satellite':(i===3?'registered-10m-satellite':'estimated-material')};base.add(o);});
+ 
+ const actualRoofIds=[...casReplaced].sort(),sampledRoofIds=[],estimatedRoofIds=[];
+ for(const id of matched){
+  const key=D.roof[id][0];if(casReplaced.has(key))continue;
+  if(D.roof[id][4])sampledRoofIds.push(key);else estimatedRoofIds.push(key);
+ }
+ if(photoFaces>0)actualRoofIds.push('gocheok-dome-lower-shell');
+ const counts={applied:total>0,mappedRoofCount:matched.size-nativeReplaced.size,nativeApartmentRoofs:nativeReplaced.size,roofTriangles:total,domePhotoFaces:photoFaces,casPhotoFaces:casFaceCount,
+  photoTriangles:photoFaces+casFaceCount,actualRoofIds,actualIds:actualRoofIds,
+  sampledRoofIds:sampledRoofIds.sort(),imageryColorIds:sampledRoofIds,estimatedRoofIds:estimatedRoofIds.sort(),recreatedIds:estimatedRoofIds,
+  source,casSource:'국토지리정보원 CAS500-1 (공공누리 제1유형, 변경)',photoDate:'2026-10-08',casPhotoDate:'2024-06-06',sourcePixelSizeM:10,casSourcePixelSizeM:2,clearInteriorPhotoCells:D.photo.geolocatedCells,
+  protectedSchoolGround:true,satelliteColourOnly:sampledRoofIds.length,photoAtlasReady:!!cas};
+
+ if(log){counts.sourceBatches=batches;counts.casAtlasTiles=Object.keys(D.cas.tiles).length;counts.missing=D.roof.filter((r,id)=>!matched.has(id)).map(r=>r[0]);}base.userData.v36Roofs=counts;return counts;
 }
