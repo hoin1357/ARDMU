@@ -2,7 +2,8 @@ name: Publish ARDMU on GitHub Pages
 
 on:
   push:
-    branches: [dmu-interior-baseline]
+    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ardmu-pages
@@ -17,20 +18,32 @@ jobs:
       - uses: actions/checkout@v6
         with:
           lfs: false
+          persist-credentials: false
+      - name: Check out the currently published legacy viewer
+        uses: actions/checkout@v6
+        with:
+          ref: f8ff5fbbf6d9113e910713b8cc3b839aa59255fd
+          path: legacy
+          lfs: false
       - name: Fetch the reviewed full GLB, not other LFS objects
+        working-directory: legacy
         shell: bash
         run: git lfs pull --include='동양미래대 본교 캠퍼스/동양미래대 전체 캠퍼스.glb' --exclude=''
-      - name: Build the walking viewer
-        working-directory: 동양미래대 본교 캠퍼스/제작 소스/viewer
+      - name: Build the legacy walking viewer
+        working-directory: legacy/동양미래대 본교 캠퍼스/제작 소스/viewer
         shell: bash
         run: |
           npm ci --ignore-scripts
           node build.cjs --viewer-bundle "$RUNNER_TEMP/ardmu-viewer.js"
-      - name: Stage reviewed public files
+      - name: Stage the previously published public files
+        working-directory: legacy
         shell: bash
         run: |
           python3 tools/stage_pages.py --output "$RUNNER_TEMP/ardmu-public" \
-            --viewer-bundle "$RUNNER_TEMP/ardmu-viewer.js" --revision "$GITHUB_SHA"
+            --viewer-bundle "$RUNNER_TEMP/ardmu-viewer.js" --revision f8ff5fbbf6d9113e910713b8cc3b839aa59255fd
+      - name: Add the verified v34 runtime and landing links
+        shell: bash
+        run: python3 tools/stage_review_pages.py "$RUNNER_TEMP/ardmu-public" "$GITHUB_SHA"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: ${{ runner.temp }}/ardmu-public
