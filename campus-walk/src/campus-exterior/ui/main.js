@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {gunzipSync} from 'three/addons/libs/fflate.module.js';
-import {campusHomeDirection,campusHomeFit} from './campus-framing.js';
+import {campusHomeDirection,campusHomeFit,overviewOpeningDistance} from './campus-framing.js';
 import {applyNeighborhoodSurfaces} from './neighborhood-surfaces.mjs';
 import {SoftwareOrbit} from './software.js';
 import {bindNeighborhoodLegend} from './neighborhood-legend.js';
@@ -17,6 +17,7 @@ const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);sce
 const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
 let stopDisplayScale=null,doorDraw=null;
 const neighborhoodLegend=bindNeighborhoodLegend({showExterior:()=>{if(ready&&contextBox)focus('all');}});
+let openingFrame=false;
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
 function renderWorld(){
  // Conservative whole-floor rejection only: do not switch floors at doors.
@@ -39,7 +40,7 @@ function init(sw=false){
  orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
  orbit.addEventListener('change',schedule);orbit.addEventListener('start',()=>{autoFrame=false;});
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
- resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;cam.updateProjectionMatrix();if(sw)r.setSize(w,h);else{const p=displayPlan(w,h,false,r.capabilities.maxTextureSize);r.setDrawingBufferSize(w,h,p.ratio);}if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus');else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
+ resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;cam.updateProjectionMatrix();if(sw)r.setSize(w,h);else{const p=displayPlan(w,h,false,r.capabilities.maxTextureSize);r.setDrawingBufferSize(w,h,p.ratio);}if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus'&&!openingFrame,openingFrame);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
 }
 function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
 function fail(detail){ready=false;v.dataset.state='error';disable(true);$('wait').hidden=false;$('loading-title').textContent='캠퍼스를 열지 못했어';$('loading-msg').textContent=detail;$('progress').hidden=true;$('retry').hidden=false;}
@@ -76,8 +77,9 @@ function labels(){if(walkControl.active()){layer.hidden=true;return;}v.dataset.e
   if((x>w-57&&y<155)||(x<115&&y<43)||placed.some(([a,b,c,d])=>l<b+2&&r>a-2&&t<d+2&&y>c-2)){row.el.hidden=true;continue;}
   placed.push([l,r,t,y]);row.el.hidden=false;row.el.style.left=x+'px';row.el.style.top=y+'px';row.el.classList.toggle('is-active',selected===row.id);
  }}
-function focus(id,preserve=false){if(!world)return;
+function focus(id,preserve=false,opening=false){if(!world)return;
  const detail=spots.get(id);
+ openingFrame=opening&&!detail&&(id==='all'||id==='campus');
  orbit.maxPolarAngle=detail?.lowAngle===true?Math.PI*.67:campusPolarLimit;
  if(detail){
   selected=id;select.value=id;$('place').textContent=detail.label;v.dataset.focus=id;
@@ -101,14 +103,22 @@ function focus(id,preserve=false){if(!world)return;
  const rangeOff=isCampus&&contextBox?(cam.aspect<.95?new Vector3(1.15,1.30,.43):new Vector3(.46,1.18,1.16)).normalize():off;
  const rangeRight=isCampus&&contextBox?new Vector3().crossVectors(new Vector3(0,1,0),rangeOff).normalize():right,rangeUp=isCampus&&contextBox?new Vector3().crossVectors(rangeOff,rangeRight).normalize():up;
  for(const b of [extent])for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){co.set(x,y,z).sub(extentCenter);need=Math.max(need,co.dot(rangeOff)+Math.max(Math.abs(co.dot(rangeRight))/tanH,Math.abs(co.dot(rangeUp))/tanV));}
- const extentDistance=Math.max(Math.max(1,extent.min.distanceTo(extent.max))*.36,need*1.095),distance=fit?fit.distance:extentDistance;
+ const extentDistance=Math.max(Math.max(1,extent.min.distanceTo(extent.max))*.36,need*1.095),fullDistance=fit?fit.distance:extentDistance;
  if(fit)center.copy(fit.center);
- orbit.target.copy(center);cam.position.copy(center).addScaledVector(off,distance);orbit.minDistance=Math.max(.8,boxRadius*.002);orbit.maxDistance=Math.max(distance*3,extentDistance*3,boxRadius*9);cam.near=Math.max(.04,boxRadius/4000);cam.far=Math.max(500,boxRadius*16+distance*3);cam.updateProjectionMatrix();orbit.update();autoFrame=true;schedule();
+ let distance=fullDistance;
+ if(openingFrame&&(isCampus||wide)){
+   const anchors=[...bounds.values()].map(b=>b.anchor);
+   const dome=spots.get('neighbor-dome-roof');
+   if(wide&&validVec(dome?.target))anchors.push(new Vector3(...dome.target));
+   distance=overviewOpeningDistance(fullDistance,wide,center,off,right,up,tanV,cam.aspect,anchors);
+ }
+ orbit.target.copy(center);cam.position.copy(center).addScaledVector(off,distance);orbit.minDistance=Math.max(.8,boxRadius*.002);orbit.maxDistance=Math.max(distance*3,extentDistance*3,boxRadius*9);cam.near=Math.max(.04,boxRadius/4000);cam.far=Math.max(500,boxRadius*16+fullDistance*3);cam.updateProjectionMatrix();orbit.update();autoFrame=true;schedule();
 }
 function zoom(factor){if(!ready)return;autoFrame=false;const d=cam.position.clone().sub(orbit.target),n=clamp(d.length()*factor,orbit.minDistance,orbit.maxDistance);if(d.lengthSq()>0){cam.position.copy(orbit.target).add(d.setLength(n));orbit.update();schedule();}}
 function rotate(dx,dy){if(!ready)return;autoFrame=false;const off=cam.position.clone().sub(orbit.target),s=new Spherical().setFromVector3(off);s.theta+=dx;s.phi=clamp(s.phi+dy,orbit.minPolarAngle,orbit.maxPolarAngle);cam.position.copy(orbit.target).add(dv.setFromSpherical(s));orbit.update();schedule();}
-$('all').onclick=$('home').onclick=()=>focus('campus');$('zoomIn').onclick=()=>zoom(.80);$('zoomOut').onclick=()=>zoom(1.25);$('tags').onclick=()=>{tags=!tags;$('tags').setAttribute('aria-pressed',String(tags));labels();};$('retry').onclick=()=>location.reload();select.onchange=()=>focus(select.value);
-document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':focus('campus');break;default:hit=false;}if(hit)e.preventDefault();});
+const showFull=()=>focus(selected==='all'?'all':'campus');
+$('all').onclick=$('home').onclick=showFull;$('zoomIn').onclick=()=>zoom(.80);$('zoomOut').onclick=()=>zoom(1.25);$('tags').onclick=()=>{tags=!tags;$('tags').setAttribute('aria-pressed',String(tags));labels();};$('retry').onclick=()=>location.reload();select.onchange=()=>focus(select.value);
+document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':showFull();break;default:hit=false;}if(hit)e.preventDefault();});
 const walkControl=setupWalkControls({
  viewport:v,canvasHost:stage,camera:cam,changed:schedule,setLayout:schedule,
  setControls(on){if(orbit)orbit.enabled=on;cam.userData.walk=!on;},
@@ -166,7 +176,7 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  // moving pivot/children; Three no longer walks thousands of static matrices.
  scene.updateMatrixWorld(true);scene.matrixWorldAutoUpdate=false;
  model.traverse(o=>{if(o.userData.dmuFloor||o.name.startsWith('DMU_FLOOR_'))floorBoxes.push({node:o,box:new Box3().setFromObject(o).expandByScalar(2.5)});});
- indexBounds(await opts);focus(unwrapKey(q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1))));
+ indexBounds(await opts);focus(unwrapKey(q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1))),false,q.get('mode')!=='walk');
  if(canvasFallback)renderer.prepare(model);
  else{
   phase('처음 한 번만 실내와 출입문을 준비하고 있어.');

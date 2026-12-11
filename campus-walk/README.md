@@ -17,3 +17,6 @@
 이 디렉터리에서 먼저 `python tools/assemble-campus.py`로 Git에 나눠 보관한 바이트를 **단일 `dist/campus.bin`**으로 복원합니다. 그런 다음 `python -m http.server 8000 --directory dist` 실행 후 `http://localhost:8000/`를 엽니다. 실행을 위해 다시 빌드할 필요는 없습니다.
 
 `npm install` 후 `npm run build:viewer`로 브라우저 번들을 만들 수 있습니다. `src/campus-exterior/`의 등록 구성과 통합 스크립트는 v34 층별 자산과 원 제작 GLB를 입력으로 사용합니다. 검증된 공개 실행본 해시는 `SHA256SUMS`에 있습니다.
+
+### v38: Closer opening view
+The public campus and campus-with-neighborhood views open closer by default. Use the full-view control or zoom out to see the entire extent. Individual view presets, walk entry points, and model data are unchanged.

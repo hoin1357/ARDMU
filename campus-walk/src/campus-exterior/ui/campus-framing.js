@@ -26,3 +26,16 @@ export function campusHomeFit(boxes,target,off,right,up,tanV,aspect) {
                              .addScaledVector(up,(posY-negY)*tanY/2);
   return {center,distance};
 }
+
+// Startup gets its own camera pose; pressing Full view still fits the original
+// complete extent. Keep the campus roof centres on screen (not the many empty
+// corners of their AABBs). Nearer peripheral walls are allowed to bleed out.
+export function overviewOpeningDistance(fullDistance,wide,target,off,right,up,tanV,aspect,anchors) {
+  let distance=fullDistance*(wide?.50:.74);
+  const d=new Vector3(),tanH=tanV*aspect;
+  for(const anchor of anchors) {
+    d.copy(anchor).sub(target);
+    distance=Math.max(distance,d.dot(off)+Math.max(Math.abs(d.dot(right))/(tanH*.92),Math.abs(d.dot(up))/(tanV*.87)));
+  }
+  return Math.min(fullDistance,distance);
+}
