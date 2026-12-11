@@ -9,6 +9,7 @@ import {installInteriorViewMasks} from './interior-view-v41.mjs';
 import {masks as interiorMaskData} from './interior-mask-data-v41.mjs';
 import {restoreHall6Rear} from './hall6-rear-v40.mjs';
 import {restorePlazaModel} from './hq4-plaza-v40.mjs';
+import {restoreH3OperableGlass} from './h3-operable-glass-v43.mjs';
 import {applyHall8GroundRestore,isHall8GroundView} from './hall8-ground-v40.mjs';
 import {applyHall4RearRestore} from './hall4-rear-v40.mjs';
 import {restoreHall6FieldNet} from './field-net-v40.mjs';
@@ -220,6 +221,8 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  catch(e){v.dataset.h23PhotoFaces='0';console.warn('H2/H3 photo finish:',e);}
  const hall6Rear=restoreHall6Rear(model);v.dataset.hall6RearBanks=String(hall6Rear.outerDoorBanks||0);
  v.dataset.hq4ReviewLeaves=String(restorePlazaModel(model));
+ try{v.dataset.h3GlassPanes=String(restoreH3OperableGlass(model));}
+ catch(e){v.dataset.h3GlassPanes='0';console.warn('H3 plaza door glass:',e);}
  const fieldNet=restoreHall6FieldNet(model);v.dataset.fieldNetPanels=String(fieldNet.restoredPanels||0);
  phase('학교 밖 건물의 표면을 준비하고 있어.');
  const surfaces=await applyNeighborhoodSurfaces(model,renderer,canvasFallback).catch(err=>{console.warn('Surrounding surfaces:',err);return{};});

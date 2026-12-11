@@ -1,4 +1,4 @@
-# 동양미래대학교 · 실내외 통합 3D v42
+# 동양미래대학교 · 실내외 통합 3D v43
 
 [공개 통합 뷰어 열기](https://hoin1357.github.io/ARDMU/campus-walk/)
 
@@ -43,3 +43,7 @@
 - 사진을 호관별로 나누어 직접 대조했습니다. 실제 사진이나 동영상 파일은 공개물에 넣지 않고, 확인되는 구조와 표면을 재현했습니다. 비교된 근거와 수정 범위는 [v42 외부 수정](src/campus-exterior/PHOTO-EXTERIOR-v42.md)에 있습니다.
 - [광장 보행](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=main), [4호관 운동장 쪽 경사로](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=review-h4-field-ramp), [8호관 계단 위쪽](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=h8-west-stair-photo-down)을 같은 1인칭 보기에서 열 수 있습니다.
 - 기존 실내 12층과 출입 등록을 유지했습니다. 사진에서 가려진 부위는 임의 구조로 대체하지 않습니다. [다음에 필요한 사진](src/campus-exterior/PHOTO-QUESTIONS-v42.md).
+
+### v43: 3호관 광장 쪽 유리문
+- [3호관 광장 출입구](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=entry-h3-plaza)의 실제 여닫는 문 두 짝은 1층 실내 원본 사진과 영상에서처럼 닫힌 상태에서도 유리 너머가 보입니다.
+- 바뀐 것은 해당 유리 재질뿐입니다. 문틀·손잡이·보행 충돌·나머지 건물 원형은 유지됩니다. 옆 고정 문짝과 곁창은 여러 마감이 겹쳐 있어 이번 수정에 포함하지 않았습니다.
