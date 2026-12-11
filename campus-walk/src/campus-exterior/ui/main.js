@@ -1,3 +1,5 @@
+import {installInteriorViewMasks} from './interior-view-v41.mjs';
+import {masks as interiorMaskData} from './interior-mask-data-v41.mjs';
 import {restoreHall6Rear} from './hall6-rear-v40.mjs';
 import {restorePlazaModel} from './hq4-plaza-v40.mjs';
 import {applyHall8GroundRestore,isHall8GroundView} from './hall8-ground-v40.mjs';
@@ -24,7 +26,7 @@ const $=id=>document.getElementById(id),v=$('viewer'),stage=$('stage'),select=$(
 const scene=new Scene();scene.background=new Color(0xe7eeeb);scene.add(new HemisphereLight(0xfffcef,0xb1c4bd,1.76));
 const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);scene.add(sun);
 const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
-let stopDisplayScale=null,doorDraw=null,hall1AtriumSkin=null,hall4RearRestore=null,h8GroundSkin=null;
+let stopDisplayScale=null,doorDraw=null,hall1AtriumSkin=null,hall4RearRestore=null,h8GroundSkin=null,interiorViewMasks=null;
 const neighborhoodLegend=bindNeighborhoodLegend({showExterior:()=>{if(ready&&contextBox)focus('all');},showDetail:id=>{if(ready&&spots.has(id))focus(id);}});
 let openingFrame=false;
 // Roof samples are already loaded for the photo layer; read their bounds once
@@ -39,7 +41,9 @@ function renderWorld(){
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,v.dataset.walkZone,cam.position);
  for(const {node,box} of floorBoxes)node.visible=drawFrustum.intersectsBox(box)&&(!(hall1Room==='atrium'||hall1Room==='lounge')||node.userData.dmuFloor!=='1h-4f');
- if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=!hall1Room;hall1AtriumSkin.lounge.visible=hall1Room!=='lounge';}
+ const zone=v.dataset.walkZone,hall1Inside=cam.userData.walk&&(zone==='floor:1h-1f'||zone==='floor:1h-4f'||zone==='floor:lib-1f');
+ if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=!hall1Inside;hall1AtriumSkin.lounge.visible=!hall1Inside;}
+ v.dataset.interiorV41Hidden=String(interiorViewMasks?.update(cam.userData.walk,zone,cam.position)||0);
  v.dataset.hall1AtriumRestored=String(!!hall1Room);v.dataset.hall1ReviewRoom=hall1Room||'';
  v.dataset.hall4RearOutsideFragmentsHidden=String(hall4RearRestore?.update(cam.userData.walk,v.dataset.walkZone,cam.position)||0);
  const h8Ground=!!h8GroundSkin&&isHall8GroundView(cam.userData.walk,v.dataset.walkZone);
@@ -63,7 +67,7 @@ function init(sw=false){
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
  resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;cam.updateProjectionMatrix();if(sw)r.setSize(w,h);else{const p=displayPlan(w,h,false,r.capabilities.maxTextureSize);r.setDrawingBufferSize(w,h,p.ratio);}if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus'&&!openingFrame,openingFrame);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
 }
-function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();if(h8GroundSkin)h8GroundSkin.visible=true;renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
+function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();interiorViewMasks?.reset();if(h8GroundSkin)h8GroundSkin.visible=true;renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
 function fail(detail){ready=false;v.dataset.state='error';disable(true);$('wait').hidden=false;$('loading-title').textContent='캠퍼스를 열지 못했어';$('loading-msg').textContent=detail;$('progress').hidden=true;$('retry').hidden=false;}
 function validVec(x){return Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);}
 function sortRank(id,l){if(/도서관|library|lib/i.test(id+' '+l))return 9;return Number((l+' '+id).match(/[1-8]/)?.[0]||10);}
@@ -238,6 +242,10 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  if(river?.applied){v.dataset.anyangcheonRoadTriangles=String(river.additionalTriangles);v.dataset.anyangcheonArea=String(river.surfaceM2);}
 
  hall1AtriumSkin=applyHall1AtriumRestore(model);
+ interiorViewMasks=installInteriorViewMasks(model,interiorMaskData);
+ v.dataset.interiorV41Faces=String(interiorViewMasks.faceCount);
+ v.dataset.interiorV41Errors=String(interiorViewMasks.errors.length);
+ if(interiorViewMasks.errors.length)console.warn('Interior face verification',interiorViewMasks.errors);
  hall4RearRestore=applyHall4RearRestore(model);
  h8GroundSkin=applyHall8GroundRestore(model);
  v.dataset.hall8GroundSourceMatched=String(!!h8GroundSkin);

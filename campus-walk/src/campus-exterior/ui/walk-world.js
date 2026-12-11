@@ -1,3 +1,5 @@
+import {createH67ApronV41} from './h67-apron-v41.mjs';
+import reviewFloorSpawns from './review-floor-spawns-v41.mjs';
 // Runtime for a single registered campus world. No loaders, requests, scene changes or teleports.
 // Floor export grids already include the original radius-.26 furniture/wall mask.
 const EPS=1e-6, OUT='outside', disk=.22, finite=Number.isFinite;
@@ -98,6 +100,8 @@ export function extendWorldWalk(exterior,data,opts={}){
  const banks=normalizeBanks(data.doors||[]),byBank=new Map(banks.map(b=>[b.id,b]));
  const portals=(spec.portals||[]).filter(p=>floors.has(p.to)&&(p.from===OUT||floors.has(p.from))&&(p.fixedOpen||byBank.has(p.id)));
  const starts={...exterior.starts}, extra=new Map();
+ const h67=createH67ApronV41(exterior,data);
+ if(h67?.start){starts[h67.startKey]={name:h67.name,r:'base'};extra.set(h67.startKey,h67.start);}
  const baseH=(side,r,y,x,z)=>side===OUT?exterior.sample({r:r||'base',y},x,z):floors.get(side)?.sample(x,z)??null;
  for(const p of portals){
   if(p.from!==OUT)continue;
@@ -121,6 +125,18 @@ export function extendWorldWalk(exterior,data,opts={}){
   const key='review-h8-lobby',r='floor:inside8f1';
   starts[key]={name:'8호관 1층 · 기존 로비부터 보기',r};
   extra.set(key,{x:lobbyX,y:lobbyY,z:lobbyZ,yaw:.2269,pitch:.04,r,key});
+ }
+ // Original co-edited floor preview spawns, not physical elevator/stair links.
+ for(const [id,review] of Object.entries(reviewFloorSpawns)){
+  const f=floors.get(id);if(!f)continue;const [lx,ly,lz,yaw]=review.spawn;
+  const [x0,y0,z0]=f.project(lx,ly,lz);const [ax,,az]=f.project(lx+Math.sin(yaw),ly,lz-Math.cos(yaw));
+  const offsets=[[0,0],[.24,0],[-.24,0],[0,.24],[0,-.24],[.24,.24],[-.24,.24],[.24,-.24],[-.24,-.24],[.48,0],[-.48,0],[0,.48],[0,-.48]];
+  for(const [dx,dz] of offsets){const x=x0+dx,z=z0+dz,y=f.sample(x,z);if(!nearY(y,y0,.30))continue;
+   const key='floor-review-'+id,r='floor:'+id,p={x,y,z,yaw:Math.atan2(ax-x0,z0-az),pitch:0,r,key};
+   if(opts.leafBlocked?.(p,p))continue;
+   starts[key]={name:review.label+' · 층별 검토'+(review.limited?' (일부)':''),r};
+   extra.set(key,p);break;
+  }
  }
  function spawn(key){const e=extra.get(key);return e?{...e}:exterior.spawn(key);}
  const deny=typeof opts.leafBlocked==='function'?opts.leafBlocked:(a,b)=>banks.some(d=>closedLeafAt(a,b,d));
@@ -156,6 +172,7 @@ export function extendWorldWalk(exterior,data,opts={}){
    const t=clamp(-a/(b-a),0,1),lat=Math.abs(vLat(p,s.x+t*dX,s.z+t*dZ));
    if(lat>p.half+EPS&&lat<p.half+disk*2+.035&&nearY(s.y,heightAt(p,0),.41))return null;
   }
+  if(active===OUT&&h67){const q=h67.transfer(s,x,z);if(q)return deny(s,q)?null:q;}
   const y=(active===OUT?exterior.sample(s,x,z):floors.get(active)?.sample(x,z))??null;
   if(!nearY(y,s.y,.40))return null;
   if(active!==OUT&&Math.abs(dX)>EPS&&Math.abs(dZ)>EPS){

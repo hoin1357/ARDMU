@@ -1,3 +1,5 @@
+import {withHall8ExteriorStairs} from './hall8-exterior-stairs-v41.mjs';
+import {registerExteriorReviewStarts,exteriorFocusStarts} from './outdoor-review-starts-v41.mjs';
 import {restoreHall6RearWalk} from './hall6-rear-v40.mjs';
 import {restorePlazaWalk} from './hq4-plaza-v40.mjs';
 import {gunzipSync} from 'three/addons/libs/fflate.module.js';
@@ -28,8 +30,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(!resp.ok)throw Error('walk geometry unavailable');
    const a=new Uint8Array(await resp.arrayBuffer()),buf=a[0]===31&&a[1]===139?gunzipSync(a):a;
    const data=restoreHall6RearWalk(restorePlazaWalk(JSON.parse(new TextDecoder().decode(buf))));
+   registerExteriorReviewStarts(data);
    rig=createDoorRig(data.doors??data.world?.doors??[],nodes=>{doorMoved?.(nodes);changed();});
-   const world=extendWorldWalk(createReviewWalk(data),data,{leafBlocked:(from,to)=>rig.blocks(from,to)});
+   const world=extendWorldWalk(withHall8ExteriorStairs(createReviewWalk(data)),data,{leafBlocked:(from,to)=>rig.blocks(from,to)});
    for(const d of rig.list()){const at=world.starts['entry-'+d.id];if(at)at.name=d.label+' · 문 밖';}
    return world;
   })().catch(error=>{loading=null;throw error;});
@@ -114,7 +117,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   viewport.dataset.walkStart=key;select.value=key;
   el('place').textContent=nav.starts[key].name+' · 1인칭';
   aim();activeTip(normalHelp);
-  if(nav.starts[key].r==='route')activeTip('이 구간은 확인한 보행로 안에서만 움직여. · WASD 또는 화면 방향 버튼');
+  if(key==='review-h67-approach')activeTip('앞쪽 갈색 길을 따라 7호관 쪽으로 걸어가.');
+  else if(nav.starts[key].r==='route')activeTip('이 구간은 확인한 보행로 안에서만 움직여. · WASD 또는 화면 방향 버튼');
   updateURL(true,key);return true;
  }
  async function enter(key){
@@ -124,8 +128,17 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   entering=true;button.disabled=true;button.textContent='보행로 여는 중…';
   try{
    if(!nav)throw Error('navigation has not preloaded');
-   if(!select.options.length)for(const [k,s] of Object.entries(nav.starts))select.add(new Option(s.name,k));
-   const options=[key,selected,'h67','main'].filter(valid);
+   if(!select.options.length){
+    const group=document.createElement('optgroup');group.label='층별 검토 · 건너뛰어 열기';
+    for(const [k,s] of Object.entries(nav.starts))(k.startsWith('floor-review-')?group:select).append(new Option(s.name,k));
+    if(group.children.length)select.append(group);
+   }
+   if(key&&!valid(key)){
+    tip.hidden=false;activeTip('이 출발 위치는 통합 보행에 등록되어 있지 않아. 층별 검토나 다른 출발 위치를 선택해줘.');
+    viewport.dataset.walkStartUnavailable=key;return false;
+   }
+   delete viewport.dataset.walkStartUnavailable;
+   const options=(key?[key]:[selected,'h67','main']).filter(valid);
    if(!options.length)throw Error('no starting points');
    clear();mode=true;setControls(false);
    viewport.dataset.mode='walk';pad.hidden=false;el('orbitHelp').hidden=true;el('orbitControls').hidden=true;
@@ -161,7 +174,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const match=doors.find(owns)||((!focus||focus==='all'||focus==='campus')&&doors[0]);
   return match?'entry-'+match.id:null;
  };
- button.addEventListener('click',()=>{if(mode)exit();else enter(preferredEntrance(viewport.dataset.focus)||defaultPrompts[viewport.dataset.focus]||selected);});
+ button.addEventListener('click',()=>{if(mode)exit();else enter(preferredEntrance(viewport.dataset.focus)||exteriorFocusStarts[viewport.dataset.focus]||defaultPrompts[viewport.dataset.focus]||selected);});
  select.addEventListener('change',()=>{if(mode&&!relocate(select.value))select.value=selected;});
  document.addEventListener('keydown',e=>{
   if(!mode||e.altKey||e.ctrlKey||e.metaKey||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;

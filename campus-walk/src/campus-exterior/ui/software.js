@@ -45,7 +45,7 @@ export class SoftwareOrbit{
     let owner=o;
     while(owner&&!owner.userData.dmuMovingDoor)owner=owner.parent;
     let floor=o;while(floor&&!floor.userData.dmuFloor&&!floor.name.startsWith('DMU_FLOOR_'))floor=floor.parent;
-    const part={floor,dynamicVisibility:o.userData.dmuViewVisibility?o:null,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:(owner&&matDefault.transparent||floor?.userData?.dmuFloor==='inside8f1'&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
+    const part={floor,dynamicVisibility:o.userData.dmuViewVisibility?o:null,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:((owner||floor?.userData?.dmuFloor)&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
     if(owner){
      const records=this.doorParts.get(owner)||[];this.doorParts.set(owner,records);
      const extra=o.isInstancedMesh?new Matrix4():null;if(extra)o.getMatrixAt(ii,extra);
