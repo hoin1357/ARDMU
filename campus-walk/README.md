@@ -1,4 +1,4 @@
-# 동양미래대학교 · 실내외 통합 3D v39
+# 동양미래대학교 · 실내외 통합 3D v40
 
 [공개 통합 뷰어 열기](https://hoin1357.github.io/ARDMU/campus-walk/)
 
@@ -26,3 +26,7 @@
 - [고척스카이돔](https://hoin1357.github.io/ARDMU/campus-walk/?spot=neighbor-dome-detail): 기존 위성 지붕을 유지하고, 외피의 은빛 띠와 하부 아치형 유리 및 기둥을 더했습니다. 서울시 기록 사진 일부는 확인된 외장 구간에만 사용했습니다.
 - 등록된 학교 밖 519동의 앞·옆·뒤 외벽과 지붕에 면별 재질을 적용했습니다. 실제 사진은 같은 면이 확인된 부분에만 사용했고, 나머지는 재현입니다. [현재 재질과 지도 출처](dist/context-sources.json).
 - 위 개선은 공개 웹 뷰어에서 열 때 표시됩니다. 원래 캠퍼스 GLB, 교내 실내·외부와 1인칭 보행·출입문 데이터는 변경하지 않았습니다.
+
+### v40: 함께 고친 실내를 기준으로 통합 화면 복구
+- [기존 층별 실내](https://hoin1357.github.io/ARDMU/campus-review-v34/dist/)를 별도로 유지합니다. 통합 화면에서 실내외를 겹쳐 그리면서 드러난 문제는 층별 원형을 다시 만들지 않고 해당 위치만 교정합니다.
+- [회귀 원인과 수정 범위](src/campus-exterior/INTEGRATION-REGRESSIONS-v40.md)를 참고하세요.

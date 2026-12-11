@@ -1,3 +1,4 @@
+import {drawHall6FieldNet} from './field-net-canvas-v40.mjs';
 // Software orbit view: use actual model triangles, normals and vertex colors.
 // Reuses the mobile interior viewer's projection / reciprocal depth-buffer approach,
 // adapted to a whole exterior: precompute face colors, frustum-cull meshes, render on change.
@@ -12,8 +13,9 @@ export class SoftwareOrbit{
  constructor(){this.domElement=document.createElement('canvas');this.ctx=this.domElement.getContext('2d',{alpha:false});if(!this.ctx)throw Error('Canvas 2D unavailable');this.mv=new Matrix4;this.fr=new Frustum;this.parts=[];}
  setSize(w,h){const p=displayPlan(w,h,true);if(this.w===p.width&&this.h===p.height)return;this.w=p.width;this.h=p.height;this.domElement.width=this.w;this.domElement.height=this.h;this.img=this.ctx.createImageData(this.w,this.h);this.px=new Uint32Array(this.img.data.buffer);this.saved=null;this.depth=new Float32Array(this.w*this.h);this.glassDepth=new Float32Array(this.w*this.h);this.glassColor=new Uint32Array(this.w*this.h);}
  prepare(model){
-  model.updateMatrixWorld(true);this.parts=[];this.moving=[];this.saved=null;this.doorParts=new Map();this.vec=new Vector3();let max=0;
+  model.updateMatrixWorld(true);this.fieldNets=[];this.parts=[];this.moving=[];this.saved=null;this.doorParts=new Map();this.vec=new Vector3();let max=0;
   model.traverseVisible(o=>{if(!o.isMesh||!o.geometry?.attributes.position)return;
+   if(o.userData.dmuVerifiedFieldNet){this.fieldNets.push(o);return;}
    const count=o.isInstancedMesh?o.count:1;
    for(let ii=0;ii<count;ii++){
     const a=o.geometry.attributes.position, baked=o.geometry.attributes.softwareColor,col=baked||o.geometry.attributes.color, idx=o.geometry.index?.array, faceN=Math.floor((idx?.length??a.count)/3);if(!faceN)continue;
@@ -43,7 +45,7 @@ export class SoftwareOrbit{
     let owner=o;
     while(owner&&!owner.userData.dmuMovingDoor)owner=owner.parent;
     let floor=o;while(floor&&!floor.userData.dmuFloor&&!floor.name.startsWith('DMU_FLOOR_'))floor=floor.parent;
-    const part={floor,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:(owner&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
+    const part={floor,dynamicVisibility:o.userData.dmuViewVisibility?o:null,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:(owner&&matDefault.transparent||floor?.userData?.dmuFloor==='inside8f1'&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
     if(owner){
      const records=this.doorParts.get(owner)||[];this.doorParts.set(owner,records);
      const extra=o.isInstancedMesh?new Matrix4():null;if(extra)o.getMatrixAt(ii,extra);
@@ -95,7 +97,7 @@ export class SoftwareOrbit{
    }
   }
   const near=cam.near+1e-5;
-  const pass=parts=>{for(const part of parts){if(part.floor?.visible===false||!this.fr.intersectsSphere(part.sphere))continue;
+  const pass=parts=>{for(const part of parts){if(part.floor?.visible===false||part.dynamicVisibility?.visible===false||!this.fr.intersectsSphere(part.sphere))continue;
    const {p,idx,faceColor,n,tile}=part;alpha=part.alpha;usedGlass=usedGlass||alpha<255;
    for(let j=0,k=0;j<n;j++,k+=3){const X=p[k],Y=p[k+1],Z=p[k+2],W=m[3]*X+m[7]*Y+m[11]*Z+m[15];if(W<=near){ii[j]=0;continue;}const q=1/W;ii[j]=q;xx[j]=hw*(1+(m[0]*X+m[4]*Y+m[8]*Z+m[12])*q);yy[j]=hh*(1-(m[1]*X+m[5]*Y+m[9]*Z+m[13])*q);}
    const hom=i=>{const k=i*3,X=p[k],Y=p[k+1],Z=p[k+2],v=[m[0]*X+m[4]*Y+m[8]*Z+m[12],m[1]*X+m[5]*Y+m[9]*Z+m[13],m[3]*X+m[7]*Y+m[11]*Z+m[15]];if(tile)v.push(tile.uv[2*i],tile.uv[2*i+1]);return v;};
@@ -140,6 +142,7 @@ export class SoftwareOrbit{
    const bg=px[i],fg=glassPixels[i],a=(fg>>>24)/255,b=1-a;
    px[i]=pack(Math.round((bg&255)*b+(fg&255)*a),Math.round(((bg>>>8)&255)*b+((fg>>>8)&255)*a),Math.round(((bg>>>16)&255)*b+((fg>>>16)&255)*a));
   }
+  drawHall6FieldNet(this.fieldNets,cam,this.mv,zb,px,glassZ,glassPixels,w,h);
   this.ctx.putImageData(this.img,0,0);
  }
 }

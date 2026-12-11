@@ -1,3 +1,5 @@
+import {restoreHall6RearWalk} from './hall6-rear-v40.mjs';
+import {restorePlazaWalk} from './hq4-plaza-v40.mjs';
 import {gunzipSync} from 'three/addons/libs/fflate.module.js';
 import {createReviewWalk} from './walk-navigation.js';
 import {extendWorldWalk} from './walk-world.js';
@@ -25,7 +27,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    const resp=await fetch(new URL('./walk.bin?v=unified-v36',location.href),{cache:'no-cache'});
    if(!resp.ok)throw Error('walk geometry unavailable');
    const a=new Uint8Array(await resp.arrayBuffer()),buf=a[0]===31&&a[1]===139?gunzipSync(a):a;
-   const data=JSON.parse(new TextDecoder().decode(buf));
+   const data=restoreHall6RearWalk(restorePlazaWalk(JSON.parse(new TextDecoder().decode(buf))));
    rig=createDoorRig(data.doors??data.world?.doors??[],nodes=>{doorMoved?.(nodes);changed();});
    const world=extendWorldWalk(createReviewWalk(data),data,{leafBlocked:(from,to)=>rig.blocks(from,to)});
    for(const d of rig.list()){const at=world.starts['entry-'+d.id];if(at)at.name=d.label+' · 문 밖';}

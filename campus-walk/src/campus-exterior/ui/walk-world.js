@@ -77,7 +77,7 @@ export function makePortal(bank){
 }
 const vDepth=(p,x,z)=>(x-p.x)*p.nx+(z-p.z)*p.nz;
 const vLat=(p,x,z)=>(x-p.x)*p.tx+(z-p.z)*p.tz;
-const heightAt=(p,d)=>p.heights[0]+(p.heights[1]-p.heights[0])*clamp((d-p.d0)/(p.d1-p.d0),0,1);
+const heightAt=(p,d)=>Number.isFinite(p.reviewRiserAt)?p.heights[d<p.reviewRiserAt?0:1]:p.heights[0]+(p.heights[1]-p.heights[0])*clamp((d-p.d0)/(p.d1-p.d0),0,1);
 function sqDistPt(a,b,c){
  const dx=b[0]-a[0],dz=b[1]-a[1],s=dx*dx+dz*dz,t=s?clamp(((c[0]-a[0])*dx+(c[1]-a[1])*dz)/s,0,1):0;
  return (c[0]-a[0]-t*dx)**2+(c[1]-a[1]-t*dz)**2;
@@ -106,6 +106,21 @@ export function extendWorldWalk(exterior,data,opts={}){
   if(!nearY(f,y,.22))continue;
   starts[key]={name:(d?.label||spec.floors[p.to].label||p.id)+' · 문 밖',r};
   extra.set(key,{x,y:f,z,yaw:Math.atan2(p.x-x,z-p.z),pitch:0,r,key});
+ }
+ const reviewFloor=floors.get('1h-1f'),reviewRegion='floor:1h-1f';
+ for(const [key,name,x,z,yaw,pitch] of [
+   ['review-hq-atrium','1호관 1층 · 함께 확인한 홀',49.03,-12.55,Math.atan2(2.88,3.065),.40],
+   ['review-hq-lounge','1호관 1층 · 검정 의자 라운지',61.83,-22.05,2.69194102,.06]
+ ]){
+  const y=reviewFloor?.sample(x,z);if(!nearY(y,.03,.16))continue;
+  starts[key]={name,r:reviewRegion};
+  extra.set(key,{x,y,z,yaw,pitch,r:reviewRegion,key});
+ }
+ const lobbyFloor=floors.get('inside8f1'),lobbyX=-103.909,lobbyZ=-43.559,lobbyY=lobbyFloor?.sample(lobbyX,lobbyZ);
+ if(nearY(lobbyY,-.75,.16)){
+  const key='review-h8-lobby',r='floor:inside8f1';
+  starts[key]={name:'8호관 1층 · 기존 로비부터 보기',r};
+  extra.set(key,{x:lobbyX,y:lobbyY,z:lobbyZ,yaw:.2269,pitch:.04,r,key});
  }
  function spawn(key){const e=extra.get(key);return e?{...e}:exterior.spawn(key);}
  const deny=typeof opts.leafBlocked==='function'?opts.leafBlocked:(a,b)=>banks.some(d=>closedLeafAt(a,b,d));
