@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10242b"><meta name="robots" content="noindex,nofollow">
+<title>동미대 실내 3D 검토본</title><meta name="description" content="동미대의 모델링된 층 전체를 휴대폰에서 둘러보는 검토본.">
+<link rel="stylesheet" href="./style.css"></head>
+<body><main>
+<header><p class="eyebrow">동양미래대학교 <span>·</span> 층별 실내 모델</p><h1>동미대 실내 3D</h1><p><a href="./exterior/" style="color:#bce6d3;text-underline-offset:.24em">건물 외부 수정 전후 보기</a> <span aria-hidden="true">·</span> <a href="./campus/" style="color:#bce6d3;text-underline-offset:.24em">캠퍼스 외부 전체 3D</a></p></header>
+<div class="filters"><label for="building">건물·층</label><select id="building">
+<optgroup label="1호관"><option value="1h-1f">1호관 1층</option><option value="1h-4f">1호관 4층</option></optgroup>
+<optgroup label="3호관"><option value="3h-1f">3호관 1층</option></optgroup>
+<optgroup label="4호관"><option value="4h-1f">4호관 1층</option><option value="4h-6f">4호관 6층</option></optgroup>
+<optgroup label="6호관"><option value="6h-1f">6호관 1층</option></optgroup>
+<optgroup label="8호관"><option value="inside8f1" selected>8호관 1층</option><option value="inside8f2">8호관 2층 · 유리문 앞</option><option value="inside8f3">8호관 3층 · 식당 입구 앞</option><option value="inside8f4">8호관 4층 · 승강장</option></optgroup>
+<optgroup label="도서관"><option value="lib-1f">도서관 1층</option><option value="lib-4f">도서관 4층</option></optgroup>
+</select></div>
+<section aria-labelledby="place">
+<div class="section-head"><h2 id="place">8호관 1층</h2><small id="limit">모델링된 층 전체</small></div>
+<div class="tabs"><button type="button" id="walk" aria-pressed="true">실내 이동</button><button type="button" id="overview" aria-pressed="false">층 전체 보기</button><button type="button" id="compare" aria-pressed="false">수정 전후</button></div>
+<div id="viewer" data-state="loading" aria-label="층 전체 실내 3D 모델"><div id="status" role="status">실내 모델을 불러오는 중…</div></div>
+<button type="button" id="connector" hidden>1층 연결문 앞에서 보기</button>
+<button type="button" id="upper-feature" hidden>수정한 곳 앞에서 보기</button>
+<div id="library-stairs" class="tabs" role="group" aria-label="도서관 1층 둘러보기" hidden><button type="button" id="stair-left">왼쪽 계단</button><button type="button" id="stair-right">오른쪽 계단</button><button type="button" id="design-passage">홍보센터 옆 통로</button><button type="button" id="terrace-plants">테라스 식재</button></div>
+<div id="pictures" hidden><p class="pic-label"><span>수정 전</span><span>수정 후</span></p><a id="compare-image" href="./media/h8.jpg" target="_blank" rel="noopener"><img id="picture" src="./media/h8.jpg" alt="8호관 모델 수정 전후"></a><p>수정한 부분을 비교한 이미지야. 층 전체는 위에서 볼 수 있어.</p></div>
+<div class="move" id="move" aria-label="실내 이동 조작">
+<button type="button" data-move="left">왼쪽</button><button type="button" data-move="forward">앞</button><button type="button" data-move="back">뒤</button><button type="button" data-move="right">오른쪽</button>
+<button class="reset" type="button" id="reset">시작 위치</button>
+</div>
+<p id="touch">화면을 밀어 고개를 돌리고, 아래 버튼을 눌러 이동해.</p></section>
+<aside><h3>보이는 범위</h3><p id="detail">로비·강당 앞 홀·대기 공간 등 기존 모델의 8호관 1층 실내야.</p><p>아직 모델링하지 않은 구역은 보이지 않아. 휴대폰에서 열기 쉽게 색과 조명을 단순화했어.</p></aside>
+</main><script src="./app.js?v=d12c5395c6ca5538" defer></script></body></html>

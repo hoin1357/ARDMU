@@ -48,6 +48,32 @@ def tactile(s,u,v,width,depth,mode="line",base=.018):
                   .018 if along else width-.03,depth-.03 if along else .018,.009,"yellow")
 
 
+def lift_landing_handrails(s):
+    """Survey 04: two short stainless rails on the lift-side part of the slab."""
+    # The door aperture stops at U=-.955. Keep the inboard rail beyond its
+    # jamb and the route through the middle of the unchanged slab clear.
+    # Foot positions and heights use the existing slab as scale, not a survey.
+    silver = "alley_silver"
+    cap = .043
+    for side, v, a, b, height, posts in (
+        ("유리탑 쪽", .32, -2.19, -1.085, .89, (-2.10, -1.15)),
+        ("보도 쪽", 1.86, -2.19, -.45, .90, (-2.10, -1.32, -.53)),
+    ):
+        z = cap + height
+        hand = side + " 짧은 손스침"
+        stem = side + " 지주와 바닥 고정부"
+        arch = ((a, z-.103), (a, z-.048), (a+.018, z-.014), (a+.048, z),
+                (b-.048, z), (b-.018, z-.014), (b, z-.048), (b, z-.103))
+        for (u,h),(u1,h1) in zip(arch,arch[1:]):
+            s.rod(hand, (u,v,h), (u1,v,h1), .019, silver, sides=10)
+        for u in posts:
+            s.box(stem, u, v, cap, .095, .079, .011, silver)
+            s.box(stem, u, v, cap+.010, .035, .036, height-.023, silver)
+        for key in (hand, stem):
+            s.part_properties[key] = {"photo_reference_id":"survey-04",
+                                      "measurement_status":"photo_estimate"}
+
+
 def entrance4(roots):
     # Local U points along the front to the visitor's right, V leads into the hall.
     s=Space(roots,"H4","01번 정문 바깥 안내대와 송수구",(-46.30,52.60,12.94),90)
@@ -101,6 +127,7 @@ def entrance4(roots):
     s.rod("주황 탄성 안전봉",(2.05,1.74,.053),(2.05,1.74,.86),.046,"orange",sides=12)
     s.rod("탄성 안전봉 바닥 플랜지",(2.05,1.74,.052),(2.05,1.74,.08),.105,"orange",sides=12)
     for z in (.56,.67):s.rod("안전봉 반사띠",(2.05,1.74,z),(2.05,1.74,z+.042),.047,"alley_silver",sides=12)
+    lift_landing_handrails(s)
     s.finish()
 
 
@@ -354,3 +381,8 @@ def apply(roots):
     studio(roots)
     main_entry5(roots)
     rear3(roots)
+
+    from photo_h35_exterior import apply_existing as correct_photographed_facades
+    correct_photographed_facades(roots)
+    from photo_h3_upper_exterior import apply_existing as correct_upper_rear_windows
+    correct_upper_rear_windows(roots)

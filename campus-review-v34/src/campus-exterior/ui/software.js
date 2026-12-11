@@ -1,0 +1,83 @@
+// Software orbit view: use actual model triangles, normals and vertex colors.
+// Reuses the mobile interior viewer's projection / reciprocal depth-buffer approach,
+// adapted to a whole exterior: precompute face colors, frustum-cull meshes, render on change.
+import {Color, Matrix4, Sphere, Vector3, Frustum} from 'three';
+const pack=(r,g,b)=>(0xff000000|(b<<16)|(g<<8)|r)>>>0;
+const byte=v=>Math.min(255,Math.max(0,Math.round(255*(v<.0031308?12.92*v:1.055*Math.pow(v,1/2.4)-.055))));
+const sky=pack(231,238,235);
+export class SoftwareOrbit{
+ constructor(){this.domElement=document.createElement('canvas');this.ctx=this.domElement.getContext('2d',{alpha:false});if(!this.ctx)throw Error('Canvas 2D unavailable');this.mv=new Matrix4;this.fr=new Frustum;this.parts=[];}
+ setSize(w,h){const scale=Math.min(1,Math.sqrt(370000/Math.max(1,w*h)),980/Math.max(w,h));this.w=Math.max(1,Math.round(w*scale));this.h=Math.max(1,Math.round(h*scale));this.domElement.width=this.w;this.domElement.height=this.h;this.img=this.ctx.createImageData(this.w,this.h);this.px=new Uint32Array(this.img.data.buffer);this.depth=new Float32Array(this.w*this.h);this.glassDepth=new Float32Array(this.w*this.h);this.glassColor=new Uint32Array(this.w*this.h);}
+ prepare(model){
+  model.updateMatrixWorld(true);this.parts=[];let max=0;
+  model.traverseVisible(o=>{if(!o.isMesh||!o.geometry?.attributes.position)return;
+   const count=o.isInstancedMesh?o.count:1;
+   for(let ii=0;ii<count;ii++){
+    const a=o.geometry.attributes.position, col=o.geometry.attributes.color, idx=o.geometry.index?.array, faceN=Math.floor((idx?.length??a.count)/3);if(!faceN)continue;
+    let mw=o.matrixWorld;if(o.isInstancedMesh){const iM=new Matrix4();o.getMatrixAt(ii,iM);mw=iM.premultiply(o.matrixWorld);}
+    const geom=o.geometry, wpos=new Float32Array(a.count*3), faceColor=new Uint32Array(faceN),v=new Vector3(), mats=Array.isArray(o.material)?o.material:[o.material], matDefault=mats[0];if(!matDefault)continue;
+    for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(mw);v.toArray(wpos,3*i);}
+    const ranges=Array.isArray(o.material)?geom.groups:[{start:0,count:faceN*3,materialIndex:0}];
+    for(const rg of ranges){
+     const mat=mats[rg.materialIndex]||matDefault;if(mat.visible===false||mat.opacity<.08)continue;
+     const mc=mat.color||new Color(.65,.65,.65);
+     for(let k=Math.floor(rg.start/3),end=Math.min(faceN,Math.floor((rg.start+rg.count)/3));k<end;k++){
+      const ix=k*3,A=idx?idx[ix]:ix,B=idx?idx[ix+1]:ix+1,C=idx?idx[ix+2]:ix+2,
+       i=A*3,j=B*3,l=C*3,ux=wpos[j]-wpos[i],uy=wpos[j+1]-wpos[i+1],uz=wpos[j+2]-wpos[i+2],vx=wpos[l]-wpos[i],vy=wpos[l+1]-wpos[i+1],vz=wpos[l+2]-wpos[i+2],
+       nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,n=Math.sqrt(nx*nx+ny*ny+nz*nz)||1,
+       light=.73+.33*Math.max(0,(-.32*nx+.83*ny+.45*nz)/n);
+      let r=mc.r,g=mc.g,b=mc.b;
+      if(col&&mat.vertexColors){r*=(col.getX(A)+col.getX(B)+col.getX(C))/3;g*=(col.getY(A)+col.getY(B)+col.getY(C))/3;b*=(col.getZ(A)+col.getZ(B)+col.getZ(C))/3;}
+      faceColor[k]=pack(byte(r*light),byte(g*light),byte(b*light));
+     }
+    }
+    if(!geom.boundingSphere)geom.computeBoundingSphere();const sphere=new Sphere().copy(geom.boundingSphere).applyMatrix4(mw);
+    this.parts.push({p:wpos,idx,faceColor,sphere,n:a.count,alpha:/(?:sideglass|frontglass)/.test(o.name)?Math.round((matDefault.opacity??1)*255):255});max=Math.max(max,a.count);
+   }
+  });
+  this.sx=new Float32Array(max);this.sy=new Float32Array(max);this.si=new Float32Array(max);
+ }
+ render(scene,cam){
+  if(!this.px)return;const w=this.w,h=this.h,hw=w*.5,hh=h*.5,px=this.px,zb=this.depth,xx=this.sx,yy=this.sy,ii=this.si;
+  cam.updateMatrixWorld();this.mv.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);const m=this.mv.elements;this.fr.setFromProjectionMatrix(this.mv);px.fill(sky);zb.fill(0);this.glassDepth.fill(0);const glassZ=this.glassDepth,glassPixels=this.glassColor;let alpha=255,usedGlass=false;
+  function draw(c,ax,ay,da,bx,by,db,cx,cy,dc){
+   const left=Math.max(0,Math.ceil(Math.min(ax,bx,cx)-.5)),right=Math.min(w-1,Math.floor(Math.max(ax,bx,cx)-.5)),top=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),bottom=Math.min(h-1,Math.floor(Math.max(ay,by,cy)-.5));
+   if(left>right||top>bottom)return;
+   const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<.12)return;
+   const inv=1/det,ux=(by-cy)*inv,vx=(cy-ay)*inv,uy=(cx-bx)*inv,vy=(ax-cx)*inv;
+   let ur=ux*(left+.5-cx)+uy*(top+.5-cy),vr=vx*(left+.5-cx)+vy*(top+.5-cy);
+   for(let y=top;y<=bottom;y++,ur+=uy,vr+=vy){let u=ur,v=vr;
+    for(let x=left,i=y*w+left;x<=right;x++,i++,u+=ux,v+=vx){if(u<-.00001||v<-.00001||u+v>1.00001)continue;const d=dc+u*(da-dc)+v*(db-dc);if(alpha===255){if(d>=zb[i]){zb[i]=d;px[i]=c;}}else if(d>=glassZ[i]){glassZ[i]=d;glassPixels[i]=(c&0xffffff)|(alpha<<24);}}
+   }
+  }
+  const near=cam.near+1e-5;
+  for(const part of this.parts){if(!this.fr.intersectsSphere(part.sphere))continue;
+   const {p,idx,faceColor,n}=part;alpha=part.alpha;usedGlass=usedGlass||alpha<255;
+   for(let j=0,k=0;j<n;j++,k+=3){const X=p[k],Y=p[k+1],Z=p[k+2],W=m[3]*X+m[7]*Y+m[11]*Z+m[15];if(W<=near){ii[j]=0;continue;}const q=1/W;ii[j]=q;xx[j]=hw*(1+(m[0]*X+m[4]*Y+m[8]*Z+m[12])*q);yy[j]=hh*(1-(m[1]*X+m[5]*Y+m[9]*Z+m[13])*q);}
+   const hom=i=>{const k=i*3,X=p[k],Y=p[k+1],Z=p[k+2];return [m[0]*X+m[4]*Y+m[8]*Z+m[12],m[1]*X+m[5]*Y+m[9]*Z+m[13],m[3]*X+m[7]*Y+m[11]*Z+m[15]];};
+   const pxpt=v=>[hw*(1+v[0]/v[2]),hh*(1-v[1]/v[2]),1/v[2]];
+   for(let k=0;k<faceColor.length;k++){
+    const c=faceColor[k];if(c===0)continue;const t=k*3,a=idx?idx[t]:t,b=idx?idx[t+1]:t+1,j=idx?idx[t+2]:t+2;
+    const da=ii[a],db=ii[b],dc=ii[j];
+    if(da&&db&&dc){draw(c,xx[a],yy[a],da,xx[b],yy[b],db,xx[j],yy[j],dc);continue;}
+    // A first-person camera often straddles a large ground or stair face.
+    // Clip through the near plane instead of dropping the whole face.
+    if(!(da||db||dc)||!cam.userData.walk)continue;
+    const src=[hom(a),hom(b),hom(j)],clipped=[];
+    let old=src[2];
+    for(const v of src){
+     if((old[2]>=near)!==(v[2]>=near)){const u=(near-old[2])/(v[2]-old[2]);clipped.push(pxpt([old[0]+u*(v[0]-old[0]),old[1]+u*(v[1]-old[1]),near]));}
+     if(v[2]>=near)clipped.push(pxpt(v));old=v;
+    }
+    for(let q=1;q+1<clipped.length;q++)draw(c,...clipped[0],...clipped[q],...clipped[q+1]);
+   }
+  }
+  // Blend the nearest verified 7H entry pane in front of the opaque frame
+  // and dark reveal. Other campus batches retain their previous appearance.
+  if(usedGlass)for(let i=0;i<px.length;i++)if(glassZ[i]>zb[i]+1e-5){
+   const bg=px[i],fg=glassPixels[i],a=(fg>>>24)/255,b=1-a;
+   px[i]=pack(Math.round((bg&255)*b+(fg&255)*a),Math.round(((bg>>>8)&255)*b+((fg>>>8)&255)*a),Math.round(((bg>>>16)&255)*b+((fg>>>16)&255)*a));
+  }
+  this.ctx.putImageData(this.img,0,0);
+ }
+}

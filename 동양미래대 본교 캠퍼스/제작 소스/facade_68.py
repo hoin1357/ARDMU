@@ -176,12 +176,16 @@ def field_facade(h):
                 h.panel('운동장 면 창 세로 지지대',i,center-.048/length,center+.048/length,
                         sill,head,MULLION,.071,.13)
             # Repeated horizontal metal sunshade. Top photo shows individual blades.
-            for offset in (.08,.25,.42,.59):
-                h.panel('운동장 면 가로 차양살',i,x-.065/length,end+.065/length,
-                        head-.035,head+.035,CAP,offset,.085)
-            for t in (x,(x+end)/2,end):
-                h.panel('차양 받침',i,t-.04/length,t+.04/length,head-.085,head+.015,
-                        MULLION,.055,.64)
+            if row == 0 and col == 2:
+                from facade_h6_court_awning import add_court_entrance_awning
+                add_court_entrance_awning(h,i,x,end,head,CAP,MULLION)
+            else:
+                for offset in (.08,.25,.42,.59):
+                    h.panel('운동장 면 가로 차양살',i,x-.065/length,end+.065/length,
+                            head-.035,head+.035,CAP,offset,.085)
+                for t in (x,(x+end)/2,end):
+                    h.panel('차양 받침',i,t-.04/length,t+.04/length,head-.085,head+.015,
+                            MULLION,.055,.64)
     h.note('운동장 면 판독','학교 학보 18쪽, 2025년 현장 사진과 서울시 입면 사진. 5개 층, 15개 창 묶음과 4분할 프레임, 반복 차양. 서울시 사진의 넓은 색 띠에서 황색/연녹색 위치를 판독. 그늘진 동쪽 끝의 1층 창 일부 모름.')
 
 
@@ -216,6 +220,8 @@ def northern_facade(h):
             x=x0+(x1-x0)*j/divisions
             h.panel('북측 창 세로틀',i,x-.04/length,x+.04/length,
                     h.z0+.22,h.z0+total*.935,'#4a5453',.094,.025)
+    from facade_h6_photo_geometry import add_rear_fins
+    add_rear_fins(h, i, spans)
     h.note('북측 입면 판독','서울시 2025 사진 텍스처와 3D 정점 UV 대조. 북측 띠 왼쪽은 5호관 쪽, 오른쪽은 7호관 쪽. 넓은 4분할 창과 좁은 2분할 창, 엇갈린 밝은 수평 띠를 사진에서 판독. 그늘 아래 실제 마감 색·유리 투과율 모름.')
     h.note('서울시 외벽 사진','https://smap1.eseoul.go.kr:5432/tile.sqlite/building_2025/10/543/480.jpg')
 

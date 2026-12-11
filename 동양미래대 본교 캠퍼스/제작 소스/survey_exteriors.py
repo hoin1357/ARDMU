@@ -316,5 +316,7 @@ def apply(roots):
     survey_alley_repairs.apply(roots)
     survey_north_repairs.apply(roots)
     survey_plaza_repairs.apply(roots)
+    from survey_hq_ramp import apply as add_hq_plaza_ramp
+    add_hq_plaza_ramp(roots)
     survey_road_pass.apply(roots)
     survey_skyline.apply(roots)

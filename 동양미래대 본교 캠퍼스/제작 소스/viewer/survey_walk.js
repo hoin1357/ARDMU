@@ -185,10 +185,12 @@ function prepareFixtures(T,level,renderer){
 
 import {placeH4TaggedVending,h4BakedLoungeMode,hideH4SouthWindowMullion} from './review_h4_photo_e.js';
 import {addHall2CanopyFasteners} from './review_h2_glass_shelter.js';
+import {addH2PorticoJoinery} from './review_h2_portico.js';
 
 export function createSurvey(T, model, scene, renderer, daylight, studies) {
   model.updateMatrixWorld(true);
   addHall2CanopyFasteners(T,model);
+  addH2PorticoJoinery(T,model);
   const parts=[], placedDetails=[], levels=new Map();
   model.traverse(o=>{
     if(o.userData.campus_plan_photo)placedDetails.push(o);

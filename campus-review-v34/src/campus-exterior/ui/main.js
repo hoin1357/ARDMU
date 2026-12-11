@@ -1,0 +1,115 @@
+import {Scene,Color,WebGLRenderer,PerspectiveCamera,HemisphereLight,DirectionalLight,Vector3,Box3,MathUtils,SRGBColorSpace,Spherical} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
+import {gunzipSync} from 'three/addons/libs/fflate.module.js';
+import {SoftwareOrbit} from './software.js';
+import {setupWalkControls} from './walk-controls.js';
+const $=id=>document.getElementById(id),v=$('viewer'),stage=$('stage'),select=$('building'),layer=$('markers'),q=new URLSearchParams(location.search),clamp=MathUtils.clamp;
+const scene=new Scene();scene.background=new Color(0xe7eeeb);scene.add(new HemisphereLight(0xfffcef,0xb1c4bd,1.76));
+const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);scene.add(sun);
+const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='all',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
+const campusPolarLimit=Math.PI*.485;
+const dirHome=new Vector3(.76,.88,1.13).normalize(),co=new Vector3(),right=new Vector3(),up=new Vector3(),dv=new Vector3();
+function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).disabled=off;select.disabled=off||bounds.size===0;$('tags').disabled=off||bounds.size===0;}
+function schedule(){if(pending||!ready)return;pending=true;requestAnimationFrame(()=>{pending=false;try{renderer.render(scene,cam);labels();}catch(err){if(!canvasFallback)swap();else fail('이 기기에서 3D 모델을 그리지 못했어.');}});}
+function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight)];}
+function init(sw=false){
+ let r;if(!sw){try{r=new WebGLRenderer({antialias:true,alpha:false,powerPreference:'default'});r.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
+ if(sw)r=new SoftwareOrbit();
+ renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label','캠퍼스 3D 모형. 드래그나 방향키로 회전하고, 휠이나 두 손가락으로 확대할 수 있어.');stage.replaceChildren(cv);
+ orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
+ orbit.addEventListener('change',schedule);orbit.addEventListener('start',()=>{autoFrame=false;});
+ cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
+ resize?.disconnect();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false);if(ready&&autoFrame&&!walkControl.active())focus(selected,true);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);sizing();
+}
+function swap(){if(canvasFallback)return;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model)renderer.prepare(model);if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
+function fail(detail){ready=false;v.dataset.state='error';disable(true);$('wait').hidden=false;$('loading-title').textContent='캠퍼스를 열지 못했어';$('loading-msg').textContent=detail;$('progress').hidden=true;$('retry').hidden=false;}
+function validVec(x){return Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);}
+function sortRank(id,l){if(/도서관|library|lib/i.test(id+' '+l))return 9;return Number((l+' '+id).match(/[1-8]/)?.[0]||10);}
+function indexBounds(data){
+ campusBox=new Box3();bounds.clear();layer.replaceChildren();
+ const area=data?.__surrounding;
+ contextBox=validVec(area?.min)&&validVec(area?.max)?new Box3(new Vector3(...area.min),new Vector3(...area.max)):null;
+ if(contextBox?.isEmpty())contextBox=null;
+ select.replaceChildren(new Option(contextBox?'캠퍼스와 주변 전체':'캠퍼스 전체','all'));
+ if(contextBox)select.add(new Option('캠퍼스 가까이','campus'));
+ for(const [id,x] of Object.entries(data||{}).sort((a,b)=>sortRank(a[0],a[1]?.label??'')-sortRank(b[0],b[1]?.label??''))){
+  if(typeof x!=='object'||!x||!validVec(x.min)||!validVec(x.max)||id==='all'||id==='campus'||id.startsWith('__'))continue;
+  const box=new Box3(new Vector3(...x.min),new Vector3(...x.max));if(box.isEmpty()||box.min.distanceTo(box.max)<.01)continue;
+  const label=String(x.label||id),opt=new Option(label,id);select.add(opt);const el=document.createElement('button');el.className='marker';el.textContent=label;el.setAttribute('aria-label',label+' 집중 보기');el.addEventListener('click',()=>focus(id,false));layer.append(el);
+  const anchor=box.getCenter(new Vector3());anchor.y=box.max.y+.25;bounds.set(id,{id,label,box,anchor,el});campusBox.union(box);
+ }
+ spots=new Map();
+ const sections=document.createElement('optgroup');
+ sections.label='이번 수정한 곳';
+ for(const [id,r] of Object.entries(data?.__views||{})){
+  if(!validVec(r.eye)||!validVec(r.target)||!r.label)continue;
+  spots.set(id,r);sections.append(new Option(r.label,id));
+ }
+ if(sectionCount())select.add(sections);
+ disable(!ready);
+ function sectionCount(){return sections.children.length;}
+}
+function labels(){if(walkControl.active()){layer.hidden=true;return;}v.dataset.eye=cam.position.toArray().map(x=>x.toFixed(2)).join(',');v.dataset.distance=cam.position.distanceTo(orbit.target).toFixed(2);layer.hidden=!tags;if(!tags||!bounds.size)return;cam.updateMatrixWorld();let placed=[];const [w,h]=dims();
+ const arr=[];for(const row of bounds.values()){const pr=row.anchor.clone().project(cam);if(pr.z>1||pr.z< -1||pr.x<-.95||pr.x>.95||pr.y<-.92||pr.y>.95){row.el.hidden=true;continue;}const x=(.5+.5*pr.x)*w,y=(.5-.5*pr.y)*h;arr.push({row,x,y,z:pr.z});}
+ arr.sort((a,b)=>(a.row.id===selected?-2:0)-(b.row.id===selected?-2:0)||a.z-b.z);
+ for(const {row,x,y} of arr){const rw=Math.max(34,row.label.length*9+10),rh=19,l=x-rw/2,r=x+rw/2,t=y-rh;
+  if((x>w-57&&y<155)||(x<115&&y<43)||placed.some(([a,b,c,d])=>l<b+2&&r>a-2&&t<d+2&&y>c-2)){row.el.hidden=true;continue;}
+  placed.push([l,r,t,y]);row.el.hidden=false;row.el.style.left=x+'px';row.el.style.top=y+'px';row.el.classList.toggle('is-active',selected===row.id);
+ }}
+function focus(id,preserve=false){if(!world)return;
+ const detail=spots.get(id);
+ orbit.maxPolarAngle=detail?.lowAngle===true?Math.PI*.67:campusPolarLimit;
+ if(detail){
+  selected=id;select.value=id;$('place').textContent=detail.label;v.dataset.focus=id;
+  orbit.target.set(...detail.target);cam.position.set(...detail.eye);
+  cam.fov=Number.isFinite(detail.fov)?MathUtils.clamp(detail.fov,32,65):45;
+  orbit.minDistance=.8;orbit.maxDistance=Math.max(120,boxRadius*6);cam.near=.055;cam.far=Math.max(700,boxRadius*10);
+  cam.updateProjectionMatrix();orbit.update();autoFrame=false;schedule();return;
+ }
+ cam.fov=45;
+ const row=bounds.get(id),wide=Boolean(!row&&id!=='campus'&&contextBox);
+ const box=row?.box||(wide?contextBox.union(campusBox):bounds.size>1?campusBox:world);
+ selected=row?id:id==='campus'&&contextBox?'campus':'all';select.value=selected;
+ $('place').textContent=row?.label||(wide?'캠퍼스와 주변 전체':selected==='campus'?'캠퍼스 가까이':'캠퍼스 전체');v.dataset.focus=selected;
+ const center=box.getCenter(new Vector3()),diag=Math.max(1,box.min.distanceTo(box.max)),off=preserve?cam.position.clone().sub(orbit.target).normalize():row?dirHome.clone():(cam.aspect<.95?new Vector3(1.15,1.30,.43):new Vector3(.46,1.18,1.16)).normalize();
+ if(off.lengthSq()<.8)off.copy(dirHome);right.crossVectors(new Vector3(0,1,0),off).normalize();up.crossVectors(off,right).normalize();
+ const tanV=Math.tan(MathUtils.degToRad(cam.fov/2)),tanH=tanV*cam.aspect;let need=1;
+ const fitBoxes=!row&&!wide&&bounds.size>1?[...bounds.values()].map(b=>b.box):[box];for(const b of fitBoxes)for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){co.set(x,y,z).sub(center);need=Math.max(need,co.dot(off)+Math.max(Math.abs(co.dot(right))/tanH,Math.abs(co.dot(up))/tanV));}
+ const distance=Math.max(diag*.36,need*1.095);orbit.target.copy(center);cam.position.copy(center).addScaledVector(off,distance);orbit.minDistance=Math.max(.8,boxRadius*.002);orbit.maxDistance=Math.max(distance*3,boxRadius*9);cam.near=Math.max(.04,boxRadius/4000);cam.far=Math.max(500,boxRadius*16+distance*3);cam.updateProjectionMatrix();orbit.update();autoFrame=true;schedule();
+}
+function zoom(factor){if(!ready)return;autoFrame=false;const d=cam.position.clone().sub(orbit.target),n=clamp(d.length()*factor,orbit.minDistance,orbit.maxDistance);if(d.lengthSq()>0){cam.position.copy(orbit.target).add(d.setLength(n));orbit.update();schedule();}}
+function rotate(dx,dy){if(!ready)return;autoFrame=false;const off=cam.position.clone().sub(orbit.target),s=new Spherical().setFromVector3(off);s.theta+=dx;s.phi=clamp(s.phi+dy,orbit.minPolarAngle,orbit.maxPolarAngle);cam.position.copy(orbit.target).add(dv.setFromSpherical(s));orbit.update();schedule();}
+$('all').onclick=$('home').onclick=()=>focus('all');$('zoomIn').onclick=()=>zoom(.80);$('zoomOut').onclick=()=>zoom(1.25);$('tags').onclick=()=>{tags=!tags;$('tags').setAttribute('aria-pressed',String(tags));labels();};$('retry').onclick=()=>location.reload();select.onchange=()=>focus(select.value);
+document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':focus('all');break;default:hit=false;}if(hit)e.preventDefault();});
+const walkControl=setupWalkControls({
+ viewport:v,canvasHost:stage,camera:cam,changed:schedule,setLayout:schedule,
+ setControls(on){if(orbit)orbit.enabled=on;cam.userData.walk=!on;},
+ getStage(){return renderer?.domElement;},
+ enterOrbit(){autoFrame=true;focus(selected);},
+});
+const progress=$('progress'),msg=$('loading-msg');
+function phase(text){progress.removeAttribute('value');msg.textContent=text;}
+async function readGLB(){
+ const response=await fetch('./campus.bin',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);let blob;
+ if(response.body&&typeof TransformStream!=='undefined'){
+  let total=+(response.headers.get('content-length')||0),seen=0,last=0;
+  const meter=new TransformStream({transform(bytes,controller){seen+=bytes.byteLength;const now=performance.now();if(now-last>145||seen===total){last=now;msg.textContent='외부 모델 읽는 중 · '+(seen/1048576).toFixed(1)+' MB';if(total){progress.max=total;progress.value=Math.min(seen,total);}}controller.enqueue(bytes);}});blob=await new Response(response.body.pipeThrough(meter)).blob();
+ }else blob=await response.blob();
+ let magic=new Uint8Array(await blob.slice(0,4).arrayBuffer()),bytes;
+ if(magic[0]===31&&magic[1]===139){phase('압축을 풀고 있어.');if(typeof DecompressionStream!=='undefined')bytes=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const a=gunzipSync(new Uint8Array(await blob.arrayBuffer()));bytes=a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);}}
+ else bytes=await blob.arrayBuffer();
+ if(new DataView(bytes).getUint32(0,true)!==0x46546c67)throw Error('invalid GLB');
+ return bytes;
+}
+function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg)||(arg==='campus'&&contextBox))return arg;if(!arg)return 'all';for(const [k,v] of bounds){if(arg===v.label||(/^\d$/.test(arg)&&v.label.includes(arg))||(/^(library|lib|도서관)$/i.test(arg)&&v.label.includes('도서관')))return k;}return 'all';}
+(async()=>{try{
+ init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
+ const opts=fetch('./buildings.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const bytes=await readGLB();phase('건물과 나무를 배치하는 중이야.');
+ const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+ const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);world=new Box3().setFromObject(model);
+ if(world.isEmpty()||!world.min.toArray().every(Number.isFinite)||!world.max.toArray().every(Number.isFinite))throw Error('empty scene');
+ boxRadius=Math.max(2,world.min.distanceTo(world.max)*.5);scene.add(model);if(canvasFallback)renderer.prepare(model);indexBounds(await opts);ready=true;disable(false);focus(unwrapKey(q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1))));renderer.render(scene,cam);labels();v.dataset.state='ready';v.dataset.mode='orbit';$('wait').hidden=true;walkControl.enable();if(q.get('mode')==='walk')await walkControl.start(q.get('start')||'h67');
+ }catch(err){console.error('Campus exterior:',err);fail(String(err.message||'').includes('HTTP 404')?'외부 모델 파일을 찾을 수 없어.':'외부 3D 파일을 읽지 못했어. 연결을 확인하고 다시 시도해줘.');}})();

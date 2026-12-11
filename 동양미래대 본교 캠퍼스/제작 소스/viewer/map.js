@@ -1,6 +1,8 @@
 import {replaceHqExteriorReview} from './review_hq_exterior.js';
+import {addHqPlazaRamp,alignHqPlazaRampCollision} from './review_hq_ramp.js';
 import {addHall4EntryExteriorReview,addHall4FieldsidePanelReview} from './review_h4_entry_exterior.js';
 import {addHall6RearPhotoReview} from './review_h6_rear_exterior.js';
+import {applyH8UpperPorch} from './photo_h8_upper_porch.js';
 import { makeDaylight } from './render_environment.js';
 import {finishCampusGlazing} from './campus_glazing.js';
 import {removeLegacyLibraryShelf} from './review_lib_legacy_shelf.js';
@@ -49,11 +51,13 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   const [{scene:model},daylight]=await Promise.all([loadModel(),makeDaylight(renderer,scene)]);
   if(contextLost)return;
   replaceHqExteriorReview(T,model);
+  const hqRamp=addHqPlazaRamp(T,model);
   addHall4EntryExteriorReview(T,model);
   addHall4FieldsidePanelReview(T,model);
   addHall6RearPhotoReview(T,model);
   removeLegacyLibraryShelf(model);
   finishCampusGlazing(T,model);
+  applyH8UpperPorch(T,model);
   const studies=extractRoomStudies(T,model);
   scene.add(model);
   const survey=createSurvey(T,model,scene,renderer,daylight,studies);
@@ -278,7 +282,7 @@ export async function buildMap({THREE:T,OrbitControls,stage,canvas,scope,status,
   if(createPlayer&&(avatar.dataset.src||avatar.textContent.trim())){
     player=await createPlayer({THREE:T,canvas,scene,renderer,camera:perspective,orbitControls:orbit,
       avatarBytes:readAvatar,stage,campusRoot:model,meshes,survey,getScope:()=>outdoorRoutes[view]||({road:'hqstreet',entrance:'1h-4f'}[view])||group,
-      readCollision:async()=>walk.dataset.src?(await fetchAsset(walk)).json():JSON.parse(walk.textContent),
+      readCollision:async()=>alignHqPlazaRampCollision(walk.dataset.src?await (await fetchAsset(walk)).json():JSON.parse(walk.textContent),hqRamp),
       onStart(){
         playing=true;stage.dataset.walking='true';document.body.classList.add('walking-mode');orbit.enabled=false;pan.enabled=false;camera=perspective;
         stage.dataset.projection='perspective';shadow.visible=false;visibleMeshes();caption();updatePins();

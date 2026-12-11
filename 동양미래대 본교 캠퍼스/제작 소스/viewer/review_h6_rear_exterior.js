@@ -1,3 +1,5 @@
+import {addHall6CourtAwning} from './review_h6_court_awning.js';
+import {addHall6BackFins} from './review_h6_back_fins.js';
 // Rear courtyard photo 32: the two dark outer fixtures each have two smaller
 // pale caps. The left, short metal fixture stays exactly as baked.
 const tag='후문 안쪽 현장 30–35 · ';
@@ -25,6 +27,9 @@ function keepSmallCap(T,src){
 }
 
 export function addHall6RearPhotoReview(T,model){
+ // Separate from the existing gate detail; no dependency on that fixture patch.
+ addHall6BackFins(T,model);
+ addHall6CourtAwning(T,model);
  if(model.children.some(o=>o.userData.reviewId===id))return null;
  const body=[],caps=[];
  model.traverse(o=>{

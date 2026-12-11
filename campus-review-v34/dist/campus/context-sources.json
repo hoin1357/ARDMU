@@ -1,0 +1,115 @@
+{
+  "title": "동양미래대학교 주변 건물·도로 3D 검토본 (v18 데이터)",
+  "accessDateUTC": "2026-12-10",
+  "frame": "X/Z campus local metres, Y positive up; coordinates registered via project site_frame.py / WGS84 Web Mercator with GDAL EPSG:5179→4326. v17 campus, trees, roads and building materials left intact. Base boundary has local bulges no greater than 16m; no need to use the supplied source imagery to load this model.",
+  "SeoulOpenBuildingFootprints": {
+    "dataset": "Building-level residential material stock and embodied carbon dataset for South Korea (v3)",
+    "authors": "Bumsuk Seo, Soung jun Park, and Jooyoung Park",
+    "date": "2026-08-11",
+    "version": "v3",
+    "source": "https://zenodo.org/records/21881381",
+    "doi": "10.5281/zenodo.21881381",
+    "regionalFile": "Seoul_residential_stock_EC_v4_5_8.gpkg",
+    "md5": "7f98e6e82fc838ace49e4421ddfb377c",
+    "credit": "Seo, Park & Park; official Korean road-name address building outlines as distributed in the public dataset.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "필요한 구역만 추출·좌표변환·겹침 제거·윤곽 단순화, 층고·색·보이지 않는 면은 모형용 추정. 주소 속성·탄소량은 미포함."
+  },
+  "openStreetMapAndOverture": {
+    "label": "© OpenStreetMap contributors, Overture Maps Foundation",
+    "license": "ODbL 1.0",
+    "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+    "openStreetMap": "https://www.openstreetmap.org/copyright",
+    "sourceRequest": "https://api.openstreetmap.org/api/0.6/map?bbox=126.8626,37.4970,126.8718,37.5052",
+    "overtureVersion": "2026-11-18.0",
+    "overture": "https://stac.overturemaps.org/2026-11-18.0/buildings/catalog.json",
+    "overtureCredits": "https://docs.overturemaps.org/attribution/",
+    "eastAsianFootprints": {
+      "credit": "Qian Shi, Jiajun Zhu, Zhengyu Liu, Haonan Guo, Mengxi Liu, Zihong Liu & Xiaoping Liu",
+      "source": "https://doi.org/10.5281/zenodo.8174931",
+      "license": "CC BY 4.0",
+      "url": "https://creativecommons.org/licenses/by/4.0/"
+    },
+    "changes": "Retained map roof ring geometry where disjoint from the Seoul polygons; road polygons converted from OSM centre-lines (approximate widths); land cover from mapped river, woodland and park boundaries."
+  },
+  "visualVerification": {
+    "satellite": {
+      "source": "Esri World Imagery, Vivid Advanced",
+      "catalog": "https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer",
+      "metadata": "0.5m nominal; metadata source date 2026-01-01 not a verified street-by-street acquisition date.",
+      "envelope": "Checked spatial overlay across the modeled oval, then individually examined problem gaps, large blocks, and edge-building crops. No pixels or imagery metadata containing user content are distributed."
+    },
+    "streetLevel": {
+      "status": "Representative views only. Preserve original surveyed facade/pavement; the latest audit verified designated facade examples, not each back surface. A fresh Kakao session for native west gate returned a temporary error; did not claim live verification of that view.",
+      "references": [
+        {
+          "source": "Kakao Maps Roadview native west gate",
+          "url": "https://map.kakao.com/?panoid=1212986291&pan=52.7&tilt=5&zoom=0",
+          "observed": "original registered campus survey; current cloud browser West Gate pano temporary error"
+        },
+        {
+          "source": "Kakao Maps Roadview registered project rear roads",
+          "url": "https://map.kakao.com/?panoid=1213081027",
+          "observed": "existing campus source observation; not a new door-to-door sweep"
+        },
+        {
+          "source": "2025 Seoul S-Map aerial orthophoto",
+          "url": "https://smap.seoul.go.kr/",
+          "observed": "earlier campus registration DEM/orthophoto context, not an additional date-specific image per asset"
+        }
+      ],
+      "sampledNewObservations": [
+        {
+          "service": "Google Maps Street View",
+          "panoramaId": "Pt_NNYil1cK0qHict0GXNw",
+          "captureMonth": "2018-04",
+          "examples": [
+            {
+              "publicFootprintId": "202862:0.0",
+              "description": "경인로47길 6 코너 벽돌상가. 2018년 로드뷰에서 지상 세 층(맨 위 3F 표기)을 대조, 지붕 높이 추정값 12.31→9.32 m."
+            },
+            {
+              "publicFootprintId": "407459:0.0",
+              "description": "경인로 435 모서리. 도로에서 4개 층렬 대조, 지상 높이 12.31 m 추정 유지."
+            }
+          ],
+          "note": "Viewed directly by delegated reviewer. Observed facade storeys only, not survey-grade heights or any 2026 street-front change. No frame downloaded into the release."
+        },
+        {
+          "service": "Esri ArcGIS World Imagery",
+          "examples": [
+            "경인로47가·나·다길 주택군",
+            "안양천로537가·나·다길 주택군",
+            "중앙로6·8길 주변 도시 블록",
+            "교내 맞은편 고척돔 관리동 일대",
+            "골프 타석 시설의 높고 열린 안전망과 일반 지붕 구분"
+          ]
+        },
+        {
+          "service": "Korean building register public republication / Guro Sungshim official map",
+          "facility": "검진센터 별관 중앙로10-15",
+          "footprint": "407166:0.0",
+          "statedHeightM": 35.47,
+          "statedStoreys": 8,
+          "referenceOfficialLocation": "https://gschealthcare.com/map",
+          "registerMirror": "https://xn--hq1bk10a0wb12g.kr/facility/emission-facility-8t9t1u/",
+          "modelNote": "Location verified from official institution map. Height from republication of Korean national building record, not a measured model height."
+        },
+        {
+          "service": "Esri World Imagery",
+          "outliersOmitted": [
+            "478626",
+            "471586"
+          ],
+          "outliersReduced": [
+            "223515",
+            "222209"
+          ],
+          "check": "Sports field / plaza are not towers. Golf low entrance and short neighbourhood dwelling remain conservative."
+        }
+      ]
+    }
+  },
+  "noImages": "No proprietary aerial image, road-view frame, user photo or raw survey is included. Geometry and graduated heights are reconstruction/visual estimates, not land survey results."
+}

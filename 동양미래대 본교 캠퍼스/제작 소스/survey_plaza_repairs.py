@@ -277,6 +277,15 @@ def western_recess(s):
     s.box("사진의 흰 가로 난간",center,y0+.17,13.22,x1-x0-.05,.21,.74,"chalk")
     s.rod("필로티의 둥근 흰 기둥",(x0+.44,y0+.25,bottom),(x0+.44,y0+.25,top),
           .255,"chalk",sides=20)
+    # P23 and P90 show a closed lower door and a vertical window in the rear
+    # brickwork. Use the registered wall as a backing; no room or route added.
+    from json import loads
+    data = loads(Path(__file__).with_name("viewer").joinpath("h2_portico_photo.json").read_text(encoding="utf-8"))
+    if abs(y1-.06-86.50)>1e-5:
+        raise ValueError("Unexpected surveyed Hall 2 portico wall position")
+    for label,x,y,z,w,d,h,material_key in data["boxes"]:
+        s.box(label,x,y,z,w,d,h,material_key,"facade_detail")
+        s.part_properties[label] = {"photo_h2_portico": data["id"],"estimate":True}
 
 
 def open_western_recess(root):

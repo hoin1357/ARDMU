@@ -75,3 +75,5 @@ def apply(scene, roots):
 
     apply_library(scene, roots)
     hq_east_lights(roots['HQ'])
+    from exterior_library_photo_geometry import align_link_glazing
+    align_link_glazing(roots['LINK'])
