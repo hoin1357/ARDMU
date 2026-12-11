@@ -22,7 +22,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  async function load(){
   if(nav)return nav;
   if(!loading)loading=(async()=>{
-   const resp=await fetch(new URL('./walk.bin?v=unified-v35',location.href),{cache:'no-cache'});
+   const resp=await fetch(new URL('./walk.bin?v=unified-v36',location.href),{cache:'no-cache'});
    if(!resp.ok)throw Error('walk geometry unavailable');
    const a=new Uint8Array(await resp.arrayBuffer()),buf=a[0]===31&&a[1]===139?gunzipSync(a):a;
    const data=JSON.parse(new TextDecoder().decode(buf));
@@ -116,6 +116,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   updateURL(true,key);return true;
  }
  async function enter(key){
+  // Before v36 this shared link pointed to a phantom door in the side window.
+  if(key==='entry-hq1-south_registered_half')key='entry-hq1-link-1';
   if(entering)return false;
   entering=true;button.disabled=true;button.textContent='보행로 여는 중…';
   try{
@@ -151,7 +153,10 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const doors=rig?.list().filter(d=>d.enabled&&nav?.starts['entry-'+d.id])||[];
   const bids={H1:'1h',HQ:'1h',H3:'3h',H4:'4h',H6:'6h',H8:'inside8',LIB:'lib',library:'lib'};
   const b=bids[focus];
-  const match=doors.find(d=>b&&d.floor?.startsWith(b))||((!focus||focus==='all'||focus==='campus')&&doors[0]);
+  // Hall 1's exterior entrance is in the recessed shared lobby. Its backing ground
+  // grid is lib-1f; it must NOT be treated as a library-only door or a missing Hall 1 door.
+  const owns=d=>b==='1h'?d.id.startsWith('hq1-link-'):b==='lib'?(d.id.startsWith('lib')&&d.floor?.startsWith('lib')):b&&d.floor?.startsWith(b);
+  const match=doors.find(owns)||((!focus||focus==='all'||focus==='campus')&&doors[0]);
   return match?'entry-'+match.id:null;
  };
  button.addEventListener('click',()=>{if(mode)exit();else enter(preferredEntrance(viewport.dataset.focus)||defaultPrompts[viewport.dataset.focus]||selected);});

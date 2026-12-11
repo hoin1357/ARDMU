@@ -23,7 +23,12 @@ export function makeDoorDrawCache(renderer){
  function draw(scene,cam,vp,eligible){
   if(!eligible){renderer.render(scene,cam);valid=false;return false;}
   renderer.getDrawingBufferSize(size);
-  if(target.width!==size.x||target.height!==size.y){target.setSize(size.x,size.y);valid=false;}
+  if(target.width!==size.x||target.height!==size.y){
+   // The ordinary framebuffer already has MSAA. Match coverage in the cached
+   // pass as well on moderate viewports, without a second huge MSAA surface.
+   target.samples=size.x*size.y<=1350000?Math.min(2,renderer.capabilities.maxSamples):0;
+   target.setSize(size.x,size.y);valid=false;
+  }
   const prev=renderer.getRenderTarget(),clear=renderer.autoClear,bg=scene.background,mask=cam.layers.mask;
   try{
    renderer.autoClear=true;

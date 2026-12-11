@@ -3,14 +3,17 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {gunzipSync} from 'three/addons/libs/fflate.module.js';
+import {campusHomeDirection,campusHomeFit} from './campus-framing.js';
+import {applyNeighborhoodSurfaces} from './neighborhood-surfaces.mjs';
 import {SoftwareOrbit} from './software.js';
+import {displayPlan,watchDisplayScale} from './zoom-quality.js';
 import {setupWalkControls} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
 const $=id=>document.getElementById(id),v=$('viewer'),stage=$('stage'),select=$('building'),layer=$('markers'),q=new URLSearchParams(location.search),clamp=MathUtils.clamp;
 const scene=new Scene();scene.background=new Color(0xe7eeeb);scene.add(new HemisphereLight(0xfffcef,0xb1c4bd,1.76));
 const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);scene.add(sun);
-const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='all',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
-let doorDraw=null;const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
+const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
+let stopDisplayScale=null,doorDraw=null;const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
 function renderWorld(){
  // Conservative whole-floor rejection only: do not switch floors at doors.
  // A window or doorway remains visually continuous even if the camera is outside.
@@ -26,13 +29,13 @@ function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).di
 function schedule(){if(pending||!ready)return;pending=true;requestAnimationFrame(()=>{pending=false;try{renderWorld();labels();}catch(err){if(!canvasFallback)swap();else fail('이 기기에서 3D 모델을 그리지 못했어.');}});}
 function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight)];}
 function init(sw=false){
- let r;if(!sw){try{r=new WebGLRenderer({antialias:true,alpha:false,powerPreference:'default'});r.setPixelRatio(Math.min(1.65,window.devicePixelRatio||1));r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
+ let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:true,alpha:false,powerPreference:'default'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
  if(sw)r=new SoftwareOrbit();
  renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label','캠퍼스 3D 모형. 드래그나 방향키로 회전하고, 휠이나 두 손가락으로 확대할 수 있어.');stage.replaceChildren(cv);
  orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
  orbit.addEventListener('change',schedule);orbit.addEventListener('start',()=>{autoFrame=false;});
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
- resize?.disconnect();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;cam.updateProjectionMatrix();r.setSize(w,h,false);if(ready&&autoFrame&&!walkControl.active())focus(selected,true);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);sizing();
+ resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;cam.updateProjectionMatrix();if(sw)r.setSize(w,h);else{const p=displayPlan(w,h,false,r.capabilities.maxTextureSize);r.setDrawingBufferSize(w,h,p.ratio);}if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus');else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
 }
 function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
 function fail(detail){ready=false;v.dataset.state='error';disable(true);$('wait').hidden=false;$('loading-title').textContent='캠퍼스를 열지 못했어';$('loading-msg').textContent=detail;$('progress').hidden=true;$('retry').hidden=false;}
@@ -43,8 +46,8 @@ function indexBounds(data){
  const area=data?.__surrounding;
  contextBox=validVec(area?.min)&&validVec(area?.max)?new Box3(new Vector3(...area.min),new Vector3(...area.max)):null;
  if(contextBox?.isEmpty())contextBox=null;
- select.replaceChildren(new Option(contextBox?'캠퍼스와 주변 전체':'캠퍼스 전체','all'));
- if(contextBox)select.add(new Option('캠퍼스 가까이','campus'));
+ select.replaceChildren(new Option('캠퍼스 전체','campus'));
+ if(contextBox)select.add(new Option('주변 거리까지 전체 보기','all'));
  for(const [id,x] of Object.entries(data||{}).sort((a,b)=>sortRank(a[0],a[1]?.label??'')-sortRank(b[0],b[1]?.label??''))){
   if(typeof x!=='object'||!x||!validVec(x.min)||!validVec(x.max)||id==='all'||id==='campus'||id.startsWith('__'))continue;
   const box=new Box3(new Vector3(...x.min),new Vector3(...x.max));if(box.isEmpty()||box.min.distanceTo(box.max)<.01)continue;
@@ -80,20 +83,28 @@ function focus(id,preserve=false){if(!world)return;
   cam.updateProjectionMatrix();orbit.update();autoFrame=false;schedule();return;
  }
  cam.fov=45;
- const row=bounds.get(id),wide=Boolean(!row&&id!=='campus'&&contextBox);
- const box=row?.box||(wide?contextBox.union(campusBox):bounds.size>1?campusBox:world);
- selected=row?id:id==='campus'&&contextBox?'campus':'all';select.value=selected;
- $('place').textContent=row?.label||(wide?'캠퍼스와 주변 전체':selected==='campus'?'캠퍼스 가까이':'캠퍼스 전체');v.dataset.focus=selected;
- const center=box.getCenter(new Vector3()),diag=Math.max(1,box.min.distanceTo(box.max)),off=preserve?cam.position.clone().sub(orbit.target).normalize():row?dirHome.clone():(cam.aspect<.95?new Vector3(1.15,1.30,.43):new Vector3(.46,1.18,1.16)).normalize();
+ const row=bounds.get(id),wide=Boolean(!row&&id==='all'&&contextBox);
+ const box=row?.box||(wide?contextBox.clone().union(campusBox):bounds.size>1?campusBox:world);
+ selected=row?id:wide?'all':'campus';select.value=selected;
+ $('place').textContent=row?.label||(wide?'캠퍼스와 주변 거리':'캠퍼스 전체');v.dataset.focus=selected;
+ const isCampus=!row&&!wide&&bounds.size>1;
+ const center=box.getCenter(new Vector3()),off=preserve?cam.position.clone().sub(orbit.target).normalize():row?dirHome.clone():isCampus?campusHomeDirection(cam.aspect):(cam.aspect<.95?new Vector3(1.15,1.30,.43):new Vector3(.46,1.18,1.16)).normalize();
  if(off.lengthSq()<.8)off.copy(dirHome);right.crossVectors(new Vector3(0,1,0),off).normalize();up.crossVectors(off,right).normalize();
  const tanV=Math.tan(MathUtils.degToRad(cam.fov/2)),tanH=tanV*cam.aspect;let need=1;
- const fitBoxes=!row&&!wide&&bounds.size>1?[...bounds.values()].map(b=>b.box):[box];for(const b of fitBoxes)for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){co.set(x,y,z).sub(center);need=Math.max(need,co.dot(off)+Math.max(Math.abs(co.dot(right))/tanH,Math.abs(co.dot(up))/tanV));}
- const distance=Math.max(diag*.36,need*1.095);orbit.target.copy(center);cam.position.copy(center).addScaledVector(off,distance);orbit.minDistance=Math.max(.8,boxRadius*.002);orbit.maxDistance=Math.max(distance*3,boxRadius*9);cam.near=Math.max(.04,boxRadius/4000);cam.far=Math.max(500,boxRadius*16+distance*3);cam.updateProjectionMatrix();orbit.update();autoFrame=true;schedule();
+ const fit= isCampus ? campusHomeFit([...bounds.values()].map(b=>b.box),center,off,right,up,tanV,cam.aspect) : null;
+ // Keep the original full-neighbourhood dolly range even though home is closer.
+ const extent=isCampus&&contextBox?contextBox.clone().union(campusBox):box,extentCenter=extent.getCenter(new Vector3());
+ const rangeOff=isCampus&&contextBox?(cam.aspect<.95?new Vector3(1.15,1.30,.43):new Vector3(.46,1.18,1.16)).normalize():off;
+ const rangeRight=isCampus&&contextBox?new Vector3().crossVectors(new Vector3(0,1,0),rangeOff).normalize():right,rangeUp=isCampus&&contextBox?new Vector3().crossVectors(rangeOff,rangeRight).normalize():up;
+ for(const b of [extent])for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){co.set(x,y,z).sub(extentCenter);need=Math.max(need,co.dot(rangeOff)+Math.max(Math.abs(co.dot(rangeRight))/tanH,Math.abs(co.dot(rangeUp))/tanV));}
+ const extentDistance=Math.max(Math.max(1,extent.min.distanceTo(extent.max))*.36,need*1.095),distance=fit?fit.distance:extentDistance;
+ if(fit)center.copy(fit.center);
+ orbit.target.copy(center);cam.position.copy(center).addScaledVector(off,distance);orbit.minDistance=Math.max(.8,boxRadius*.002);orbit.maxDistance=Math.max(distance*3,extentDistance*3,boxRadius*9);cam.near=Math.max(.04,boxRadius/4000);cam.far=Math.max(500,boxRadius*16+distance*3);cam.updateProjectionMatrix();orbit.update();autoFrame=true;schedule();
 }
 function zoom(factor){if(!ready)return;autoFrame=false;const d=cam.position.clone().sub(orbit.target),n=clamp(d.length()*factor,orbit.minDistance,orbit.maxDistance);if(d.lengthSq()>0){cam.position.copy(orbit.target).add(d.setLength(n));orbit.update();schedule();}}
 function rotate(dx,dy){if(!ready)return;autoFrame=false;const off=cam.position.clone().sub(orbit.target),s=new Spherical().setFromVector3(off);s.theta+=dx;s.phi=clamp(s.phi+dy,orbit.minPolarAngle,orbit.maxPolarAngle);cam.position.copy(orbit.target).add(dv.setFromSpherical(s));orbit.update();schedule();}
-$('all').onclick=$('home').onclick=()=>focus('all');$('zoomIn').onclick=()=>zoom(.80);$('zoomOut').onclick=()=>zoom(1.25);$('tags').onclick=()=>{tags=!tags;$('tags').setAttribute('aria-pressed',String(tags));labels();};$('retry').onclick=()=>location.reload();select.onchange=()=>focus(select.value);
-document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':focus('all');break;default:hit=false;}if(hit)e.preventDefault();});
+$('all').onclick=$('home').onclick=()=>focus('campus');$('zoomIn').onclick=()=>zoom(.80);$('zoomOut').onclick=()=>zoom(1.25);$('tags').onclick=()=>{tags=!tags;$('tags').setAttribute('aria-pressed',String(tags));labels();};$('retry').onclick=()=>location.reload();select.onchange=()=>focus(select.value);
+document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':focus('campus');break;default:hit=false;}if(hit)e.preventDefault();});
 const walkControl=setupWalkControls({
  viewport:v,canvasHost:stage,camera:cam,changed:schedule,setLayout:schedule,
  setControls(on){if(orbit)orbit.enabled=on;cam.userData.walk=!on;},
@@ -104,7 +115,7 @@ const walkControl=setupWalkControls({
 const progress=$('progress'),msg=$('loading-msg');
 function phase(text){progress.removeAttribute('value');msg.textContent=text;}
 async function readGLB(){
- const response=await fetch('./campus.bin?v=unified-v35',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);let blob;
+ const response=await fetch('./campus.bin?v=unified-v36',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);let blob;
  if(response.body&&typeof TransformStream!=='undefined'){
   let total=+(response.headers.get('content-length')||0),seen=0,last=0;
   const meter=new TransformStream({transform(bytes,controller){seen+=bytes.byteLength;const now=performance.now();if(now-last>145||seen===total){last=now;msg.textContent='캠퍼스 통합 모델 읽는 중 · '+(seen/1048576).toFixed(1)+' MB';if(total){progress.max=total;progress.value=Math.min(seen,total);}}controller.enqueue(bytes);}});blob=await new Response(response.body.pipeThrough(meter)).blob();
@@ -115,14 +126,21 @@ async function readGLB(){
  if(new DataView(bytes).getUint32(0,true)!==0x46546c67)throw Error('invalid GLB');
  return bytes;
 }
-function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg)||(arg==='campus'&&contextBox))return arg;if(!arg)return 'all';for(const [k,v] of bounds){if(arg===v.label||(/^\d$/.test(arg)&&v.label.includes(arg))||(/^(library|lib|도서관)$/i.test(arg)&&v.label.includes('도서관')))return k;}return 'all';}
+function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='all'||arg==='surroundings')return contextBox?'all':'campus';if(!arg||arg==='campus')return 'campus';for(const [k,v] of bounds){if(arg===v.label||(/^\d$/.test(arg)&&v.label.includes(arg))||(/^(library|lib|도서관)$/i.test(arg)&&v.label.includes('도서관')))return k;}return 'campus';}
 (async()=>{try{
  init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
  const navReady=walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
- const opts=fetch('./buildings.json?v=unified-v35',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const opts=fetch('./buildings.json?v=unified-v36',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
  const bytes=await readGLB();phase('건물 안팎과 나무를 함께 배치하는 중이야.');
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
- const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);world=new Box3().setFromObject(model);
+ const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);
+ phase('학교 밖 건물의 표면을 준비하고 있어.');
+ const surfaces=await applyNeighborhoodSurfaces(model,renderer,canvasFallback).catch(err=>{console.warn('Surrounding surfaces:',err);return{};});
+ v.dataset.roofPhotoTriangles=String(surfaces.roof?.domePhotoFaces||0);
+ v.dataset.surroundingRoofs=String(surfaces.roof?.mappedRoofCount||0);
+ v.dataset.streetMaterialPanels=String(surfaces.street?.applied||0);
+ v.dataset.streetMaterialBuildings=(surfaces.street?.buildings||[]).join(',');
+ model.updateMatrixWorld(true);world=new Box3().setFromObject(model);
  if(world.isEmpty()||!world.min.toArray().every(Number.isFinite)||!world.max.toArray().every(Number.isFinite))throw Error('empty scene');
  boxRadius=Math.max(2,world.min.distanceTo(world.max)*.5);scene.add(model);
  // One scene, one parse. All geometry, shaders, and walk grids are prepared

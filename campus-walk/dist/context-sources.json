@@ -111,5 +111,260 @@
       ]
     }
   },
-  "noImages": "No proprietary aerial image, road-view frame, user photo or raw survey is included. Geometry and graduated heights are reconstruction/visual estimates, not land survey results."
+  "noImages": "No proprietary aerial image, road-view frame, user photo or raw survey is included. Geometry and graduated heights are reconstruction/visual estimates, not land survey results.",
+  "v36RoofSurfaces": {
+    "title": "주변 지붕: 위성 실사진·색상 표본·추정 재질 구분",
+    "sceneId": "S2B_52SCG_20261008_0_L2A",
+    "acquiredUTC": "2026-10-08T02:27:12.132000Z",
+    "image": "Contains modified Copernicus Sentinel data (2026). ESA / EU Copernicus Sentinel-2B Level-2A, 10 m red/green/blue surface reflectance converted to sRGB.",
+    "source": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_52SCG_20261008_0_L2A",
+    "STAC": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-l2a/items/S2B_52SCG_20261008_0_L2A",
+    "qualityMask": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/SCL.tif",
+    "license": "https://cds.climate.copernicus.eu/licences/ec-sentinel",
+    "publishedSpectralBands": {
+      "red": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/B04.tif",
+      "green": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/B03.tif",
+      "blue": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/52/S/CG/2026/10/S2B_52SCG_20261008_0_L2A/B02.tif"
+    },
+    "rendition": "RGB from original Sentinel-2 surface reflectance B04/B03/B02, scale .0001 (earthsearch:boa_offset_applied = true; do not double-subtract BOA offset), then sRGB transfer; not clipped display TCI.",
+    "protection": {
+      "observedCampusOverlapBeforeConservativeGuardM2": 0,
+      "campusGroundAndBuildingGuard": "Union of native campus boundary, OSM campus parcel, exact H2 through H8 footprint and conservative Hall 1 + Library public bounding footprint. Also only exact original exterior triangle vertices may match.",
+      "candidateNeighbourRoofsExcludedToProtectCampus": [
+        "202862:0.0"
+      ]
+    },
+    "pixelRegistration": "EPSG:32652, pixel size 10 m, true colour, fixed model→site_frame→WGS84→UTM registration; verified using original site_frame, footprint rings aligned independently with existing aerial visual reference. No Google/Esri/Kakao/Seoul map imagery/restricted user material redistributed.",
+    "photoTextured": [
+      {
+        "id": "Gocheok Sky Dome, native source 4835 roof only",
+        "pixelCountStrict": 141,
+        "roofProjectedAreaM2": 27767,
+        "edgePolicy": "Atlas samples must be class 5 (built/nonvegetated), with entire 10 m grid cell + 2 m margin + building-height × tan(2.805°) inside the existing roof outline. Filtered/marginal cells extended only from nearest valid roof cell. Not a drone survey; no invented raster resolution."
+      }
+    ],
+    "satelliteColourOnly": {
+      "595920:0.0": {
+        "sampleCenters10m": [
+          [
+            45,
+            101
+          ],
+          [
+            46,
+            101
+          ]
+        ],
+        "sRGB": [
+          136,
+          134,
+          132
+        ],
+        "acceptedSampleCount": 2
+      },
+      "562265:0.0": {
+        "sampleCenters10m": [
+          [
+            35,
+            70
+          ]
+        ],
+        "sRGB": [
+          110,
+          111,
+          106
+        ],
+        "acceptedSampleCount": 1
+      },
+      "595921:0.0": {
+        "sampleCenters10m": [
+          [
+            47,
+            104
+          ]
+        ],
+        "sRGB": [
+          121,
+          120,
+          114
+        ],
+        "acceptedSampleCount": 1
+      },
+      "544561:0.0": {
+        "sampleCenters10m": [
+          [
+            60,
+            19
+          ],
+          [
+            60,
+            20
+          ]
+        ],
+        "sRGB": [
+          84,
+          82,
+          78
+        ],
+        "acceptedSampleCount": 2
+      },
+      "528710:0.0": {
+        "sampleCenters10m": [
+          [
+            55,
+            108
+          ]
+        ],
+        "sRGB": [
+          77,
+          79,
+          79
+        ],
+        "acceptedSampleCount": 1
+      },
+      "224782:0.0": {
+        "sampleCenters10m": [
+          [
+            30,
+            47
+          ]
+        ],
+        "sRGB": [
+          132,
+          134,
+          133
+        ],
+        "acceptedSampleCount": 1
+      }
+    },
+    "estimatedMappedRoofs": 500,
+    "otherRoofTreatment": "Procedurally authored fine granular waterproofing/mineral/metal colour families; existing base roof classification is approximate. No invented rooftop equipment or photographic detail. Earth Search STAC/COG.",
+    "geometrySource": "See context-sources.json for credits: Seo, Park & Park (CC BY 4.0); OSM, Overture (ODbL); East Asian building outlines Shi et al. (CC BY 4.0). Footprint positions, heights, walk surfaces, walls unchanged.",
+    "additionalImageryChecks": {
+      "OpenAerialMap": "No survey in entire model bbox, API: https://api.openaerialmap.org/meta?bbox=126.8600,37.4945,126.8750,37.5070&limit=1. This catalogue is not distributed as imagery.",
+      "NGII": "Official high-resolution raw orthophoto catalogue: https://www.data.go.kr/data/15059919/fileData.do (12 cm urban aerial sources); original TIFF delivered through the NGII mass-file client, not obtained. No unauthorized WMTS keys or site tiles reused.",
+      "alternativeAcquisition": {
+        "scene": "S2C_52SCG_20261122_0_L2A",
+        "fullClearDomeCells": 69,
+        "selectedSceneFullClearDomeCells": 141,
+        "selection": "Use a single physical acquisition with better clear interior coverage; imagery dates are not mixed."
+      }
+    },
+    "publishedRasterRecipe": {
+      "sourceCRS": "EPSG:32652",
+      "cropWindowUTMMeters": [
+        310880,
+        4153220,
+        312120,
+        4151940
+      ],
+      "RGBGridPixelSizeMeters": 10,
+      "sceneClassificationResolutionMeters": 20,
+      "previewReferenceOnly": false,
+      "roofInteriorCellDefinition": "Entire 10x10 m cell within the public footprint buffered inward by 2 m plus building height × tan(scene incidence angle 2.805°); only Sentinel scene classification 5 allowed. Nearest valid sample extension only, never ground pixels.",
+      "streetPixelsOrPrivateReferenceImagesInPublishedAtlas": 0
+    }
+  },
+  "v36StreetFacades": {
+    "title": "교외 건물 입면: 서울 경관기록 사진과 현장 자료",
+    "version": 36,
+    "attribution": "서울경관기록화 사업 2019/2020, 서울특별시. 서울연구데이터서비스, 서울연구원. A Photographic Record of Seoul, Seoul Metropolitan Government.",
+    "sourcePolicy": "https://data.si.re.kr/node/65064",
+    "assetLicense": "서울사진 각각 공공누리 제1유형·CC BY 4.0. 사진 유래 텍스처에도 CC BY 4.0을 적용합니다.",
+    "licenseUrls": [
+      "https://creativecommons.org/licenses/by/4.0/",
+      "https://www.kogl.or.kr/info/licenseType1.do"
+    ],
+    "archive": [
+      {
+        "id": "06G02105Dc20000",
+        "url": "https://data.si.re.kr/node/57834",
+        "date": "2020-01",
+        "use": "구로성심병원 본관 경인로쪽 상층: 창과 밝은 석재만 사다리꼴로 잘라 정면에 맞춰 투영"
+      },
+      {
+        "id": "06G00808Db60000",
+        "url": "https://data.si.re.kr/photo/06G00808Db60000",
+        "date": "2020-01",
+        "use": "경인로 435 교차로의 진갈색 외벽과 밝은 창틀 실제 픽셀; 짧은 모서리에는 같은 건물의 벽돌·창 조각을 재배치"
+      },
+      {
+        "id": "06G00803Db72000",
+        "url": "https://data.si.re.kr/photo/06G00803Db72000",
+        "date": "2020-01",
+        "use": "거리 사진과 독립된 고각 사진. 경인로 435의 모서리 창 폭 대조. 47길 23 미림빌딩은 위치·네 칸 청록 유리·밝은 수직 기둥을 대조한 추정 재구성"
+      }
+    ],
+    "buildingIdentityReferences": [
+      "https://gurosungsim.co.kr/direction",
+      "https://www.guro.go.kr/www/selectBbsNttView.do?bbsNo=665&key=1793&nttNo=22735"
+    ],
+    "method": "기존 모형의 보이는 교외 수직 벽 삼각형만 찾아 같은 자리에 교체. 사진은 사다리꼴 보정·자르기·리샘플링·압축. 건물 전체 스캔 또는 2026년 현황 사진이 아님. 확인하지 못한 층·후면·출입구·간판은 기존 상태를 유지. 구청 사진은 참고만 했으며, 픽셀을 넣지 않았습니다.",
+    "panels": [
+      {
+        "key": "427-본관",
+        "id": "507976:0.0",
+        "address": "구로성심병원 본관, 경인로 427",
+        "class": "실제 건물 사진의 창·석재 구역",
+        "source": [
+          "06G02105Dc20000",
+          "06G00808Db60000"
+        ],
+        "scope": "본관의 경인로쪽 높은 면; 병원 이름과 출입구, 별관 및 유사 창을 가진 학교 건물 제외"
+      },
+      {
+        "key": "435-경인로-긴면",
+        "id": "407459:0.0",
+        "address": "경인로 435",
+        "class": "실제 건물 사진의 상층",
+        "source": [
+          "06G00808Db60000",
+          "06G00803Db72000"
+        ],
+        "scope": "긴 갈색 벽돌면과 폭이 다른 창; 1층 점포와 간판은 제외"
+      },
+      {
+        "key": "435-경인로-짧은모서리",
+        "id": "407459:0.0",
+        "class": "같은 건물의 실제 사진 조각으로 추정 재구성",
+        "source": [
+          "06G00808Db60000",
+          "06G00803Db72000"
+        ],
+        "scope": "모서리의 좁은 창 및 가까운 벽의 벽돌 샘플. 실측 또는 정면 사진을 그대로 입힌 면이 아님"
+      },
+      {
+        "key": "47길23-삼각지공원-상층",
+        "id": "203187:0.0",
+        "address": "경인로47길 23 미림빌딩",
+        "class": "사진을 참고해 새로 그린 상층 입면(실사 아님)",
+        "source": [
+          "06G00803Db72000"
+        ],
+        "scope": "삼각지공원 방향의 네 유리 구획과 사이 기둥. 저해상도 고각 사진 픽셀을 큰 벽으로 그대로 확대하지 않음. 창 사이 거리와 정확한 높이는 추정"
+      }
+    ],
+    "untouched": [
+      "학교 건물·교내 문/창문",
+      "고척돔과 독립 미술품",
+      "보이지 않는 후면",
+      "그 외 공공 건물윤곽의 입면",
+      "가정집 내부·사람·차량·번호판"
+    ],
+    "view": {
+      "eye": [
+        32,
+        17,
+        90
+      ],
+      "target": [
+        -26,
+        13,
+        80
+      ],
+      "units": "campus local metres"
+    },
+    "alt": "구로성심병원 본관은 밝은 석재 안에 청록색 사각창이 반복됩니다. 교차로의 경인로 435에는 갈색 벽돌과 밝은 프레임의 폭이 다른 창이 있습니다. 미림빌딩은 밝은 기둥 사이에 청록 유리 칸을 재구성했습니다."
+  },
+  "v36SchoolScope": "이 경관 이미지·재질 처리는 학교 밖 건물에만 적용했습니다. 교내 창과 정문 모델 수정은 별도의 공간 보정입니다."
 }
