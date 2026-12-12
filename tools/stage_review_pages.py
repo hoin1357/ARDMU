@@ -72,7 +72,7 @@ def stage_integrated(root, revision):
                     "--output", str(output / "campus.bin")], check=True)
     if hashlib.sha256((output / "campus.bin").read_bytes()).hexdigest() != manifest["campus.bin"]:
         raise ValueError("Unified campus GLB did not reconstruct to the exact verified bytes")
-    info = {"revision": revision, "review": "v45",
+    info = {"revision": revision, "review": "v46",
             "campus_walk": "campus-walk/", "previous_interior": f"{REVIEW}/dist/",
             "previous_exterior": f"{REVIEW}/dist/campus/", "verified_files": len(manifest)}
     (root / "pages-review.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")

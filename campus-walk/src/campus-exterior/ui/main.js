@@ -199,14 +199,24 @@ const walkControl=setupWalkControls({
 const progress=$('progress'),msg=$('loading-msg');
 function phase(text){progress.removeAttribute('value');msg.textContent=text;}
 async function readGLB(){
- const response=await fetch('./campus.bin?v=unified-v36',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);let blob;
+ const response=await fetch('./campus.bin?v=unified-v36',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);
+ let download=response;
  if(response.body&&typeof TransformStream!=='undefined'){
   let total=+(response.headers.get('content-length')||0),seen=0,last=0;
-  const meter=new TransformStream({transform(bytes,controller){seen+=bytes.byteLength;const now=performance.now();if(now-last>145||seen===total){last=now;msg.textContent='캠퍼스 통합 모델 읽는 중 · '+(seen/1048576).toFixed(1)+' MB';if(total){progress.max=total;progress.value=Math.min(seen,total);}}controller.enqueue(bytes);}});blob=await new Response(response.body.pipeThrough(meter)).blob();
- }else blob=await response.blob();
- let magic=new Uint8Array(await blob.slice(0,4).arrayBuffer()),bytes;
- if(magic[0]===31&&magic[1]===139){phase('압축을 풀고 있어.');if(typeof DecompressionStream!=='undefined')bytes=await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();else{const a=gunzipSync(new Uint8Array(await blob.arrayBuffer()));bytes=a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);}}
- else bytes=await blob.arrayBuffer();
+  const meter=new TransformStream({transform(bytes,controller){seen+=bytes.byteLength;const now=performance.now();if(now-last>145||seen===total){last=now;msg.textContent='캠퍼스 통합 모델 읽는 중 · '+(seen/1048576).toFixed(1)+' MB';if(total){progress.max=total;progress.value=Math.min(seen,total);}}controller.enqueue(bytes);}});
+  download=new Response(response.body.pipeThrough(meter));
+ }
+ // A large Response.blob() can fail even after HTTP 200. Keep the download in memory.
+ let bytes=await download.arrayBuffer();
+ const data=new Uint8Array(bytes);
+ if(data[0]===31&&data[1]===139){
+  phase('압축을 풀고 있어.');
+  if(typeof DecompressionStream!=='undefined'){
+   bytes=await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }else{
+   const a=gunzipSync(data);bytes=a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);
+  }
+ }
  if(new DataView(bytes).getUint32(0,true)!==0x46546c67)throw Error('invalid GLB');
  return bytes;
 }
