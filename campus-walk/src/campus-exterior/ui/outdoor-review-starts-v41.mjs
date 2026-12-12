@@ -6,6 +6,10 @@ const starts = [
  ['review-h5-bricks','5호관 · 숫자 5가 있는 벽돌 외벽',[-38.2,12.6726,-89.7],.1132,-.0254,'base'],
  ['h5-rear-walk','5호관 · 뒤 골목에서 외벽 보기',[-60,12.028,-123],2.393,.255,'base'],
  ['h2-outside-walk','2호관 · 건물 바깥 보기',[93,6.943,-44],-.234,.20,'base'],
+ ['h6-rear-walk','6호관 · 농구장 쪽 후문',[-146.4014,13.0492,-105.9292],.2794,-.0492,'base'],
+ ['h6-field-walk','6호관 · 운동장 방구망',[-104,12.3898,-40],-.245,-.0197,'base'],
+ ['h7-return-walk','7호관 · 셔터 앞 벽돌길',[-145.401,17.4635,-138.51],-1.73,-.60,'base'],
+ ['h7-hedge-walk','7호관 · 계단 아래 화단과 난간',[-145.2531,17.4977,-139.5338],-3.137,-.6041,'route'],
  ['h7-entry-rail-walk','7호관 · 입구에서 난간 보기',[-145.48,21.5822,-161.52],2.7873,-.0886,'route'],
  ['h7-side-below-walk','7호관 · 아래 길에서 올려다보기',[-150.8,16.9141,-136.85],.1072,.268,'route'],
  ['h7-bench-walk','7호관 · 벤치와 난간',[-135.93,21.4212,-161.76],-2.3998,-.0776,'route'],
@@ -22,6 +26,7 @@ export function registerExteriorReviewStarts(data) {
 // Preserve door destinations and all archival anchors. Explicit details should never
 // send the visitor to the most recently viewed unrelated building.
 export const exteriorFocusStarts=Object.freeze({
+ 'h6-rear-doors':'h6-rear-walk','h6-field-south':'h6-field-walk','shot-return':'h7-return-walk','shot-hedge':'h7-hedge-walk',
  'h8-stairs':'h8-west-stair-field','h8-turn':'h8-west-stair-turn',
  'h4-rear-review':'review-h4-field-ramp',H5:'h5-rear-walk','h5-back':'h5-rear-walk',H2:'h2-outside-walk',
  'h7-entry-to-rail':'h7-entry-rail-walk','h7-bench-rail':'h7-bench-walk','h7-side-from-below':'h7-side-below-walk','h7-shutter-oblique':'h7-side-below-walk','h7-shutter-section':'h7-side-below-walk',

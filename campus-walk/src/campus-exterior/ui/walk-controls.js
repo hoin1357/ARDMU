@@ -60,7 +60,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   return d;
  }
  function aim(moving=avatarMoving){
-  const h=state.y+1.64, c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
+  const h=state.y+1.57, c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
   const d=avatar?cameraBoom(f,z):0,third=d>=.78;
   if(third){
    const height=flight?1.62-Math.sin(pitch)*d:clip(1.61-Math.sin(pitch)*d,1.08,2.03);
@@ -78,7 +78,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   viewport.dataset.walkYaw=state.yaw.toFixed(4);
   viewport.dataset.walkZone=flight?'flight':state.floor||state.zone||state.r||'outside';
   const zone=state.floor||state.zone||(typeof state.r==='string'&&!['base','route'].includes(state.r)?state.r:null);
-  const adjusted=floorLabel(zone);
+  const sharedLobby=zone==='floor:lib-1f'&&state.x>=36.83&&state.x<=43.63&&state.z>=-14.84&&state.z<=-10.95;
+  const adjusted=sharedLobby?'1호관·도서관 1층 공용 로비':floorLabel(zone);
   const place=flight?(avatar?'동그래 자유 비행':'캠퍼스 자유 비행'):(adjusted||nav.starts[selected]?.name||'캠퍼스 외부')+(avatar?' · 동그래':' · 1인칭');
   if(el('place').textContent!==place)el('place').textContent=place;
   refreshDoor();changed();
@@ -302,7 +303,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    el('all').hidden=true;el('tags').hidden=true;
    const cv=getStage();if(cv)cv.setAttribute('aria-label','캠퍼스 1인칭. WASD나 방향키로 이동, 스페이스로 비행과 착지, 드래그로 둘러보기.');
    button.setAttribute('aria-pressed','true');button.textContent='회전 보기';
-   camera.fov=64;camera.near=.065;camera.far=380;camera.updateProjectionMatrix();
+   camera.fov=66;camera.near=.024;camera.far=380;camera.updateProjectionMatrix();
    if(!options.some(relocate))throw Error('no available starting points');
    cv?.focus({preventScroll:true});setLayout();
    if(avatarFromLink&&!avatar&&!initialAvatarTried){initialAvatarTried=true;void changeAvatar(true);}

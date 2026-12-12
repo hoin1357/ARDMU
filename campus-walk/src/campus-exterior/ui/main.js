@@ -8,6 +8,7 @@ import {restoreCentralPlazaSettsV42} from './plaza-east-pavers-v42.mjs';
 import {applyPlazaPavingPhotoV42} from './plaza-paving-photo-v42.mjs';
 import {installInteriorViewMasks} from './interior-view-v41.mjs';
 import {masks as interiorMaskData} from './interior-mask-data-v41.mjs';
+import {roomMasks,restoreEntranceGlass,restoreFloorFinishes} from './interior-photo-v47.mjs';
 import {restoreHall6Rear} from './hall6-rear-v40.mjs';
 import {restorePlazaModel} from './hq4-plaza-v40.mjs';
 import {restoreH3OperableGlass} from './h3-operable-glass-v43.mjs';
@@ -32,8 +33,19 @@ import {displayPlan,watchDisplayScale} from './zoom-quality.js';
 import {setupWalkControls} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
 const $=id=>document.getElementById(id),v=$('viewer'),stage=$('stage'),select=$('building'),layer=$('markers'),q=new URLSearchParams(location.search),clamp=MathUtils.clamp;
-const scene=new Scene();scene.background=new Color(0xe7eeeb);scene.add(new HemisphereLight(0xfffcef,0xb1c4bd,1.76));
+const scene=new Scene();scene.background=new Color(0xe7eeeb);
+const sky=new HemisphereLight(0xfffcef,0xb1c4bd,1.76);scene.add(sky);
 const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);scene.add(sun);
+let interiorLight=false;
+function lightRoom(inside){
+ if(inside===interiorLight)return;
+ interiorLight=inside;
+ // Match the reviewed floors' light rig while standing inside.
+ sky.color.setHex(inside?0xfaf8f1:0xfffcef);sky.groundColor.setHex(inside?0xafb1a9:0xb1c4bd);sky.intensity=inside?1.62:1.76;
+ sun.color.setHex(inside?0xfff7ea:0xfff9ec);sun.intensity=inside?1.2:1.52;
+ if(inside)sun.position.set(-25,35,18);else sun.position.set(-115,195,114);
+ sun.updateMatrixWorld(true);
+}
 const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
 let stopDisplayScale=null,doorDraw=null,hall1AtriumSkin=null,hall4RearRestore=null,h8GroundSkin=null,interiorViewMasks=null,h1PlazaFacing=null,h23Photo=null;
 const neighborhoodLegend=bindNeighborhoodLegend({showExterior:()=>{if(ready&&contextBox)focus('all');},showDetail:id=>{if(ready&&spots.has(id))focus(id);}});
@@ -51,6 +63,7 @@ function renderWorld(){
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,v.dataset.walkZone,cam.position);
  for(const {node,box} of floorBoxes)node.visible=drawFrustum.intersectsBox(box)&&(!(hall1Room==='atrium'||hall1Room==='lounge')||node.userData.dmuFloor!=='1h-4f');
  const zone=v.dataset.walkZone;
+ lightRoom(!!(cam.userData.walk&&zone?.startsWith('floor:')));
  v.dataset.h3OutsideWindowClear=String(h23Photo?.update(cam.userData.walk,zone)??false);
  v.dataset.h1PlazaFacingOutside=String(h1PlazaFacing?.update(cam.userData.walk,zone)??false);
  const hall1Inside=cam.userData.walk&&(zone==='floor:1h-1f'||zone==='floor:1h-4f'||zone==='floor:lib-1f');
@@ -272,7 +285,9 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  if(river?.applied){v.dataset.anyangcheonRoadTriangles=String(river.additionalTriangles);v.dataset.anyangcheonArea=String(river.surfaceM2);}
 
  hall1AtriumSkin=applyHall1AtriumRestore(model);
- interiorViewMasks=installInteriorViewMasks(model,interiorMaskData);
+ restoreFloorFinishes(model,canvasFallback);
+ v.dataset.entrancePanes=String(restoreEntranceGlass(model));
+ interiorViewMasks=installInteriorViewMasks(model,[...interiorMaskData,...roomMasks]);
  v.dataset.interiorV41Faces=String(interiorViewMasks.faceCount);
  v.dataset.interiorV41Errors=String(interiorViewMasks.errors.length);
  if(interiorViewMasks.errors.length)console.warn('Interior face verification',interiorViewMasks.errors);
