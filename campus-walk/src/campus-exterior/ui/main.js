@@ -112,6 +112,7 @@ function floorDetail(node){
 }
 let exteriorFit;
 function renderWorld(){
+ if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  const travelZone=v.dataset.walkZone;
  const zone=!structure&&cam.userData.walk&&travelZone==='flight'?flightInterior(cam.position):travelZone;
@@ -278,6 +279,7 @@ $('all').onclick=$('home').onclick=showFull;$('zoomIn').onclick=()=>zoom(.80);$(
 document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':showFull();break;default:hit=false;}if(hit)e.preventDefault();});
 const donggrae=createDonggraeView(scene);
 const walkControl=setupWalkControls({
+ pushBall:(state,dx,dz)=>{if(!canvasFallback)exteriorFit?.pitch?.push(state,dx,dz);},
  viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
  setControls(on){
   if(orbit)orbit.enabled=on;
@@ -473,9 +475,11 @@ async function showStructure(){
  const h67Photo=applyH67PhotoV42(model);v.dataset.h7PhotoBedSegments=String(h67Photo.bedSegments||0);v.dataset.h7PhotoBark=String(h67Photo.barkSourceFaces||0);v.dataset.h7PhotoPierBricks=String(h67Photo.pierBricks||0);
  v.dataset.campusJoinFaces=String(fitCampusJoins(model));
  fitSurvey(model,false);
- exteriorFit=fitExterior(model);
+ exteriorFit=fitExterior(model,!canvasFallback);
  if(!canvasFallback)addPlazaWater(model,scene,renderer,schedule);
  walkControl.registerExterior((s,x,z)=>{
+  const goal=exteriorFit.pitch?.sample(s,x,z);
+  if(goal!==undefined)return goal;
   const water=canvasFallback?undefined:plazaWaterWalk(s,x,z);
   return water===undefined?exteriorFit.sample(s,x,z):water;
  });

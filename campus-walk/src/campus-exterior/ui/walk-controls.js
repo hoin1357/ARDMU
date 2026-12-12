@@ -35,7 +35,7 @@ export function registeredWalkData(bytes,sharedEntry=true){
  return data;
 }
 
-export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,setLayout,getStage,getFlightBox,enterOrbit,doorMoved,donggrae,hasAvatarGraphics,structure=false}){
+export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,setLayout,getStage,getFlightBox,enterOrbit,doorMoved,pushBall,donggrae,hasAvatarGraphics,structure=false}){
  const el=id=>document.getElementById(id),button=el('toggleWalk'),select=el('walkStart'),pad=el('walkPad'),tip=el('walkStatus'),doorBtn=el('doorAction'),
        thumb=el('walkThumb'),flightControls=el('flightControls'),flightVertical=el('flightVertical'),flyButton=el('toggleFlight'),avatarButton=el('toggleAvatar'),
        defaultPrompts={main:'main',field:'field',LIB:'library',H6:'h67',H7:'h7','library-terrace':'library','h6-rear':'h67','h6-covered':'h67','h67-steps':'h67','h67-turn':'fork','h67-gate':'fork','transition-floor':'transition','h7-rear':'fork','h7-shelter':'h7','h7-court':'h7','h7-side-door':'h7','h7-front-entry':'h7entry'};
@@ -188,7 +188,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(car?.arrived){
    selected='lift-'+car.arrived.id;select.value=selected;viewport.dataset.walkStart=selected;
    updateURL(true,selected);avatarAngle=-state.yaw;pitch=-.08;aim();
-   activeTip(car.arrived.from+'에 도착했어. 앞으로 걸어서 내려.');
+   activeTip(car.arrived.id==='h4-6'?'6층이야. 내린 뒤 오른쪽 열린 문으로 들어가. 나무 통로 끝에서 오른쪽 문이 동아리실 복도야.':car.arrived.from+'에 도착했어. 앞으로 걸어서 내려.');
   }else if(car?.changed){refreshDoor();changed();}
   if(r.changed||r.obstructed){refreshDoor();publishDoors();}
   if(r.obstructed){if(lastDoorAction?.id===r.obstructed)lastDoorObstructed=true;activeTip('문이 닿는 자리야. 한 걸음 물러나서 다시 해봐.');}
@@ -226,7 +226,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function advanceWalk(f,d,ds){
   if(lifts?.riding)return false;
   const sn=Math.sin(state.yaw),cs=Math.cos(state.yaw);
-  return nav.advance(state,(sn*f+cs*d)*ds,(-cs*f+sn*d)*ds);
+  const {x,z}=state,moved=nav.advance(state,(sn*f+cs*d)*ds,(-cs*f+sn*d)*ds);
+  if(moved)pushBall?.(state,state.x-x,state.z-z);
+  return moved;
  }
  function advanceFlight(f,d,u,dt){
   const sn=Math.sin(state.yaw),cs=Math.cos(state.yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),b=flight.bounds;
@@ -354,6 +356,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   el('place').textContent=nav.starts[key].name+' · 1인칭';
   aim();activeTip(normalHelp);
   if(key==='review-h67-approach')activeTip('앞쪽 갈색 길을 따라 7호관 쪽으로 걸어가.');
+  else if(key==='field-ball'&&hasAvatarGraphics())activeTip('공을 향해 걸어가면 공이 굴러가.');
   else if(nav.starts[key].r==='route')activeTip('이 구간은 확인한 보행로 안에서만 걸을 수 있어.');
   updateURL(true,key);return true;
  }

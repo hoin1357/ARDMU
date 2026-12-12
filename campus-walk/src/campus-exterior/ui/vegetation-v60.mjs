@@ -100,14 +100,14 @@ const crowns=[
  ['192_144_72',3662,2,0xc38c45]
 ];
 const hedges=new Set('72_84_24 72_96_48 120_144_96 60_72_36 84_84_36 108_96_48 36_48_36 60_72_48 132_120_84 192_180_132 120_144_72 60_84_60 84_108_72 72_84_60 60_84_48 96_108_72 72_96_60 108_120_72 84_108_60 84_96_72 108_120_84 96_108_84 120_120_84 96_120_72'.split(' '));
-const h7Leaves=new Set([0x4a5239,0x535b3d,0x555a3f,0x454f39,0x655d42,0x9d7640,0x8d7044,0xad8849]);
+const h7Leaves=new Set([0x4a5239,0x535b3d,0x555a3f,0x454f39,0x655d42]);
 // P44. Both clipped trees by the sign. Skip the first 18 field triangles
 // sharing the last material, and the woodland behind the right-hand tree.
-const topiary={'84_108_72':[92,13588,7],'60_84_48':[0,1536,2],'96_108_72':[0,768,2],'84_96_60':[18,786,2]};
+const topiary={'84_108_72':[92,13588],'60_84_48':[0,1536],'96_108_72':[0,768],'84_96_60':[18,786]};
 
-// The packed branch batches span opposite ends of the campus. Share their
-// buffers but test one tree at a time against the camera, including mirrors.
-function separateTrunks(mesh,count,faces){
+// Share the packed buffers, but cull distant trees independently even
+// in mirrors. The last range takes the rest of the triangles.
+function separateRanges(mesh,count,faces){
  const g=mesh?.geometry,step=faces*3;
  if(!g?.index||g.index.count<step*count)return;
  const p=g.attributes.position,v=new Vector3();
@@ -118,7 +118,10 @@ function separateTrunks(mesh,count,faces){
    for(const [k,attr] of Object.entries(g.attributes))chunk.setAttribute(k,attr);
    chunk.setIndex(g.index);
    const child=new Mesh(chunk,mesh.material);
-   child.userData.dmuTrunkRange=true;
+   if(mesh.userData.dmuLettering){
+    child.userData.dmuLettering=true;
+    child.castShadow=child.receiveShadow=true;
+   }else child.userData.dmuTrunkRange=true;
    mesh.add(child);
   }
   chunk.setDrawRange(start,end-start);
@@ -156,7 +159,21 @@ export function finishVegetation(model){
   }
   index.push(first,first+1,first+2,first+2,first+1,first+3);
  }
- const leafSize=722; // 18 rings of 40 vertices plus the poles, dmu-tree-round.mjs
+ // A crown may have several lobes. Give each overlapping volume to its
+ // nearest centre, in units of that lobe's radii. The street trees used
+ // to draw four intersecting solid polyhedra over the same branches.
+ const lobes=[],leafSize=722; // 18 rings of 40 vertices plus the poles, dmu-tree-round.mjs
+ function envelope(mesh,start,count,palette,pine){
+  const a=mesh.geometry.attributes.position;
+  box.makeEmpty();
+  for(let i=start;i<start+count;i++)box.expandByPoint(p.fromBufferAttribute(a,i).applyMatrix4(mesh.matrixWorld));
+  const c=box.getCenter(new Vector3()),radii=box.getSize(new Vector3()).multiplyScalar(.5);
+  const sample=count===leafSize?()=>{
+   const ring=Math.floor(18*Math.acos(1-2*r())/Math.PI);
+   p.fromBufferAttribute(a,start+ring*40+Math.floor(r()*40)).applyMatrix4(mesh.matrixWorld);
+  }:null;
+  lobes.push({c,radii,bounds:box.clone(),palette,pine,sample});
+ }
  for(const [id,start,count,base] of crowns){
   const mesh=shell.getObjectByName('exterior_'+id+'@1');
   if(!mesh)continue;
@@ -168,53 +185,111 @@ export function finishVegetation(model){
   // Drawing stops before the smooth envelopes. The original full vertex
   // and index buffers and visibility are retained for flight collisions.
   g.setDrawRange(0,cut);
-  const sample=i=>p.fromBufferAttribute(a,i).applyMatrix4(mesh.matrixWorld);
-  for(let j=cut;j<end;j+=4320){
-   const lo=ix[j];
-   box.makeEmpty();
-   for(let i=lo;i<lo+leafSize;i++)box.expandByPoint(sample(i));
-   box.getCenter(center);box.getSize(span);
-   const pine=id==='84_96_48'||id==='84_96_36';
-   const width=Math.max(span.x,span.z),scale=Math.min(width,span.y*1.35);
-   const size=Math.max(.30,Math.min(1.45,scale*.206+.20));
-   const density=pine?18:10;
-   const cards=Math.min(340,Math.ceil(density*(span.x*span.y+span.x*span.z+span.y*span.z)/(size*size*3)));
-   // The two courtyard maples differ sharply in hue in P24.
-   const palette=center.x>75&&center.z< -60?(center.z< -74?0xb67846:0xedaf3d):base;
-   for(let k=0;k<cards;k++){
-    const ring=Math.floor(18*Math.acos(1-2*r())/Math.PI);
-    sample(lo+ring*40+Math.floor(r()*40));
-    n.subVectors(p,center).normalize();
-    const radial=.32+.66*Math.sqrt(r());
-    p.lerp(center,1-radial);
-    tint.setHex(palette).multiplyScalar((1.21+1.50*r())*radial);
-    spray(size*(.77+.46*r()),pine);
+  for(let j=cut;j<end;j+=4320)envelope(mesh,ix[j],leafSize,base,id==='84_96_48'||id==='84_96_36');
+ }
+ const delta=new Vector3();
+ function cluster(c,radii,palette,pine,size,cards,neighbors=[],sample=null){
+  for(let k=0;k<cards;k++){
+   const radial=.36+.63*Math.sqrt(r());
+   if(sample){
+    sample();n.subVectors(p,c).normalize();p.lerp(c,1-radial);
+   }else{
+    const y=2*r()-1,a=tau*r(),w=Math.sqrt(1-y*y);
+    n.set(Math.cos(a)*w,y,Math.sin(a)*w);
+    p.copy(n).multiply(radii).multiplyScalar(radial).add(c);
    }
+   if(neighbors.some(b=>delta.subVectors(p,b.c).divide(b.radii).lengthSq()<radial*radial))continue;
+   tint.setHex(palette).multiplyScalar((1.21+1.50*r())*radial);
+   spray(size*(.77+.46*r()),pine);
   }
  }
  model.traverse(o=>{
   if(!o.isMesh||Array.isArray(o.material)||o.material.map||!o.geometry.drawRange.count)return;
   const id=o.name.match(/^exterior_(\d+_\d+_\d+)@1$/)?.[1];
-  if(id==='72_60_60'||id==='84_72_72'||/h7_v42_bench_tree_bark|Edge tree trunk$/.test(o.name))roughen(o,bark,true);
-  else if(hedges.has(id)||/(?:Library|Plaza|Field) hedge$|H2 planter shrub$|Street trees$/.test(o.name)||
-   (o.name.endsWith('H7 planting')&&h7Leaves.has(o.material.color.getHex()))){
+  const g=o.geometry,a=g.attributes.position;
+  if(o.name==='Street trees'&&a.count%432===0){
+   // One detail-1 dodecahedron per lobe, merged by colour.
+   for(let i=0;i<a.count;i+=432)envelope(o,i,432,o.material.color.getHex(),false);
+   g.setDrawRange(0,0);
+  }else if(o.name==='H8 west planting'){
+   // These four field trees and the shrubs below the stair share one mesh.
+   envelope(o,0,a.count,0x566c37,false);
+   o.visible=false;
+  }else if(o.name.endsWith('H7 planting')&&h7Leaves.has(o.material.color.getHex())&&a.count%54===0){
+   for(let i=0;i<a.count;i+=54){
+    box.makeEmpty();
+    for(let j=i;j<i+54;j++)box.expandByPoint(p.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld));
+    box.getCenter(center);box.getSize(span).multiplyScalar(.49);
+    cluster(center,span,o.material.color.getHex(),false,.39,63);
+   }
+   g.setDrawRange(0,0);
+  }else if(id==='36_36_48'){
+   roughen(o,bark,true);
+   o.material.color.setHex(0x827568);
+  }else if(id==='72_60_60'||id==='84_72_72'||/h7_v42_bench_tree_bark|Edge tree trunk$|H8 trunk$/.test(o.name))roughen(o,bark,true);
+  else if(hedges.has(id)||/(?:Library|Plaza|Field) hedge$|H2 planter shrub$/.test(o.name)){
    roughen(o,foliage,false);
   }
   if(topiary[id]){
-   const {position,normal}=o.geometry.attributes;
-   const indices=o.geometry.index.array;
-   const [first,end,step]=topiary[id];
-   for(let k=first*3;k<end*3;k+=step*3){
-    const i=indices[k];
-    p.fromBufferAttribute(position,i).applyMatrix4(o.matrixWorld);
-    n.fromBufferAttribute(normal,i).transformDirection(o.matrixWorld);
-    tint.setHex(0x6f813c).multiplyScalar(.9+1.35*r());
-    spray(.14+.12*r(),true);
+   const ix=g.index.array,[first,end]=topiary[id];
+   const keep=new ix.constructor(ix.length-(end-first)*3);
+   keep.set(ix.subarray(0,first*3));keep.set(ix.subarray(end*3),first*3);
+   g.setIndex(new g.index.constructor(keep,1));
+  }
+  if(id==='72_60_48'){
+   // P41. Autumn leaves at the actual twig ends above the long bench.
+   const ix=g.index.array;
+   for(let i=0;i<ix.length;i+=42){
+    p.fromBufferAttribute(a,ix[i]).applyMatrix4(o.matrixWorld);
+    if(p.x< -145.5||p.x> -137.4||p.z< -160||p.z> -151||p.y<26.6)continue;
+    cluster(p.clone(),span.set(.4,.24,.38),r()<.38?0xdda242:0xab6832,false,.44,5);
+   }
+  }
+  if(['60_72_48','72_84_60','72_96_60'].includes(id)){
+   // The sheared ends of the two pines on the raised bed, P41.
+   const ix=g.index.array,first={'60_72_48':320,'72_84_60':3940,'72_96_60':0}[id];
+   for(let i=first*3;i+1296<=ix.length;i+=1296){
+    box.makeEmpty();
+    for(let j=i;j<i+1296;j+=3)box.expandByPoint(p.fromBufferAttribute(a,ix[j]).applyMatrix4(o.matrixWorld));
+    box.getCenter(center);box.getSize(span);
+    if(center.x< -146||center.x> -140||center.z< -151||center.z> -142||span.y>.4)break;
+    cluster(center,span.multiplyScalar(.7).addScalar(.09),0x536835,true,.33,65);
    }
   }
  });
- separateTrunks(shell.getObjectByName('exterior_72_60_60@1'),18,9608);
- separateTrunks(shell.getObjectByName('exterior_84_72_72@1'),25,6768);
+ // V13 00:52 / P42-44. Mixed autumn woodland follows the hillside,
+ // with a low wine-red maple in front, to the left of the pergola.
+ for(let i=0;i<16;i++){
+  const x=-152+i*1.66,z=-188.3-r()*2.3;
+  cluster(center.set(x,24.9+r()*2.6,z),span.set(2.48,3.6+r(),2.35),
+   [0x737733,0x66543b,0x936535,0x6a6637,0x997537][i%5],false,1.6,130);
+ }
+ for(let i=0;i<9;i++){
+  const a=i*2.4,d=i*.24;
+  cluster(center.set(-143.7+Math.cos(a)*d,25.4-d*.42,-176.47+Math.sin(a)*d),span.set(1.5,.85,1.28),
+   i%2?0x932c28:0x73212a,false,.71,95);
+ }
+ // P44. Staggered, clipped boughs flanking the doors. Keep the original
+ // visible trunks between the tiers instead of stacking solid shapes.
+ for(const [x,z] of [[-146.53,-165.13],[-146.92,-157.58]]){
+  for(const [y,dz,w,h] of [[22.38,-.3,.94,.29],[22.54,.75,.54,.22],[23.2,.14,1.12,.32],[24.03,-.1,1.21,.33],[24.8,.09,.98,.32],[25.56,0,.79,.45]]){
+   cluster(center.set(x,y,z+dz),span.set(.56,h,w),0x687b37,true,.34,Math.round(w*225));
+  }
+ }
+ const gardenFaces=index.length/3;
+ for(const lobe of lobes){
+  const {c,radii,pine}=lobe;
+  const neighbors=lobes.filter(b=>b!==lobe&&b.bounds.intersectsBox(lobe.bounds));
+  span.copy(radii).multiplyScalar(2);
+  const scale=Math.min(Math.max(span.x,span.z),span.y*1.35);
+  const size=Math.max(.30,Math.min(1.45,scale*.206+.20));
+  const density=pine?18:10;
+  const cards=Math.min(340,Math.ceil(density*(span.x*span.y+span.x*span.z+span.y*span.z)/(size*size*3)));
+  const palette=c.x>75&&c.z< -60?(c.z< -74?0xb67846:0xedaf3d):lobe.palette;
+  cluster(c,radii,palette,pine,size,cards,neighbors,lobe.sample);
+ }
+ separateRanges(shell.getObjectByName('exterior_72_60_60@1'),18,9608);
+ separateRanges(shell.getObjectByName('exterior_84_72_72@1'),25,6768);
  if(!index.length)return;
  const geo=new BufferGeometry();
  for(const [name,data] of Object.entries({position:pos,normal,color,uv}))
@@ -231,5 +306,6 @@ export function finishVegetation(model){
  leaves.name='Autumn foliage';
  leaves.userData.dmuLettering=true;
  leaves.castShadow=leaves.receiveShadow=true;
+ separateRanges(leaves,2,gardenFaces);
  shell.add(leaves);
 }

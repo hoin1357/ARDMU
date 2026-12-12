@@ -33,5 +33,51 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
  let stones=[0xadaaa0,0xbcb7a9,0xadaca7,0x9d9a8f];for(let n=1;n<ts.length-1;n++){let t=ts[n],p=base(t,widths[n]-.038),r=.061+rand()*.034,h=.055+rand()*.032,ring=[],upper=[];let off=rand()*.8;for(let j=0;j<7;j++){let a=off+j*Math.PI*2/7,k=r*(.78+.29*rand()),dx=Math.cos(a)*k,dz=Math.sin(a)*k*.82;ring.push(p.clone().add(V(dx,-.007,dz)));upper.push(p.clone().add(V(dx*.64,h*(.55+rand()*.28),dz*.64)))}for(let j=0;j<7;j++){let k=(j+1)%7,cl=stones[n%4];meshTri(ring[j],ring[k],upper[k],cl);meshTri(ring[j],upper[k],upper[j],cl);meshTri(upper[j],upper[k],p.clone().add(V(.012,h,0)),cl)}}
  let leaves=[0x525f37,0x768344,0x667840,0x7b854a,0x4e633a];for(let n=0;n<7;n++){let t=.365+n*.084,p=base(t,.09+.08*rand(),.005);for(let j=0;j<9;j++){let theta=j*.705+n*1.6+rand()*.5,len=.075+.095*rand(),w=.010+.012*rand(),dy=.055+.115*rand(),along=V(Math.cos(theta)*len,0,Math.sin(theta)*len),side=V(-Math.sin(theta)*w,0,Math.cos(theta)*w),end=p.clone().add(along).add(V(0,dy,0)),mid=p.clone().addScaledVector(along,.50).add(V(0,dy*.84,0)),L=mid.clone().add(side),r=mid.clone().sub(side),peak=mid.clone().add(V(0,.011,0));let cl=leaves[(j+2*n)%5];meshTri(p,L,peak,cl);meshTri(p,peak,r,cl);meshTri(L,end,peak,cl);meshTri(peak,end,r,cl)}
  if(n===1||n===4||n===5){for(let k=0;k<5;k++){let x=(rand()-.5)*.073,z=(rand()-.5)*.073,top=p.clone().add(V(x,.106+rand()*.063,z)),w=.012+rand()*.005;meshTri(p,p.clone().add(V(.005,0,.002)),top,0x53613c);for(let f=0;f<5;f++){let ang=f*1.257+k,u=V(Math.cos(ang)*w,0,Math.sin(ang)*w),s=V(-Math.sin(ang)*w*.45,0,Math.cos(ang)*w*.45),tip=top.clone().add(u).add(V(0,.004,0)),mid=top.clone().addScaledVector(u,.60);meshTri(top,mid.clone().add(s),tip,n===4?0xc49b9b:0xd9d1bc);meshTri(top,tip,mid.clone().sub(s),n===4?0xc49b9b:0xd9d1bc)}}}}
+ // V13, looking up through the rail: yellow flowers among clumps of
+ // narrow, arched leaves. Heights follow the original sloping planting bed.
+ for(const [x,y,z] of [
+  [-141.1,21.84,-142.42],[-140.42,21.87,-143.14],[-140.45,21.94,-145.01],[-140.61,21.95,-146.31],
+  [-140.88,21.97,-147.9],[-141.17,22,-149.53],[-141.92,22.04,-150.9],[-142.78,22.05,-151.75],
+  [-145.41,21.95,-148],[-145.21,21.89,-147.05],[-145.58,21.83,-146.58],[-144.72,21.76,-145.52]
+ ]){
+  const root=V(x,y-.025,z);
+  for(let i=0;i<25;i++){
+   const a=i*2.4,h=.17+rand()*.27,w=.017+.014*rand();
+   const along=V(Math.cos(a),0,Math.sin(a)),side=V(-along.z*w,0,along.x*w);
+   const mid=root.clone().addScaledVector(along,h*.41);mid.y+=h;
+   const tip=root.clone().addScaledVector(along,h*1.05);tip.y+=h*(.35+.7*rand());
+   const l=mid.clone().add(side),r=mid.clone().sub(side),shade=leaves[i%5];
+   out.tri(root,l,r,0x303822,shade,shade);out.tri(l,tip,r,shade,0x9e9e5b,shade);
+  }
+  for(let i=0;i<12;i++){
+   const top=root.clone().add(V(rand()*.43-.2,.35+rand()*.27,rand()*.44-.22));
+   out.tri(root,top,top.clone().add(V(.007,0,-.006)),0x647043);
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4+i*3,dx=.047*Math.cos(a),dz=.047*Math.sin(a);
+    out.tri(top,top.clone().add(V(dx-dz*.34,.012,dz+dx*.34)),top.clone().add(V(dx+dz*.34,.025,dz-dx*.34)),0xb66c16,0xffdf61,0xffc84c);
+   }
+  }
+ }
+ // P44. The maple grows alongside the far end of the pergola.
+ function limb(a,b,width){
+  const axis=b.clone().sub(a).normalize();
+  const side=axis.clone().cross(V(1,0,0)).normalize().multiplyScalar(width);
+  const face=axis.clone().cross(side);
+  let low=a.clone().add(side),high=b.clone().addScaledVector(side,.66);
+  for(let j=1;j<=6;j++){
+   const angle=j*Math.PI/3,offset=side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(face,Math.sin(angle));
+   const l=a.clone().add(offset),h=b.clone().addScaledVector(offset,.66);
+   out.tri(l,low,high,0x514337);out.tri(high,h,l,0x4d4239);
+   low=l;high=h;
+  }
+ }
+ const fork=V(-143.7,22.68,-176.47);
+ limb(V(-143.87,21.18,-176.42),fork,.185);
+ for(let i=0;i<9;i++){
+  const a=i*2.4,d=i*.24;
+  const tip=V(fork.x+Math.cos(a)*d,25.4-d*.42,fork.z+Math.sin(a)*d);
+  const mid=fork.clone().lerp(tip,.48).add(V(-.12,.35,.05));
+  limb(fork,mid,.074);limb(mid,tip,.044);
+ }
  group.add(out.finish());return ts.length-1}
 export function applyH67PhotoV42(model){if(!model)return{};const ex=model.getObjectByName('DMU_EXTERIOR');if(!ex)return{};let prev=ex.getObjectByName(q);if(prev)return prev.userData.photoV42;model.updateMatrixWorld(true);if(ex.matrixWorld.elements.some((n,i)=>Math.abs(n-(i%5===0?1:0))>1e-5))return{};let group=new Group;group.name=q;let report={barkSourceFaces:registerBark(ex,group),pierBricks:registerPier(ex,group),bedSegments:registerBed(ex,group)};group.userData.photoV42=report;if(group.children.length){ex.add(group);group.updateMatrixWorld(true)}return report}

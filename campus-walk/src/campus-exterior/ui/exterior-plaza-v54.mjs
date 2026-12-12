@@ -1,3 +1,5 @@
+import {fitLawn} from './plaza-lawn-v63.mjs';
+
 // Parking entrances on the plaza (161800) and by the field (P30, V06).
 // Only the flights visible from outdoors are known. End at a closed landing.
 const steel=0x697477,stone=0xb5b2a8;
@@ -100,6 +102,7 @@ export function fitPlaza(model,tools){
  const {box,cut,block,surface}=tools;
  const shell=model.getObjectByName('DMU_EXTERIOR');
  const part=id=>shell.getObjectByName('exterior_'+id+'@1');
+ fitLawn(part,tools);
  // Retain the 3 parking roof, remove the two thin posts within the new stairs.
  cut(part('120_132_132'),[-26.18,12.93,-63.12,-25.99,15.34,-60.40]);
  stair(tools,part('156_156_156'),-34.02,-26.17,-63.43,-59.66,12.924,18);

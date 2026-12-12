@@ -88,6 +88,20 @@ export function fitStudy({part,node,cut,box},windowGlass){
  box(wall,33.88,33.99,-8.47,-7.67,0,3.02);
  for(const id of ['96_6','98_7'])cut(key(id),[22.52,22.84,-.04,3.08,-10.66,-9.85]);
  box(wall,22.475,22.52,-10.63,-9.88,0,3.05);
+
+ // V26 00:53–57. The wall beside the exit belongs to an office. Replace
+ // only this run of glazing and keep the terrace doors and H1 path clear.
+ for(const k of [trim,key('97_7')])cut(k,[35.68,35.78,-.02,3.07,-9.54,1.16]);
+ box(wall,36.735,36.81,-9.55,1.15,0,3.05);
+ box(wall,35.59,36.735,-9.55,-9.48,0,3.05);
+ box(wall,35.59,35.73,-9.55,-7.92,0,3.05);
+ box(wall,35.59,35.73,-2.12,1.15,0,3.05);
+ box(wall,35.59,35.73,-7.92,-2.12,2.43,3.05);
+ box(clear,35.606,35.618,-7.91,-2.13,.91,2.43);
+ const frost=clear.clone();
+ // Preserve the lower film when glassCentre finishes the clear panes.
+ frost.name='Office privacy film';frost.color.setHex(0xd0dfdb);frost.opacity=.68;
+ box(frost,35.606,35.618,-7.91,-2.13,.045,.91).userData.dmuGlass=true;
 }
 
 // Same metre frame as the model. Preserve the stepped cells themselves.
@@ -115,5 +129,9 @@ export const studyWalk=[
  [23.00,33.29,-7.52,-6.18,false],
  [24.33,29.26,-9.49,-7.99,true],
  [29.22,33.60,-9.16,-7.99,true],
- [33.60,34.73,-9.16,-8.68,true]
+ [33.60,34.73,-9.16,-8.68,true],
+ // The closed office door, the two orchid pots and the booklet stand.
+ [35.28,36.83,-9.73,1.15,false],
+ [34.86,35.29,-9.46,-7.9,false],
+ [34.88,35.29,-6.95,-5.94,false]
 ];

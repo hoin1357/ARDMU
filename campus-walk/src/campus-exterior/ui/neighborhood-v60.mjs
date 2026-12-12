@@ -1,6 +1,7 @@
 import {BoxGeometry,CanvasTexture,Color,InstancedMesh,Matrix4,Mesh,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,Vector4} from 'three';
 import {buildings} from './context-wall-layout.mjs';
 import {nativeWallPlan} from './native-wall-layout-v38.mjs';
+import {fitShoppingStreet} from './gyeongin-fronts-v63.mjs';
 
 // P47/48: the stairwell windows are shorter than the living-room windows.
 // The actual occupancy, blinds and individual condensers are illustrative.
@@ -181,6 +182,7 @@ export function finishNeighborhood(model){
    }
   }
  }
+ fitShoppingStreet(ex,edge,night);
  const mesh=new InstancedMesh(new BoxGeometry(),new MeshStandardMaterial({roughness:.76}),parts.length);
  const mat=new Matrix4(),tint=new Color();
  parts.forEach(([x,y,z,c,s,w,h,d,color],i)=>{

@@ -1,10 +1,12 @@
 import {DodecahedronGeometry,Mesh,MeshStandardMaterial,Shape,ShapeGeometry} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {fitStreetFronts} from './street-fronts-v63.mjs';
 
 // R37 and R38, rectified campus images: origin (852.5,1035), 0.239 m/px.
 // Keep the surveyed street and roof polygons. The trees obscure the rear
 // footprints, so the party walls, roof heights and rear court are estimates.
 export function fitStreetEdge(model,{box,cut,group,block,surface}){
+ fitStreetFronts(model,{box,block,surface});
  const stone=0xaaa69b,glass=0x45595c,metal=0x696d68,trim=0xd2cbb8;
  function edge(name,color,x,z,X,Z,y,Y,d){
   const a=(x+X)/2,b=(z+Z)/2,w=Math.hypot(X-x,Z-z)/2;

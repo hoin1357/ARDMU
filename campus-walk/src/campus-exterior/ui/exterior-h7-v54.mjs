@@ -147,8 +147,15 @@ function garden(skin,{box,cut,group,block}){
  // The original autumn crown was a single solid detached from the
  // branches. Retain its trunk and follow the visible branch tips in P41.
  cut(skin('192_144_72'),[-145.55,26.93,-159.56,-139.87,31.13,-151.98]);
- for(const [x,y,z] of [[-142.12,28.8,-157.3],[-144.12,29,-158.46],[-139.45,30.6,-155.7],[-142.45,28.3,-154.92],[-140.31,29.83,-157.3],[-139.77,30.22,-154.12]]){
-  for(let i=0;i<7;i++)plant(x+.53*Math.sin(i*2),y+.28*Math.cos(i*3),z+.52*Math.cos(i*2),.39,.24,.37,[0x9d7640,0x8d7044,0xad8849][i%3]);
+ // P41. The two spreading pines stand above a mixed border of short
+ // clipped shrubs and longer sprays rising just past the steel handrail.
+ for(const [i,[x,y,z,w,h]] of [
+  [-144.9,21.78,-142.09,.63,.43],[-143.2,21.75,-142.3,.53,.37],[-141.72,21.82,-142.66,.71,.55],
+  [-140.8,21.88,-143.4,.55,.51],[-141.04,21.94,-145.17,.73,.57],[-141.54,21.99,-146.2,.92,.79],
+  [-141.37,21.99,-147.59,.8,.63],[-141.59,22.02,-148.9,.78,.82],[-142.17,22.04,-150.28,.67,.49],
+  [-143.95,22.03,-150.8,.63,.48],[-145.18,22,-149.94,.68,.76],[-144.05,21.95,-146.34,.58,.56]
+ ].entries()){
+  plant(x,y+h*.67,z,w,h,w*.88,hedge[i%5]);
  }
  // Shrubs in the raised border behind the two benches.
  for(let i=0;i<24;i++){

@@ -18,6 +18,7 @@ import {fitH8Atm} from './h8-atm-v57.mjs';
 import {fitH8FieldEdge} from './h8-field-edge-v57.mjs';
 import {fitStreetEdge} from './street-edge-v57.mjs';
 import {fitFieldCorner} from './field-corner-v57.mjs';
+import {fitPitch} from './pitch-v63.mjs';
 import {fitPlaza} from './exterior-plaza-v54.mjs';
 import {detailH1} from './detail-h1-v58.mjs';
 import {detailH34} from './detail-h34-v58.mjs';
@@ -58,7 +59,7 @@ function batch(group){
  }
 }
 
-export function fitExterior(model){
+export function fitExterior(model,webgl){
  const tools=createTools(model);
  fitHall2(model,tools);
  fitHall1(model,tools);
@@ -77,6 +78,7 @@ export function fitExterior(model){
  fitH8FieldEdge(model,tools);
  fitStreetEdge(model,tools);
  fitFieldCorner(model,tools);
+ const pitch=webgl?fitPitch(model,tools):null;
  fitPlaza(model,tools);
  glassOther(model,tools);
  batch(tools.group);
@@ -95,5 +97,5 @@ export function fitExterior(model){
  glassWest(model);
  fitCentreLifts(model);
  fitWestLifts(model);
- return {updateHall6,sample:tools.sample};
+ return {updateHall6,sample:tools.sample,pitch};
 }

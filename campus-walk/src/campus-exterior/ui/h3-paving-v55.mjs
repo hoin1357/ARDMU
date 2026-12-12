@@ -1,7 +1,9 @@
 import {CylinderGeometry,Mesh,Vector3} from 'three';
+import {fitServiceLane} from './h3-service-v63.mjs';
 
 // P12, P13 and V18 (5H studio → cart → rear glass doors).
-export function fitH3Paving(model,{box,cut,surface,group}){
+export function fitH3Paving(model,tools){
+ const {box,cut,surface,group}=tools;
  const shell=model.getObjectByName('DMU_EXTERIOR');
  const part=id=>shell.getObjectByName('exterior_'+id+'@1');
  // The survey terrain crosses the existing asphalt between its two edges.
@@ -48,4 +50,5 @@ export function fitH3Paving(model,{box,cut,surface,group}){
   if(x>=start&&x<=end&&z>=-91.068)return 12.692;
   if(z>=-93.06||x>=-19)return 12.648+(x+38.004)*.008/51.36;
  });
+ fitServiceLane(model,tools);
 }

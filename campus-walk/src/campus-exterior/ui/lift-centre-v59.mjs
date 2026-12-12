@@ -1,5 +1,7 @@
+import {BufferGeometry,Matrix4} from 'three';
 import {room} from './survey-fit-v49.mjs';
 import {glaze} from './glass-v59.mjs';
+import {details} from './detail-kit-v58.mjs';
 
 // Measured centres of the old 1.30 m openings, on the lobby wall face.
 // The two cars in Hall 1 have different spacing on the upper landing.
@@ -63,6 +65,75 @@ export function fitCentreLifts(model){
    cut(returns,[-1.01,1.01,.37,2.34,-2.06,-1.99]);
    glaze(returns,.16);
    glaze(box(node('geometry_91_3').material,-1.01,1.01,-2.033,-2.018,.38,2.34),.16);
-  }
+  }else fitClubLanding(model);
  }
+}
+
+// V04, 00:44–46. The metal leaf is held open towards the stair rail.
+// The exported closed leaf and waste bin blocked the only way into the hall.
+const hingeX=-55.99,hingeZ=-83.61,swing=-108*Math.PI/180;
+function fitClubLanding(model){
+ const {part,cut,remove,node}=room(model,'4h-6f',[0,0,0]);
+ const door=new Matrix4().makeTranslation(hingeX,0,hingeZ)
+  .multiply(new Matrix4().makeRotationY(swing))
+  .multiply(new Matrix4().makeTranslation(55.978,0,83.52));
+ part(['geometry_16_4','geometry_17_4'],door);
+ cut('geometry_70_4',[-56.65,-56.3,30.46,31.34,-84.70,-83.95]);
+ remove('geometry_71_4');
+ part(['geometry_63_4','geometry_64_4'],new Matrix4().makeTranslation(.12,0,1.12));
+
+ // At the other end of the timber bridge V04 00:21–23 shows just the
+ // left half of the lettering swung open, towards the wire screen.
+ const hall=new Matrix4().makeTranslation(-58.10,0,-76.60)
+  .multiply(new Matrix4().makeRotationY(Math.PI/2))
+  .multiply(new Matrix4().makeTranslation(58.137,0,76.52));
+ part(['geometry_12_4','geometry_13_4','geometry_14_4','geometry_15_4'],hall);
+
+ // Two overlapping slab edges projected out over the open stair.
+ cut('geometry_24_4',[-55.10,-52.53,30.44,30.46,-86.53,-86.31]);
+ for(const mesh of model.getObjectByName('DMU_EXTERIOR').children){
+  if(mesh.isMesh&&mesh.name.includes('exterior_192_192_180@1'))
+   cut(mesh,[-55.11,-51.4,28.10,30.59,-86.48,-86.36]);
+ }
+ // The 18 curved skylight bays share one glass batch with the windows.
+ // Keep the clear panes and frost the roof without adding another texture.
+ const glass=node('geometry_29_3'),roof=glass.clone(),g=glass.geometry;
+ const index=Array.from(g.index.array);
+ roof.geometry=new BufferGeometry();
+ for(const [key,a] of Object.entries(g.attributes))roof.geometry.setAttribute(key,a);
+ roof.geometry.setIndex(index.splice(396*3,108*3));
+ g.setIndex(index);
+ roof.name='Club stair skylight';
+ glaze(roof,.72,0xb7d2dc).material.name='Frosted stair glass';
+ glass.parent.add(roof);
+
+ // The return guard, door tie and surface wiring are visible at 00:36–38.
+ const {box,finish}=details(model,'4h-6f'),orange=0xc77853;
+ box(orange,-55.152,-55.088,-86.57,-83.92,31.39,31.45);
+ for(let i=0;i<7;i++){
+  const z=-86.55+i*.43;
+  box(orange,-55.139,-55.101,z-.019,z+.019,30.45,31.39);
+ }
+ box(0xd6d5c6,-55.72,-55.12,-84.51,-84.50,31.41,31.42);
+ box(orange,-55.5,-55.1,-83.925,-83.92,30.45,33.47);
+ box(orange,-55.33,-55.304,-83.955,-83.925,31.47,33.33);
+ box(0xd8dcd7,-55.37,-55.26,-83.99,-83.92,31.41,31.57);
+ finish();
+}
+
+// The baked mask included the closed leaves. Use the same clearance as
+// a lift sill at the jambs, then flare out into the full approach width.
+export function clubLanding(x,z,sample){
+ if(z>=-77.73&&z<=-76.12&&x>=-58.3&&x<=-55.1){
+  const d=Math.abs(z+76.52);
+  if(d>.27)return x>=-57.94&&x<=-55.88?30.45:null;
+  return x>=-57.94&&x<=-57.40+Math.max(0,d-.10)?30.45:null;
+ }
+ if(z>=-86.8&&z< -85.6&&x> -55.38&&x<=-55.1)return null;
+ if(x< -58.53||x> -55.1||z< -85.6||z> -82.95)return sample(x,z);
+ if(z> -83.25)return x>=-57.96&&x<=-55.47?30.45:null;
+ if(z>=-83.79)return Math.abs(x+56.5)<=.365+Math.max(0,Math.abs(z+83.52)-.10)?30.45:null;
+ const left=z< -84.73?-56.25:-56.98;
+ const right=z< -84.84?-55.38:hingeX+(hingeZ-z)/Math.tan(swing)-.18;
+ return x>=left&&x<=right?30.45:null;
 }

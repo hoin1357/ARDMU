@@ -1,5 +1,5 @@
 import {Group,Matrix4,Raycaster,Vector2} from 'three';
-import {centreStops} from './lift-centre-v59.mjs';
+import {centreStops,clubLanding} from './lift-centre-v59.mjs';
 import {westStops} from './lift-west-v59.mjs';
 import {buildCab} from './lift-cab-v59.mjs';
 
@@ -55,7 +55,7 @@ export function createLifts(model,nav,moved){
     if(d<.23)return u<=s.width*s.t/2-.19?s.y:null;
     if(u<=s.width/2-.16)return s.y;
    }
-   return sample(x,z);
+   return id==='4h-6f'?clubLanding(x,z,sample):sample(x,z);
   };
  }
  // Sweep the moving panels as well as testing the floor. A flight step

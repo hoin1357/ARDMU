@@ -1,11 +1,13 @@
 import {Matrix4,MeshStandardMaterial,SphereGeometry} from 'three';
 import {diffuse} from './plaza-paving-photo-v42.mjs';
+import {fitFieldEdge} from './field-edge-v63.mjs';
 
 // P55–56. Local (0,0) is the grass corner. The short end of the
 // pitch, the net and the ventilation trench are on the same bearing.
 const angle=12.8*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
 const originX=-77.08,originZ=-82.36;
-export function fitFieldCorner(model,{box,cut,surface}){
+export function fitFieldCorner(model,tools){
+ const {box,cut,surface}=tools;
  const shell=model.getObjectByName('DMU_EXTERIOR');
  const skin=id=>shell.getObjectByName('exterior_'+id+'@1');
  const local=new Matrix4().makeRotationY(angle).multiply(new Matrix4().makeTranslation(-originX,0,-originZ));
@@ -40,21 +42,16 @@ export function fitFieldCorner(model,{box,cut,surface}){
  for(const u of [.53,2.21]){
   part('well side',concrete,u-.055,u+.055,10.68,12.53,9.28,23.68);
   for(let i=0;i<=10;i++)part('rail post',steel,u-.021,u+.021,12.53,13.36,9.32+i*1.43,9.36+i*1.43);
-  for(const h of [12.78,13.06,13.34])part('rail',steel,u-.02,u+.02,h,h+.038,9.32,23.66);
+  for(const h of [12.78,13.06,13.34])part('rail',u<1&&h>13?0x926541:steel,u-.02,u+.02,h,h+.038,9.32,23.66);
  }
  for(const v of [9.28,23.58]){
   part('well end',concrete,.48,2.26,10.68,12.53,v,v+.1);
   for(const h of [12.78,13.06,13.34])part('rail',steel,.53,2.21,h,h+.038,v+.03,v+.07);
  }
- part('duct',steel,1.59,2.01,10.68,13.03,10.5,11.17);
- part('duct elbow',steel,1.32,1.87,12.85,13.27,10.5,11.17).rotateZ(-Math.PI/4);
- part('duct outlet',steel,.65,1.54,12.99,13.41,10.5,11.17);
- for(let i=0;i<6;i++)part('louvre',0x42484b,.639,.65,13.01+i*.064,13.052+i*.064,10.53,11.14);
-
  // Low planting screens the head of the well behind the transverse bench.
  for(const id of ['72_96_48','120_144_96'])trim(id,[2,10.5,7.65,4.72,13.72,10.6]);
  part('bed',0x847860,.35,3.84,12.365,12.412,8.36,9.28);
- part('bed',0x847860,2.26,3.84,12.365,12.412,9.28,11.71);
+ part('bed',0x847860,2.26,3.84,12.365,12.412,9.28,22.4);
  part('kerb',concrete,.32,3.94,12.36,12.48,8.3,8.41);
  part('kerb',concrete,3.84,3.94,12.36,12.48,8.41,22.4);
  const shrub=new SphereGeometry(1,8,5);
@@ -64,7 +61,7 @@ export function fitFieldCorner(model,{box,cut,surface}){
   leaf.geometry=shrub;leaf.scale.set(.36,.37+.045*Math.cos(7*i),.39);
  }
  function bench(a,b,side){
-  const piece=(color,u,U,v,V,y,Y)=>side?part('bench',color,a-V,a-v,y,Y,b+u,b+U):part('bench',color,a+u,a+U,y,Y,b+v,b+V);
+  const piece=(color,u,U,v,V,y,Y)=>side?part('bench',color,a-(side>0?V:-v),a-(side>0?v:-V),y,Y,b+u,b+U):part('bench',color,a+u,a+U,y,Y,b+v,b+V);
   for(const u of [-.79,.73]){
    piece(0x30302e,u,u+.06,-.21,-.15,12.36,12.78);
    piece(0x30302e,u,u+.06,.19,.25,12.36,13.17);
@@ -74,10 +71,14 @@ export function fitFieldCorner(model,{box,cut,surface}){
   for(let i=0;i<3;i++)piece(0x694a36,-.92,.92,.14,.19,12.89+i*.11,12.98+i*.11);
  }
  bench(2,7.97,false);
- for(const v of [12.2,18.8])bench(4.21,v,true);
+ for(const v of [12.2,18.8])bench(4.21,v,1);
+ bench(9.72,14.35,-1);
+ tools.block(-71.22,-70.22,-67.06,-65.03,12,13.36);
+ fitFieldEdge(model,tools,originX,originZ,angle,part);
  surface(-93,-65,-96,-56,12.1,12.84,(x,z)=>{
   const u=c*(x-originX)+s*(z-originZ),v=c*(z-originZ)-s*(x-originX);
   if(Math.abs(u)<.25&&v>3.05)return null;
+  if((Math.abs(u+9.94)<.26||Math.abs(u+3.66)<.26)&&(Math.abs(v+3.48)<.26||Math.abs(v+.82)<.26))return null;
   if(u>.14&&u<4.13&&v>8.12&&v<23.69)return null;
   if(u>.85&&u<3.15&&v>7.5&&v<=8.12)return null;
   if(u>=4.13&&u<4.68&&(Math.abs(v-12.2)<1.14||Math.abs(v-18.8)<1.14))return null;

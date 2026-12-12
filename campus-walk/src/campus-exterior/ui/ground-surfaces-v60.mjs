@@ -3,7 +3,7 @@ import {DataTexture,LinearFilter,LinearMipmapLinearFilter,RepeatWrapping} from '
 // The shell is batched by colour, so one draw can include paving, parapets
 // and vertical walls. Keep the survey triangles and walking masks intact.
 const plaza=1,path=2,basket=3,landing=4,asphalt=5,deck=6,turf=7,lawn=8,
- court=9,stone=10,soil=11,terrain=12,alley=13,yard=14,stairs=15,inlays=16;
+ court=9,stone=10,soil=11,terrain=12,alley=13,yard=14,stairs=15,inlays=16,h7bed=17;
 const finishes=new Map();
 function add(kind,ids){
  for(const id of ids.split(' '))finishes.set('exterior_'+id+'@1',kind);
@@ -21,11 +21,12 @@ add(court,'84_108_132 108_132_156');
 add(stone,'180_168_156 108_96_72');
 add(soil,'180_168_132 96_96_72');
 add(terrain,'168_168_156');
-add(yard,'168_144_108 132_120_96 108_96_96 84_84_72 120_108_84 108_96_84 120_96_84');
+add(yard,'168_144_108 132_120_96 108_96_96 84_84_72 120_108_84 108_96_84');
+add(h7bed,'120_96_84');
 
 function surface(mesh){
  const n=mesh.name.replace('Exterior fittings · ','');
- if(mesh.userData.dmuPlazaPavers)return plaza;
+ if(mesh.userData.dmuPlazaPavers||n==='Tree surround')return plaza;
  if(n==='H23 photo pave')return alley;
  if(n==='H3 east walk')return basket;
  if(/^(Field paving|4H graded field paving|H8 pavement infill)$/.test(n))return path;
@@ -76,7 +77,9 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
  // P57. Suppress just the old rotated inlay faces on the Hall 4 slope.
  // The continuous paver grid below supplies the pale stones instead.
  if(groundKind==${inlays}){
-  if(p.x> -74.5&&p.x< -69.34&&p.z> -59.0&&p.z< -49.49&&p.y>11.8&&p.y<12.4)discard;
+  // Keep both diagonal stripes through the H4 apron (P55).
+  float stripe=abs(abs(p.x+74.418+.12*(p.z+54.))-.36);
+  if(p.x> -74.5&&p.x< -69.34&&p.z> -59.0&&p.z< -49.49&&p.y>11.8&&p.y<12.4&&stripe>.075)discard;
   return;
  }
  vec3 wn=inverseTransformDirection(normal,viewMatrix);
@@ -91,8 +94,9 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   if(p.x< -153.0 && p.x> -178.0 && p.z< -71.0 && p.z> -127.0 && p.y>12.5){
    kind=${path};paint=vec3(.18,.18,.165);
   }else if(p.x>64.0 && p.x<95.0 && p.z< -61.0 && p.z> -84.5 && p.y>9.0)kind=${landing};
- }else if(kind==${yard}){
-  if(seventh)kind=${path};
+ }else if(kind==${yard}||kind==${h7bed}){
+  if(kind==${h7bed}&&seventh&&p.x> -146.13&&p.x< -139.66&&p.z> -152.78&&p.z< -141.03&&p.y>21.46)kind=${soil};
+  else if(seventh)kind=${path};
   else if(p.x>64.0 && p.z< -57.0 && p.y>8.0)kind=${basket};
   else kind=${soil};
  }else if(kind==${deck}){
@@ -119,12 +123,27 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
  if(kind==${lawn}||kind==${turf}){
   // V06, V17, V24. Muted blue-green artificial turf, dry patches in
   // the actual grass. Keep all existing stripe and boundary geometry.
-  if(kind==${lawn})paint=mix(vec3(.115,.163,.04),vec3(.38,.276,.109),smoothstep(-.20,.22,stain+.055));
+  if(kind==${lawn}){
+   paint=mix(vec3(.115,.163,.04),vec3(.38,.276,.109),smoothstep(-.20,.22,stain+.055));
+   // V17: dormant grass, exposed soil along the inner stone kerbs.
+   if(p.x> -17.1&&p.x<37.4&&p.z> -57.55&&p.z< -39.5){
+    vec2 edges=min(vec2(p.x+17.,37.36-p.x),vec2(abs(p.x-9.89)-3.38,8.98-abs(p.z+48.5)));
+    float fringe=1.-smoothstep(.095,.265,min(edges.x,edges.y)+.11*(grit.b-.5));
+    paint=mix(vec3(.236,.166,.071),vec3(.407,.275,.142),smoothstep(-.2,.18,stain));
+    paint=mix(paint,vec3(.12,.075,.041),fringe*.72);
+    paint*=1.+(texture2D(groundGrain,q.yx/1.76).b-.5)*.57;
+   }
+  }
   else paint=paint.g<.105?vec3(.045,.154,.081):vec3(.061,.197,.104);
   paint*=1.+grain*.53+(chip.b-.5)*.64+(grit.b-.5)*.69+stain*.54;
   rough=.96;bump*=1.55;
  }else if(kind==${asphalt}||kind==${soil}||kind==${stone}||kind==${stairs}){
   float rock=smoothstep(.77,.99,grit.r)*smoothstep(.42,.75,chip.r);
+  // P11–13. Pale exposed aggregate and the darker strip along the kerb.
+  if(kind==${asphalt}&&p.x> -42.01&&p.x<60.&&p.z< -89.86&&p.z> -96.&&p.y>12.61&&p.y<12.71){
+   float edge=smoothstep(.02,.61,p.z+94.78+.34*stain);
+   paint=mix(paint,vec3(.123,.113,.102),.76)*(.77+.23*edge+.65*stain);
+  }
   paint*=max(.38,1.+grain*(kind==${stone}?.42:1.)+stain*.72+rock*.32);
   rough=clamp(.82+stain+chip.g*.08,.54,1.);
  }else{

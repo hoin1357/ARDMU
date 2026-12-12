@@ -24,8 +24,118 @@ function studyWindows(model,id,fixed,leaves,axis,at){
  mesh.geometry=g.clone().setIndex(keep);mesh.parent.add(panels);
 }
 
+// V26 00:53–57, turning from the blue bench to the terrace. The display
+// is open-backed. The depth of the desk behind the shelves is inferred.
+function studentCenter(box,sign){
+ const white=0xf5f1e7,mint=0xbecfc5,steel=0x65696b,navy=0x193d63,gold=0xcda863;
+ const front=(z,y,w,h,text,fg=ink,bg)=>sign(35.579,y,z,-half,w,h,text,fg,bg);
+ // Stone joints and lettering above the two pots beside the glass door.
+ for(const [z,Z] of [[-9.54,-7.92],[-2.12,1.15]]){
+  box(metal,35.575,35.591,z,Z,.032,.112);
+  for(const y of [.73,1.44,2.15,2.86])box(0xbdb8ae,35.586,35.59,z,Z,y,y+.005);
+ }
+ front(-8.72,1.702,1.23,.205,'학생홍보센터');
+ front(-8.72,1.536,1.14,.084,'STUDENT PROMOTION CENTER',steel);
+ for(const [z,h,r] of [[-9.02,.39,.143],[-8.43,.58,.107]]){
+  const x=35.31;
+  box(white,x-r,x+r,z-r,z+r,.043,h);
+  box(0x4b3b30,x-r+.02,x+r-.02,z-r+.02,z+r-.02,h,h+.009);
+  for(let j=-1;j<=1;j++){
+   const u=z+j*.086;
+   box(0x586042,x-.007,x+.007,u-.006,u+.006,h,h+.52-.09*j).rotation.x=.15*j;
+   box(j?0x38563a:0x4d703f,x-.045,x+.045,u-.016,u+.016,h-.036,h+.247).rotation.x=j*.94;
+   box(0x527646,x-.019,x+.019,u-.03,u+.03,h-.034,h+.167).rotation.z=j?1:-.91;
+   if(r<.14){
+    const top=h+.497-.09*j,tip=u+.034*j;
+    for(const a of [-.83,.83])box(0xd58a99,x-.021,x+.012,tip-.013,tip+.013,top-.042,top+.042).rotation.x=a;
+    box(0xffdb8b,x-.032,x-.02,tip-.012,tip+.012,top-.01,top+.01);
+   }
+  }
+ }
+
+ // Satin film, chrome rails and a pull with two short stand-offs.
+ for(const z of [-7.914,-6.812,-4.47,-2.126])
+  box(steel,35.589,35.634,z-.012,z+.012,.04,2.451);
+ for(const y of [.039,2.42])box(metal,35.575,35.654,-7.922,-2.118,y,y+.035);
+ box(steel,35.583,35.65,-7.922,-7.748,.044,.127);
+ for(const y of [.998,1.455])box(steel,35.493,35.646,-6.964,-6.937,y,y+.024);
+ box(steel,35.486,35.516,-6.965,-6.936,.967,1.506);
+ box(metal,35.484,35.488,-6.961,-6.955,.967,1.506);
+ front(-7.355,1.587,1.06,.122,'학생홍보센터',navy,0xe6ede9);
+ front(-6.95,1.709,.112,.045,'당기세요',ink,white);
+
+ // White cubbies, journals, presentation copies and award plaques.
+ box(mint,35.649,35.978,-6.8,-2.13,.081,.91);
+ for(let j=0;j<=6;j++){
+  const z=-6.792+j*.774;
+  box(white,35.661,35.972,z-.012,z+.012,.91,2.42);
+ }
+ for(const y of [.91,1.415,1.92,2.402])box(white,35.65,35.991,-6.8,-2.13,y,y+.022);
+ const covers=[navy,0xaf5d46,0x437579,0xe3ba66,0xefe4c8,0x605b6a,0x889ca1];
+ for(let j=0;j<6;j++)for(let k=0;k<3;k++){
+  const z=-6.405+j*.774,y=.932+k*.505,n=j+6*k;
+  if(n===8||n===16){
+   for(let i=0;i<4;i++){
+    const u=z+i*.015,v=y+i*.041;
+    box(covers[(i+j)%7],35.713,35.938,u-.154,u+.154,v,v+.041);
+    box(ivory,35.711,35.713,u-.15,u+.15,v+.005,v+.036);
+   }
+  }else if(n%4===1){
+   box(ink,35.704,35.858,z-.135,z+.135,y,y+.048);
+   box(gold,35.741,35.782,z-.103,z+.103,y+.048,y+.365);
+   box(0x5a4634,35.736,35.741,z-.095,z+.095,y+.056,y+.357);
+   sign(35.733,y+.229,z,-half,.154,.105,n===5?'공 로 패':'감 사 패',gold);
+  }else if(n%3===0){
+   const color=covers[n%covers.length];
+   box(color,35.707,35.755,z-.126,z+.126,y,y+.342);
+   sign(35.703,y+.265,z,-half,.205,.082,n===6?'동양미래대':'DMU',color===0xefe4c8?navy:white);
+   box(gold,35.702,35.707,z-.126,z+.126,y+.069,y+.081);
+  }else{
+   for(let i=0;i<4+n%3;i++){
+    const u=z-.283+.056*i+.17*(j%2),h=.238+((n*3+i)%5)*.025;
+    box(covers[(n+i)%7],35.72,35.939,u,u+.053,y,y+h);
+    box(white,35.718,35.72,u+.006,u+.047,y+.032,y+.064);
+   }
+  }
+ }
+ // Cross-braced booklet stand on the hall side of the door.
+ for(const x of [35.226,35.515]){
+  for(const z of [-6.647,-6.219])box(ivory,x,x+.032,z,z+.032,.033,.48);
+  for(const a of [-.87,.87])box(ivory,x,x+.027,-6.43,-6.403,.019,.545).rotation.x=a;
+ }
+ box(white,35.201,35.571,-6.677,-6.16,.48,.516);
+ for(const [z,h,c] of [[-6.55,.594,navy],[-6.303,.566,gold]]){
+  box(ivory,35.237,35.524,z-.103,z+.103,.516,h);
+  box(c,35.234,35.527,z-.106,z+.106,h,h+.006);
+  box(white,35.276,35.302,z-.09,z+.09,h+.006,h+.008);
+ }
+ front(-6.42,.811,.316,.191,'동양미래대학교\n홍보 책자',navy,white);
+
+ // Worktop, monitor, chair, copier and the back-wall noticeboard.
+ box(0xc0a483,36.164,36.731,-8.65,-7.04,.745,.788);
+ box(white,36.207,36.696,-8.61,-8.157,.045,.745);
+ box(steel,36.34,36.554,-7.851,-7.488,.789,.814);
+ box(steel,36.425,36.48,-7.712,-7.634,.81,1.156);
+ box(ink,36.396,36.447,-7.947,-7.386,.955,1.29);
+ box(0x314458,36.389,36.397,-7.936,-7.397,.97,1.28);
+ box(steel,36.184,36.312,-7.863,-7.479,.788,.807);
+ box(steel,35.973,36.028,-7.734,-7.674,.042,.503);
+ box(navy,35.772,36.159,-7.906,-7.502,.47,.533);
+ box(navy,35.754,35.813,-7.906,-7.502,.513,.987);
+ box(0xd4d3ce,36.154,36.706,-7.006,-6.383,.07,1.061);
+ for(const y of [.304,.514,.73,.952])box(steel,36.146,36.154,-6.962,-6.427,y,y+.018);
+ box(ink,36.347,36.706,-6.995,-6.395,1.061,1.179);
+ box(white,36.129,36.724,-7.002,-6.38,1.179,1.252);
+ box(0x748989,36.69,36.735,-6.28,-3.51,1.084,2.102);
+ for(let i=0;i<5;i++){
+  const z=-5.949+i*.479;
+  box(i===2?gold:white,36.683,36.69,z-.154,z+.154,1.54-i%2*.12,1.962-i%2*.12);
+ }
+}
+
 function study(model){
  const {box,sign,tileGrid,finish}=details(model,'lib-1f');
+ studentCenter(box,sign);
  studyWindows(model,'lib-1f','97_7',['17_10','19_10'],'z',-15.66);
  // V14 00:04.8. Glass door numbers and the printed notice are separate
  // from the wall graphics visible through them.

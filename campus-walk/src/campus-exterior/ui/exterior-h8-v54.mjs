@@ -164,9 +164,17 @@ export function fitHall8(model,{box,cut,group,block}){
   const x=-23.96+i*.201;
   part('roof picket',metal,x-.015,x+.015,12.15,13.17,-4.95,-4.919);
  }
+ const trunk=new CylinderGeometry(.057,.132,1,9),branch=new CylinderGeometry(.018,.065,1,7);
  for(const [x,y] of [[-22,15.1],[-17.8,15.5],[-13.45,14.95],[-9.25,15.3]]){
-  part('field tree',0x635443,x-.1,x+.1,12.11,y,-5.7,-5.51);
-  shrub(x,y,-5.61,2.05,.87,1.63);
+  const stem=part('field tree',0x635443,x-.1,x+.1,12.11,y,-5.71,-5.51);
+  stem.geometry=trunk;stem.scale.y=y-12.11;
+  for(let k=0;k<6;k++){
+   const arm=part('field tree',0x635443,x-.05,x+.05,y-.97,y-.07,-5.66,-5.56);
+   arm.geometry=branch;arm.scale.y=1.33;
+   arm.rotateY(k*2.4+x).rotateZ(.8);
+   arm.translateY(.51);
+  }
+  shrub(x,y+.22,-5.61,2.05,1.12,1.63);
   const [a,b]=h8StairWorld(x,5.61);
   block(a-.1,a+.1,b-.1,b+.1,12,13);
  }
