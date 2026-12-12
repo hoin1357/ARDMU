@@ -11,6 +11,7 @@ import {masks as interiorMaskData} from './interior-mask-data-v41.mjs';
 import {roomMasks,restoreEntranceGlass,restoreFloorFinishes} from './interior-photo-v47.mjs';
 import {bindCampusEntries} from './campus-entries-v48.mjs';
 import {fitCampusJoins} from './campus-joins-v48.mjs';
+import {fitSurvey} from './survey-fit-v49.mjs';
 import {restoreHall6Rear} from './hall6-rear-v40.mjs';
 import {restorePlazaModel} from './hq4-plaza-v40.mjs';
 import {restoreH3OperableGlass} from './h3-operable-glass-v43.mjs';
@@ -306,6 +307,7 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  v.dataset.plazaEastPaverFaces=String(eastPavers.faces);
  const h67Photo=applyH67PhotoV42(model);v.dataset.h7PhotoBedSegments=String(h67Photo.bedSegments||0);v.dataset.h7PhotoBark=String(h67Photo.barkSourceFaces||0);v.dataset.h7PhotoPierBricks=String(h67Photo.pierBricks||0);
  v.dataset.campusJoinFaces=String(fitCampusJoins(model));
+ fitSurvey(model);
  model.updateMatrixWorld(true);world=new Box3().setFromObject(model);
  if(world.isEmpty()||!world.min.toArray().every(Number.isFinite)||!world.max.toArray().every(Number.isFinite))throw Error('empty scene');
  boxRadius=Math.max(2,world.min.distanceTo(world.max)*.5);scene.add(model);

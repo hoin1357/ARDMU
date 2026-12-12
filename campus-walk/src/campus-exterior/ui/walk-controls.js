@@ -1,6 +1,7 @@
 import {applyH4RampWalkV42} from './photo-h45-v42.mjs';
 import {withHall8ExteriorStairs} from './hall8-exterior-stairs-v41.mjs';
 import {registerCampusEntries} from './campus-entries-v48.mjs';
+import {fitSurveyWalk} from './survey-fit-v49.mjs';
 import {registerExteriorReviewStarts,exteriorFocusStarts} from './outdoor-review-starts-v41.mjs';
 import {restoreHall6RearWalk} from './hall6-rear-v40.mjs';
 import {restorePlazaWalk} from './hq4-plaza-v40.mjs';
@@ -41,6 +42,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    const data=restoreHall6RearWalk(restorePlazaWalk(JSON.parse(new TextDecoder().decode(buf))));
    applyH4RampWalkV42(data);
    registerCampusEntries(data);
+   fitSurveyWalk(data);
    viewport.dataset.h4PhotoWalk=String(!!data.base?.h4EntranceSlopeV42);
    registerExteriorReviewStarts(data);
    rig=createDoorRig(data.doors??data.world?.doors??[],nodes=>{doorMoved?.(nodes);changed();});
@@ -218,7 +220,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    const b=getFlightBox?.();if(!b)return;
    const top=Math.max(state.y+12,b.top);
    flight={home:{...state},homePitch:pitch,bounds:{...b,bottom:Math.min(-6.5,state.y-.5),top}};
-   state={...state,y:Math.min(top,state.y+1.55)};
+   // Start below the low ceilings at the ends of the 8H lobby.
+   const rise=state.r==='floor:inside8f1' ? .55 : 1.55;
+   state={...state,y:Math.min(top,state.y+rise)};
    camera.far=b.far;camera.updateProjectionMatrix();flightUi();aim();activeTip(flightHelp);
   }else{
    const {home,homePitch}=flight;

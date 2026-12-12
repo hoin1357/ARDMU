@@ -15,9 +15,6 @@ export function restorePlazaWalk(data){
    outside:outer?[x,13.32,z-.28]:[x,ground,z-.64],inside:[x,ground,z+.65],width:2.194,
    leaves:[-1,1].map((side,k)=>({id:key+'-'+(k?'B':'A'),node:node(stage,i,k),hinge:[x+side*1.097,ground,z],end:[x+side*.003,ground,z],top:ground+2.176,
     angle:(outer?-side:side)*Math.PI/2,thickness:.102}))};
-  // The historic planter occupies the first leaf's exterior approach. Keep this pair
-  // physically closed instead of offering a bogus spawn/shortcut through the planter.
-  if(outer&&i===0){bank.enabled=false;d.push(bank);continue;}
   const p=makePortal(bank);if(outer){p.standOutside=[x,12.92,-32.4];p.reviewRiserAt=-.004;}d.push(bank);ps.push(p);
  }
  return data;
