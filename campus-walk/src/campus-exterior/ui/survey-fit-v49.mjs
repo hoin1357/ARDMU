@@ -84,6 +84,10 @@ function splitLeaves(node,group,origin,keys,names,select){
 }
 
 const hall8Corridor=[[-25.69,.87],[-27.55,.77]];
+// V12 128.7–129.0 s: the corner and planter are 1.22 reconstruction
+// units apart. Scale against the 2.18 m wooden doors (about 1.06 units).
+const hall8Side=-29.38+2.5, hall8Glass=hall8Side-3.22;
+const hall8Advance=1, hall8Posts=[-11.465,-15.835,-20.205,-24.575].map(z=>z+hall8Advance);
 // V09 and V12 each show one lift on this floor. The gray doors next
 // to the fire cabinets have transoms and restroom pictograms.
 const lifts=[
@@ -130,7 +134,7 @@ function hall8(model){
  cut('geometry_152_5',[8.54,10.97,-.02,3.3,-.3,1.87]);
  for(const k of ['geometry_365_1','geometry_366_1'])cut(k,[4.48,8.4,-.05,3.25,.05,2.05]);
  cut('geometry_371_1',[9.2,11,-.01,2.77,-.16,.62]);
- cut('geometry_148_5',[4.49,10.97,-.01,.14,.08,2.04],[-.2,.12,-.01,.14,-36.67,-33.87],[-4.15,-3.8,-.01,.14,-33.76,-29.17]);
+ cut('geometry_148_5',[4.49,10.97,-.01,.14,.08,2.04],[-.2,.12,-.01,.14,-36.67,-33.87],[-4.15,-3.8,-.01,.14,-33.76,-9.44]);
  remove('geometry_381_1','geometry_412_1',853,'geometry_379_1',380,...keys(407,408));
  const pad=(x,z,w=.3,d=.6)=>box(tactile,x-w/2,x+w/2,z-d/2,z+d/2,.004,.016);
  function wcSign(x,z,a,women=false){
@@ -211,14 +215,54 @@ function hall8(model){
  box(white,3.84,3.96,-29.16,-27.6,0,2.77);
  box(white,6.56,6.66,-29.16,-27.6,0,2.77);
  box(white,3.96,6.56,-29.16,-27.62,2.69,2.77);
+ // P71/P77: three recessed bays, with the sign over the middle one.
+ // Keep the authored doors and post spacing. Register the front to the
+ // planter edge and the opposite display wall.
+ const sideZ=hall8Side,glassZ=hall8Glass;
+ const doors=['90_6','98_6','99_5','107_5','108_6','110_5','111_5','337_1','338_2','339_2'].map(s=>'geometry_'+s);
+ doors.push(...series(827,832),...series(850,852));
+ const fascia=['geometry_100_5','geometry_112_5','overhead_106_1','overhead_113_2','overhead_123','overhead_124_1',
+   ...series(833,837).map(n=>'overhead_'+n)];
+ const recessed=['overhead_838','overhead_839','overhead_840'];
+ for(const k of [...doors,...fascia,...recessed])cut(k,[-4.1,-2.2,-.01,3.3,-29.3,-24.91]);
+ part(doors,shift(-2.2,0,hall8Advance));
+ part(fascia,shift(-1.4,0,hall8Advance));
+ part(recessed,shift(-1.8,0,hall8Advance));
+ remove('geometry_116_4');
+ // V12 2:32–2:43. Solid end returns and a continuous back wall.
+ cut(stone,[-4.12,-3.92,-.05,2.9,-33.75,sideZ+.12],[-4.12,-3.92,-.05,3.27,sideZ,-9.46],
+   [-.14,.15,-.01,3.05,-36.64,-33.87]);
+ box('geometry_216_5',-6.3,-4.02,sideZ,-9.46,-.09,0);
+ box(stone,-6.3,-6.16,sideZ+.14,-9.46,0,3.26);
+ box(stone,-6.3,-3.86,sideZ,-23.78,0,2.57);
+ box(stone,-6.16,-4.59,-23.78,-23.37,0,2.57);
+ box(stone,-6.3,-3.86,-10.26,-9.46,0,2.57);
+ box(stone,-6.16,-4.59,-10.67,-10.26,0,2.57);
+ box(stone,-6.3,-3.78,sideZ,-9.46,2.57,3.26);
+ box(stone,-4.08,-3.78,sideZ,-9.46,3.26,5.9);
+ // V12 2:09. The upper landing overlooks the cross aisle. Close the
+ // recess against its own glazing so there is no sightline into the shell.
+ const gallery=[-4.12,-3.91,3.05,5.48,-31.85,sideZ];
+ for(const k of [stone,'geometry_115_4'])cut(k,gallery);
+ box(stone,-5.94,-3.96,-31.95,-31.85,3.05,5.49);
+ box(stone,-5.94,-3.96,sideZ,sideZ+.1,3.05,5.49);
+ box(white,-5.94,-3.96,-31.85,sideZ,5.48,5.56);
+ box('geometry_92_6',-5.94,-5.9,-31.85,sideZ,3.05,5.48);
+ box(stone,-6.04,-5.95,-31.85,sideZ,3.05,5.48);
+ box('geometry_94_6',-4.08,-3.79,-31.85,sideZ,2.84,3.06);
+ for(let j=0;j<=4;j++){
+  const z=-31.85+(sideZ+31.85)*j/4;
+  box(metal,-5.91,-5.86,z-.03,z+.03,3.05,5.48);
+  box(metal,-3.88,-3.84,z-.024,z+.024,3.05,4);
+ }
+ for(const y of [3.32,3.53,3.74,3.96])box(metal,-3.89,-3.83,-31.85,sideZ,y,y+.04);
  // P75, V12 2:11–2:31. Walk around the planted stair to a square
  // junction. Looking away from the main hall, the window and seats are
  // straight ahead, and the offices wrap the corner to the left.
- cut(stone,[-4.12,-3.92,-.05,3.05,-33.75,-29.17],[-.14,.15,-.01,3.05,-36.64,-33.87]);
- box(floor,-36.5,-4.01,-36.77,-24.58,-.09,.002);
+ box(floor,-36.5,-4.01,-36.77,sideZ+.15,-.09,.002);
  box(floor,-4.04,.01,-41.42,-33.77,-.09,.002);
  box(white,-9.52,.02,-41.42,-33.8,2.86,3.06);
- box(white,-9.52,-3.99,-33.8,-24.58,2.86,3.06);
+ box(white,-9.52,-3.99,-33.8,sideZ+.15,2.86,3.06);
  box(white,-.13,.1,-34.09,-33.73,0,3.03);
  box(white,-.28,.04,-41.42,-36.64);
  box(white,-4.07,-3.94,-38.66,-36.64);
@@ -239,11 +283,11 @@ function hall8(model){
  // Office frontage is about twice its height. A 2.6 m cross corridor
  // follows its return, with a separate, taller exhibition aisle (P73).
  const end=-36.42,near=-9.47;
- box(white,end,near,-36.76,-27.88,2.65,2.81);
- box(white,end,near,-28,-24.58,5.35,5.5);
- box(white,end,end+.14,-36.76,-24.58,0,5.4);
- box(stone,end,-4,-24.73,-24.58,0,5.4);
- box(white,near-.06,near+.06,-28,-24.7,2.84,5.4);
+ box(white,end,near,-36.76,glassZ+.12,2.65,2.81);
+ box(white,end,near,glassZ,sideZ+.15,5.35,5.5);
+ box(white,end,end+.14,-36.76,sideZ+.15,0,5.4);
+ box(stone,end,-6.3,sideZ,sideZ+.15,0,5.4);
+ box(white,near-.06,near+.06,glassZ,sideZ+.03,2.84,5.4);
  box(white,-17.75,-3.99,-38.28,-36.7,2.82,2.95);
  box(floor,-17.75,-4.01,-38.28,-36.7,-.09,.002);
  box(white,-17.75,-4.02,-38.25,-38.12);
@@ -269,11 +313,11 @@ function hall8(model){
   for(const y of [.02,2.1,2.51])box(frameMetal,x-.01,X+.01,z-.01,Z+.01,y,y+.055);
  };
  box(white,near-.07,near+.07,-34.03,-33.42,0,2.86);
- box(white,near-.07,near+.07,-33.42,-27.95,2.54,2.86);
- box(white,near-.07,near+.07,-28.1,-27.92,0,2.86);
+ box(white,near-.07,near+.07,-33.42,glassZ+.05,2.54,2.86);
+ box(white,near-.07,near+.07,glassZ-.1,glassZ+.08,0,2.86);
  pane(near-.015,near+.015,-33.42,-33.01);
- pane(near-.015,near+.015,-32.07,-28.1);
- for(const z of [-33.42,-31.02,-30.02,-29.02,-28.1])
+ pane(near-.015,near+.015,-32.07,glassZ-.1);
+ for(const z of [-33.42,-31.14,glassZ-.1])
   box(frameMetal,near-.04,near+.04,z-.028,z+.028,.02,2.56);
  pane(end,near,-34.045,-34.015);
  for(let i=0;i<=22;i++){
@@ -281,13 +325,13 @@ function hall8(model){
   box(frameMetal,x-.025,x+.025,-34.071,-33.99,.01,2.55);
  }
  box(white,end,near,-34.06,-34,2.55,2.66);
- box(white,end,near,-28.1,-27.99,2.63,5.41);
- box(doorGlass,end,near,-28.05,-28.02,0,2.66);
+ box(white,end,near,glassZ-.1,glassZ+.01,2.63,5.41);
+ box(doorGlass,end,near,glassZ-.05,glassZ-.02,0,2.66);
  for(let i=0;i<=14;i++){
   const x=near-(near-end)*i/14;
-  box(metal,x-.04,x+.04,-28.09,-27.98,0,2.66);
+  box(metal,x-.04,x+.04,glassZ-.09,glassZ+.02,0,2.66);
  }
- box(metal,end,near,-28.07,-27.99,.01,.09);
+ box(metal,end,near,glassZ-.07,glassZ+.01,.01,.09);
  // Folded partitions at the mouth, and a structural post clear of the stair.
  box(white,near-.06,near+.06,-36.63,-34.02,2.65,2.87);
  for(const x of [-4.23,-.16]){
@@ -308,11 +352,11 @@ function hall8(model){
  }
  // Stacked display panels and benches along the separate blue-seat aisle.
  for(const x of [-11.6,-16.3,-21,-25.7,-30.4]){
-  box('geometry_404_1',x-2,x+2,-24.81,-24.74,.04,2.31);
-  box('geometry_5_6',x-.24,x+2,-24.825,-24.81,.06,2.29);
-  box(metal,x-1.1,x+1.1,-27.74,-27.34,.29,.38);
-  for(const u of [x-.85,x+.85])box(metal,u-.06,u+.06,-27.78,-27.31,.01,.32);
-  for(const u of [x-.81,x-.27,x+.27,x+.81])box('geometry_5_6',u-.25,u+.25,-27.79,-27.28,.38,.47);
+  box('geometry_404_1',x-2,x+2,sideZ-.08,sideZ-.01,.04,2.31);
+  box('geometry_5_6',x-.24,x+2,sideZ-.095,sideZ-.08,.06,2.29);
+  box(metal,x-1.1,x+1.1,glassZ+.26,glassZ+.66,.29,.38);
+  for(const u of [x-.85,x+.85])box(metal,u-.06,u+.06,glassZ+.22,glassZ+.69,.01,.32);
+  for(const u of [x-.81,x-.27,x+.27,x+.81])box('geometry_5_6',u-.25,u+.25,glassZ+.21,glassZ+.72,.38,.47);
  }
  // Only short returns are visible through the entry doors in the footage.
  for(const [i,[x,z,a,w]] of hall8Doors.entries()){
@@ -332,8 +376,8 @@ function hall8(model){
    box(dark,x-.57,x-.53,z+.02,z+.3,1.98,2.19);
   }
  }
- box('geometry_899',-8.88,-7.93,-24.76,-24.73,0,2.17);
- box(metal,-8.83,-7.98,-24.78,-24.76,.025,2.12);
+ box('geometry_899',-8.88,-7.93,sideZ-.03,sideZ,0,2.17);
+ box(metal,-8.83,-7.98,sideZ-.05,sideZ-.03,.025,2.12);
  box(frameMetal,-14.37,-14.12,-36.58,-36.34,.004,.05);
  box('geometry_405_1',-14.32,-14.16,-36.55,-36.37,.05,.48);
  box(dark,-14.31,-14.19,-36.52,-36.4,.48,.56);
@@ -411,14 +455,20 @@ export function fitSurveyWalk(data){
   [9.13,10.37,.22,.65,true],[9.13,10.35,4.1,4.83,true],
   [-.01,3.38,-36.32,-29.2,true],[-4,.15,-36.6,-33.5],[-.28,.38,-32.1,-31.22],[-.08,3.6,-36.77,-35.75],
   [3.41,3.98,-36.63,-29.13],[2.92,3.78,-35.05,-33.28],[3.27,4.84,-31.94,-30.88,true],
-  [-9.05,-4.48,-36.27,-25.12,true],[-8.04,.72,-36.28,-34.42,true],[-9.63,-8.17,-36.77,-35.77],
+  [-9.05,-4.48,-36.27,hall8Side-.39,true],[-8.04,.72,-36.28,-34.42,true],[-9.63,-8.17,-36.77,-35.77],
   [-3.56,-.68,-41,-35.77,true],[-1.29,-.14,-41.12,-36.75],
   [-3.97,.07,-30.62,-29.18],[-4.76,-3.74,-32.59,-31.04,true],
   [-36,-8.99,-36.28,-34.42,true],[-27.73,-17.43,-36.59,-35.81],
-  [-36.01,-8.91,-27.55,-25.19,true],[-31.96,-10.03,-27.79,-26.95],
+  // Refit the three recesses, posts and cross aisle in the same frame.
+  [-9.05,-3.48,hall8Side-.38,-9.46],
+  [-3.48,-1.82,-29.01,-10,true],[-5.47,-3.42,-22.98,-11.05,true],
+  ...hall8Posts.map(z=>[-4.98,-3.48,z-.56,z+.56]),
+  [-6.29,-5.12,-14.91,-13.44],
+  [-9.05,-1.82,-29.01,hall8Side-.38,true],
+  [-36.01,-8.91,hall8Glass+.45,hall8Side-.46,true],[-31.96,-10.03,hall8Glass+.21,hall8Glass+1.05],
   [-17.34,-4.48,-37.76,-37.04,true],[-14.84,-14.04,-38.21,-36.72],[-9.84,-9.01,-38.21,-36.72],
   ...hall8Doors.slice(0,3).map(([x])=>[x-.218,x+.218,-37.32,-36.12,true]),
-  [-9.97,-8.95,-32.76,-32.32,true],[-36,-9.89,-33.63,-28.48,true],
+  [-9.97,-8.95,-32.76,-32.32,true],[-36,-9.89,-33.63,hall8Glass-.48,true],
   [4.83,5.69,-29.72,-25.13,true],[5.73,6.05,-9.7,-7.25,true],
   ...cars
  ]);
