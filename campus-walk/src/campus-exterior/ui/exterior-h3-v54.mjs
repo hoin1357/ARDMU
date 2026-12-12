@@ -1,7 +1,7 @@
 import {diffuse} from './plaza-paving-photo-v42.mjs';
 
-// The H3 plaza doors are the registered entrance. The three side entrances
-// below are closed, unregistered doors in the outdoor survey.
+// The west and east pairs move with the Hall 3 door rig. The rear service
+// entrance remains a fixed part of the outdoor survey.
 export function fitHall3(model,{box,cut,block,surface}){
  const shell=model.getObjectByName('DMU_EXTERIOR');
  const outside=rgb=>shell.getObjectByName('exterior_'+rgb+'@1');
@@ -45,14 +45,13 @@ export function fitHall3(model,{box,cut,block,surface}){
  for(const [z,Z] of [[-83.0,-82.73],[-80.87,-80.60]])
   box('H3 west return',metal,-41.666,-41.488,12.755,16.08,z,Z);
  box('H3 west sill',0xb6b1a5,-42.38,-41.47,12.74,12.93,-82.86,-80.74);
- box('H3 west glazing',pane,-41.521,-41.49,12.93,15.44,-82.73,-80.87);
- for(const z of [-82.70,-81.80,-80.90])
+ for(const rgb of ['168_180_180','84_96_96','204_204_192'])
+  cut(outside(rgb),[-41.49,12.91,-82.78,-41.15,15.54,-76.14]);
+ for(const z of [-82.73,-80.87])
   box('H3 west stile',frame,-41.575,-41.52,12.93,15.44,z-.03,z+.03);
- for(const y of [12.93,13.00,15.05,15.39])
+ for(const y of [15.11,15.39])
   box('H3 west rail',frame,-41.579,-41.52,y,y+.065,-82.73,-80.87);
- for(const z of [-81.89,-81.71])
-  box('H3 west pull',0xbfc4c1,-41.62,-41.52,13.79,14.24,z-.016,z+.016);
- block(-42.38,-41.47,-82.86,-80.74,12,13.2);
+ surface(-42.38,-41.47,-82.86,-80.74,12,13.2,()=>12.93);
 
  // P13 / V18, 29–35 s. The new cladding buried the double doors 80 cm
  // behind its face. Recess the pair just behind the next window's reveal.
@@ -68,14 +67,10 @@ export function fitHall3(model,{box,cut,block,surface}){
  for(const x of [-6.65,-6.41])box('H3 rear pull',metal,x-.016,x+.016,13.48,13.97,-89.91,-89.81);
  block(-7.52,-5.54,-89.81,-89.78,12,14.9);
 
- // The export batched the glass with the aluminium frames. Replace only
- // the recessed infills, preserving the existing crossbars and pulls.
- const panels=[
-  [62.57,62.591,12.812,14.825,-78.98,-78.16],
-  [62.57,62.591,12.812,14.825,-78.04,-77.22]
- ];
- cut(outside('168_180_180'),...panels.map(([x,X,y,Y,z,Z])=>[x,y,z,X,Y,Z]));
- for(const bounds of panels)box('H3 side door glass',pane,...bounds);
+ // Clear the buried curtain wall and the old fixed pulls inside the reveal.
+ for(const rgb of ['168_180_180','168_168_168','84_96_96','204_204_192','168_108_84','204_156_108'])
+  cut(outside(rgb),[59.81,12.79,-79.19,62.55,15.53,-76.12],
+                   [62.53,12.79,-79.025,62.70,15.02,-77.175]);
 
  // P22. Leave the path alongside the east door clear of both stair cheeks.
  for(let i=0;i<2;i++){
@@ -84,7 +79,8 @@ export function fitHall3(model,{box,cut,block,surface}){
   box('H3 east nosing',0xf4bd36,x-.055,x-.018,y,y+.004,-79.16,-77.04);
  }
  surface(62.57,63.22,-79.18,-77.02,12.15,13.1,x=>x<62.91?12.812:12.676);
- block(62.50,62.65,-88.98,-76.95,11.9,15.2);
+ block(62.50,62.65,-88.98,-79.04,11.9,15.2);
+ block(62.50,62.65,-77.16,-76.95,11.9,15.2);
 
  // The ground mesh follows the slope below the walkway, dipping almost
  // a metre under the bridge. Span it from the stair head to the rear lane.

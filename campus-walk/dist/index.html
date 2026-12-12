@@ -6,12 +6,20 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#f9faf6">
 <title>캠퍼스 안팎 함께 걷기 · 동양미래대학교 3D</title>
-<link rel="stylesheet" href="./orbit.css?v=unified-v45">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23164f44'/%3E%3Cpath d='m4 14 12-7 12 7-12 7-12-7Zm4 4v5l8 4 8-4v-5' fill='none' stroke='%23f2f7e7' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./orbit.css?v=60">
 </head>
 <body>
 <header>
   <div class="brand"><span class="seal" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m4 14 12-7 12 7-12 7-12-7Zm4 4v5l8 4 8-4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span><div><p class="eyebrow">동양미래대학교 · 통합 3D</p><h1>캠퍼스 안팎 함께 걷기</h1></div></div>
-  <nav aria-label="검토 화면"><a href="?structure=1" id="structureLink">전체 구조</a><a href="../campus-review-v34/dist/">층별 실내</a></nav>
+  <nav aria-label="검토 화면">
+    <button type="button" id="timeOfDay" aria-label="저녁으로 전환" title="저녁으로 전환" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 13.1A9 9 0 0 1 10.9 3 9 9 0 1 0 21 13.1Z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      <span>저녁</span>
+    </button>
+    <a href="?structure=1" id="structureLink">전체 구조</a><a href="../campus-review-v34/dist/">층별 실내</a>
+  </nav>
 </header>
 <main>
 <section id="viewer" aria-label="회전하거나 걸으면서 볼 수 있는 전체 캠퍼스 3D 모형" data-state="loading">
@@ -70,12 +78,12 @@
 </footer>
 <details class="credits"><summary>모델 안내 · 지도: © OpenStreetMap 기여자 외</summary>
 <p><a href="../campus-review-v34/dist/campus/">이전 외부 모델</a> · <a href="./structure.glb" download>캠퍼스 구조 GLB</a> · 운동장 중앙을 높이 0m로 두고 항공사진, 현장 영상과 기존 모델을 맞췄습니다. 전체 구조의 ‘건물·실내’에서 층을 고르면 1인칭으로 이동합니다. 2·5·7호관은 현관 내부만 추정했고 8호관 2~4층은 일부 구역만 복원했습니다.</p>
-<p class="walkDescription">문 앞에서 E를 누르거나 화면의 문 열기를 눌러. 건물 안팎은 한 모델이야. 출발 위치의 층별 검토는 해당 층을 바로 보는 기능이고, 새 계단이나 승강기 연결은 아니야. 2·5·7호관은 외부만 볼 수 있어.</p>
-<p class="walkDescription">학교 밖 건물은 공개 건물 윤곽을 바탕으로 채웠어. 실제 사진을 적용한 면과, 영상에서 색만 확인한 지붕, 보이지 않아 재현한 면은 서로 구분돼. 건물 선택에서 ‘주변 거리까지 전체 보기’를 고르면 지도에 포함된 주변 전체를 볼 수 있어. 학교 건물 표면은 그대로야.</p>
+<p class="walkDescription">문 앞에서 E를 누르거나 문 열기를 눌러. 출발 위치에서 층과 장소를 고르면 바로 이동해. 2·5·7호관은 현관 안쪽까지만 만들었어. 화장실은 제공된 스케치를 참고했고 치수와 배치는 추정했어. 저녁의 창문과 가로등은 연출한 조명이야.</p>
+<p class="walkDescription">학교 밖 건물은 공개 건물 윤곽을 바탕으로 채웠어. 실제 사진을 적용한 면과, 영상에서 색만 확인한 지붕, 보이지 않아 재현한 면은 서로 구분돼. 건물 선택에서 ‘주변 거리까지 전체 보기’를 고르면 지도에 포함된 주변 전체를 볼 수 있어.</p>
 <p style="padding:0 1rem;font:14px system-ui;color:#334a41">주변 자료: <a href="https://www.openstreetmap.org/copyright" rel="noopener noreferrer">© OpenStreetMap contributors (ODbL)</a> · <a href="https://docs.overturemaps.org/attribution/" rel="noopener noreferrer">Overture Maps Foundation 및 원자료</a> · <a href="https://doi.org/10.5281/zenodo.8174931" rel="noopener noreferrer">East Asian building footprints (CC BY 4.0)</a> · <a href="https://doi.org/10.5281/zenodo.21881381" rel="noopener noreferrer">Seo·Park·Park, 서울 건물 윤곽 (CC BY 4.0)</a></p>
 <p style="padding:0 1rem;font:14px system-ui"><a href="./context-sources.json">지도·학교 밖 건물 사진과 재질 출처</a> · 지붕: <a href="https://www.data.go.kr/data/15101976/fileData.do" rel="noopener noreferrer">국토교통부 국토지리정보원 국토위성영상(2024, 공공누리 제1유형)</a> · Contains modified Copernicus Sentinel data (2026) · 외벽 사진: 서울시 경관기록화 사업 · <a href="./context-map-data.json.gz" download>주변 지도 데이터</a> (출처별 라이선스는 변환 내역 참고)</p>
 </details>
 </main>
 <noscript>3D 캠퍼스를 보려면 자바스크립트를 켜줘.</noscript>
-<script defer src="./app.js?v=unified-v54i-edge57"></script>
+<script defer src="./app.js?v=unified-v60.1"></script>
 </body></html>

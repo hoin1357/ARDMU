@@ -12,7 +12,7 @@ export function createFlightCollision(model){
  }
  model.updateMatrixWorld(true);
  model.traverse(mesh=>{
-  if(!mesh.isMesh||mesh.material.visible===false)return;
+  if(!mesh.isMesh||mesh.material.visible===false||mesh.userData.dmuLettering)return;
   // DoorRig sweeps moving leaves in their current pose. Floor groups can be
   // hidden by the camera frustum, so parent visibility is not a collision mask.
   for(let p=mesh;p;p=p.parent)if(p.userData.dmuMovingDoor)return;

@@ -19,6 +19,20 @@ import {fitH8FieldEdge} from './h8-field-edge-v57.mjs';
 import {fitStreetEdge} from './street-edge-v57.mjs';
 import {fitFieldCorner} from './field-corner-v57.mjs';
 import {fitPlaza} from './exterior-plaza-v54.mjs';
+import {detailH1} from './detail-h1-v58.mjs';
+import {detailH34} from './detail-h34-v58.mjs';
+import {detailH6} from './detail-h6-v58.mjs';
+import {detailH8} from './detail-h8-v58.mjs';
+import {detailLib} from './detail-lib-v58.mjs';
+import {detailGrounds} from './detail-grounds-v58.mjs';
+import {detailClubs} from './detail-clubs-v58.mjs';
+import {glassCentre} from './glass-centre-v59.mjs';
+import {glassEast} from './glass-east-v59.mjs';
+import {glassWest} from './glass-west-v59.mjs';
+import {glassOther} from './glass-other-v59.mjs';
+import {fitCentreLifts} from './lift-centre-v59.mjs';
+import {fitWestLifts} from './lift-west-v59.mjs';
+import {fitCuPier} from './h8-pier-v59.mjs';
 
 // Batch fixed fittings only. Existing moving leaves and visibility-controlled
 // floor panels must retain their original transform and visibility flags.
@@ -64,6 +78,22 @@ export function fitExterior(model){
  fitStreetEdge(model,tools);
  fitFieldCorner(model,tools);
  fitPlaza(model,tools);
+ glassOther(model,tools);
  batch(tools.group);
+ model.updateMatrixWorld(true);
+ detailH1(model);
+ detailH34(model);
+ detailH6(model);
+ detailH8(model);
+ fitCuPier(model);
+ detailLib(model);
+ detailGrounds(model,tools);
+ detailClubs(model);
+ model.updateMatrixWorld(true);
+ glassCentre(model);
+ glassEast(model);
+ glassWest(model);
+ fitCentreLifts(model);
+ fitWestLifts(model);
  return {updateHall6,sample:tools.sample};
 }

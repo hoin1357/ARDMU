@@ -83,6 +83,7 @@ export function rasterFacade(zb,px,w,h,tex,shade,
  const y0=Math.max(0,Math.ceil(Math.min(ay,by,cy)-.5)),y1=Math.min(h-1,Math.floor(Math.max(ay,by,cy)-.5));
  if(x0>x1||y0>y1)return;
  const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<.12)return;
+ if(tex[0].letters&&!tex[0].doubleSided&&det>0)return;
  const inv=1/det,ux=(by-cy)*inv,vx=(cy-ay)*inv,uy=(cx-bx)*inv,vy=(ax-cx)*inv;
  au*=da;av*=da;bu*=db;bv*=db;cu*=dc;cv*=dc;
  const ad=da-dc,bd=db-dc,tu=au-cu,su=bu-cu,tv=av-cv,sv=bv-cv,duX=tu*ux+su*vx,duY=tu*uy+su*vy,dvX=tv*ux+sv*vx,dvY=tv*uy+sv*vy,ddX=ad*ux+bd*vx,ddY=ad*uy+bd*vy;
@@ -96,6 +97,12 @@ export function rasterFacade(zb,px,w,h,tex,shade,
    const d=dc+u0*ad+v0*bd;if(d<zb[i])continue;
    // Perspective-correct UV and projected texel footprint.
    const r=1/d,u=(cu+u0*tu+v0*su)*r,v=(cv+u0*tv+v0*sv)*r;
+   if(tex[0].letters){
+    const {bytes,n}=tex[0],j=(Math.floor(v*n)*n+Math.floor(u*n))*4;
+    if(bytes[j+3]<102)continue;
+    px[i]=0xff000000|(bytes[j+2]<<16)|(bytes[j+1]<<8)|bytes[j];
+    zb[i]=d;continue;
+   }
    const size=baseSize*r*Math.max(Math.abs(duX-u*ddX),Math.abs(duY-u*ddY),Math.abs(dvX-v*ddX),Math.abs(dvY-v*ddY));
    if(size>=baseSize){const a=tex[last].bytes;px[i]=0xff000000|(shadeLUT[shade+a[2]]<<16)|(shadeLUT[shade+a[1]]<<8)|shadeLUT[shade+a[0]];}
    else{const l=size<1?0:Math.log2(size),m=Math.floor(l),f=l-m;

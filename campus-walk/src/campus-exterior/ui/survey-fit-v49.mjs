@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {makePortal} from './walk-world.js';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 import {fitStudy,studyWalk} from './library-study-v55.mjs';
+import {fitH3Links,walkH3Links} from './h3-links-v59.mjs';
 
 // Survey coordinates in metres. Local +x runs along the entrance, +z out.
 // Door jambs and existing stairs set the scale. Blind corners are estimates.
@@ -409,15 +410,18 @@ export function fitSurvey(model,sharedEntry=true){
  plaza(model);
  groundHall(model,sharedEntry);
  fitStudy(room(model,'lib-1f',ground),windowGlass);
+ if(!sharedEntry)fitH3Links(model);
  model.updateMatrixWorld(true);
 }
 export function fitSurveyWalk(data,sharedEntry=true){
  data.route.starts.library.p[2]=4.08;
  hall6Walk(data);
  libraryWalk(data);
+ if(!sharedEntry)libraryLinkWalk(data); // structure.glb has no movable Hall 1 pair
  plazaWalk(data);
  groundHallWalk(data,sharedEntry);
  grid(data,'lib-1f',ground,studyWalk);
+ if(!sharedEntry)walkH3Links(data);
  const point=(x,z)=>new Vector3(x,0,z).applyMatrix4(frame(h8)).toArray();
  for(const [i,[z,width]] of hall8Corridor.entries()){
   data.doors.push({id:'h8-corridor-'+i,label:'8호관 복도 유리문 '+(i+1),floor:'inside8f1',interiorOnly:true,
@@ -425,7 +429,8 @@ export function fitSurveyWalk(data,sharedEntry=true){
     end:point(5.26,z),angle:(j?-1:1)*Math.PI/2,top:1.36}))});
  }
  const cars=[];
- for(const [i,lift] of lifts.entries()){
+ // Only the static structure preview still has the original sliding panels.
+ if(sharedEntry)for(const [i,lift] of lifts.entries()){
   const m=liftPose(lift);
   const pos=(x,z)=>new Vector3(x,0,z).applyMatrix4(m);
   const at=z=>pos(-.035,z).applyMatrix4(frame(h8));
@@ -546,8 +551,26 @@ function hall6Walk(data){
 
 const lib=[0,13.03754,0],lawnZ=-27.91217,lawnX=[16.87,19.81],leafWidth=.94;
 const lawnDoor=(i,j)=>'Door_lawn_'+i+'_'+j;
+const libraryLinkX=36.83,libraryLinkZ=-18.593,libraryDoor=i=>'Door_lib4_hall_'+i;
 function library(model){
  const {box,group,part,cut,node,remove}=room(model,'lib-4f',lib);
+ // V28 00:50. Both exports contributed the same fixed pair at different
+ // elevations. Keep the Hall 1 leaves, with their handles on the same pivot.
+ const hall=model.getObjectByName('DMU_FLOOR_1h-4f'),rise=hq4[1]-lib[1];
+ remove('geometry_8_11','geometry_9_11','geometry_10_10','geometry_11_10');
+ for(const i of [0,1]){
+  const pane=hall.getObjectByName('geometry_'+(26+i*2)+'_1');
+  const metal=hall.getObjectByName('geometry_'+(27+i*2)+'_1');
+  const leaf=new Group();leaf.name=libraryDoor(i);
+  pane.parent.add(leaf);leaf.add(pane,metal);
+ }
+ // Lift the library lintel clear of the swing. Fit the registered floor
+ // difference into the gap between the readers and the sill.
+ for(const k of ['geometry_28_11','geometry_31_10'])
+  cut(k,[36.74,36.93,2.17,2.18+rise,-19.694,-17.492]);
+ part(['geometry_110_7','geometry_111_7','geometry_112_7'],shift(0,rise,0));
+ for(let i=1;i<=2;i++)
+  box('geometry_27_10',libraryLinkX-.31*i,libraryLinkX-.31*(i-1),-19.69,-17.496,0,rise*(3-i)/3);
  // One U-shaped counter at both gates, with the open side rotated at HQ.
  const desk=['geometry_123_6','geometry_124_5'];
  cut('geometry_113_5',[34.9,35.94,-.03,1.05,-17.57,-15.94],[20.48,21.94,-.03,1.05,-22.67,-20.7]);
@@ -585,6 +608,16 @@ function library(model){
  for(const x of [15.55,15.9,17.84,18.34,18.84,20.78,21.13])panel(metal,x-.024,x+.024,2.32,2.9);
  panel(metal,15.52,21.16,2.9,2.96);
 }
+function libraryLinkWalk(data){
+ const step=(hq4[1]-lib[1])/3;
+ const link={id:'lib4-hall',label:'도서관 4층 · 1호관 연결문',floor:'lib-4f',fromFloor:'1h-4f',interiorOnly:true,
+  outside:[37.16,hq4[1],libraryLinkZ],inside:[36.53,hq4[1]-step,libraryLinkZ],
+  leaves:[-17.496,-19.69].map((z,i)=>({node:libraryDoor(i),hinge:[libraryLinkX,hq4[1],z],
+   end:[libraryLinkX,hq4[1],libraryLinkZ],top:hq4[1]+2.18,angle:(i?1:-1)*Math.PI/2}))};
+ data.doors.push(link);
+ data.worldNav.portals.push({...makePortal(link),reviewRiserAt:0});
+ grid(data,'lib-4f',lib,[[36.22,36.51,-18.81,-18.37,()=>step]]);
+}
 function libraryWalk(data){
  grid(data,'lib-4f',lib,[
   [34.42,36.32,-17.55,-15.59,true],[34.36,36.44,-17.46,-15.96],
@@ -593,11 +626,11 @@ function libraryWalk(data){
  ]);
  for(const [i,x] of lawnX.entries()){
   const id='lib4-plaza-'+(i+1)+'_registered_half',y=lib[1];
-  const bank={id,floor:'lib-4f',outside:[x,12.92,-28.725],inside:[x,y,-27.125],
+  const bank={id,floor:'lib-4f',outside:[x,y,-28.725],inside:[x,y,-27.125],
    leaves:[0,1].map(j=>({node:lawnDoor(i,j),hinge:[x+(j?1:-1)*leafWidth,y,lawnZ],
     end:[x,y,lawnZ],top:y+2.24,angle:(j?-1:1)*Math.PI/2}))};
   data.doors[data.doors.findIndex(d=>d.id===id)]=bank;
-  Object.assign(data.worldNav.portals.find(p=>p.id===id),makePortal(bank),{standOutside:[x,12.92,-29.53],standInside:bank.inside});
+  Object.assign(data.worldNav.portals.find(p=>p.id===id),makePortal(bank),{standOutside:[x,y,-29.53],standInside:bank.inside});
  }
 }
 

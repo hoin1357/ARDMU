@@ -1,6 +1,69 @@
 // Parking entrances on the plaza (161800) and by the field (P30, V06).
 // Only the flights visible from outdoors are known. End at a closed landing.
 const steel=0x697477,stone=0xb5b2a8;
+const plaza=12.92,library=13.03754;
+const left=15.05,right=22.25,head=-32.22;
+
+// Walk starts are cached before the exterior meshes are available.
+export function libraryApproach(s,x,z){
+ if(s.y>=12.6&&s.y<=13.35&&x>=left&&x<=right&&z>=head&&z<=-28.17)return library;
+}
+
+// V17 00:00–05, V24 00:22. The broad stair and the ramp meet on one
+// stone landing. Split the surveyed level difference over the three edges.
+function librarySteps(model,{box,cut,block,surface}){
+ const floor=model.getObjectByName('DMU_FLOOR_lib-4f');
+ for(const id of ['21_10','22_11'])
+  cut(floor.getObjectByName('geometry_'+id),[13.80,13,-28.78,23.25,13.08,-27.73]);
+ const run=.35,rise=(library-plaza)/3;
+ const granite=0xb59a8d,joint=0x866f68,cream=0xc4aa9b,yellow=0xe2aa4d;
+ box('Library landing',granite,13.84,right,12.86,library,head,-27.74);
+ surface(13.84,right,head,-28.17,12.6,13.35,()=>library);
+ for(let i=1;i<14;i++){
+  const x=13.85+i*.60;
+  box('Stone joint',joint,x-.004,x+.004,library,library+.002,head,-28.02);
+ }
+ for(let i=1;i<7;i++){
+  const z=head+i*.60;
+  box('Stone joint',joint,13.84,right,library,library+.002,z-.004,z+.004);
+ }
+ for(let i=0;i<3;i++){
+  const z=head-i*run,y=library-i*rise;
+  if(i){
+   box('Library tread',granite,left,right,12.86,y,z,z+run);
+   surface(left,right,z,z+run,12.6,13.35,()=>y);
+  }
+  box('Stone riser',joint,left,right,y-rise,y,z-.007,z);
+  box('Tread strip',i===1?0x474449:yellow,left,right,y,y+.004,z+.023,z+.077);
+  for(let x=left+1.2;x<right-.1;x+=1.2)
+   box('Tread joint',joint,x-.005,x+.005,y,y+.002,z+.077,z+run);
+ }
+ // Capped cheeks, with the low wall ending before the ramp outlet.
+ for(const [x,X,Z] of [[13.84,left,-29.65],[right,22.46,-28.04]]){
+  box('Granite cheek',granite,x,X,12.89,13.42,-32.98,Z);
+  box('Granite cap',cream,x-.023,X+.023,13.42,13.48,-33.01,Z);
+  for(let z=-32.38;z<Z;z+=.6)
+   box('Cap joint',joint,x-.026,X+.026,13.42,13.482,z-.005,z+.005);
+  block(x,X,-32.98,Z,12.65,13.55);
+ }
+ // The transverse strip leads to the right-hand pair of doors.
+ for(const [z,y] of [[head+.24,library],[head-2*run-.45,plaza]]){
+  for(let i=0;i<24;i++){
+   const x=left+i*.30;
+   box('Warning tile',yellow,x+.003,x+.297,y,y+.007,z,z+.30);
+   for(let u=x+.0375;u<x+.3;u+=.075)for(let v=z+.0375;v<z+.3;v+=.075)
+    box('Tactile stud',0xc18f40,u-.013,u+.013,y+.007,y+.013,v-.013,v+.013);
+  }
+ }
+ box('Library guidance',yellow,19.66,19.96,library,library+.007,head+.54,-28.46);
+ box('Library guidance',yellow,19.66,20.74,library,library+.007,-28.46,-28.16);
+ for(let i=0;i<4;i++){
+  const x=19.69+i*.077;
+  box('Guidance rib',0xcf953f,x,x+.023,library+.007,library+.012,head+.54,-28.46);
+ }
+ box('Landing drain',steel,13.84,right,library,library+.013,-29.82,-29.765);
+ box('Drain slot',0x4b4a49,13.84,right,library+.013,library+.014,-29.802,-29.783);
+}
 function stair({box,cut,block,surface},ground,x,X,z,Z,h,n){
  const start=x+.66,run=.30,rise=.16,end=start+n*run,bottom=h-n*rise;
  cut(ground,[start,h-.6,z+.16,X-.16,h+.04,Z-.16]);
@@ -77,14 +140,14 @@ export function fitPlaza(model,tools){
  block(-5.97,-.5,-30.51,-18.79,12.1,14.75);
 
  // V24, 21.7 s. The ramp rises to the existing raised sill at the plaza doors.
- const a=9.28,b=13.84,delta=.118;
+ librarySteps(model,tools);
+ const a=9.28,b=13.84,delta=library-plaza;
  const slope=(name,color,y,t,z,Z)=>{
   const p=box(name,color,a,b,y,y+t,z,Z);
   p.rotation.z=Math.atan2(delta,b-a);
  };
  slope('Library access ramp',0xbab4aa,12.875,.104,-29.51,-28.05);
- box('Ramp landing',stone,b,15.4,12.90,13.038,-29.51,-28.73);
- surface(a,15.4,-29.51,-28.05,12.6,13.35,u=>12.92+delta*Math.min(1,(u-a)/(b-a)));
+ surface(a,b,-29.51,-28.05,12.6,13.35,u=>plaza+delta*(u-a)/(b-a));
  for(const w of [-29.58,-28.0]){
   slope('Ramp edge',0xaf978b,12.9,.24,w-.072,w+.072);
   for(const y of [13.60,13.87])slope('Ramp handrail',0x98a3a3,y,.044,w-.024,w+.024);

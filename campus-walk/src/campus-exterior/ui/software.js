@@ -2,7 +2,7 @@ import {drawHall6FieldNet} from './field-net-canvas-v40.mjs';
 // Software orbit view: use actual model triangles, normals and vertex colors.
 // Reuses the mobile interior viewer's projection / reciprocal depth-buffer approach,
 // adapted to a whole exterior: precompute face colors, frustum-cull meshes, render on change.
-import {Color, Matrix4, Sphere, Vector3, Frustum} from 'three';
+import {Color, DoubleSide, Matrix4, Sphere, Vector3, Frustum} from 'three';
 import {estimateShade,rasterFacade} from './context-facade-tiles.mjs';
 import {displayPlan} from './zoom-quality.js';
 import {tintRoofMips} from './roof-finishes-v38.mjs';
@@ -15,6 +15,7 @@ export class SoftwareOrbit{
  prepare(model){
   model.updateMatrixWorld(true);this.fieldNets=[];this.parts=[];this.moving=[];this.saved=null;this.doorParts=new Map();this.vec=new Vector3();let max=0;
   model.traverseVisible(o=>{if(!o.isMesh||!o.geometry?.attributes.position)return;
+    if(o.userData.dmuTrunkRange)return; // Parent already supplies the full index in software mode.
    if(o.userData.dmuVerifiedFieldNet){this.fieldNets.push(o);return;}
    const count=o.isInstancedMesh?o.count:1;
    for(let ii=0;ii<count;ii++){
@@ -22,7 +23,12 @@ export class SoftwareOrbit{
     let mw=o.matrixWorld;if(o.isInstancedMesh){const iM=new Matrix4();o.getMatrixAt(ii,iM);mw=iM.premultiply(o.matrixWorld);}
     const geom=o.geometry, wpos=new Float32Array(a.count*3), faceColor=new Uint32Array(faceN),v=new Vector3(), mats=Array.isArray(o.material)?o.material:[o.material], matDefault=mats[0];if(!matDefault)continue;
     for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(mw);v.toArray(wpos,3*i);}
-    const tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas||o.userData.dmuRoofIllustratedV38||o.userData.dmuRiverAtlas||o.userData.dmuPlazaPavers||o.userData.dmuCampusMasonryV42)?matDefault.map?.userData.dmuContextMips:null;
+    let tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas||o.userData.dmuRoofIllustratedV38||o.userData.dmuRiverAtlas||o.userData.dmuPlazaPavers||o.userData.dmuCampusMasonryV42)?matDefault.map?.userData.dmuContextMips:null;
+    if(o.userData.dmuLettering&&matDefault.map?.image?.getContext){
+     const image=matDefault.map.image,n=image.width;
+     const bytes=matDefault.map.userData.dmuInkPixels??=image.getContext('2d').getImageData(0,0,n,n).data;
+     tex=[{n,bytes,letters:true,doubleSided:matDefault.side===DoubleSide}];
+    }
     const tile=tex&&geom.attributes.uv?{tex,uv:geom.attributes.uv.array,light:new Uint16Array(faceN),perFace:o.userData.dmuRoofIllustratedV38?new Array(faceN):null}:null;
     const ranges=Array.isArray(o.material)?geom.groups:[{start:0,count:faceN*3,materialIndex:0}];
     for(const rg of ranges){
@@ -45,7 +51,7 @@ export class SoftwareOrbit{
     let owner=o;
     while(owner&&!owner.userData.dmuMovingDoor)owner=owner.parent;
     let floor=o;while(floor&&!floor.userData.dmuFloor&&!floor.name.startsWith('DMU_FLOOR_'))floor=floor.parent;
-    const part={floor,dynamicVisibility:o.userData.dmuViewVisibility?o:null,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:((owner||floor?.userData?.dmuFloor)&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
+    const part={floor,dynamicVisibility:o.userData.dmuViewVisibility?o:null,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:((owner||floor?.userData?.dmuFloor||o.userData.dmuGlass)&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
     if(owner){
      const records=this.doorParts.get(owner)||[];this.doorParts.set(owner,records);
      const extra=o.isInstancedMesh?new Matrix4():null;if(extra)o.getMatrixAt(ii,extra);

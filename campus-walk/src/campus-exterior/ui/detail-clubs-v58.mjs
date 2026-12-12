@@ -1,0 +1,225 @@
+import {details} from './detail-kit-v58.mjs';
+import {glaze} from './glass-v59.mjs';
+import {trimVolumes} from './h1-plaza-facing-v42.mjs';
+import {BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Mesh,MeshBasicMaterial,SRGBColorSpace} from 'three';
+
+const doors=[-35.02,-39.02,-43.02,-47.02,-52.02,-57.02,-61.22,-65.42,-69.62,-74.02];
+
+function trim(mesh,cuts){
+ const {geometry}=trimVolumes(mesh,cuts);
+ if(geometry)mesh.geometry=geometry;
+}
+
+// V04 00:08–18. The privacy print thins out around shoulder height.
+// Share a single sheet across the windows, keeping the dot pitch in metres.
+function privacyPrint(group,panes){
+ const c=document.createElement('canvas');
+ c.width=c.height=512;
+ const ctx=c.getContext('2d');
+ ctx.fillStyle='#f6f7f0';
+ for(let j=0;j<64;j++)for(let i=0;i<64;i++){
+  const r=2.85*Math.min(1,(j+1)/25);
+  ctx.beginPath();
+  ctx.arc(i*8+4,j*8+4,r,0,Math.PI*2);
+  ctx.fill();
+ }
+ const map=new CanvasTexture(c);
+ map.flipY=false;map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const pos=[],uv=[],idx=[];
+ for(const [x,start,end] of panes)for(let z=start;z<end;z+=1.6){
+  const i=pos.length/3,Z=Math.min(z+1.6,end),u=(Z-z)/1.6;
+  pos.push(x,30.54,z,x,32.14,z,x,32.14,Z,x,30.54,Z);
+  uv.push(0,1,0,0,u,0,u,1);
+  idx.push(i,i+1,i+2,i,i+2,i+3);
+ }
+ const geo=new BufferGeometry();
+ geo.setAttribute('position',new Float32BufferAttribute(pos,3));
+ geo.setAttribute('uv',new Float32BufferAttribute(uv,2));
+ geo.setIndex(idx);
+ const film=new Mesh(geo,new MeshBasicMaterial({map,side:DoubleSide,transparent:true,opacity:.74,depthWrite:false,forceSinglePass:true}));
+ film.name='Club room window print';film.userData.dmuLettering=true;
+ film.renderOrder=2;group.add(film);
+}
+
+function glazing(floor,group,box){
+ const node=id=>floor.getObjectByName('geometry_'+id);
+ // The old green infill hid a second set of clear panes. Use the actual
+ // glass, including the narrow stair return and the window behind the lift.
+ node('88_3').removeFromParent();
+ for(const id of ['0_4','2_4','4_4','8_4','29_3','30_4'])glaze(node(id),.135,0xaccfc9);
+ // The white leaves on the opposite side have separate vision lights,
+ // but the exported slabs ran across the openings between the two skins.
+ const cuts=doors.filter(z=>z!==-52.02).map(z=>[-58.24,-58.16,30.66,32.457,z-.305,z+.003]);
+ for(const id of ['25_4','37_4'])trim(node(id),cuts);
+ const mint=0xa7bfa7,edge=0x789487;
+ const panes=[[-58.183,-56.54,-55.03],[-58.183,-58.41,-57.50]];
+ let end=-33.11;
+ for(const z of doors){
+  panes.push([-55.617,z+.89,end]);
+  end=z-(z===-47.02?1.12:.82);
+  box(mint,-55.664,-55.56,z-.48,z+.48,32.69,33.49);
+  for(const [a,b] of [[end,z-.48],[z+.48,z+.89]]){
+   box(mint,-55.664,-55.56,a,b,30.51,33.49);
+   const side=a<z?a:b;
+   box(edge,-55.662,-55.554,side-.012,side+.012,30.51,33.49);
+  }
+ }
+ panes.push([-55.617,-76.415,end]);
+ privacyPrint(group,panes);
+}
+
+function liftLanding(model,box){
+ // V04 00:36–46. The old flat shaft cap covered half the curved skylight
+ // and its inner wall crossed both the stairs and the call panel.
+ const cap=[-57.87,-50.56,30.44,35.3,-89.30,-86.38];
+ const stair=[-55.11,-51.38,28.1,30.45,-86.43,-86.38];
+ for(const mesh of model.getObjectByName('DMU_EXTERIOR').children){
+  if(mesh.isMesh&&/exterior_(168_180_168|204_204_192|96_120_108)@1/.test(mesh.name))trim(mesh,[cap,stair]);
+ }
+ const wall=0xd5d5cb,orange=0xc77853;
+ // Set the return behind the bin so it clears the corridor door.
+ box(wall,-57.34,-57.22,-84.97,-83.61,30.45,33.49);
+ box(wall,-57.34,-56.635,-85.08,-84.97,30.45,33.49);
+ box(wall,-56.635,-56.525,-85.974,-84.97,30.45,33.49);
+ box(wall,-56.635,-56.525,-89.22,-87.466,30.45,33.49);
+ box(wall,-56.708,-56.524,-87.466,-85.974,32.79,33.49);
+ for(const z of [-89.12,-83.71]){
+  box(orange,-52.86,-52.68,z-.088,z+.088,28.12,33.26);
+ }
+ box(orange,-52.798,-52.742,-89.12,-83.71,33,33.26);
+ for(const y of [32.982,33.26])box(orange,-52.86,-52.68,-89.12,-83.71,y,y+.024);
+}
+
+function terraceDoor(model,box){
+ // The export places the opaque outer skin 2.2 m beyond the paired doors.
+ // Carry the existing opening through to the terrace, with solid returns.
+ const skin=model.getObjectByName('DMU_EXTERIOR').getObjectByName('exterior_168_168_156@1');
+ trim(skin,[[-57.90,-55.90,30.44,32.74,-30.84,-30.80]]);
+ const stone=0xd1cfc4;
+ for(const x of [-57.90,-55.90])box(stone,x-.044,x+.044,-32.93,-30.78,30.45,32.73);
+ box(stone,-57.944,-55.856,-32.93,-30.78,32.73,32.82);
+}
+
+// V04 only shows parts of the desks and cabinets through the printed glass.
+// Keep the estimated furniture within the existing bay partitions.
+function clubFurniture(box){
+ const steel=0x525859,ivory=0xe0ded3;
+ function table(x,z,i,small){
+  const wood=[0x9d7455,0xc1a88a,0xc8b698][i%3];
+  box(wood,x-.52,x+.52,z-.88,z+.88,31.153,31.206);
+  for(const s of [-1,1]){
+   for(const q of [-1,1]){
+    const a=x+.451*s,b=z+.806*q;
+    box(steel,a-.023,a+.023,b-.023,b+.023,30.45,31.153);
+   }
+   for(const dz of small?[0]:[-.46,.46]){
+    const a=x+(.68+(dz>0&&i%2 ? .08 : 0))*s,b=z+dz;
+    const shell=[0x52575d,0x465968,0x70625a][i%3];
+    box(shell,a-.206,a+.206,b-.217,b+.217,30.872,30.92);
+    box(shell,a+s*.195-.026,a+s*.195+.026,b-.214,b+.214,30.92,31.291);
+    for(const q of [-1,1]){
+     const edge=b+q*.174;
+     box(steel,a-.17,a+.17,edge-.014,edge+.014,30.45,30.474);
+     box(steel,a-.167,a-.14,edge-.014,edge+.014,30.474,30.873);
+     box(steel,a+.14,a+.167,edge-.014,edge+.014,30.474,30.873);
+    }
+   }
+  }
+  if(i%3!==1)box(ivory,x-.257,x+.04,z+.22,z+.43,31.207,31.219).rotation.y=.18;
+ }
+ for(const [i,z] of doors.entries())for(const side of [1,-1]){
+  const west=side<0,back=west?-63.10:-50.80;
+  if(west&&z===-52.02)continue; // Central stairwell
+  table(west?-60.47:-53.61+(i%3)*.24,z+(i%2?-.21:.15),i,west);
+  const u=back-side*.22,v=z+(i%2?1.22:-1.21);
+  box(0xb9b5a8,u-.21,u+.21,v-.483,v+.483,30.45,32.24);
+  for(const s of [-1,1]){
+   const h=u-side*.216,k=v+s*.236;
+   box(ivory,h-.014,h+.014,k-.226,k+.226,30.52,32.218);
+   box(steel,h-side*.024-.01,h-side*.024+.01,k-s*.19-.012,k-s*.19+.012,31.15,31.29);
+  }
+  const a=back-side*.018,b=z+(i%2?-.49:.49);
+  box(0x838987,a-.016,a+.016,b-1,b+1,31.45,32.57);
+  box(i%3?0xb6c5c9:0xeae9df,a-side*.018-.003,a-side*.018+.003,b-.966,b+.966,31.476,32.545);
+  for(const q of [-1,1])box(0xfff9e4,u-side*2.67-.65,u-side*2.67+.65,z+.88*q-.053,z+.88*q+.053,33.449,33.47);
+ }
+ // V04 00:01. Taped parcel against the skirting beyond the CCC door.
+ box(0xb2906d,-55.99,-55.68,-43.97,-43.56,30.451,30.682);
+ box(0xd9c2a8,-55.992,-55.678,-43.79,-43.743,30.451,30.685);
+}
+
+// V04, 0–3 s. The range plate is just before the four blue prints.
+// The small club names on the other door plates cannot be resolved.
+export function detailClubs(model){
+ const {box,sign,tileGrid,finish,group}=details(model,'4h-6f');
+ const floor=model.getObjectByName('DMU_FLOOR_4h-6f');
+ glazing(floor,group,box);
+ liftLanding(model,box);
+ terraceDoor(model,box);
+ clubFurniture(box);
+ const left=-Math.PI/2,right=-left,steel=0x8d928f,white=0xeeeae0,dark=0x373639;
+ // The three blank plates shared one frame and one face batch. The west
+ // frame crossed the door. Move it into the blank wall bay beside it.
+ for(const id of ['65_4','66_4'])floor.getObjectByName('geometry_'+id).removeFromParent();
+ box(0xaaa69c,-58.14,-58.119,-46.19,-43.79,31.29,32.52);
+ box(0xe2dfd4,-58.119,-58.113,-46.17,-43.81,31.31,32.50);
+ box(steel,-55.699,-55.662,-48.11,-47.68,31.76,31.997);
+ sign(-55.702,31.88,-47.895,left,.424,.232,'601 ~ 611  →\n←  612 ~ 624',0x464645,white);
+ const violet=0x403d6a,yellow=0xfde37e,pink=0xffbabb;
+ for(const z of [-47.17,-46.87])for(const y of [32.229,31.807]){
+  const swap=(y>32)!==(z<-47);
+  sign(-55.625,y,z,left,.298,.419,'',white,violet);
+  sign(-55.627,y+.103,z,left,.242,.092,'레벨업',swap?yellow:pink);
+  sign(-55.628,y-.123,z,left,.254,.133,'CCC',swap?pink:yellow);
+  for(let i=-1;i<=1;i++){
+   const u=z+i*.058;
+   box(i===0?0x9d8291:0x82749c,-55.627,-55.625,u-.018,u+.018,y-.065,y+.005-i*i*.025);
+  }
+ }
+ // Slim aluminium plates, paper notices and long pulls on the green side.
+ for(const z of doors){
+  box(steel,-55.685,-55.657,z+.56,z+.76,31.806,31.936);
+  box(0xc5c6bc,-55.689,-55.685,z+.566,z+.754,31.814,31.928);
+  box(dark,-55.683,-55.656,z+.353,z+.369,31.511,31.76);
+  for(const y of [31.51,31.742])box(dark,-55.682,-55.617,z+.353,z+.37,y,y+.018);
+  if(z>-50||z<-70)continue;
+  const w=z+.97;
+  box(white,-55.622,-55.617,w,w+.207,31.56,31.855);
+  box(0xe2e1d9,-55.622,-55.617,w+.22,w+.427,31.572,31.867);
+ }
+ for(const z of doors){
+  if(z===-52.02)continue;
+  const mid=z+(z===-69.62 ? .68 : -.68);
+  box(steel,-58.141,-58.114,mid-.094,mid+.094,31.78,31.91);
+ }
+
+ // V04, 15 s. Recessed cabinet between the white doors, just before
+ // the DO GOOD THINGS wall. Keep the passage clear around the handle.
+ box(0xbab8ad,-58.14,-58.125,-67.39,-66.65,30.653,32.158);
+ box(white,-58.125,-58.118,-67.371,-66.669,30.676,31.772);
+ box(white,-58.125,-58.118,-67.371,-66.669,31.785,32.137);
+ sign(-58.113,31.975,-67.02,right,.26,.26,'●',0xac2c21);
+ sign(-58.113,32.016,-67.214,right,.102,.12,'●',0xcb3c2d);
+ sign(-58.114,31.28,-67.02,right,.134,.71,'소\n화\n전',0x932f29);
+ box(steel,-58.105,-58.091,-66.751,-66.73,31.063,31.279);
+ for(const y of [31.07,31.26])box(steel,-58.118,-58.09,-66.751,-66.73,y,y+.012);
+ box(0x972518,-58.117,-58.103,-67.324,-67.12,31.67,31.727);
+ box(0xdad6cb,-58.117,-58.103,-67.324,-67.12,31.463,31.67);
+
+ // V04, 45–47 s. Blue floor numeral and call panel left of the glazed lift.
+ box(steel,-56.524,-56.50,-85.496,-85.17,31.46,32.19);
+ box(0x757870,-56.5,-56.489,-85.477,-85.189,31.48,32.17);
+ box(steel,-56.525,-56.486,-85.843,-85.721,31.383,31.858);
+ box(dark,-56.487,-56.477,-85.836,-85.729,31.625,31.848);
+ sign(-56.521,32.393,-85.777,right,.237,.331,'6',0x204783);
+ sign(-56.475,31.739,-85.783,right,.094,.133,'⌄',white);
+ box(0x3a4954,-56.486,-56.463,-85.814,-85.751,31.509,31.572);
+ // The logo sits on the back window, with the open entrance in front.
+ sign(-58.318,31.72,-86.72,right,.66,.19,'DONGYANG MIRAE\nUNIVERSITY',0xdbdfda);
+
+ // Four joints across the corridor including the outside edge. The exposed
+ // landing uses larger modules and ends at the open stair, not over it.
+ tileGrid(-58.1,-55.65,-76.405,-33.092,30.452,.6,.6,0x665b53,.006);
+ tileGrid(-56.53,-55.108,-89.25,-83.565,30.452,.71,.91,0x9d9f9e,.005);
+ finish();
+}

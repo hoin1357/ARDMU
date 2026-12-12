@@ -20,28 +20,50 @@ export function fitStudy({part,node,cut,box},windowGlass){
    g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
   }
  }
- // Keep the back of the planter clear of the wall desk. Leave more space
- // at its leading end for the turn through the timber-framed entrance.
- const bed=new Matrix4().makeTranslation(15.89,0,-13.54)
-  .multiply(new Matrix4().makeScale(.91,1,.68))
+ // V14 0:03–0:07. Leave a route round both ends of the planting, clear
+ // of the bin, the first counter chair and the handles on the glazing.
+ const bed=new Matrix4().makeTranslation(16.27,0,-13.10)
+  .multiply(new Matrix4().makeScale(.62,1,.58))
   .multiply(new Matrix4().makeTranslation(-15.73,0,13.73));
  part(['124_4','125_5','126_6','127_6','128_6','129_6','130_6','131_6','132_5','133_6','134_6','135_6'].map(key),bed);
- part(['136_6','137_6'].map(key),new Matrix4().makeTranslation(0,0,.36));
+ part(['136_6','137_6'].map(key),new Matrix4().makeTranslation(14.67,0,.46)
+  .multiply(new Matrix4().makeScale(.64,1,1)).multiply(new Matrix4().makeTranslation(-14.72,0,0)));
+ move(['142_5','144_6'],(x,z)=>x>16&&x<20.5&&z>-12.35&&z<-11.8,0,.19);
+ // Shift the aisle-side jamb, including its liner, rail and lintel.
+ move(['187_6','191_6','192_6','94_7'],(x,z)=>x>22.26&&x<22.6&&z>-14.1&&z<-13.8,0,.48);
+ move(['143_5'],(x,z)=>x>21.58&&x<22.34&&Math.abs(z+13.46)<.01,0,.10);
  move(['138_6','139_6','140_6'],(x,z)=>x>21.94&&x<22.3&&z>-15.53&&z<-15.2,.54,-.75);
 
- // V14 4 s: the grey service panel faces the aisle. The WC approach
- // turns right just before it. The unseen return depth is estimated.
+ // The grey service panel still faces the aisle. Recess its wall so
+ // the accessible turn to the right fits beside the first study room.
  for(const id of ['97_7','100_6','94_7'])cut(key(id),[14.46,15.71,-.04,2.41,-15.77,-15.55]);
- for(const id of ['96_6','98_7'])cut(key(id),[14.39,14.67,-.04,2.41,-17.07,-15.54]);
+ for(const id of ['96_6','98_7'])cut(key(id),[14.39,14.67,-.04,2.41,-17.07,-14.09]);
+ part(['171_6','172_5','173_6','174_6'].map(key),new Matrix4().makeTranslation(-.53,0,0));
  move(['94_7','141_6','142_5'],(x,z)=>x>15.3&&x<17.05&&z>-17.9&&z<-16,.55,0);
  const wood=key('187_6'),wall=key('96_6'),trim=key('94_7');
- box(key('143_5'),14.60,22.43,-15.61,-13.53,-.01,.003);
+ // Continue the same floor around the planter and under the reading tables.
+ const deck=key('143_5');
+ box(deck,14.06,14.60,-15.56,-14.09,-.01,.003);
+ box(deck,14.60,22.43,-15.655,-7.70,-.01,.003);
+ box(deck,14.63,33.93,-7.70,1.24,-.01,.003);
+ box(wall,13.94,14.06,-15.56,-14.04,0,2.45);
+ box(wall,14.06,14.59,-14.09,-14.04,0,2.41);
+ box(wall,13.94,14.59,-15.56,-14.04,2.41,2.49);
+ box(key('98_7'),14.06,14.075,-15.56,-14.09,0,.11);
  box(wood,15.70,15.79,-18.11,-15.62,0,2.98);
  box(wall,14.45,15.76,-17.19,-17.07,0,2.99);
- box(trim,14.45,14.61,-17.10,-17.045,0,2.42);
- box(trim,14.45,14.61,-15.56,-15.51,0,2.42);
- box(trim,14.45,14.61,-17.10,-15.51,2.39,2.44);
- box(key('112_6'),14.60,14.77,-16.96,-15.63,0,.009);
+ // Return through an open jamb, with an offset screen rather than
+ // a direct sightline inside. The depth beyond the threshold is inferred.
+ box(wall,13.28,13.96,-15.56,-15.46,0,3.04);
+ box(wall,13.28,13.38,-15.46,-14.89,0,3.04);
+ box(wall,14.06,14.60,-15.59,-15.51,2.36,2.44);
+ box(trim,14.44,14.61,-17.10,-17.035,0,2.42);
+ box(trim,14.055,14.105,-15.585,-15.51,0,2.42);
+ box(trim,14.055,15.71,-15.695,-15.51,2.36,2.44);
+ box(trim,15.65,15.71,-15.695,-15.51,0,2.42);
+ box(wall,11.46,11.58,-16.89,-14.92,0,3.04);
+ box(key('98_7'),11.58,11.60,-16.89,-14.92,0,.11);
+ box(key('98_7'),14.59,15.70,-17.07,-17.05,0,.11);
 
  // Preserve the stair pitches, elevator and both landing levels. Recess
  // the tiled wall across from the blue bench, returning it at the lift.
@@ -58,7 +80,7 @@ export function fitStudy({part,node,cut,box},windowGlass){
  move(['94_7'],(x,z)=>x>22.36&&x<33.98&&z>-8.56&&z<-8.36,0,.76);
  const clear=windowGlass(node(key('97_7'))),blue=key('196_6');
  cut(key('97_7'),[22.39,33.97,.03,3,-14.07,-8.41]);
- for(const [x,X,z,Z] of [[22.42,22.44,-14.04,-7.70],[22.44,33.93,-7.71,-7.69]]){
+ for(const [x,X,z,Z] of [[22.42,22.44,-13.56,-7.70],[22.44,33.93,-7.71,-7.69]]){
   box(blue,x,X,z,Z,.07,.87);
   box(clear,x,X,z,Z,.87,2.96);
  }
@@ -70,12 +92,21 @@ export function fitStudy({part,node,cut,box},windowGlass){
 
 // Same metre frame as the model. Preserve the stepped cells themselves.
 export const studyWalk=[
- [14.88,22.09,-15.30,-14.25,true],
- [14.88,21.42,-14.24,-13.29,false],
- [21.43,22.12,-14.26,-13.86,true],
- [21.94,22.90,-15.10,-14.31,true],
- [14.89,15.43,-16.78,-15.24,true],
- [13.57,15.42,-16.76,-15.85,true],
+ // The grid pitch is 24 cm. Clear the old planter mask, then keep
+ // the centre of the walker off the new bed, bin and chair backs.
+ [14.27,22.92,-15.33,-12.21,false],
+ [14.85,22.14,-15.31,-13.72,true],
+ [15.48,16.01,-13.76,-12.27,true],
+ [15.48,20.86,-12.85,-12.35,true],
+ [14.85,15.47,-13.10,-12.27,true],
+ [14.85,15.47,-14.02,-13.71,false],
+ [20.14,20.84,-13.77,-12.21,true],
+ [22.04,22.91,-15.12,-13.83,true],
+ [13.74,14.82,-15.80,-13.64,false],
+ [14.31,15.44,-16.79,-14.36,true],
+ [11.86,15.43,-16.79,-15.86,true],
+ [11.19,11.85,-17.12,-14.91,false],
+ [13.11,14.06,-15.82,-14.76,false],
  [15.48,17.62,-17.96,-15.93,false],
  [22.82,28.93,-16.81,-15.31,true],
  [22.82,23.04,-16.29,-15.74,false],
