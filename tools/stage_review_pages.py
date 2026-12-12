@@ -39,6 +39,9 @@ def stage(root, revision):
     dest = root / REVIEW / "dist"
     shutil.copytree(snap / "dist", dest)
     shutil.copyfile(ROOT / "index.html", root / "index.html")
+    (root / "preview").mkdir(exist_ok=True)
+    for name in ("day", "evening", "plaza", "water", "lobby", "library"):
+        shutil.copyfile(ROOT / "preview" / f"{name}.webp", root / "preview" / f"{name}.webp")
     info = {"revision": revision, "review": "v34",
             "interior": f"{REVIEW}/dist/", "exterior": f"{REVIEW}/dist/campus/",
             "verified_files": len(manifest)}

@@ -1,83 +1,121 @@
 <!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="동양미래대학교 구로 캠퍼스의 3D 산책, 건물 외관과 실내 평면도">
-  <title>ARDMU · 동양미래대학교 캠퍼스</title>
-  <style>
-    :root { color-scheme: light; font: 16px/1.6 system-ui, sans-serif; color: #173c34; background: #f5f6ef; }
-    * { box-sizing: border-box; }
-    body { margin: 0; }
-    main { max-width: 1120px; margin: auto; padding: clamp(1.25rem, 5vw, 3.75rem); }
-    header { margin-bottom: 1.5rem; }
-    h1, h2, p { margin: 0; }
-    h1 { font-size: clamp(1.85rem, 5vw, 3rem); line-height: 1.2; }
-    header p { margin-top: .55rem; color: #4b625a; }
-    a { color: #135746; text-underline-offset: .2em; }
-    a:focus-visible { outline: 3px solid #ac560f; outline-offset: 4px; }
-    .hero { display: grid; grid-template-columns: 1.3fr 1fr; align-items: center; }
-    .hero img { display: block; width: 100%; height: 100%; object-fit: cover; aspect-ratio: 16/10; }
-    .hero, .card { border: 1px solid #cbd7cc; background: #fffefa; border-radius: 1rem; overflow: hidden; }
-    .content { padding: clamp(1.15rem, 4vw, 2.15rem); }
-    .content p { margin-top: .45rem; color: #4b625a; }
-    .primary { display: inline-block; margin-top: .9rem; background: #135746; color: #fff; padding: .55rem .9rem; border-radius: .4rem; font-weight: 650; text-decoration: none; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
-    .card { padding: 1.15rem 1.35rem; }
-    .card h2 { font-size: 1.2rem; }
-    .card a { display: inline-block; margin: .45rem .9rem 0 0; }
-    footer { margin-top: 1.25rem; }
-    @media (max-width: 650px) { .hero, .grid { grid-template-columns: 1fr; } }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="동양미래대학교 구로 캠퍼스를 3D로 걸어보세요. 광장과 한볕뜰, 강의동, 도서관을 PC와 휴대폰에서 둘러볼 수 있습니다.">
+<title>ARDMU · 동양미래대학교 3D 캠퍼스</title>
+<meta property="og:image" content="https://hoin1357.github.io/ARDMU/preview/day.webp">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23065f50' d='M16 1 30 9 16 17 2 9ZM2 12l13 7v12L2 24Zm28 0-13 7v12l13-7Z'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:0 5%;max-width:1360px;background:#fbfcfb;color:#132e29;font:15px/1.5 system-ui,"Malgun Gothic",sans-serif;letter-spacing:-.03em}
+a{color:inherit;text-decoration:none}
+button{font:inherit;cursor:pointer;border:0}
+a:hover,summary:hover{color:#008064}
+:focus-visible{outline:3px solid #28ab92;outline-offset:3px}
+header,nav,.logo,.cta,.mode,.mode button,.links,footer,.places span,summary,.cta a{display:flex;align-items:center}
+header,footer,.places span,summary{justify-content:space-between}
+header{height:84px}
+.logo{font:850 24px Arial,sans-serif;letter-spacing:-1px;gap:9px}
+.logo svg{width:32px;fill:#076453}
+nav{gap:30px;font-weight:630;font-size:14px}
+nav a:last-child{padding-left:28px;border-left:1px solid #cdd8d4}
+.hero{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;color:white;background:#102f30;min-height:clamp(345px,33vw,455px);display:flex;align-items:center;padding:5%}
+.hero img,.hero:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;object-position:65% 50%}
+.hero:after{content:"";z-index:-1;background:linear-gradient(85deg,#031e22ed 0%,#042429b8 28%,#061b253d 62%,transparent 92%)}
+.kicker{display:flex;gap:12px;align-items:center;letter-spacing:.17em;font:700 12px Arial,sans-serif;letter-spacing:.16em;color:#b2f5db}
+.kicker:before{content:"";width:26px;height:2px;background:currentColor}
+h1{font-size:clamp(40px,4.7vw,65px);line-height:1.22;margin:14px 0 12px;letter-spacing:-.065em}
+.hero p{margin:0;color:#f2f6f4;font-size:clamp(15px,1.34vw,18px);word-break:keep-all}
+.cta{gap:12px;margin-top:33px}
+.cta a{border-radius:11px;padding:14px 20px;font-weight:700;gap:14px;background:white;color:#123932}
+.cta a+a{background:#112a2c52;box-shadow:inset 0 0 0 1px #ffffff80;color:white;backdrop-filter:blur(10px)}
+.cta a:hover{background:#c0f4df;color:#103c32}
+.mode{position:absolute;right:22px;top:22px;background:#142726ad;padding:4px;border-radius:28px;backdrop-filter:blur(12px)}
+.mode button{color:white;gap:5px;justify-content:center;font-size:13px;font-weight:650;background:none;border-radius:20px;padding:7px 13px}
+.mode button[aria-pressed=true]{background:white;color:#17372f}
+svg{width:18px;height:auto;flex:none}
+h2{font-size:23px;letter-spacing:-.055em;margin:34px 0 16px}
+.places{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+.places img{width:100%;display:block;aspect-ratio:1.8;object-fit:cover;border-radius:14px}
+.places span{font-size:17px;font-weight:680;padding:11px 3px}
+.places a:hover img{filter:brightness(1.08)}
+.places svg{color:#547068}
+#plans,details,footer{border-top:1px solid #dde5e1;padding:21px 0}
+#plans{margin-top:22px;display:flex;gap:32px;align-items:center}
+#plans h2,summary{margin:0;font-size:17px;font-weight:700;white-space:nowrap;cursor:pointer}
+.links{gap:10px 26px;flex-wrap:wrap;color:#3c5951;font-size:14px}
+.links a:hover{text-decoration:underline}
+summary:after{content:"+";font:24px Arial}
+details[open] summary:after{content:"−"}
+details .links{margin-top:16px}
+footer{font-size:12px;color:#637973}
+@media(max-width:780px){
+ header{height:68px}.logo{font-size:20px;gap:5px}.logo svg{width:26px}nav{gap:18px;font-size:13px}nav a:last-child{display:none}
+ .places{grid-template-columns:1fr 1fr;gap:10px 16px}.places span{font-size:15px}
+ .hero{min-height:360px}.hero:after{background:linear-gradient(28deg,#061f23eb,#06262888 54%,transparent)}
+ .hero{align-items:end;padding:7% 5%;border-radius:18px}.mode{top:14px;right:14px}.mode button{font-size:12px;padding:6px 10px}
+ .cta{margin-top:22px;gap:8px}.cta a{font-size:14px;padding:12px 14px;gap:8px}#plans{display:block}#plans h2{margin-bottom:12px}h2{font-size:20px;margin:24px 0 12px}
+}
+@media(max-width:510px){
+ .hero{min-height:375px}.hero:after{background:linear-gradient(0deg,#051e23f7,#082929a8 46%,transparent 88%)}
+ h1{font-size:9vw}.hero p{font-size:13px}.kicker{font-size:10px}
+ nav{gap:14px}.cta a{font-size:clamp(12px,3.5vw,14px);padding:12px 3vw;gap:5px}.cta svg{width:15px}
+ .places img{aspect-ratio:1.47;border-radius:11px}.places{gap:8px 12px}.places span{font-size:14px}
+ .links{gap:10px 17px;font-size:13px}footer{font-size:11px}
+}
+</style>
 </head>
 <body>
-  <main>
-    <header>
-      <h1>동양미래대학교 캠퍼스</h1>
-      <p>ARDMU · 구로 본교 3D 모형과 실내 평면도</p>
-    </header>
-    <section class="card" aria-labelledby="latest-title" style="margin-bottom:1rem">
-      <h2 id="latest-title">최신 3D 캠퍼스 · 통합 모델</h2>
-      <p>실외와 모델링된 실내가 한 장면에 있습니다. 연결된 문을 열고 걸어 들어가세요.</p>
-      <a class="primary" href="./campus-walk/">통합 3D 열기</a>
-      <a class="primary" href="./campus-walk/?mode=walk&amp;start=main&amp;avatar=donggrae">동그래로 걷기</a>
-      <a class="primary" href="./campus-review-v34/dist/">이전 층별 보기</a>
-      <a class="primary" href="./campus-review-v34/dist/campus/">이전 외부 보기</a>
-    </section>
-    <section class="hero" aria-labelledby="campus-title">
-      <img src="동양미래대 본교 캠퍼스/본교 미리보기.png" alt="위에서 본 동양미래대학교 캠퍼스 3D 모형">
-      <div class="content">
-        <h2 id="campus-title">기존 동그래 캠퍼스 산책</h2>
-        <p>3D로 캠퍼스를 둘러보고, 동그래로 직접 걸어보세요.</p>
-        <a class="primary" href="동양미래대 본교 캠퍼스/캠퍼스 산책.html">캠퍼스 산책 열기</a>
-      </div>
-    </section>
-    <div class="grid">
-      <section class="card">
-        <h2>1호관·도서관·잔디광장</h2>
-        <a href="1호관과 도서관 외관/외관 3D 보기.html">외관 3D 보기</a>
-      </section>
-      <section class="card">
-        <h2>실내 평면도</h2>
-        <a href="동양미래대 실내 구조도.html">층별 구조와 가구 배치</a>
-        <a href="동양미래대 실내 평면도.pdf">전체 PDF</a>
-        <a href="도서관 4층 평면도.png">도서관 4층</a>
-      </section>
-      <section class="card">
-        <h2>현장 사진 대조</h2>
-        <a href="동양미래대 본교 캠퍼스/캠퍼스 순회 대조.html">캠퍼스 순회</a>
-        <a href="동양미래대 본교 캠퍼스/사진과 질감 비교.html">사진과 질감 비교</a>
-        <a href="동양미래대 본교 캠퍼스/미확인 31곳 재조사.html">미확인 31곳</a>
-        <a href="동양미래대 본교 캠퍼스/첨부 7곳 사진 대조.html">첨부 7곳</a>
-        <a href="동양미래대 본교 캠퍼스/첨부 10곳 사진 대조.html">첨부 10곳</a>
-      </section>
-      <section class="card">
-        <h2>영상과 3D 모델</h2>
-        <a href="동양미래대 본교 캠퍼스/동그래 광장에서 운동장까지.mp4">광장에서 운동장까지 영상</a>
-        <a href="동양미래대 본교 캠퍼스/동양미래대 전체 캠퍼스.glb?v=db2ae6369e18" download>공개용 캠퍼스 GLB</a>
-      </section>
-    </div>
-    <footer><a href="https://github.com/hoin1357/ARDMU">GitHub 저장소</a></footer>
-  </main>
+<svg width="0" height="0" style="position:absolute;width:0" aria-hidden="true"><symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol></svg>
+<header>
+ <a class="logo" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1 30 9 16 17 2 9ZM2 12l13 7v12L2 24Zm28 0-13 7v12l13-7Z"/></svg>ARDMU</a>
+ <nav aria-label="주요 메뉴"><a href="#places">바로가기</a><a href="#plans">평면도</a><a href="#more">자료실</a><a href="https://github.com/hoin1357/ARDMU">GitHub ↗</a></nav>
+</header>
+<main>
+ <section class="hero">
+  <img id="view" src="preview/day.webp" alt="동양미래대학교 캠퍼스 3D 전경" fetchpriority="high">
+  <div class="mode" role="group" aria-label="캠퍼스 시간대">
+   <button data-time="day" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>낮</button>
+   <button data-time="evening" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 13a9 9 0 0 1-10-10A9 9 0 1 0 21 13Z"/></svg>저녁</button>
+  </div>
+  <div><div class="kicker">3D CAMPUS TOUR</div><h1>동양미래대학교</h1>
+   <p>중앙 광장에서 출발해 강의동과 도서관까지 걸어보세요.</p>
+   <div class="cta"><a href="./campus-walk/">3D 캠퍼스 열기 <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></a>
+   <a href="./campus-walk/?mode=walk&amp;start=main&amp;avatar=donggrae"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="4" r="2"/><path d="m6 13 1-4 5-2 4 5 4 1m-8-5-2 6 5 3 1 5m-6-8-2 5-4 2"/></svg>동그래로 걷기</a></div>
+  </div>
+ </section>
+ <h2 id="places">장소 바로가기</h2>
+ <div class="places">
+  <a href="./campus-walk/?mode=walk&amp;start=main"><img src="preview/plaza.webp" alt=""><span>중앙 광장<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></span></a>
+  <a href="./campus-walk/?mode=walk&amp;start=plaza-water"><img src="preview/water.webp" alt=""><span>한볕뜰 물길<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></span></a>
+  <a href="./campus-walk/?mode=walk&amp;start=floor-review-1h-4f"><img src="preview/lobby.webp" alt=""><span>1호관 4층 로비<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></span></a>
+  <a href="./campus-walk/?mode=walk&amp;start=floor-review-lib-4f"><img src="preview/library.webp" alt=""><span>도서관 4층<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#arrow"/></svg></span></a>
+ </div>
+ <section id="plans"><h2>실내 평면도</h2><div class="links"><a href="동양미래대 실내 구조도.html">층별 구조와 가구 배치</a><a href="동양미래대 실내 평면도.pdf">전체 평면도 PDF</a><a href="도서관 4층 평면도.png">도서관 4층 도면</a></div></section>
+ <details id="more"><summary>자료실 및 이전 버전</summary>
+  <div class="links"><a href="./campus-walk/?structure=1">전체 구조</a><a href="./campus-walk/structure.glb" download>구조 모델 GLB</a><a href="동양미래대 본교 캠퍼스/동양미래대 전체 캠퍼스.glb?v=db2ae6369e18" download>기존 캠퍼스 GLB</a><a href="./campus-walk/context-sources.json">지도 및 재질 출처</a></div>
+  <div class="links"><a href="./campus-review-v34/dist/">이전 층별 실내</a><a href="./campus-review-v34/dist/campus/">이전 전체 외부</a><a href="동양미래대 본교 캠퍼스/캠퍼스 산책.html">기존 동그래 산책</a><a href="1호관과 도서관 외관/외관 3D 보기.html">1호관과 도서관 외관</a></div>
+ </details>
+</main>
+<footer>ARDMU · 동양미래대학교 3D 캠퍼스<a href="https://github.com/hoin1357/ARDMU">GitHub ↗</a></footer>
+<script>
+const buttons=document.querySelectorAll('[data-time]');
+for(const button of buttons)button.onclick=()=>{
+ const time=button.dataset.time;
+ document.getElementById('view').src='preview/'+time+'.webp';
+ for(const b of buttons)b.setAttribute('aria-pressed',b===button);
+ for(const a of document.querySelectorAll('.places a,.cta a')){
+  const url=new URL(a.href);
+  if(time==='evening')url.searchParams.set('time',time);
+  else url.searchParams.delete('time');
+  a.href=url.href;
+ }
+};
+const more=document.getElementById('more');
+document.querySelector('a[href="#more"]').onclick=()=>{more.open=true};
+if(location.hash==='#more')more.open=true;
+</script>
 </body>
 </html>

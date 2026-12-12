@@ -1,30 +1,37 @@
-# ARDMU
+# ARDMU · 동양미래대학교 3D 캠퍼스
 
-동양미래대학교 구로 캠퍼스의 3D 산책, 건물 외관, 실내 평면도를 모은 프로젝트입니다.
+**[3D 캠퍼스 열기](https://hoin1357.github.io/ARDMU/campus-walk/)** · [웹사이트 홈](https://hoin1357.github.io/ARDMU/) · [실내 평면도](https://hoin1357.github.io/ARDMU/동양미래대%20실내%20구조도.html)
 
-## 최신 3D 캠퍼스 · 통합 모델 v36
+PC와 휴대폰 브라우저에서 설치 없이 동양미래대학교 구로 캠퍼스를 둘러볼 수 있습니다. 광장에서 건물 안까지 걸어 들어가거나 하늘에서 주변 거리를 내려다보세요.
 
-**[한 모델로 캠퍼스 걷기](https://hoin1357.github.io/ARDMU/campus-walk/)** · [모델·소스](campus-walk/)
+[![동양미래대학교 3D 캠퍼스의 낮 전경](preview/day.webp)](https://hoin1357.github.io/ARDMU/campus-walk/)
 
-실외와 모델링된 실내가 한 장면에 들어 있습니다. 연결된 출입문 앞에서 `E` 또는 화면의 문 열기 버튼을 누른 뒤 걸어 들어갑니다.
+## 바로 걸어보기
 
-## 이전 분리형 3D 검토본 · v34
+[동그래와 산책](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=main&avatar=donggrae) · [저녁 광장](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=main&time=evening) · [한볕뜰 물길](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=plaza-water) · [3호관 입구](https://hoin1357.github.io/ARDMU/campus-walk/?mode=walk&start=floor-review-3h-1f)
 
-**[실내 3D 보기](https://hoin1357.github.io/ARDMU/campus-review-v34/dist/)** · **[전체 외부 3D 보기](https://hoin1357.github.io/ARDMU/campus-review-v34/dist/campus/)**
+화면 아래에서 **1인칭 걷기**를 선택한 뒤 **출발 위치**를 바꿀 수 있습니다. 오른쪽 위 달과 해 버튼으로 저녁과 낮을 전환합니다.
 
-모델링된 실내 12개 층과 전체 외부를 휴대폰·PC에서 바로 볼 수 있습니다. 최근 수정한 7호관 정문과 난간 사이의 보행로도 포함합니다.
+| 동작 | PC | 휴대폰 |
+| --- | --- | --- |
+| 둘러보기 | 드래그로 회전, 휠로 확대·축소 | 한 손가락으로 회전, 두 손가락으로 확대·축소 |
+| 걷기 | WASD 또는 방향키로 이동, 드래그로 시점 변경 | 왼쪽 조이스틱으로 이동, 화면을 드래그해 시점 변경 |
+| 문 열기·승강기 호출 | E 또는 화면 버튼 | 문 앞에 나타나는 버튼 |
+| 비행 | Space 상승, Shift 하강, X 착지 | 비행 버튼을 누른 뒤 상승·하강·착지 |
 
-[최신 모델 파일·실행 방법](campus-review-v34/) · [전체 웹 메뉴](https://hoin1357.github.io/ARDMU/)
+## 구현 범위
 
-## 이전 산책과 평면도
+1–8호관과 도서관의 외관, 1·3·4·6·8호관과 도서관의 12개 층에 걸친 실내 공간을 둘러볼 수 있습니다. 2·5·7호관은 현관 안쪽까지 추정해 만들었고, 8호관 2–4층은 일부 구역만 구현했습니다.
 
-| 결과물 | 브라우저에서 열기 |
-| --- | --- |
-| 전체 캠퍼스 3D와 동그래 산책 | [캠퍼스 산책](https://hoin1357.github.io/ARDMU/동양미래대%20본교%20캠퍼스/캠퍼스%20산책.html) |
-| 1호관·도서관·잔디광장 | [외관 3D](https://hoin1357.github.io/ARDMU/1호관과%20도서관%20외관/외관%203D%20보기.html) |
-| 층별 실내 구조와 가구 배치 | [실내 평면도](https://hoin1357.github.io/ARDMU/동양미래대%20실내%20구조도.html) |
-| 캠퍼스 모형과 현장 사진 비교 | [캠퍼스 순회 대조](https://hoin1357.github.io/ARDMU/동양미래대%20본교%20캠퍼스/캠퍼스%20순회%20대조.html) |
+남녀 화장실 8곳은 스케치를 바탕으로 배치했습니다. 실제 치수와 다를 수 있으며, 저녁 조명과 사진에서 확인되지 않은 주변 건물의 일부 외관은 추정했습니다.
 
-캠퍼스 산책은 웹용으로 무손실 압축한 3D 모델을 불러옵니다. 원본 GLB와 Blender 파일, 영상, PDF도 저장소에서 받을 수 있습니다.
+[지도·건물 자료 출처](campus-walk/dist/context-sources.json) · [층별 실내 보기](https://hoin1357.github.io/ARDMU/campus-review-v34/dist/) · [전체 평면도 PDF](https://hoin1357.github.io/ARDMU/동양미래대%20실내%20평면도.pdf)
 
-[오프라인 산책 HTML 다운로드](https://github.com/hoin1357/ARDMU/releases/tag/v1.0.0)
+## 내 컴퓨터에서 실행하기
+
+저장소를 내려받고 루트 폴더에서 Python 3으로 다음 명령을 실행한 뒤 [로컬 뷰어](http://localhost:8000/)를 엽니다.
+
+```sh
+python campus-walk/tools/assemble-campus.py
+python -m http.server 8000 --directory campus-walk/dist
+```

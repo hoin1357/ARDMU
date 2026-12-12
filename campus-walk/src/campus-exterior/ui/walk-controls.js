@@ -359,10 +359,10 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  function indoorOptions(){
   const group=document.createElement('optgroup');
-  group.label=structure?'실내로 이동 · 1인칭':'층별 검토 · 건너뛰어 열기';
+  group.label=structure?'실내로 이동 · 1인칭':'건물별 실내';
   const floors=Object.entries(nav.starts).filter(([k])=>k.startsWith('floor-review-'));
   if(structure)floors.sort(([,a],[,b])=>a.name.localeCompare(b.name,'ko',{numeric:true}));
-  for(const [k,s] of floors)group.append(new Option(structure?s.name.replace(' · 층별 검토',''):s.name,k));
+  for(const [k,s] of floors)group.append(new Option(s.name.replace(' · 층별 검토',''),k));
   return group;
  }
  async function enter(key){
