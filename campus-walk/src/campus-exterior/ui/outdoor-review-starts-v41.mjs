@@ -2,6 +2,8 @@
 // All origins are player feet on exported existing ground, never the orbit camera height.
 // Heading at the rear of H5 is toward the documented bend, not an invented door/entry.
 const starts = [
+ ['review-h23-passage','2·3호관 · 뒤편 연결 통로',[63.78,12.54,-73],0,-.05,'base'],
+ ['review-h3-rear','3호관 · 뒤편 포장길',[-32.95,12.65,-92.02],Math.PI/2,-.19,'base'],
  ['review-h4-field-ramp','4호관 · 운동장 쪽 경사로',[-73,12.37,-51.1],Math.PI/2,-.065,'base'],
  ['review-h5-bricks','5호관 · 숫자 5가 있는 벽돌 외벽',[-38.2,12.6726,-89.7],.1132,-.0254,'base'],
  ['h5-rear-walk','5호관 · 뒤 골목에서 외벽 보기',[-60,12.028,-123],2.393,.255,'base'],

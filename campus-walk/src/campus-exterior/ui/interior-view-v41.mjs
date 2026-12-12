@@ -1,4 +1,45 @@
 import {BufferAttribute,BufferGeometry,Mesh,Vector3} from 'three';
+import {h8} from './survey-fit-v49.mjs';
+
+// Flight drops the walk layer. Select the shell from the current eye position
+// inside the surveyed slabs. Its visibility also controls flight collision.
+const c8=Math.cos(h8[3]*Math.PI/180),s8=Math.sin(h8[3]*Math.PI/180);
+export function flightInterior({x,y,z}){
+ if(y>.03&&y<5.42){
+  if(x>=43.63&&x<=53.33&&z>=-24.2&&z<=-7.05&&
+     (z>=-19.18||y<3.55||x>=46.03&&x<=49.63&&y<4.86))return 'floor:1h-1f';
+  if(y<3.55&&(
+   x>=52.63&&x<=63.83&&z>=-19.7&&z<=-12.2||
+   x>=53.63&&x<=65.33&&z>=-27.8&&z<=-19.7||
+   x>=63.83&&x<=73.63&&z>=-19.7&&z<=-16.7||
+   x>=65.33&&x<=83.63&&z>=-29.55&&z<=-27.45||
+   x>=70.63&&x<=78.45&&z>=-37.1&&z<=-19.7))return 'floor:1h-1f';
+  if(y<3.08&&x>=36.83&&x<43.63&&z>=-16.26&&z<=-10.98)return 'floor:lib-1f';
+ }
+ if(y>13.52&&y<16.57&&(
+  x>=36.83&&x<=43.63&&z>=-26.71&&z<=-10.5||
+  x>=43.63&&x<=73.73&&z>=-27.8&&z<=-7.05||
+  x>=47.83&&x<=61.03&&z>=-30.45&&z<=-27.8||
+  x>=61.03&&x<=91.23&&z>=-37.1&&z<=-19.1))return 'floor:1h-4f';
+
+ // Hall 8 local grid. Stop at the glass, excluding the outdoor stair landings.
+ const dx=x-h8[0],dz=z-h8[2],u=dx*c8+dz*s8,v=dz*c8-dx*s8;
+ if(y>h8[1]&&y<5.49){
+  if(u>=7.91&&u<=13.32&&v>=-5.18&&v<=-.19)return 'floor:inside8f1';
+  if(y<5.15&&(
+   u>=-4.02&&u<=3.78&&v>=-33.82&&v<=0||
+   u>=3.78&&u<=13.28&&v>=-7.29&&v<=.13||
+   u>=3.79&&u<=10.96&&v>=.13&&v<=5.28&&y<2.01||
+   u>=-4.02&&u<=12.58&&v>=-39.47&&v<=-29.22||
+   u>=-9.52&&u<=0&&v>=-41.42&&v<=-26.73&&y<2.11))return 'floor:inside8f1';
+ }
+ if(u>=5.32&&u<=8.2&&v>=3.87&&v<=5.75){
+  if(y>3.4&&y<6.29)return 'floor:inside8f2';
+  if(y>7.88&&y<10.77)return 'floor:inside8f3';
+ }
+ if(y>12.54&&y<15.22&&u>=13.63&&u<=19.66&&v>=-.38&&v<=2.78)return 'floor:inside8f4';
+ return 'flight';
+}
 
 const vector=new Vector3();
 const groups=(row)=>Array.isArray(row.floor)?row.floor:[row.floor];

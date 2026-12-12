@@ -1,0 +1,144 @@
+import {BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,Vector3} from 'three';
+import {makePortal} from './walk-world.js';
+
+// P01, V05 42–44 s. In the exterior export both pairs were baked into
+// the stationary façade. Measurements here are the original jamb positions.
+const entries=[
+ ['h4-plaza','광장 정문 왼쪽',-46.30,12.94,15.26,-54.44,-52.68],
+ ['h4-plaza-right','광장 정문 오른쪽',-46.30,12.94,15.26,-52.54,-50.99],
+ ['h4-field','운동장 후문 왼쪽',-66.45,11.39,13.55,-56.417,-54.423],
+ ['h4-field-right','운동장 후문 오른쪽',-66.45,11.39,13.55,-54.267,-52.273],
+];
+
+function pair([id,label,x,y,top,z,Z]){
+ const end=[x,y,(z+Z)/2];
+ return {id,label:'4호관 '+label,floor:'4h-1f',leaves:[z,Z].map((w,i)=>({
+  node:'Door_'+id+'_'+i,hinge:[x,y,w],end,top,angle:(i?-1:1)*(x< -60?1:-1)*Math.PI/2,thickness:.075
+ }))};
+}
+
+export function registerHall4Doors(data){
+ data.route.starts['review-h4-field-ramp'].p[2]=-54.345;
+ const floor=data.worldNav.floors['4h-1f'];
+ // Keep the old collision mask on the two sidelights and the central post.
+ const closed=floor.walkBlocks.find(b=>b.id==='h4-plaza-closed-facing');
+ const spans=entries.slice(0,2).map(s=>[s[5]+.237,s[6]-.237]);
+ const [x,z,X,Z]=closed.bounds;
+ floor.walkBlocks=floor.walkBlocks.filter(b=>b!==closed);
+ for(const [i,[a,b]] of [[z,spans[0][0]],[spans[0][1],spans[1][0]],[spans[1][1],Z]].entries())
+  floor.walkBlocks.push({...closed,id:'h4-plaza-jamb-'+i,bounds:[x,a,X,b]});
+ for(const spec of entries){
+  const bank=pair(spec),[x,y,z]=bank.leaves[0].end;
+  const portal=makePortal(x< -60?{...bank,outside:[x-.60,y,z],inside:[x+.74,y,z]}:
+   {...bank,outside:[x+.72,y,z],inside:[x-.74,12.75,z]});
+  if(x< -60)portal.standOutside=[x-1.45,11.55,z];
+  data.doors.push(bank);
+  data.worldNav.portals.push(portal);
+ }
+ // During the asynchronous model load the new apron has no scene mesh yet.
+ return (s,x,z)=>{if(s.y>=11.05&&s.y<=12.95&&x>=x0&&x<=-66.59&&z>=z0&&z<=z3)return level(x,z);};
+}
+
+export function fitHall4Doors(model,tools){
+ fitField(model,tools);
+ const {group,box,cut}=tools;
+ const shell=model.getObjectByName('DMU_EXTERIOR');
+ const opening=[-46.41,12.93,-54.49,-46.19,15.34,-50.94];
+ for(const id of ['168_180_180','84_96_96'])cut(shell.getObjectByName('exterior_'+id+'@1'),opening);
+ // P01 shows a single T-shaped strip by the door. Keep its tactile studs.
+ for(const id of ['216_180_72','228_204_72'])cut(shell.getObjectByName('exterior_'+id+'@1'),[-46.25,12.938,-53.7,-43.33,12.96,-52.47]);
+ const glass=new MeshStandardMaterial({color:0x93aaa9,transparent:true,opacity:.22,depthWrite:false,roughness:.38});
+ const metal=0x394444;
+ for(const spec of entries){
+  const {leaves}=pair(spec),[,,x,y,top,z,Z]=spec;
+  box('H4 head',metal,x-.04,x+.04,top,top+.065,z-.03,Z+.03);
+  for(const {node,hinge,end} of leaves){
+   const a=hinge[2],b=end[2],side=Math.sign(b-a);
+   box('H4 jamb',metal,x-.04,x+.04,y,top,a-.02,a+.02);
+   const leaf=new Group();leaf.name=node;group.add(leaf);
+   const grip=b-side*.112;
+   leaf.add(
+    box('H4 pane',glass,x-.014,x+.014,y+.02,top-.01,Math.min(a,b)+.01,Math.max(a,b)-.01),
+    box('H4 stile',metal,x-.017,x+.017,y+.02,top-.01,b-.009,b+.009)
+   );
+   for(const r of [-1,1]){
+    const u=x+.087*r;
+    leaf.add(box('H4 pull',0x212829,u-.016,u+.016,y+.84,y+1.56,grip-.017,grip+.017));
+    for(const h of [.91,1.46])leaf.add(box('H4 mount',metal,Math.min(x,u),Math.max(x,u),y+h,y+h+.024,grip-.012,grip+.012));
+   }
+  }
+ }
+}
+
+// V05 38–39 s and P57. The hall descends nine steps to the field. Its
+// landing sits north of, and lower than, the old copy in the outdoor model.
+// Join the two surveyed elevations across the paved apron, leaving both
+// the stair and the main path at their original levels.
+const x0=-72.3,x1=-67.05,x2=-66.24,z0=-61.6,z1=-57.45,z2=-51.24,z3=-47.1;
+const level=(x,z)=>12.367-.977*Math.min(1,Math.max(0,Math.min(
+ (x-x0)/(x1-x0),(z-z0)/(z1-z0),(z3-z)/(z3-z2))));
+function fitField(model,{box,block,cut,surface,group}){
+ const shell=model.getObjectByName('DMU_EXTERIOR'),floor=model.getObjectByName('DMU_FLOOR_4h-1f');
+ const skin=id=>shell.getObjectByName('exterior_'+id+'@1');
+ const old=[-66.62,11.385,-56.42,-66.14,15.09,-49.085];
+ for(const id of ['168_180_180','84_96_96','72_96_96','108_132_144','192_192_180','204_192_180','60_72_72','168_168_156']){
+  cut(skin(id),old);
+  const inside=shell.getObjectByName('v41 indoor visibility · exterior_'+id+'@1 · 4h-1f');
+  if(inside)cut(inside,old);
+ }
+ for(const mesh of [skin('192_192_180'),shell.getObjectByName('v41 indoor visibility · exterior_192_192_180@1 · 4h-1f')])
+  cut(mesh,[-66.26,12.57,-56.46,-58.78,12.58,-52.06]);
+ const duplicate=[-67.05,11.391,-56.46,-66.34,13.81,-52.26];
+ floor.traverse(o=>{
+  if(o.isMesh&&/^(geometry_([4-9]|1[0-5])_|4h-1f rear registration fragment )/.test(o.name))cut(o,duplicate);
+ });
+ box('4H outer return',0xc0c0b4,-66.36,-66.23,11.39,15.09,-52.27,-49.08);
+ box('4H transom',0xc0c0b4,-66.36,-66.23,13.58,15.09,-56.42,-52.27);
+ box('4H threshold',0xaca79d,-66.60,-66.21,11.19,11.39,-56.43,-52.26);
+ for(const [z,Z] of [[-56.46,-56.41],[-54.423,-54.267],[-52.28,-52.255]])
+  box('4H post',0x394444,-66.46,-66.22,11.39,13.58,z,Z);
+
+ cut(skin('120_120_108'),[x0,12.12,z0,x2,12.43,z3]);
+ shell.getObjectByName('Hall 4 · field-side stone approach and landing').removeFromParent();
+ const points=[],quad=(a,b,c,d)=>{for(const [x,z] of [a,d,c,c,b,a])points.push(x,level(x,z),z);};
+ quad([x0,z0],[x1,z1],[x1,z2],[x0,z3]);
+ quad([x0,z0],[x2,z0],[x2,z1],[x1,z1]);
+ quad([x0,z3],[x1,z2],[x2,z2],[x2,z3]);
+ quad([x1,z1],[x2,z1],[x2,z2],[x1,z2]);
+ const geo=new BufferGeometry();geo.setAttribute('position',new Float32BufferAttribute(points,3));geo.computeVertexNormals();
+ const apron=new Mesh(geo,skin('120_120_108').material);apron.name='4H graded field paving';group.add(apron);
+ surface(x0,-66.59,z0,z3,11.05,12.95,level);
+ for(const z of [-57.05,-51.64]){
+  box('4H retaining kerb',0xb1a493,-69.70,-66.36,11.38,12.30,z-.21,z+.21);
+  block(-69.74,-66.37,z-.25,z+.25,11.05,13.4);
+ }
+ // Translate the photographed canopy, flanking rails and trees together.
+ // The pavers follow the same surface used by walking and the sill.
+ const p=new Vector3();
+ function shift(id,f){
+  const o=skin(id),pos=o.geometry.attributes.position,inv=o.matrixWorld.clone().invert();
+  for(let i=0;i<pos.count;i++){
+   p.fromBufferAttribute(pos,i).applyMatrix4(o.matrixWorld);
+   if(p.x< -74.5||p.x> -66.19||p.y<12.33||p.y>19.1||p.z< -56.5||p.z> -45.84)continue;
+   if(!f(p,i))continue;
+   p.applyMatrix4(inv);pos.setXYZ(i,p.x,p.y,p.z);
+  }
+  pos.needsUpdate=true;o.geometry.computeBoundingBox();o.geometry.computeBoundingSphere();
+ }
+ for(const id of ['192_192_192','72_72_72','240_240_228','228_228_228','180_192_192','168_168_156','180_168_156']){
+  shift(id,p=>{
+   if(p.y<12.5||p.z> -48.1||p.z< -54.1||p.x< -69.8)return false;
+   p.z-=3.245;p.y-=p.y>15?1.32:.675;return true;
+  });
+ }
+ for(const id of ['72_96_48','84_72_72','108_84_60','120_60_48'])shift(id,p=>{
+  p.z-=3.245;
+  if(p.z< -54.3){p.z-=.48;p.y-=.33;}else{p.z+=.45;p.y-=.57;}return true;
+ });
+ // Only the small entry pavers, not the two continuous path markings.
+ const tiles=new Set(skin('204_204_192').geometry.index.array.subarray(9289*3,11737*3));
+ shift('204_204_192',(p,i)=>{
+  if(!tiles.has(i))return false;
+  p.z-=3.245;p.y+=level(p.x,p.z)-12.367;return true;
+ });
+}

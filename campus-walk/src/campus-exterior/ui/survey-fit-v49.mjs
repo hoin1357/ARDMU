@@ -2,15 +2,17 @@ import {BoxGeometry,Group,Matrix4,Mesh,RingGeometry,Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {makePortal} from './walk-world.js';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
+import {fitStudy,studyWalk} from './library-study-v55.mjs';
 
 // Survey coordinates in metres. Local +x runs along the entrance, +z out.
 // Door jambs and existing stairs set the scale. Blind corners are estimates.
-const h8=[-104.8,-.75,-39.7,13],h6=[-69.623,12.73,-104.911,12.787];
+export const h8=[-104.8,-.75,-39.7,13];
+export const h6=[-69.623,12.73,-104.911,12.787];
 const shift=(x,y,z)=>new Matrix4().makeTranslation(x,y,z);
 const turn=(x,z,a,u=x,v=z)=>shift(u,0,v).multiply(new Matrix4().makeRotationY(a)).multiply(shift(-x,0,-z));
 const series=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const frame=([x,y,z,a=0])=>shift(x,y,z).multiply(new Matrix4().makeRotationY(-a*Math.PI/180));
-function room(model,id,origin){
+export function room(model,id,origin){
  const floor=model.getObjectByName('DMU_FLOOR_'+id),toWorld=frame(origin),inv=toWorld.clone().invert();
  const node=n=>floor.getObjectByName(typeof n==='number'?'geometry_'+n:n);
  const group=new Group();group.name='Survey '+id;group.matrix.copy(floor.matrixWorld.clone().invert().multiply(toWorld));
@@ -38,14 +40,15 @@ function room(model,id,origin){
 
 // Refit the corresponding cells only. Keep authored heights on the stairs
 // and outside each patch. Coordinates include the walker's 26 cm clearance.
-function grid(data,id,origin,rects){
+export function grid(data,id,origin,rects){
  const f=data.worldNav.floors[id],a=atob(f.grid),bytes=Uint8Array.from(a,c=>c.charCodeAt(0));
  const h=new DataView(bytes.buffer),[x,z,w,d,p]=f.gr,m=frame(origin).invert(),v=new Vector3();
  for(let j=0;j<d;j++)for(let i=0;i<w;i++){
   v.set(x+i*p,0,z+j*p).applyMatrix4(m);
   for(const [x0,x1,z0,z1,open] of rects){
    if(v.x<x0||v.x>x1||v.z<z0||v.z>z1)continue;
-   h.setUint16((j*w+i)*2,open?Math.round((origin[1]-f.base+25)*100):65535,true);
+   const height=typeof open==='function'?open(v.x,v.z):open?0:null;
+   h.setUint16((j*w+i)*2,height==null?65535:Math.round((origin[1]+height-f.base+25)*100),true);
   }
  }
  let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));
@@ -399,20 +402,22 @@ function hall8(model){
  }
 }
 
-export function fitSurvey(model){
+export function fitSurvey(model,sharedEntry=true){
  hall8(model);
  hall6(model);
  library(model);
  plaza(model);
- groundHall(model);
+ groundHall(model,sharedEntry);
+ fitStudy(room(model,'lib-1f',ground),windowGlass);
  model.updateMatrixWorld(true);
 }
-export function fitSurveyWalk(data){
+export function fitSurveyWalk(data,sharedEntry=true){
  data.route.starts.library.p[2]=4.08;
  hall6Walk(data);
  libraryWalk(data);
  plazaWalk(data);
- groundHallWalk(data);
+ groundHallWalk(data,sharedEntry);
+ grid(data,'lib-1f',ground,studyWalk);
  const point=(x,z)=>new Vector3(x,0,z).applyMatrix4(frame(h8)).toArray();
  for(const [i,[z,width]] of hall8Corridor.entries()){
   data.doors.push({id:'h8-corridor-'+i,label:'8호관 복도 유리문 '+(i+1),floor:'inside8f1',interiorOnly:true,
@@ -709,12 +714,18 @@ function plazaWalk(data){
  }
 }
 
-// V14 00:36–00:47. Coming through the library gates, the glass doors
-// precede the street entrance on the right. The stair is ahead on the left.
-const ground=[0,.03,0],threshold=37.55,delta=threshold-43.63;
-function groundHall(model){
+// Only the separate structure.glb preview uses the old shared entry.
+const ground=[0,.03,0],sharedThreshold=37.55,delta=sharedThreshold-43.63;
+function groundHall(model,sharedEntry){
  const h=room(model,'1h-1f',ground),l=room(model,'lib-1f',ground);
  h.box('overhead_11',43.62,53.5,-19.18,-7.04,5.39,5.49);
+ const threshold=sharedEntry?sharedThreshold:43.63;
+ for(const [i,z] of [-12.16,-14.36].entries()){
+  const keys=(i?[3,4,5,6]:[0,1,2]).map(j=>'geometry_'+j+'_10');
+  l.part(keys,turn(43.63,z,(i?-1:1)*Math.PI/2,threshold,z));
+  const pivot=new Group();pivot.name='Door_ground_library_'+i;l.group.add(pivot);pivot.add(...keys.map(l.node));
+ }
+ if(!sharedEntry)return;
  // Retain the black surround to the north, with one continuous floor
  // from the street bays to the ground-floor hall instead of a second jamb.
  const open=[43.43,43.83,.001,3.04,-16.16,-10.91];
@@ -726,11 +737,6 @@ function groundHall(model){
  l.box(wall,threshold-.09,threshold+.09,-14.36,-12.16,2.19,3.03);
  for(const z of [-14.4,-12.12])l.box(metal,threshold-.1,threshold+.1,z-.04,z+.04,0,2.22);
  l.box(metal,threshold-.1,threshold+.1,-14.42,-12.1,2.19,2.24);
- for(const [i,z] of [-12.16,-14.36].entries()){
-  const keys=(i?[3,4,5,6]:[0,1,2]).map(j=>'geometry_'+j+'_10');
-  l.part(keys,turn(43.63,z,(i?-1:1)*Math.PI/2,threshold,z));
-  const pivot=new Group();pivot.name='Door_ground_library_'+i;l.group.add(pivot);pivot.add(...keys.map(l.node));
- }
  l.part(series(208,217).map(k=>'geometry_'+k+(k===214?'_5':'_6')),shift(delta+.32,0,0));
  l.part(['geometry_225_6','geometry_226_6'],shift(delta+.71,0,-3.24));
  // Only the east bank of turnstiles shares the new door axis.
@@ -738,17 +744,19 @@ function groundHall(model){
   shiftRun(l.node('geometry_'+key),delta,v=>v.x>41.28&&v.z< -11.7);
  }
 }
-function groundHallWalk(data){
+function groundHallWalk(data,sharedEntry){
  const nav=data.worldNav,p=nav.portals.find(p=>p.id==='hq-library-ground-link');
+ const threshold=sharedEntry?sharedThreshold:43.63;
+ data.doors.push({id:'lib1-hall',label:'도서관 1층 · 1호관 연결문',floor:'lib-1f',interiorOnly:true,
+  leaves:[-12.16,-14.36].map((z,i)=>({node:'Door_ground_library_'+i,hinge:[threshold,.03,z],
+   end:[threshold,.03,-13.26],top:2.22,angle:(i?1:-1)*Math.PI/2}))});
+ if(!sharedEntry)return;
  // This is the seam of the two floor grids, no longer the doorway.
  Object.assign(p,{z:-13.53,half:2.28,outside:[44.23,.03,-13.53],inside:[43.03,.03,-13.53]});
  for(const b of nav.floors['lib-1f'].walkBlocks)if(b.id.startsWith('h1-desk-')){
   b.bounds[0]+=delta+.71;b.bounds[2]+=delta+.71;
   b.bounds[1]-=3.24;b.bounds[3]-=3.24;
  }
- data.doors.push({id:'lib1-hall',label:'도서관 1층 · 1호관 연결문',floor:'lib-1f',interiorOnly:true,
-  leaves:[-12.16,-14.36].map((z,i)=>({node:'Door_ground_library_'+i,hinge:[threshold,.03,z],
-   end:[threshold,.03,-13.26],top:2.22,angle:(i?1:-1)*Math.PI/2}))});
  grid(data,'1h-1f',ground,[[43.62,44.96,-15.84,-11.27,true]]);
  grid(data,'lib-1f',ground,[
   [34.42,43.59,-15.52,-11.29,true],[37.22,37.89,-16.25,-14.06],[37.22,37.89,-12.46,-10.92],[36.62,43.56,-11.23,-9.49],

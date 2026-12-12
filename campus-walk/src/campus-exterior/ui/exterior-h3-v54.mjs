@@ -1,0 +1,167 @@
+import {diffuse} from './plaza-paving-photo-v42.mjs';
+
+// The H3 plaza doors are the registered entrance. The three side entrances
+// below are closed, unregistered doors in the outdoor survey.
+export function fitHall3(model,{box,cut,block,surface}){
+ const shell=model.getObjectByName('DMU_EXTERIOR');
+ const outside=rgb=>shell.getObjectByName('exterior_'+rgb+'@1');
+ const hall=model.getObjectByName('DMU_FLOOR_3h-1f');
+ const stone=outside('204_204_192'),glass=outside('108_132_144').material;
+ const metal=outside('156_156_144').material,clay=outside('204_156_108');
+ const frame=0x717875,pane=0x3c5156;
+
+ // P02 / 161738. Each glazing strip ended in a separate floating roof.
+ // Keep all three decks, extend the mullions to the next slab on both sides.
+ const caps=[18.61,22.658,26.706];
+ cut(stone,...caps.map(y=>[-46.65,y-.01,-83.23,-41.35,y+.2,-80.37]));
+ for(const y of caps){
+  const top=y+1.52;
+  for(const z of [-83.132,-80.472]){
+   box('H3 bridge upper panes',glass,-46.62,-41.376,y,top,z-.01,z+.01);
+   for(let i=0;i<=8;i++){
+    const x=-46.60+i*.65;
+    box('H3 bridge mullion',metal,x-.026,x+.026,y+.04,top,z-.04,z+.04);
+   }
+  }
+ }
+ box('H3 bridge roof',stone.material,-46.638,-41.366,28.226,28.41,-83.214,-80.382);
+
+ // P03 / P05. Expose the native terracotta panels and return the west
+ // entrance to the middle of the bridge, between the existing downpipes.
+ for(const id of ['33_1','34_2','31_2']){
+  cut(hall.getObjectByName('geometry_'+id),
+      [-41.69,12.98,-88.8,-41.613,16.19,-67.78],
+      [-41.69,12.98,-82.78,-41.49,15.48,-80.82]);
+ }
+ const backing=outside('144_144_144');
+ cut(backing,[-41.7,12.75,-82.78,-41.49,15.48,-80.82]);
+ cut(clay,[-41.7,12.75,-82.78,-41.49,15.48,-80.82]);
+ box('H3 west infill',backing.material,-41.612,-41.59,12.76,14.76,-78.59,-76.748);
+ for(let i=0;i<4;i++){
+  const y=12.78+i*.534,Y=Math.min(y+.52,14.756);
+  for(const [z,Z] of [[-78.588,-78.036],[-78.02,-76.748]])
+   box('H3 west panel',clay.material,-41.623,-41.613,y,Y,z,Z);
+ }
+ for(const [z,Z] of [[-83.0,-82.73],[-80.87,-80.60]])
+  box('H3 west return',metal,-41.666,-41.488,12.755,16.08,z,Z);
+ box('H3 west sill',0xb6b1a5,-42.38,-41.47,12.74,12.93,-82.86,-80.74);
+ box('H3 west glazing',pane,-41.521,-41.49,12.93,15.44,-82.73,-80.87);
+ for(const z of [-82.70,-81.80,-80.90])
+  box('H3 west stile',frame,-41.575,-41.52,12.93,15.44,z-.03,z+.03);
+ for(const y of [12.93,13.00,15.05,15.39])
+  box('H3 west rail',frame,-41.579,-41.52,y,y+.065,-82.73,-80.87);
+ for(const z of [-81.89,-81.71])
+  box('H3 west pull',0xbfc4c1,-41.62,-41.52,13.79,14.24,z-.016,z+.016);
+ block(-42.38,-41.47,-82.86,-80.74,12,13.2);
+
+ // P13 / V18, 29–35 s. The new cladding buried the double doors 80 cm
+ // behind its face. Recess the pair just behind the next window's reveal.
+ const opening=[-7.52,12.68,-90.03,-5.54,15.31,-89.91];
+ for(const rgb of ['168_168_168','108_108_108'])cut(outside(rgb),opening);
+ for(const rgb of ['168_180_180','84_96_96'])cut(outside(rgb),[-7.52,12.49,-89.28,-5.54,14.92,-89.06]);
+ box('H3 rear glazing',pane,-7.52,-5.54,12.69,15.31,-89.81,-89.78);
+ for(const x of [-7.52,-5.60])box('H3 rear reveal',metal,x,x+.06,12.69,15.31,-90,-89.77);
+ box('H3 rear stile',metal,-6.56,-6.50,12.69,15.31,-89.87,-89.80);
+ box('H3 rear transom',metal,-7.46,-5.60,14.84,14.93,-89.875,-89.81);
+ box('H3 rear lintel',metal,-7.52,-5.54,15.26,15.31,-90,-89.77);
+ box('H3 rear sill',stone.material,-7.52,-5.54,12.67,12.706,-90,-89.77);
+ for(const x of [-6.65,-6.41])box('H3 rear pull',metal,x-.016,x+.016,13.48,13.97,-89.91,-89.81);
+ block(-7.52,-5.54,-89.81,-89.78,12,14.9);
+
+ // The export batched the glass with the aluminium frames. Replace only
+ // the recessed infills, preserving the existing crossbars and pulls.
+ const panels=[
+  [62.57,62.591,12.812,14.825,-78.98,-78.16],
+  [62.57,62.591,12.812,14.825,-78.04,-77.22]
+ ];
+ cut(outside('168_180_180'),...panels.map(([x,X,y,Y,z,Z])=>[x,y,z,X,Y,Z]));
+ for(const bounds of panels)box('H3 side door glass',pane,...bounds);
+
+ // P22. Leave the path alongside the east door clear of both stair cheeks.
+ for(let i=0;i<2;i++){
+  const x=63.22-i*.31,y=12.676+i*.136;
+  box('H3 east step',0xa0907b,62.57,x,y-.136,y,-79.18,-77.02);
+  box('H3 east nosing',0xf4bd36,x-.055,x-.018,y,y+.004,-79.16,-77.04);
+ }
+ surface(62.57,63.22,-79.18,-77.02,12.15,13.1,x=>x<62.91?12.812:12.676);
+ block(62.50,62.65,-88.98,-76.95,11.9,15.2);
+
+ // The ground mesh follows the slope below the walkway, dipping almost
+ // a metre under the bridge. Span it from the stair head to the rear lane.
+ const a=-78.84,b=-89.882,front=12.545,rear=12.664;
+ const paving=diffuse([169,140,106]);
+ function pavers(X,z,Z,y){
+  const m=outside('168_144_108').material.clone();
+  m.map=paving;m.color.set(0xffffff);
+  const slab=box('H3 east walk',m,62.56,X,y-.28,y,z,Z);
+  const {uv,position}=slab.geometry.attributes;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,(position.getX(i)+(X-62.56)/2)/.8,(position.getZ(i)+(Z+z)/2-a)/.4);
+  slab.userData.dmuPlazaPavers=true;
+  return slab;
+ }
+ pavers(64.376,a,-70.18,front);
+ const deck=pavers(64.958,b,a,(front+rear)/2);
+ deck.rotation.x=Math.atan2(rear-front,a-b);
+ surface(62.56,64.958,b,a,12,13.1,(_,z)=>front+(rear-front)*(a-z)/(a-b));
+ box('H3 east guard base',stone.material,64.77,64.96,11.65,12.68,-84.60,-80.06);
+ for(let i=0;i<=28;i++){
+  const z=-84.58+4.5*i/28;
+  box('H3 east baluster',frame,64.82,64.86,12.68,13.62,z-.014,z+.014);
+ }
+ box('H3 east handrail',metal,64.79,64.89,13.6,13.66,-84.59,-80.06);
+ block(64.78,64.96,-84.58,-80.05,12,13.67);
+ block(64.958,65.12,-94.8,-84.58,12,15);
+
+ // The two fixed grilles in P22 flank a central opening. Keep its centre
+ // on the through route, and leave the turn to the rear clear of the wall.
+ for(const x of [62.56,64.43]){
+  for(let i=0;i<=5;i++){
+   const u=x+i*.106;
+   box('H3 gate bar',frame,u-.015,u+.015,12.638,14.61,-88.66,-88.62);
+  }
+  for(const y of [12.675,13.54,14.57])box('H3 gate rail',frame,x,x+.53,y,y+.045,-88.67,-88.61);
+  block(x,x+.53,-88.67,-88.61,12,14.62);
+ }
+ box('H3 gate header',frame,62.56,64.96,14.61,14.68,-88.67,-88.61);
+ box('H3 side return',stone.material,59.996,62.56,12.31,rear,-89.882,-88.975);
+ box('H3 rear support',0x8e8d82,59.996,64.958,5.4,12.48,-94.914,b);
+ box('H3 rear apron',0x8a8982,59.996,64.958,12.48,rear,-94.914,b);
+ surface(59.996,64.958,-94.914,b,12,13.1,()=>rear);
+ surface(60.48,62.56,b,-88.975,12,13.1,()=>rear);
+ block(60.38,60.482,-89.85,-88.975,12,15);
+ block(60.48,62.56,-88.976,-88.91,12,15);
+ block(59.91,64.96,-94.96,-94.77,12,14.5);
+ box('H3 rear kerb',stone.material,60.94,64.958,12.63,12.825,-94.954,-94.771);
+ for(const x of [60.96,62.96,64.92])
+  box('H3 rear post',frame,x-.04,x+.04,rear,14.47,-94.904,-94.816);
+ for(let i=0;i<11;i++){
+  const y=12.89+i*.144;
+  box('H3 rear rail',0x434948,60.94,64.958,y,y+.08,-94.89,-94.834);
+ }
+
+ // The vending machine and smoking area are reported, not surveyed.
+ // Their positions are estimated within the recess against Hall 2.
+ box('Drinks machine',0xa8312d,64.12,64.94,rear,14.49,-92.37,-91.19);
+ box('Drinks display',0xe5e6dd,64.09,64.12,13.57,14.36,-92.29,-91.27);
+ const cans=[0x336886,0xba4c41,0xd59843,0x618358];
+ for(let row=0;row<3;row++){
+  const y=13.62+row*.24;
+  box('Drinks rack',0x37484a,64.055,64.09,y,y+.04,-92.26,-91.30);
+  for(let j=0;j<8;j++){
+   const z=-92.22+j*.12;
+   box('Drinks',cans[(row+j)%4],64.06,64.09,y+.044,y+.193,z,z+.074);
+  }
+ }
+ box('Payment panel',0x363e42,64.075,64.12,13.24,13.51,-92.25,-92.01);
+ box('Pickup slot',0x2e3539,64.08,64.12,12.85,13.03,-92.08,-91.45);
+ block(64.06,64.94,-92.37,-91.19,12,14.49);
+ box('Smoking area bin',metal,62.11,62.45,rear,13.52,-94.46,-94.12);
+ box('Ash tray',0x43494a,62.14,62.42,13.52,13.54,-94.43,-94.15);
+ box('Smoking sign',0x21685c,61.99,62.57,13.94,14.29,-94.84,-94.80);
+ box('Smoking sign pictogram',0xeaece9,62.09,62.39,14.045,14.094,-94.8,-94.79);
+ for(const x of [62.407,62.444]){
+  box('Smoking sign tip',0xeaece9,x,x+.021,14.045,14.094,-94.8,-94.79);
+  box('Smoking sign smoke',0xeaece9,x,x+.014,14.12,14.21,-94.8,-94.79);
+ }
+ block(62.11,62.45,-94.46,-94.12,12,13.54);
+}

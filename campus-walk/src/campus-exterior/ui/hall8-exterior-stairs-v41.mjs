@@ -26,6 +26,7 @@ function heights(u,v){
  if(within(v,-1.84,-.04)&&within(u,1.65,5.95))out.push(strip(u,1.65,5.95,sw2));
  deck(5.94,7.65,-3.65,-.04,5.636);
  deck(-1.075,1.65,-4.38,1.55,3.396);
+ deck(-3.34,-1.075,-1.85,1.38,3.396);
  deck(-1.075,1.65,-3.65,1.55,7.868);deck(-3.34,-1.075,-3.65,-.025,7.868);
  // Existing balcony top exterior_132_132_120@1:2333–34 adjoins the 3F landing.
  // Stop before the fixed glazed facade rather than creating an unregistered indoor door.
@@ -36,11 +37,17 @@ function heights(u,v){
 const close=(hs,y,lim=.235)=>hs.reduce((p,h)=>Math.abs(h-y)<=lim&&(p===null||Math.abs(h-y)<Math.abs(p-y))?h:p,null);
 const diskBox=(u,v,a,b,c,d)=>Math.hypot(u-Math.max(a,Math.min(b,u)),v-Math.max(c,Math.min(d,v)))<R+.029;
 function blocked(u,v,y){
- // Observed concrete pier on the second landing, #64 and V12 52s; v41 only tested the centreline.
- if(y>3.15&&y<3.65&&diskBox(u,v,1.30,1.60,.32,.64))return true;
+ // P64, V12 52 s: outer guard, pier pair and sign recess on the 2F landing.
+ if(y>3.0&&y<3.65){
+  if(diskBox(u,v,-3.295,-3.295,-1.86,1.38)||diskBox(u,v,-3.295,-1.075,-1.86,-1.86))return true;
+  if(diskBox(u,v,-1.74,-1.43,-.80,-.49)||diskBox(u,v,1.265,1.665,-1.89,-.074))return true;
+  if(diskBox(u,v,.98,1.65,-.11,1.08))return true;
+ }
  if(y>3.15&&y<3.65&&(diskBox(u,v,-1.075,1.65,-4.38,-4.077)||diskBox(u,v,-1.05,-1.05,-4.07,-3.625)||diskBox(u,v,1.625,1.625,-4.07,-3.625)))return true;
  if(y>3.2&&y<8.2&&diskBox(u,v,1.65,5.95,-1.845,-1.845))return true; // divider between flights
- if(y>3.4&&y<8.12&&(diskBox(u,v,1.65,7.65,-.04,.10)||diskBox(u,v,7.65,7.81,-1.91,.10)))return true;
+ if(y>3.4&&y<8.12&&(diskBox(u,v,1.646,7.817,-.076,1.46)||diskBox(u,v,7.632,7.817,-1.91,.10)))return true;
+ if(y>5.38&&y<5.87&&diskBox(u,v,5.97,6.19,-1.96,-1.75))return true;
+ if(y>7.62&&y<8.12&&(diskBox(u,v,-3.21,-2.97,-.78,-.52)||diskBox(u,v,1.42,1.66,-1.98,-1.71)))return true;
  if(y>5.38&&y<5.87&&diskBox(u,v,7.625,7.625,-3.625,-1.91))return true;
  if(y>7.62&&y<8.12&&diskBox(u,v,-3.295,-3.295,-3.625,.03))return true;
  if(y>12.09&&(diskBox(u,v,13.025,13.025,-3.625,-1.88)||diskBox(u,v,13.025,18.50,-1.88,-1.88)||diskBox(u,v,11.35,11.35,-1.85,.16)))return true;

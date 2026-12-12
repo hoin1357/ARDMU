@@ -1,7 +1,7 @@
 import {MeshoptEncoder as E} from 'meshoptimizer';
 await E.ready;
 const align=n=>(n+3)&~3;
-export function optimizedGLB(array){
+export function optimizedGLB(array,minStep=.008){
  const src=Buffer.from(array), n=src.readUInt32LE(12), j=JSON.parse(src.subarray(20,20+n)), original=src.subarray(28+n);
  const groups=new Map(), transforms=new Map();
  for(const m of j.meshes)for(const p of m.primitives){
@@ -16,7 +16,7 @@ export function optimizedGLB(array){
   let width,bytes,mode;
   if(k==='POSITION'){
    width=8;bytes=Buffer.alloc(width*count);mode='ATTRIBUTES';
-   const center=a.min.map((x,i)=>(x+a.max[i])*.5), step=Math.max(.008,...a.min.map((x,i)=>(a.max[i]-x)/65000));
+   const center=a.min.map((x,i)=>(x+a.max[i])*.5), step=Math.max(minStep,...a.min.map((x,i)=>(a.max[i]-x)/65000));
    transforms.set(id,{translation:center,scale:[step,step,step]});
    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
    for(let i=0;i<count;i++)for(let k=0;k<3;k++){

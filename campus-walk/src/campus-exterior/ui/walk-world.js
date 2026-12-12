@@ -116,18 +116,21 @@ export function extendWorldWalk(exterior,data,opts={}){
   const f=baseH(OUT,r,y,x,z);
   if(!nearY(f,y,.22))continue;
   starts[key]={name:(d?.label||spec.floors[p.to].label||p.id)+' · 문 밖',r};
-  // At Hall 1 the right leaf leads to the aisle beside the library gates.
+  // The separate structure preview retains an offset right-hand approach.
   const target=p.id==='hq1-link-2'?p.inside:[p.x,0,p.z];
   extra.set(key,{x,y:f,z,yaw:Math.atan2(target[0]-x,z-target[2]),pitch:0,r,key});
  }
  for(const [id,level,key,name,x,z,yaw,pitch=0] of [
    ['1h-1f',.03,'review-hq-atrium','1호관 1층 · 함께 확인한 홀',49.03,-12.55,Math.atan2(2.88,3.065),.40],
+   ['1h-1f',.03,'review-hq-doors','1호관 1층 · 도서관과 정문',49.25,-16.66,-2.33,-.07],
    ['1h-1f',.03,'review-hq-lounge','1호관 1층 · 검정 의자 라운지',61.83,-22.05,2.69194102,.06],
    ['1h-4f',13.5151,'review-hq-service','1호관 4층 · 학생서비스센터',54.5,-22.7,Math.PI],
    ['lib-4f',13.03754,'review-lib4-desk','도서관 4층 · 1호관 쪽 데스크',35.4,-14.4,0,-.36],
+   ['lib-1f',.03,'review-lib-study','도서관 1층 · D-Study 입구',24.12,-14.66,-Math.PI/2,-.12],
    ['6h-1f',12.73,'review-h6-glass','6호관 1층 · 복도 유리문',-117.556,-116.456,3.135,-.18],
    ['inside8f1',-.75,'review-h8-lobby','8호관 1층 · 기존 로비부터 보기',-103.909,-43.559,.2269,.04],
    ['inside8f1',-.75,'review-h8-street-lift','8호관 1층 · 서브웨이 맞은편',-97.367,-40.734,3.36,-.13],
+   ['inside8f1',1.24,'review-h8-subway-stair','8호관 1층 · 서브웨이 맞은편 계단',-91.856,-39.40,-1.344,-.15],
    ['inside8f1',-.75,'review-h8-wc','8호관 1층 · 서브웨이 맞은편 화장실',-98.855,-37.178,2.38,-.176],
    ['inside8f1',-.75,'review-h8-stair','8호관 1층 · 강당 앞 큰 계단',-96.118,-65.303,-1.237,-.025],
    ['inside8f1',-.75,'review-h8-hall-lift','8호관 1층 · 강당 쪽 승강기',-99.519,-74.309,.24,-.12],
@@ -138,6 +141,14 @@ export function extendWorldWalk(exterior,data,opts={}){
   if(!nearY(y,level,.16))continue;
   starts[key]={name,r};
   extra.set(key,{x,y,z,yaw,pitch,r,key});
+ }
+ for(const [id,{lobby}] of Object.entries(spec.floors)){
+  if(!lobby)continue;
+  const {label,nx,nz}=lobby,key='floor-review-'+id,r=region(id);
+  const x=lobby.x+nx*1.8,z=lobby.z+nz*1.8,y=floors.get(id).sample(x,z);
+  if(!finite(y))continue;
+  starts[key]={name:label+' (추정)',r};
+  extra.set(key,{x,y,z,yaw:Math.atan2(-nx,nz),pitch:0,r,key});
  }
  // Original co-edited floor preview spawns, not physical elevator/stair links.
  for(const [id,review] of Object.entries(reviewFloorSpawns)){

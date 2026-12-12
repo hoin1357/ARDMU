@@ -99,7 +99,15 @@ export class SoftwareOrbit{
   const near=cam.near+1e-5;
   const pass=parts=>{for(const part of parts){if(part.floor?.visible===false||part.dynamicVisibility?.visible===false||!this.fr.intersectsSphere(part.sphere))continue;
    const {p,idx,faceColor,n,tile}=part;alpha=part.alpha;usedGlass=usedGlass||alpha<255;
-   for(let j=0,k=0;j<n;j++,k+=3){const X=p[k],Y=p[k+1],Z=p[k+2],W=m[3]*X+m[7]*Y+m[11]*Z+m[15];if(W<=near){ii[j]=0;continue;}const q=1/W;ii[j]=q;xx[j]=hw*(1+(m[0]*X+m[4]*Y+m[8]*Z+m[12])*q);yy[j]=hh*(1-(m[1]*X+m[5]*Y+m[9]*Z+m[13])*q);}
+   // The campus plan has constant W and linear depth. Its clip range encloses the whole model.
+   if(cam.isOrthographicCamera){
+    for(let j=0,k=0;j<n;j++,k+=3){
+     const X=p[k],Y=p[k+1],Z=p[k+2];
+     ii[j]=1-(m[2]*X+m[6]*Y+m[10]*Z+m[14]);
+     xx[j]=hw*(1+m[0]*X+m[4]*Y+m[8]*Z+m[12]);
+     yy[j]=hh*(1-m[1]*X-m[5]*Y-m[9]*Z-m[13]);
+    }
+   }else for(let j=0,k=0;j<n;j++,k+=3){const X=p[k],Y=p[k+1],Z=p[k+2],W=m[3]*X+m[7]*Y+m[11]*Z+m[15];if(W<=near){ii[j]=0;continue;}const q=1/W;ii[j]=q;xx[j]=hw*(1+(m[0]*X+m[4]*Y+m[8]*Z+m[12])*q);yy[j]=hh*(1-(m[1]*X+m[5]*Y+m[9]*Z+m[13])*q);}
    const hom=i=>{const k=i*3,X=p[k],Y=p[k+1],Z=p[k+2],v=[m[0]*X+m[4]*Y+m[8]*Z+m[12],m[1]*X+m[5]*Y+m[9]*Z+m[13],m[3]*X+m[7]*Y+m[11]*Z+m[15]];if(tile)v.push(tile.uv[2*i],tile.uv[2*i+1]);return v;};
    const pxpt=v=>{const p=[hw*(1+v[0]/v[2]),hh*(1-v[1]/v[2]),1/v[2]];if(tile)p.push(v[3],v[4]);return p;};
    for(let k=0;k<faceColor.length;k++){
