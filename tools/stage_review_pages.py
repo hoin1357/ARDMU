@@ -36,6 +36,10 @@ def stage(root, revision):
             raise ValueError(f"Unverified v34 runtime file: {name}")
     if not (root / "pages-build.json").is_file():
         raise ValueError("Legacy Pages files must be staged before v34")
+    # The bookmarked walkthrough comes from a pinned checkout, outside this tree.
+    legacy = root / "동양미래대 본교 캠퍼스" / "캠퍼스 산책.html"
+    button = '<button data-view="campus" aria-pressed="true" type="button">3D 보기</button>'
+    legacy.write_text(legacy.read_text(encoding="utf-8").replace(button, ""), encoding="utf-8")
     dest = root / REVIEW / "dist"
     shutil.copytree(snap / "dist", dest)
     shutil.copyfile(ROOT / "index.html", root / "index.html")

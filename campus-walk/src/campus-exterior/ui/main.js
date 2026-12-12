@@ -391,11 +391,10 @@ async function showStructure(){
   document.title=document.querySelector('h1').textContent='캠퍼스 전체 구조';
   document.querySelector('.eyebrow').textContent='동양미래대학교 · 구조 검토본';
   v.setAttribute('aria-label','캠퍼스 구조와 배치도, 실내외 1인칭 걷기');
-  $('structureLink').href='./';$('structureLink').textContent='기존 산책';
+  const nav=document.querySelector('nav');
+  nav.append(Object.assign(document.createElement('a'),{href:'./?mode=walk&start=main',textContent:'캠퍼스 걷기'}));
   document.querySelector('label[for="building"]').textContent='건물·실내';
-  document.querySelector('nav a:last-child').href='./structure.glb';
-  document.querySelector('nav a:last-child').textContent='GLB 저장';
-  document.querySelector('nav a:last-child').download='structure.glb';
+  nav.append(Object.assign(document.createElement('a'),{href:'./structure.glb',download:'structure.glb',textContent:'GLB 저장'}));
   document.querySelector('.keyhelp').textContent='운동장 높이 0 m · 사진과 기존 모델 기준 추정';
   $('loading-msg').textContent='건물 9동의 외부와 실내를 불러오고 있어.';
   for(const el of document.querySelectorAll('.walkDescription'))el.hidden=true;
@@ -511,7 +510,9 @@ async function showStructure(){
  model.traverse(o=>{if(o.userData.dmuFloor||o.name.startsWith('DMU_FLOOR_'))floorBoxes.push({
   node:o,box:new Box3().setFromObject(o).expandByScalar(2.5),parts:canvasFallback?null:floorDetail(o)
  });});
- indexBounds(await opts);focus(unwrapKey(q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1))),false,q.get('mode')!=='walk');
+ const place=q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1));
+ const startWalking=q.get('mode')==='walk'||(!q.has('mode')&&!place);
+ indexBounds(await opts);focus(unwrapKey(place),false,!startWalking);
  if(canvasFallback)renderer.prepare(model);
  else{
   phase('처음 한 번만 실내와 출입문을 준비하고 있어.');
@@ -528,5 +529,5 @@ async function showStructure(){
  }
  v.dataset.sceneLoads='1';v.dataset.floorCount=String(floorBoxes.length);
  ready=true;disable(false);renderWorld();labels();v.dataset.state='ready';v.dataset.mode='orbit';$('wait').hidden=true;walkControl.enable(canWalk);
- if(canWalk&&q.get('mode')==='walk')await walkControl.start(q.get('start')||walkControl.defaultStart());
+ if(canWalk&&startWalking)await walkControl.start(q.get('start')||'main');
  }catch(err){console.error('Campus exterior:',err);fail(String(err.message||'').includes('HTTP 404')?'통합 모델 파일을 찾을 수 없어.':'캠퍼스 3D 파일을 읽지 못했어. 연결을 확인하고 다시 시도해줘.');}})();
