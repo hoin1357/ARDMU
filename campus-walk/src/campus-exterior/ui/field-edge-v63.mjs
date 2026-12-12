@@ -184,13 +184,22 @@ function boundary(box,surface,ox,oz,theta,part){
   // Below the H8 shop windows only the parapet is exposed.
   rail(0x928c7e,-.035,L+.035,.285,X>-54?11.96:-1.16,high+.118);
   rail(0xbfb8aa,-.051,L+.051,.327,high+.118,high+.17);
-  const wood=X>=-46.45,count=Math.ceil(L/1.96);
+  // R26–27. The white pickets above the shops replace the timber
+  // screen here and follow the same bend as the coping.
+  const shop=X>=-29.29,wood=!shop&&X>=-46.45,count=Math.ceil(L/1.96);
   for(let j=0;j<count+(i===path.length-1?1:0);j++){
    const d=j*L/count;
-   rail(0x343738,d-.037,d+.037,.087,high+.165,high+(wood?1.604:1.208));
+   rail(shop?0xb2b9b7:0x343738,d-.037,d+.037,.087,high+.165,high+(wood?1.604:1.208));
    rail(iron,d-.074,d+.074,.164,high+.17,high+.211);
   }
-  if(wood){
+  if(shop){
+   for(const h of [.283,1.161])rail(0xc5cbc8,-.027,L+.027,.065,high+h,high+h+.052);
+   for(let j=1;j<count*9;j++){
+    if(j%9===0)continue;
+    const d=L*j/(count*9);
+    rail(0xaeb9b8,d-.015,d+.015,.031,high+.332,high+1.163);
+   }
+  }else if(wood){
    for(let j=0;j<9;j++){
     const h=high+.216+j*.154;
     rail([0x51443a,0x635144,0x58473a][(j+i)%3],.031,L-.031,.04,h,h+.129);

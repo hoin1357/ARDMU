@@ -207,7 +207,7 @@ export function finishMasonry(model){
  model.getObjectByName('Exterior survey v54')?.traverse(o=>{
   if(o.userData.dmuCampusMasonryV42)finish(o,2);
   else if(/H8 (stair side|landing return|stair pier|outer pier)|H7 (projecting sill|tower return)/.test(o.name))finish(o,10);
-  else if(/H1 plaza parapet|H2 (raised bed|landing cheek)|4H lift front sill/.test(o.name))finish(o,3);
+  else if(/Terrace (return|beam|pier)|Retaining wall cap|H1 plaza parapet|H2 (raised bed|landing cheek)|4H lift front sill/.test(o.name))finish(o,3);
   else if(/H[1678] (mullion|canopy flange|parking post|post|rail|handrail|turn column)/.test(o.name))finish(o,6);
  });
  return coated.size;

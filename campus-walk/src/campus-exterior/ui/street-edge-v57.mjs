@@ -12,32 +12,74 @@ export function fitStreetEdge(model,{box,cut,group,block,surface}){
   const a=(x+X)/2,b=(z+Z)/2,w=Math.hypot(X-x,Z-z)/2;
   return box(name,color,a-w,a+w,y,Y,b-d/2,b+d/2,-Math.atan2(Z-z,X-x));
  }
- // Carry the terrace and its retaining wall to the parking apron. Replace
- // the exposed hillside in front of the deck with the continuous stone edge.
- const boundary=[[-57.6,-22.18],[-48.2,-20.6],[-39.9,-18.78],[-31.21,-16.72],[-6.76,-16.72],[-.96,-18.85]];
- for(let i=1;i<boundary.length;i++){
-  const [x,z]=boundary[i-1],[X,Z]=boundary[i],h=i===1?12.44:12.89;
-  const wall=box('Terrace return',i<4?0x827d6d:0x6e6658,x,X,.18,h,z-.45,z+.03);
-  const slab=box('Terrace planter',0x60633d,x,X,h-.25,h,z-3.8,z-.02);
-  for(const o of [wall,slab]){
-   const p=o.geometry.attributes.position;
-   for(let j=0;j<p.count;j++)if(p.getX(j)>0)p.setZ(j,p.getZ(j)+Z-z);
-   o.geometry.computeVertexNormals();
+ // R37/38, P58–61. Pick up the ribs of the H8 landing on the outside.
+ // Leave the narrow ground-level lane between the buildings unobstructed.
+ const bays=[[-79.254,-23.006],[-75.151,-22.641],[-70.991,-21.98],[-66.242,-21.474],[-62.504,-21.193],[-58.105,-21.404]];
+ for(let i=1;i<bays.length;i++){
+  const [x,z]=bays[i-1],[X,Z]=bays[i];
+  edge('Terrace beam',stone,x,z-.22,X,Z-.22,11.67,12.14,.37);
+  edge('Drain channel',metal,x,z-.05,X,Z-.05,12.014,12.116,.104);
+  if(i===bays.length-1)continue;
+  box('Terrace pier',stone,X-.26,X+.26,.12,11.69,Z-.77,Z-.17);
+  box('Pier foot',metal,X-.3,X+.3,.12,1.06,Z-.81,Z-.13);
+  block(X-.3,X+.3,Z-.81,Z-.13,-1,11.72);
+  if(i%2===0){
+   box('Rain pipe',metal,X-.07,X+.07,.5,12.05,Z-.15,Z-.01);
+   for(let j=1;j<12;j+=2.35)box('Pipe collar',stone,X-.11,X+.11,j,j+.054,Z-.17,Z+.01);
   }
-  if(i===4)continue;
-  surface(x,X,Math.min(z,Z)-.33,Math.max(z,Z)+.31,h-.54,h+1.03,(u,v)=>{
-   // Stay on the campus side of the rail between consecutive posts.
-   const line=z+(Z-z)*(u-x)/(X-x);
-   if(Math.abs(v-line)<.27)return null;
+ }
+ // The ramp climbs 51 cm between its two landings. Match the grade of
+ // the parapet and the bed independently at both ends to keep soil off it.
+ // x, outer edge, elevation, inside edge
+ const boundary=[
+  [-58.105,-21.404,12.367,-22.35],[-47,-20.36,12.886,-22.62],
+  [-45.88,-20.13,12.92,-23.09],[-39.9,-18.78,12.92,-23.046],
+  [-31.21,-16.72,12.92,-22.964],[-27.962,-16.72,12.92,-22.899],
+  [-26.767,-16.72,12.92,-22.635],[-24.235,-16.72,12.92,-22.442],
+  [-23.154,-16.72,12.92,-22.82],[-21.87,-16.72,12.92,-23.514],
+  [-20.508,-16.72,12.92,-25.017],[-19.119,-16.72,12.92,-27.268],
+  [-17.897,-16.72,12.92,-29.562],[-14.94,-16.72,12.92,-30.11],
+  [-6.76,-16.72,12.92,-19.45],[-.96,-18.85,12.92,-22.46]
+ ];
+ for(let i=1;i<boundary.length;i++){
+  const [x,z,h,back]=boundary[i-1],[X,Z,H,Back]=boundary[i];
+  const seated=x>=-31.21&&X<=-6.76,lawn=x>=-45.88&&X<=-14.94;
+  // Shear the two ends of each strip onto the same joint plane. At bends
+  // even the inside faces of the coping and handrails stay connected.
+  function strip(name,color,low,high,inside,outside,farInside=inside,farOutside=outside){
+   const mesh=box(name,color,x,X,h+low,h+high,z+inside,z+outside);
+   const p=mesh.geometry.attributes.position;
+   for(let j=0;j<p.count;j++)if(p.getX(j)>0){
+    p.setZ(j,p.getZ(j)+Z-z+(p.getZ(j)<0?farInside-inside:farOutside-outside));
+    p.setY(j,p.getY(j)+H-h);
+   }
+   mesh.geometry.computeVertexNormals();
+  }
+  strip('Terrace return',seated?0x6e6658:0x827d6d,.08-h,0,-.45,.03);
+  // Follow the surveyed paving edge up to the first run of timber seats.
+  // The last section is tucked below the existing lawn beside the library.
+  strip('Terrace planter',0x6f743f,-.67,lawn?.054:-.04,back-z,-.08,Back-Z);
+  if(lawn){
+   strip('Terrace curb',stone,-.24,.078,back-z,back-z+.14,Back-Z,Back-Z+.14);
+   surface(x,X,Math.min(back,Back),Math.max(z,Z)-1.1,12.58,13.24,(u,v)=>{
+    const t=(u-x)/(X-x);
+    if(v>=back+(Back-back)*t&&v<=Math.min(-19.46,z+(Z-z)*t-1.1))return h+.054;
+   });
+  }
+  if(seated)continue;
+  strip('Retaining wall cap',stone,0,.12,-.33,.15);
+  strip('Boundary rail',metal,.98,1.04,-.031,.031);
+  strip('Boundary rail',metal,.42,.46,-.023,.023);
+  const hedge=X<=-31.21;
+  if(hedge)strip('Terrace hedge',0x4b632e,-.06,i===1?.41:.52,-.87,-.34);
+  surface(x,X,Math.min(z,Z)-1.12,Math.max(z,Z)+.31,h-.54,H+1.03,(u,v)=>{
+   const d=v-z-(Z-z)*(u-x)/(X-x);
+   if(d>=(hedge?-1.1:-.27)&&d<=.27)return null;
   });
-  edge('Retaining wall cap',stone,x,z,X,Z,h,h+.12,.48);
-  edge('Boundary rail',metal,x,z,X,Z,h+.98,h+1.04,.058);
-  edge('Boundary rail',metal,x,z,X,Z,h+.42,h+.46,.043);
   const count=Math.ceil(Math.hypot(X-x,Z-z)/1.38);
-  for(let j=0;j<=count;j++){
-   const u=x+(X-x)*j/count,v=z+(Z-z)*j/count;
-   box('Boundary post',metal,u-.035,u+.035,h+.12,h+1.02,v-.035,v+.035);
-   block(u-.03,u+.03,v-.03,v+.03,h-.55,h+1.03);
+  for(let j=(i===1||!hedge?0:1);j<=count;j++){
+   const u=x+(X-x)*j/count,v=z+(Z-z)*j/count,y=h+(H-h)*j/count;
+   box('Boundary post',metal,u-.035,u+.035,y+.12,y+1.02,v-.035,v+.035);
   }
  }
  // Buildings between the green roof and the library. Fronts run with
@@ -49,6 +91,12 @@ export function fitStreetEdge(model,{box,cut,group,block,surface}){
    return box(name,col,ox-(U-u)/2,ox+(U-u)/2,y,Y,oz-(V-v)/2,oz+(V-v)/2,-a);
   }
   part('Street building',body,0,w,0,d,-.6,h);
+  // The alley passes between these rotated footprints. A world-aligned
+  // block across the corners would close the lane on its downhill side.
+  surface(x-s*d-.28,x+c*w+.28,z-.28,z+s*w+c*d+.28,-.6,h,(X,Z)=>{
+   const u=(X-x)*c+(Z-z)*s,v=(Z-z)*c-(X-x)*s;
+   if(u>-.22&&u<w+.22&&v>-.22&&v<d+.22)return null;
+  });
   part('Waterproof roof',roof,-.055,w+.055,-.055,d+.055,h,h+.13);
   for(const v of [0,d-.15])part('Parapet',stone,0,w,v,v+.15,h+.13,h+.51);
   for(const u of [0,w-.15])part('Parapet',stone,u,u+.15,.15,d-.15,h+.13,h+.51);

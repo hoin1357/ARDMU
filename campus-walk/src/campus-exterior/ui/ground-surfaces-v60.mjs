@@ -32,6 +32,7 @@ function surface(mesh){
  if(/^(Field paving|4H graded field paving|H8 pavement infill)$/.test(n))return path;
  if(/^(Library landing|Library access ramp|H8 second landing|H1 paving|5H stone apron|Ground floor reveal|Hall 4 · field-side stone approach and landing)$/.test(n))return landing;
  if(/^(H3 asphalt repair|H3 rear apron|Rear court)$/.test(n))return asphalt;
+ if(n==='Terrace planter')return lawn;
  if(/^(H7 planted bank|H7 stair bed soil|H2 topsoil|H8 planting bed|H4 potting soil|Field bed)$/.test(n))return soil;
  if(/^(H7 granite tread|Granite tread|H8_west_stone_nosings_v42|H3 east step|H7 shutter apron|Lower landing)$/.test(n))return stairs;
  return finishes.get(n);

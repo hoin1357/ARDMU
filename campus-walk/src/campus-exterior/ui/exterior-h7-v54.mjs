@@ -1,4 +1,4 @@
-import {BufferGeometry,Color,CylinderGeometry,Float32BufferAttribute,Mesh,MeshStandardMaterial,SphereGeometry} from 'three';
+import {BufferGeometry,Color,CylinderGeometry,DataTexture,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,MeshStandardMaterial,RepeatWrapping,SphereGeometry,Vector3} from 'three';
 
 export function fitHall7(model,{box,cut,group,surface,block}){
  const exterior=model.getObjectByName('DMU_EXTERIOR');
@@ -53,7 +53,7 @@ export function fitHall7(model,{box,cut,group,surface,block}){
  }
 
  shutter(skin,{cut,group,surface});
- garden(skin,{box,cut,group,block});
+ garden(skin,{box,cut,group,block,surface});
 }
 
 // 16:12:01 / 16:12:05. The brick apron extends to the narrow concrete
@@ -100,7 +100,7 @@ function shutter(skin,{cut,group,surface}){
 
 // P39–44 and V13 33–53 s. The grooved lane ends against a curving
 // rock border. Beyond it the planting rises to the masonry boundary.
-function garden(skin,{box,cut,group,block}){
+function garden(skin,{box,cut,group,block,surface}){
  const globe=new SphereGeometry(1,8,5),mats=new Map();
  function plant(x,y,z,w,h,d,color){
   if(!mats.has(color))mats.set(color,new MeshStandardMaterial({color,roughness:.98}));
@@ -164,14 +164,10 @@ function garden(skin,{box,cut,group,block}){
  }
  // P43. The brick bed runs behind the benches, with pruned shrubs
  // at the front and a higher wall behind it. The gate below stays clear.
+ perimeter(skin,{box,cut,block,surface,plant,hedge});
  const yaw=-Math.atan(.171);
- for(let i=0;i<15;i++){
+ for(let i=5;i<15;i++){
   const s=148.6+i*2.1,x=-132.59+(s-147.5)*.171;
-  const top=Math.min(22.96,22.15+i*.205);
-  box('H7 boundary',0x837b6d,x-.12,x+.24,18.5,top,-s-1.073,-s+1.073,yaw);
-  box('H7 cap',0xa09888,x-.17,x+.27,top,top+.1,-s-1.078,-s+1.078,yaw);
-  if(i%2===0)box('H7 boundary pier',0x746e63,x-.2,x+.23,18.5,top+.13,-s-.19,-s+.19,yaw);
-  if(s<158)continue;
   const u=x-4.53;
   box('H7 bed curb',0x75604e,u-.08,u+.08,21.19,21.68,-s-1.068,-s+1.068,yaw);
   for(let j=0;j<3;j++)plant(u+.67,21.58,-s-.65+j*.68,.44,.38+.13*Math.sin(j*7+i),.46,hedge[(j+i)%5]);
@@ -204,6 +200,117 @@ function garden(skin,{box,cut,group,block}){
  houses(box,block);
 }
 
+// P40, P43. Keep the same block courses around both bends and on the
+// street side of the wall. One small, repeating, mipmapped material.
+function boundaryBlocks(){
+ const bytes=new Uint8Array(128*128*4);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const row=y>>4,u=(x+(row%2)*16)%128;
+  const joint=u%32===0||y%16===0;
+  const grain=(x*67+y*51+x*y*17)%19-9;
+  const shade=joint?82:174+grain+Math.sin(row*7+(u>>5)*12.1)*27;
+  bytes.set([shade,shade,shade,255],4*(x+128*y));
+ }
+ const map=new DataTexture(bytes,128,128);
+ map.wrapS=map.wrapT=RepeatWrapping;
+ map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;
+ map.generateMipmaps=true;map.needsUpdate=true;
+ return new MeshStandardMaterial({color:0x938b7b,map,roughness:.98});
+}
+
+function perimeter(skin,{box,cut,block,surface,plant,hedge}){
+ // Move only the stray terrain vertices. Cutting the ground or the two
+ // skins of the wooded slope would open a slit when seen from the street.
+ function grade(id,edit){
+  const mesh=skin(id),a=mesh.geometry.attributes.position;
+  const inv=mesh.matrixWorld.clone().invert(),p=new Vector3();
+  for(let i=0;i<a.count;i++){
+   p.fromBufferAttribute(a,i).applyMatrix4(mesh.matrixWorld);
+   if(!edit(p))continue;
+   p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);
+  }
+  a.needsUpdate=true;
+ }
+ // The hillside came right through the corner seat under the pergola.
+ for(const id of ['84_108_72','72_84_60'])grade(id,p=>{
+  if(p.x< -135.4||p.x> -126.56||p.z> -180||p.z< -185||p.y<21.14)return;
+  const wall=-185.12+Math.max(0,p.x+133.14)*.395;
+  if(p.z<=wall)return;
+  p.z=wall-.18-Math.max(0,p.y-21.4)*.33;
+  return true;
+ });
+ // Match the closed gate's threshold at one end of the driveway and the
+ // asphalt at the other. The coarse ground used to bury half the lower bars.
+ const gate=z=>-134.99-(z+138.28)*.171;
+ grade('168_168_156',p=>{
+  if(p.z> -137.99||p.z< -143.09||p.y<18.25||p.y>19.13)return;
+  const d=p.x-gate(p.z);
+  if(d<-.065||d>4.87)return;
+  const h=18.53-(p.z+138.28)*.011+d*.017;
+  // Intermediate vertices here meet a single long edge on the other
+  // triangle. Keep them collinear as the apron climbs back to the bank.
+  if(Math.abs(p.x+132.442)<.01&&p.z<=-141.24)
+   p.y=18.597-(p.z+141.242)*.193;
+  else if(p.x> -130.25-(p.z+139.317)*.2245)
+   p.y=Math.min(p.y,18.59-(p.z+139.317)*.023);
+  else p.y=Math.min(p.y,h+Math.max(0,-142.12-p.z)*.46);
+  return true;
+ });
+ // Replace both the black backing and the superimposed flat panels.
+ cut(skin('60_60_60'),[-134.4,18.34,-182.46,-126.35,23.24,-142.5],[-135.5,17.68,-138.32,-134.81,20.1,-137.21]);
+ cut(skin('168_168_156'),[-134.33,20.08,-147.5,-132.35,21.67,-142.5]);
+ const blocks=boundaryBlocks();
+ function wall(x,z,X,Z,top,base){
+  const u=(x+X)/2,v=(z+Z)/2,half=Math.hypot(X-x,Z-z)/2;
+  const angle=Math.atan2(x-X,z-Z);
+  const panel=box('H7 boundary',blocks,u-.15,u+.15,base,top,v-half-.012,v+half+.012,angle);
+  const {position:p,uv}=panel.geometry.attributes;
+  for(let i=0;i<p.count;i++)
+   uv.setXY(i,(i<8?p.getZ(i):p.getX(i))/1.6,(p.getY(i)+(top+base)/2)/1.6);
+  box('H7 cap',0x908675,u-.192,u+.192,top,top+.09,v-half,v+half,angle);
+  box('H7 boundary pier',0x726b5d,X-.208,X+.208,base,top+.124,Z-.196,Z+.196,angle);
+ }
+ wall(-134.91,-138.22,-135.36,-137.29,19.88,17.58);
+ wall(-134.19,-142.65,-133.68,-144.82,20.56,18.35);
+ wall(-133.68,-144.82,-132.52,-147.5,21.59,18.55);
+ for(let i=0;i<7;i++)
+  plant(-134.84+i*.18,19.63+i*.152,-143.24-i*.68,.74,.77+.1*Math.sin(i),.64,hedge[i%5]);
+ plant(-135.46,19.52,-137.55,.65,.69,.73,hedge[1]);
+ const edge=s=>-132.52+(s-147.5)*.17;
+ for(let i=0;i<10;i++){
+  const a=147.5+3.49*i,b=a+3.49;
+  wall(edge(a),-a,edge(b),-b,Math.min(23.04,22.28+i*.38),19.23);
+ }
+ // A planted edge along the sloping west return. Interpolate between
+ // terrain samples so the uphill end never hangs above the lane.
+ const levels=[15.94,16.5,16.78,16.79,17,17.5,18,18.36,19.18,20.49,21.26,21.37,21.71];
+ for(let i=1;i<levels.length;i++){
+  const z=-136-i*4,y=levels[i],low=levels[i-1];
+  wall(-169,z+4,-169,z,y+.36,low-.62);
+  for(let j=0;j<4;j++){
+   const h=y+(low-y)*(j+.5)/4;
+   plant(-168.22,h+.44,z+j+.5,.64,.53+.16*Math.sin(i+j),.77,hedge[(i+j)%5]);
+  }
+ }
+ // The slope turns into the wooded bank beyond the gable in R37–38.
+ wall(-169,-184,-164,-184,22.18,21.06);
+ for(let i=0;i<5;i++)plant(-168.4+i,22.08,-183.1,.84,.68,.8,hedge[i]);
+ block(-169.2,-168.06,-184.2,-135.8,15.13,22.1);
+ block(-168.06,-164,-184.2,-182.5,20.95,22.74);
+ // The route stopped 9 m short of the back of the level court. Follow
+ // its surveyed crossfall between the benches, planter and maple.
+ surface(-145.11,-136.14,-176.25,-166.85,21.25,21.76,x=>21.50-(x+140)*.016);
+ block(-143.98,-143.49,-176.73,-176.16,21.26,22.1);
+ block(-137.55,-137.13,-164.49,-164.07,21.26,22.1);
+ // Fill the short gap between the turning lane and the iron gate. Keep
+ // the gate itself closed and leave the downhill stair landing clear.
+ surface(-136.8,-134.21,-142.18,-138.77,18.29,18.94,(x,z)=>{
+  const d=gate(z)-x;
+  if(d<.36)return null;
+  return 18.53-(z+138.28)*.011+d*.032;
+ });
+}
+
 // The two existing hipped roofs behind the wall stopped above grade.
 // Their footprints and eaves are retained. Sills and bays are estimates
 // from P43 and V13 00:50, with the white end wall visible through P40.
@@ -218,8 +325,31 @@ function houses(box,block){
    box('House frame',frame,x-.088,x-.038,h,h+1.28,s-.83,s+.83);
    for(const u of [s-.392,s+.392])box('House pane',0x506469,x-.11,x-.088,h+.08,h+1.2,u-.37,u+.37);
   }
+  // Continue the two storeys around the gable ends. The upper sashes
+  // are visible above the wall from the benches in P43.
+  for(const [v,side] of [[z,-1],[Z,1]]){
+   for(const u of [x+1.86,X-1.86])for(const h of [y-4.49,y-1.83]){
+    box('House frame',frame,u-.78,u+.78,h,h+1.28,v-.056,v+.056);
+    const pane=v+side*.068;
+    for(const w of [u-.367,u+.367])box('House pane',0x506469,w-.341,w+.341,h+.08,h+1.2,pane-.012,pane+.012);
+    box('House sill',0xc0beb3,u-.83,u+.83,h-.05,h,v-.14,v+.14);
+   }
+   box('House downpipe',frame,x-.112,x-.044,18.38,y-.16,v-.05,v+.05);
+  }
  }
  const a=-Math.atan(1.37/6.69);
  box('Gate house return',0xd5d3ca,-125.69,-125.52,16.51,24.37,-147.09,-140.27,a);
  box('Gate house coping',0xc0beb3,-125.71,-125.49,24.37,24.45,-147.14,-140.22,a);
+ for(let i=0;i<=4;i++){
+  const x=-125.015-i*.342,z=-147.02+i*1.672;
+  box('Gate house joint',0xc0beb3,x-.02,x+.02,18.42,24.37,z-.019,z+.019,a);
+ }
+ for(const y of [18.9,21.44,23.97])
+  box('Gate house joint',0xc0beb3,-125.725,-125.67,y,y+.035,-147.08,-140.25,a);
+ // Street utility mast above the low eaves, P40 and P43.
+ box('H7 alley pole',0x85827a,-126.97,-126.75,18.58,27.68,-148.34,-148.12);
+ for(const y of [26.77,27.29]){
+  box('H7 alley crossarm',frame,-127.63,-126.09,y,y+.074,-148.26,-148.18);
+  for(const x of [-127.52,-126.2])box('H7 alley insulator',0xc0beb3,x-.05,x+.05,y+.074,y+.18,-148.27,-148.17);
+ }
 }

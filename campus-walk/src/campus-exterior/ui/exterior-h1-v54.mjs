@@ -1,4 +1,60 @@
-import {MeshStandardMaterial,Vector3} from 'three';
+import {Mesh,MeshStandardMaterial,SphereGeometry,Vector3} from 'three';
+
+// R12, R36, R39. The two surveyed edges stop several metres apart behind
+// the shelter. Follow both grades up to the wall at the vehicle entrance.
+function frontage({box,group,block,surface}){
+ const globe=new SphereGeometry(1,8,5);
+ const leaves=[0x455630,0x596637].map(color=>new MeshStandardMaterial({color,roughness:1}));
+ function shrub(x,y,z,r,i){
+  const m=new Mesh(globe,leaves[i%2]);
+  m.name='Library hedge';m.scale.set(r,r*(.77+.15*Math.cos(i*7)),r*.9);
+  m.position.set(x,y+r*.32,z);m.rotation.y=i*2.4;group.add(m);
+ }
+ // [x, bank z, bank height, street z, street height]
+ const bed=[
+  [69.61,-.02,1.27,.08,1.27],[72,-2.25,1.34,-1.27,1.3],
+  [75,-5,1.34,-2.95,1.33],[76.4,-6.08,1.51,-3.73,1.37],
+  [78,-7.28,2.11,-4.61,1.42],[81,-9.5,2.43,-6.29,1.54],
+  [84,-11.72,2.76,-7.98,1.64],[85.66,-12.93,2.75,-8.93,1.82],
+  [87,-13.94,2.71,-9.7,1.82],[90,-16.16,3.02,-11.43,1.84],
+  [92.64,-18.1,3.31,-13.26,1.92],[93.45,-18.7,3.4,-13.84,1.93],
+  [96,-20.48,3.58,-15.65,2],[98.28,-21.98,3.35,-16.77,2.18]
+ ];
+ for(let i=1;i<bed.length;i++){
+  const a=bed[i-1],b=bed[i],x=a[0],X=b[0];
+  const soil=box('exterior_96_96_72@1',0x606048,x,X,-.22,0,-.5,.5);
+  const p=soil.geometry.attributes.position;
+  for(let j=0;j<p.count;j++){
+   const end=p.getX(j)>0?b:a,k=p.getZ(j)>0?3:1;
+   p.setZ(j,end[k]);p.setY(j,end[k+1]+p.getY(j));
+  }
+  soil.geometry.computeVertexNormals();
+  const count=Math.ceil((X-x)/.87);
+  for(let j=0;j<count;j++){
+   const t=(j+.5)/count,f=.4+.23*Math.sin(3*i+5*j);
+   const [,z,y,Z,Y]=a.map((v,k)=>v+t*(b[k]-v));
+   shrub(x+t*(X-x),y+(Y-y)*f,z+(Z-z)*f,.53+.16*Math.sin(i+j*2),i+j);
+  }
+  surface(x,X,b[1]-.2,a[3]+.2,.8,4,(u,v)=>{
+   const t=(u-x)/(X-x);
+   if(v>=a[1]+t*(b[1]-a[1])-.2&&v<=a[3]+t*(b[3]-a[3])+.2)return null;
+  });
+ }
+ // V02. Return the existing granite planter to the gate, leaving its
+ // tactile lane clear. The large tree already occupies the final bay.
+ box('H1 planting edge',0xaba79d,44.21,44.51,.19,.92,-3.21,5.25);
+ box('H1 coping',0xc4bdb1,44.19,44.53,.92,.99,-3.21,5.27);
+ block(44.2,45.28,-3.21,5.27,.1,1.5);
+ for(let i=0;i<10;i++)shrub(44.85,.92,-2.85+i*.81,.51,i);
+ // The white survey slab extends beyond the end of the library deck.
+ // Bed the exposed tree roots on the same side as the original planter.
+ box('H1 paving',0xc4aba0,7.31,14.15,-.12,.042,.82,5.54);
+ box('H1 planting edge',0xaba79d,7.31,14.15,-.05,.46,5.54,5.72);
+ box('H1 coping',0xc4bdb1,7.29,14.17,.46,.53,5.52,5.74);
+ box('exterior_96_96_72@1',0x606048,7.31,14.15,-.08,.32,5.72,8.36);
+ block(7.31,14.15,5.54,8.36,-.3,1.2);
+ for(let j=0;j<7;j++)shrub(7.84+j*.96,.32,6.28,.55,j);
+}
 
 // Keep the terrace planter, its shrubs and the sculpture beside the approach
 // together on the edge of the paving, clear of both door axes.
@@ -27,6 +83,15 @@ function fitApproach(model,library,{box,block,cut}){
  box('H1 terrace bed foot',0xaaa293,36.1,38.62,.04,.36,1.54,2.64);
  block(36.1,38.62,1.54,2.64,0,1);
  block(36.17,38.29,4.99,7.19,0,1.9);
+ // Keep the central aisle open between the window seats and the four
+ // shared tables. The terrace door has a projecting jamb on either side.
+ for(const x of [33,35.69])block(x,x+.2,1.25,2.15,-.23,1.23);
+ block(14.62,33.1,1.39,1.96,-.23,.74);
+ for(let x=15.78;x<31;x+=2.8)block(x,x+.9,2.08,3.23,-.23,.74);
+ for(let x=15.33;x<33;x+=5.6)block(x,x+4.2,4.47,6.57,-.23,.74);
+ for(const x of [16.88,26.88])block(x,x+7.5,6.73,7.62,-.23,.74);
+ block(14.06,14.29,1.61,8.61,-.23,1.6);
+ block(14.06,36.85,8.42,8.61,-.23,1.6);
 }
 
 export function fitHall1(model,tools){
@@ -35,6 +100,7 @@ export function fitHall1(model,tools){
  // Stop at the side facade and leave the registered door frame at z=-10.98.
  const library=model.getObjectByName('DMU_FLOOR_lib-1f');
  fitApproach(model,library,tools);
+ frontage(tools);
  const approach=[36.79,.02,-9.57,43.66,3.10,1.36];
  for(const name of ['geometry_96_6','geometry_98_7'])cut(library.getObjectByName(name),approach);
  for(const name of ['overhead_86_1','geometry_94_7','geometry_95_7'])

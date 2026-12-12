@@ -46,18 +46,23 @@ export function fitH8FieldEdge(model,{box,surface}){
  const masonry=shopBrick(piece);
  // P60/61. The exported brick wall is one thin elevation with a lower
  // detached roof behind it. Continue the returns to the R37 roof line.
- masonry(-15.84,8.29,-.52,13.22,7.39,21.48);
+ // R26–27. The stair-facing gable projects beyond the wall along the
+ // drive. Follow the surveyed side return at -13.98, leaving the existing
+ // tree in the planted recess, clear of both the roof and the brickwork.
+ masonry(-14.045,8.29,-.52,13.22,7.39,21.48);
+ masonry(-15.84,-14.045,-.52,13.22,7.39,7.83);
  for(let i=0;i<4;i++){
   const y=2.21+3.18*i;
   masonry(-7.8,8.29,y,y+1.26,7.196,7.25);
  }
- piece('West shop roof',0x908881,-15.86,8.31,13.2,13.29,7.39,21.51);
- for(const x of [-15.84,8.12]){
+ piece('West shop roof',0x908881,-14.075,8.31,13.2,13.29,7.39,21.51);
+ piece('West shop roof',0x908881,-15.86,-14.075,13.2,13.29,7.39,7.85);
+ for(const x of [-14.045,8.12]){
   piece('West parapet',brick,x,x+.17,13.27,13.55,7.41,21.47);
   piece('West coping',stone,x-.022,x+.192,13.55,13.68,7.45,21.52);
  }
- piece('West parapet',brick,-15.85,8.29,13.26,13.55,21.34,21.5);
- piece('West coping',stone,-15.88,8.32,13.55,13.68,21.32,21.53);
+ piece('West parapet',brick,-14.055,8.29,13.26,13.55,21.34,21.5);
+ piece('West coping',stone,-14.08,8.32,13.55,13.68,21.32,21.53);
  for(const y of [1.33,4.5,7.68,10.85]){
   for(const z of [8.36,10.04,11.72,14.37,16.05,17.73,19.41]){
    piece('Shop window surround',stone,8.29,8.35,y-.065,y+1.37,z-.06,z+1.42);
@@ -120,13 +125,16 @@ export function fitH8FieldEdge(model,{box,surface}){
   piece('H8 stair cheek',0x706e60,x,x+.78,7.9,y,4.38,4.62);
   piece('H8 cheek cap',stone,x,x+.78,y,y+.105,4.345,4.65);
  }
- fitServiceLane(model,piece,masonry);
+ fitServiceLane(model,piece,masonry,surface);
 }
 
-function fitServiceLane(model,piece,masonry){
+function fitServiceLane(model,piece,masonry,surface){
  const [ox,oz]=h8StairWorld(0,0);
- const {box,finish,group}=details(model,null,[ox,0,oz,13]);
+ const {box,sign,finish,group}=details(model,null,[ox,0,oz,13]);
  group.name='H8 west stair and field lane';
+ driveway(box,sign);
+ westApron(box,surface);
+ courtGuard(box,surface);
  const zinc=0xb5b6b1,iron=0x454749,shadow=0x302e2a,cream=0xd4cbb6;
  function pipe(color,x,z,y,Y,r=.085,top=r){
   const tube=piece('West service pipe',color,x-r,x+r,y,Y,z-r,z+r);
@@ -216,4 +224,163 @@ function fitServiceLane(model,piece,masonry){
    box(iron,x-.106,x+.106,6.87,7.23,y,y+.053);
  }
  finish();
+}
+
+// R26–27, V12. The two sides of the drive face one another. Preserve
+// the existing island, speed tables, 1F shop doors and planted strip.
+function driveway(box,sign){
+ const steel=0x4c5152,light=0xc2c4bc,frame=0x292e31;
+ // Gable windows sit above the wall and its tree, with a shallow sill
+ // under each pair. The openings on the obscured floors are estimated.
+ for(const [y,openings] of [[3.32,[13.52,18.01]],[6.74,[9.43,13.52,18.01]],[10.11,[9.43,13.52,18.01]]]){
+  for(const z of openings){
+   const w=z===18.01?1.68:2.08;
+   box(frame,-14.105,-14.04,z,z+w,y,y+1.47);
+   for(const k of [0,1]){
+    const a=z+.057+k*w/2;
+    box(k?0x475b64:0x354a51,-14.127,-14.103,a,a+w/2-.093,y+.063,y+1.398);
+   }
+   box(light,-14.225,-14.04,z-.051,z+w+.051,y-.087,y+.009);
+  }
+ }
+ for(const z of [8.23,20.8]){
+  box(0x898882,-14.192,-14.09,z,z+.104,-.4,13.45);
+  for(let y=.31;y<13;y+=2.03)box(steel,-14.214,-14.02,z-.025,z+.133,y,y+.048);
+ }
+ for(const z of [12.24,19.75]){
+  box(light,-14.48,-14.04,z,z+.86,1.86,2.48);
+  for(let i=0;i<9;i++)box(steel,-14.492,-14.476,z+.059,z+.598,1.93+i*.055,1.956+i*.055);
+  for(const p of [z+.07,z+.74])box(steel,-14.55,-14.02,p,p+.04,1.808,1.861);
+ }
+ // Granular panel divisions along the fence. Keep the entire pedestrian
+ // clearance on the road side of the existing yellow stripe.
+ for(let i=0;i<=7;i++){
+  const z=3.56+i*2.244,x=-17.57+i*.018,y=1.269+i*.078;
+  box(0xa6a398,x-.051,x+.168,z-.047,z+.049,-.81,y+.112);
+  if(i===7)break;
+  box(0x9e9b91,x-.043,x+.229,z-.05,z+2.223,y+.03,y+.129).rotateX(-.035);
+  box(0x6f7168,x-.035,x+.11,z,z+2.24,y-1.71,y-1.528).rotateX(-.035);
+ }
+ // Wall-mounted notices, recessed retail bays and a steel fascia at
+ // the left-hand corner. Shop identities are not inferred from the map.
+ box(0x494d47,-17.568,-17.357,15.4,16.3,.768,1.194);
+ sign(-17.573,.98,15.85,-Math.PI/2,.86,.38,'주차 금지',0xffffff,0x96392e);
+ for(const z of [13.38,16.24,19.1,21.96]){
+  const Z=Math.min(z+2.705,23.74);
+  box(frame,-23.81,-23.677,z,Z,-.245,2.47);
+  const mid=(z+Z)/2;
+  for(const a of [z,mid]){
+   box(0x374749,-23.678,-23.652,a+.041,a+mid-z-.034,.13,2.43);
+   box(0x657473,-23.652,-23.642,a+.041,a+mid-z-.034,1.928,2.43);
+   box(0x85908e,-23.652,-23.641,a+.041,a+mid-z-.034,.986,1.019);
+  }
+  box(steel,-23.68,-23.61,z,Z,-.26,.135);
+  box(0x848b89,-23.7,-23.606,z,Z,1.894,1.94);
+ }
+ box(frame,-23.81,-23.404,13.26,23.85,2.455,2.986);
+ box(0x787b76,-23.81,-23.362,13.25,23.86,2.986,3.039);
+ box(0xada9a1,-23.8,-23.4,13.28,23.79,-.52,-.143);
+ for(const v of [20.388,20.539])box(light,-23.65,-23.565,v,v+.029,.58,1.28);
+ for(const v of [15.77,22.71]){
+  box(steel,-23.44,-23.421,v-.28,v+.28,-.142,1.23);
+  box(0xdad1b5,-23.42,-23.401,v-.247,v+.247,-.029,1.152);
+  sign(-23.396,.964,v,Math.PI/2,.451,.205,'MENU',0xf2ecd5,0x644b3a);
+  sign(-23.396,.482,v,Math.PI/2,.428,.593,'COFFEE\n아메리카노\n카페라떼\n\nTEA\n레몬차',0x443632);
+ }
+}
+
+// The alley floor is a separate survey from the retaining wall. Close
+// the open footings with a continuous graded apron. Each station gives
+// the wall-side edge, finished height and clear width in the stair frame.
+function westApron(box,surface){
+ const edge=[[-81.72,-20.76,1.91,.89],[-78,-18.56,1.28,.93],
+  [-73,-15.57,.685,1],[-69.4,-13.42,.292,1.04],[-68,-12.92,.059,1.32],
+  [-66.51,-12.34,-.326,1.54],[-63,-10.96,-.439,1.66],[-59.02,-9.44,-.284,1.8],
+  [-57.03,-8.86,-.244,1.8],[-55.17,-8.33,-.32,1.8],[-52.91,-7.71,-.493,1.88],
+  [-47.02,-6.07,-.55,1.88],[-43,-4.91,-.647,1.88],[-41.17,-4.47,-.683,1.88],
+  [-29.24,-4.73,-.704,1.88],[-27.22,-4.77,-.614,1.88],[-25.04,-4.82,-.48,1.88],
+  [-24.01,-4.84,-.747,1.88]];
+ for(let i=1;i<edge.length;i++){
+  const [x,z,y,w]=edge[i-1],[X,Z,Y,W]=edge[i];
+  // Deform a closed strip, keeping end sections identical across the joins.
+  function strip(color,v,V,d,D,low,high){
+   const mesh=box(color,x,X,-.5,.5,low,high);
+   const p=mesh.geometry.attributes.position;
+   for(let j=0;j<p.count;j++){
+    const left=p.getX(j)<0,inner=p.getZ(j)<0;
+    p.setY(j,p.getY(j)+(left?y:Y));
+    p.setZ(j,left?z+(inner?v:V):Z+(inner?d:D));
+   }
+   mesh.geometry.computeVertexNormals();
+  }
+  strip(0x99988e,-.22,w,-.22,W,-.95,0);
+  strip(0x6a6a61,-.19,.129,-.19,.129,-.17,.174);
+  strip(0xb1ada1,-.18,.147,-.18,.147,.174,.221);
+  strip(0x61635f,w-.126,w-.019,W-.126,W-.019,0,.006);
+  if(X< -42){
+   // Drainage joints and outlets stay against the outer face, leaving
+   // the narrowest section clear even with the walker's full radius.
+   const u=X-.143,v=Z-.135*(Z-z)/(X-x);
+   box(0x6c706b,u-.043,u+.043,v-.23,v+.02,Y+.202,12.37);
+   for(const h of [2.86,6.23,9.82])
+    box(0x424946,u-.084,u+.084,v-.187,v+.046,h,h+.059);
+  }
+ }
+ // Keep the shop base above the local depression. Break up the blank
+ // service elevation with an inset louvred screen below the window rail.
+ for(let i=0;i<6;i++){
+  const x=-41.12+i*2.847,z=-4.425-.02173*(x+41.18);
+  box(0x777767,x,x+.105,z-.118,z+.162,-.63,2.972);
+  box(0x374342,x+.159,x+2.75,z-.092,z+.026,.134,2.71);
+  for(let j=0;j<13;j++){
+   const h=.237+j*.188;
+   box(0x5e6b60,x+.195,x+2.714,z+.022,z+.124,h,h+.118).rotateX(.31);
+  }
+ }
+ surface(-178,-120,-72,-35,-1.63,2.41,(a,b)=>{
+  const [u,d]=h8StairLocal(a,b);
+  if(u<edge[0][0]||u>edge.at(-1)[0])return;
+  for(let i=1;i<edge.length;i++){
+   const [X,Z,Y,W]=edge[i];if(u>X)continue;
+   const [x,z,y,w]=edge[i-1],t=(u-x)/(X-x),side=-d-z-(Z-z)*t;
+   if(side<.366)return side> -1.2?null:undefined;
+   if(side<=w+(W-w)*t)return y+(Y-y)*t;
+   return;
+  }
+ });
+}
+
+// P48 and the R37 court outline. Join the existing field guard at the
+// bend, then follow the actual slab edges to the west end of Hall 6.
+function courtGuard(box,surface){
+ const path=[[-81.29,-21.62,12.59],[-84.53,-23.37,12.6],[-88.74,-25.66,12.61],
+  [-92.74,-29.01,12.6],[-97.49,-34.75,12.59],[-97.37,-43.85,12.59],
+  [-91.11,-51.54,12.61],[-85.94,-58.48,12.68],[-88.3,-58.57,12.71],
+  [-88.29,-63,12.8],[-87.32,-65.04,12.86]];
+ const rails=[];
+ for(let i=1;i<path.length;i++){
+  const [x,z,y]=path[i-1],[X,Z,Y]=path[i],dx=X-x,dz=Z-z,L=Math.hypot(dx,dz);
+  const a=dx/L,b=dz/L,h=Math.max(y,Y),n=Math.ceil(L/1.84);
+  rails.push({x,z,L,a,b});
+  function span(color,l,r,w,low,high){
+   const u=x+(l+r)*a/2,v=z+(l+r)*b/2;
+   box(color,u-(r-l)/2,u+(r-l)/2,v-w/2,v+w/2,low,high).rotateY(-Math.atan2(dz,dx));
+  }
+  span(0x908c81,-.045,L+.045,.275,h-(i>=8?1.36:.47),h+.12);
+  span(0xbab4a7,-.05,L+.05,.318,h+.12,h+.166);
+  for(let j=0;j<=n;j++){
+   if(j===n&&i<path.length-1)continue;
+   const p=L*j/n;
+   span(0x404745,p-.075,p+.075,.164,h+.163,h+.211);
+   span(0x393f40,p-.037,p+.037,.079,h+.079,h+1.255);
+  }
+  for(const H of [.411,.652,.886,1.171])span(H>1?0x9ba39f:0x424949,-.038,L+.038,.055,h+H,h+H+.052);
+ }
+ surface(-190,-172,-117,-69,11.91,13.31,(a,b)=>{
+  const [u,d]=h8StairLocal(a,b);
+  for(const line of rails){
+   const dx=u-line.x,dz=-d-line.z,p=dx*line.a+dz*line.b;
+   if(p>-.27&&p<line.L+.27&&Math.abs(dz*line.a-dx*line.b)<.331)return null;
+  }
+ });
 }

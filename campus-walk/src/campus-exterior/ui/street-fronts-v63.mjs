@@ -4,6 +4,61 @@ import {h8StairLocal,h8StairWorld} from './hall8-exterior-stairs-v41.mjs';
 
 const steel=0x454d4e,alloy=0x929a98,paper=0xeeeae0,yellow=0xeab447,navy=0x213957;
 
+// R36, R38. Leave the storefronts in their surveyed positions. Their
+// thresholds, the red lane and the terrace corner are on different grades.
+function frontWalk({box,surface,block}){
+ // [x, storefront, kerb, paving height], west to east.
+ // Start with the narrow seam beside the H8 driveway, then widen to the shopfronts.
+ const shops=[[-129,-10.28,-10.07,-.274],[-125,-9.32,-9.04,-.311],
+  [-123,-8.82,-8.53,-.31],[-120,-8.16,-7.77,-.297],
+  [-115,-7.08,-6.68,-.3],[-114.4,-10.31,-6.55,-.11],
+  [-110,-9.29,-5.56,-.16],[-100,-7.01,-2.77,-.108],
+  [-96.64,-6.41,-2.26,-.081],[-90,-4.9,-1.26,-.03],[-79.87,-2.58,1.27,-.008],
+  [-72.83,-3.06,2.81,.014],[-70,-2.47,3.43,.009],[-64.38,-1.31,4.73,-.028],
+  [-64.01,-.56,4.81,-.032],[-63.31,-.12,4.97,-.035],[-62.62,-.08,5.13,-.038],
+  [-61.54,2.42,5.38,-.044],[-50,5.2,8.03,-.085],[-39.47,7.73,10.56,-.082],
+  [-35.07,9.82,11.57,-.068],[-30,10.84,12.73,-.032],[-22.81,12.26,14.17,.041],
+  [-18.76,12.34,14.98,.061],[-12,13.5,16.31,.125],[-3.23,15.08,17.69,.245],
+  // Leave room beside the projecting shop windows at the library corner.
+  [1.04,17.2,18.62,.31],[11,18.74,20.2,.43],
+  [11.37,17.35,20.26,.44],[16.26,17.44,20.7,.49],[17.55,18.89,19.06,.451]];
+ for(let i=1;i<shops.length;i++){
+  const a=shops[i-1],b=shops[i],x=a[0],X=b[0];
+  for(const curb of [false,true]){
+   const m=box('H1 paving',curb?0x918e85:0xb5b1a6,x,X,-.56,0,-.5,.5);
+   const p=m.geometry.attributes.position;
+   for(let j=0;j<p.count;j++){
+    const [,z,Z,y]=p.getX(j)>0?b:a;
+    p.setZ(j,p.getZ(j)>0?(curb?Z:Z-.14):(curb?Z-.14:z));
+    p.setY(j,p.getY(j)+y+(curb?.012:0));
+   }
+   m.geometry.computeVertexNormals();
+  }
+  surface(x,X,Math.min(a[1],b[1])-.1,Math.max(a[2],b[2])+.08,-.87,.83,(u,v)=>{
+   const t=(u-x)/(X-x),front=a[1]+t*(b[1]-a[1]),road=a[2]+t*(b[2]-a[2]);
+   if(u>=-114.4&&u<11.37&&v<front+(u>.8?.49:.33))return null;
+   if(v<front)return;
+   if(v<=road+.045)return a[3]+t*(b[3]-a[3]);
+  });
+ }
+ // Keep the two striped poles out of the route through the alley.
+ for(const [x,z] of [[-100.25,-5.17],[-97.48,-4.54]])block(x-.15,x+.15,z-.15,z+.15,-.53,2);
+ // The back court and the alley are below the library.
+ box('Rear court',0x928e81,-1.45,4.71,.18,.864,-4.3,.12);
+ block(-6.7,-.58,-8.55,-2.83,-.5,1.7);
+ surface(-1.45,4.71,-4.3,.12,.54,1.2,()=>.864);
+ // Two missing strips in the original walking mesh. Keep to the inside
+ // of each curb and stop short of the fixed bicycle rack and gateposts.
+ surface(26.74,37.43,10.39,15.91,.22,.99,(x,z)=>{
+  const back=16.06-x*.157,front=x<31.55?13.61+x*.08:21.63-x*.175;
+  if(z>=back+.05&&z<=front-.1)return .655-(z-back)*.031;
+ });
+ surface(43.94,51.42,7.92,13.47,.29,1.16,(x,z)=>{
+  const back=16.06-x*.157-Math.max(0,x-50.18)*.14;
+  if(z>=back+.06&&z<=35.78-.508*x)return .74+(x-45)*.013-(z-back)*.033;
+ });
+}
+
 // The exported sidewalk bends and changes grade at the curb. Use the same
 // elevation for the top of a paving strip and for its raised markings.
 function strip(box,colour,x,X,z,Z,low,high,thickness=.025){
@@ -51,7 +106,7 @@ function pedestrianGate(model){
 // R12 and R36 show the waiting shelter along the steel guardrail opposite
 // the buses. Its back is offset from the verge, leaving a continuous path.
 function busStop(model,{box:worldBox,surface}){
- const x=81,z=-1.68,a=-24.5,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);
+ const x=81,z=-2.24,a=-30,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);
  const {box,sign,finish}=details(model,null,[x,0,z,a]);
  const glass=new MeshStandardMaterial({color:0x9cbfc1,roughness:.28,opacity:.31,transparent:true,depthWrite:false});
  const panes=(u,U,v,V,y,Y)=>{
@@ -86,13 +141,19 @@ function busStop(model,{box:worldBox,surface}){
   }
  }
  for(const u of [-3.5,.5]){
-  for(let j=0;j<5;j++)box(0x8e6950,u,u+2.9,-.26+j*.094,-.18+j*.094,1.43,1.49);
-  for(const i of [u+.14,u+1.45,u+2.76])box(steel,i-.045,i+.045,-.27,.21,.84,1.43);
+  for(let j=0;j<5;j++)box(0x8e6950,u,u+2.9,-.26+j*.094,-.18+j*.094,1.57,1.63);
+  for(const i of [u+.14,u+1.45,u+2.76])box(steel,i-.045,i+.045,-.27,.21,.84,1.57);
  }
  surface(75,87,-6,2,.25,2.4,(X,Z)=>{
   const u=(X-x)*c+(Z-z)*s,v=(Z-z)*c-(X-x)*s;
   if(Math.abs(u)<5.26&&Math.abs(v+.445)<.285)return null;
   if(v>-.46&&v<.43&&((u> -3.72&&u<-.38)||(u>.28&&u<3.62)))return null;
+ });
+ // The redrawn bench feet stay behind the kerb. Join the lower boarding
+ // strip to both ends of the raised path without widening onto asphalt.
+ surface(73.5,90,-7,4,.55,1.6,(X,Z)=>{
+  const edge=(78.1-X)*(X<78.1?.54:.583);
+  if(Z>=edge&&Z<=edge+1.33)return .95+(X-78.1)*.015;
  });
  finish();
 }
@@ -157,6 +218,7 @@ function shopLane(model,{surface,box:worldBox}){
 }
 
 export function fitStreetFronts(model,tools){
+ frontWalk(tools);
  pedestrianGate(model);
  busStop(model,tools);
  shopLane(model,tools);

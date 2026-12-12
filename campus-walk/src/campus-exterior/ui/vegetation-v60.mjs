@@ -227,7 +227,7 @@ export function finishVegetation(model){
    roughen(o,bark,true);
    o.material.color.setHex(0x827568);
   }else if(id==='72_60_60'||id==='84_72_72'||/h7_v42_bench_tree_bark|Edge tree trunk$|H8 trunk$/.test(o.name))roughen(o,bark,true);
-  else if(hedges.has(id)||/(?:Library|Plaza|Field) hedge$|H2 planter shrub$/.test(o.name)){
+  else if(hedges.has(id)||/(?:Library|Plaza|Field|Terrace) hedge$|H2 planter shrub$/.test(o.name)){
    roughen(o,foliage,false);
   }
   if(topiary[id]){

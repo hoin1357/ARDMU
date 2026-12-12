@@ -1,10 +1,10 @@
 import {CircleGeometry,CylinderGeometry,DodecahedronGeometry,Matrix4,Mesh,MeshStandardMaterial} from 'three';
-import {h8StairWorld} from './hall8-exterior-stairs-v41.mjs';
+import {h8StairLocal,h8StairWorld} from './hall8-exterior-stairs-v41.mjs';
 import {room} from './survey-fit-v49.mjs';
 
 // The shopfront and the outside stair share a 13° grid. Here z grows
 // towards the street. Dimensions are fitted to the existing tread edges.
-export function fitHall8(model,{box,cut,group,block}){
+export function fitHall8(model,{box,cut,group,block,surface}){
  const yaw=-13*Math.PI/180;
  function part(label,color,x,X,y,Y,z,Z){
   const [a,b]=h8StairWorld((x+X)/2,-(z+Z)/2);
@@ -22,6 +22,12 @@ export function fitHall8(model,{box,cut,group,block}){
  }
  for(const id of ['156_168_180','132_132_120'])
   crop(shell.getObjectByName('exterior_'+id+'@1'),[-3.255,3.395,-1.45,-1.015,4.44,.042]);
+ // V12 72–78 s. The old road sheet cut through the first riser while
+ // its return at the driveway left a triangular hole. Trim only the
+ // approach, preserving every step and the wall along the outside edge.
+ for(const id of ['168_168_156','156_156_144'])
+  crop(shell.getObjectByName('exterior_'+id+'@1'),[-17.55,-.91,-1.675,-10.087,-.25,4.405]);
+ stairFoot(part,surface);
  // Replace the misplaced isolated post with the pier beside the flight.
  // Face the two existing signs towards the door approach as in P65.
  shell.getObjectByName('v41 indoor visibility · exterior_132_132_120@1 · inside8f2')?.removeFromParent();
@@ -159,11 +165,6 @@ export function fitHall8(model,{box,cut,group,block}){
  // The two upper window bands already have 18 bays and fins. Their
  // horizontal rails were almost flush with the panes in the export.
  for(const y of [5.266,9.306])part('sash rail',trim,-23.62,-1.84,y-.023,y+.023,-4.713,-4.616);
- part('roof guard',metal,-23.98,-2.63,13.17,13.224,-4.96,-4.906);
- for(let i=0;i<=106;i++){
-  const x=-23.96+i*.201;
-  part('roof picket',metal,x-.015,x+.015,12.15,13.17,-4.95,-4.919);
- }
  const trunk=new CylinderGeometry(.057,.132,1,9),branch=new CylinderGeometry(.018,.065,1,7);
  for(const [x,y] of [[-22,15.1],[-17.8,15.5],[-13.45,14.95],[-9.25,15.3]]){
   const stem=part('field tree',0x635443,x-.1,x+.1,12.11,y,-5.71,-5.51);
@@ -178,4 +179,40 @@ export function fitHall8(model,{box,cut,group,block}){
   const [a,b]=h8StairWorld(x,5.61);
   block(a-.1,a+.1,b-.1,b+.1,12,13);
  }
+}
+
+function stairFoot(part,surface){
+ const left=-17.55,right=-10.087,tread=-.749;
+ const rows=[[-1.675,-.738],[1.54,-.726],[3,-.516],[4.405,-.508]];
+ // Match the top two triangles of each paving strip. The drive climbs
+ // on the left, but the first tread stays level across its full width.
+ function height(u,v){
+  const t=(right-u)/(right-left);
+  for(let i=1;i<rows.length;i++){
+   const [z,y]=rows[i-1],[Z,Y]=rows[i];
+   if(v<=Z+.001)return tread+t*(y-tread)+Math.min(t,(v-z)/(Z-z))*(Y-y);
+  }
+ }
+ function pad(x,X,z,Z,tactile=false){
+  const o=part(tactile?'tactile':'pavement infill',tactile?0xc89e42:0xa4a29b,x,X,tactile?.002:-.39,tactile?.014:0,z,Z);
+  const p=o.geometry.attributes.position;
+  for(let j=0;j<p.count;j++){
+   const u=p.getX(j)<0?x:X,v=p.getZ(j)<0?z:Z;
+   p.setY(j,p.getY(j)+height(u,v));
+  }
+  o.geometry.computeVertexNormals();
+ }
+ for(let i=1;i<rows.length;i++)pad(left,right,rows[i-1][0],rows[i][0]);
+ part('tactile',0xc89e42,-12.02,-11.73,-.749,-.731,-2.82,-1.675);
+ pad(-12.02,-11.73,-1.675,1.54,true);
+ pad(-12.02,-11.73,1.54,1.87,true);
+ pad(-11.73,-10.85,1.54,1.87,true);
+ pad(-10.85,-10.55,1.54,1.69,true);
+ pad(-10.85,-10.55,1.69,3.52,true);
+ surface(-119,-108,-38,-28,-1.08,-.19,(x,z)=>{
+  const [u,d]=h8StairLocal(x,z);
+  if(u<left||u>right||-d< -1.675||-d>4.405)return;
+  if(-d>4.15||u< -14.59&&-d>3.31)return null;
+  return height(u,-d);
+ });
 }

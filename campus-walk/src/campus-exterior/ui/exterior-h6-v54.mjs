@@ -1,11 +1,13 @@
 import {Matrix4,Mesh} from 'three';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 import {fitH6Entrance} from './h6-entry-v57.mjs';
+import {fitRearLane} from './rear-lane-v66.mjs';
 
 // Same local frame as the 6h-1f doors in survey-fit-v49. The rear lightwell
 // runs along -Z and the basketball court is on the +Z side.
 export function fitHall6(model,tools){
  fitH6Entrance(model,tools);
+ fitRearLane(model,tools);
  const floor=model.getObjectByName('DMU_FLOOR_6h-1f');
  const yaw=-12.787*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw);
  const local=new Matrix4().makeRotationY(-yaw).multiply(new Matrix4().makeTranslation(69.623,-12.73,104.911));

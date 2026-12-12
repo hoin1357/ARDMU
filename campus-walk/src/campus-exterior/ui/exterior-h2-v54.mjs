@@ -1,8 +1,9 @@
-import {Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshStandardMaterial, Vector3} from 'three';
+import {DodecahedronGeometry, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshStandardMaterial, Vector3} from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // P23–25, P90–91 and R24. The exterior is batched by material. Work on
 // the original vertices so neither the landing nor the booth is duplicated.
-export function fitHall2(model,{box,block,group,cut}){
+export function fitHall2(model,{box,block,group,cut,surface}){
  const exterior=model.getObjectByName('DMU_EXTERIOR');
  const part=id=>exterior.getObjectByName('exterior_'+id+'@1');
  const p=new Vector3();
@@ -19,10 +20,157 @@ export function fitHall2(model,{box,block,group,cut}){
   g.computeBoundingBox();g.computeBoundingSphere();
  }
 
+ // R37–38. The two streets meet at the low end of the rear parking court.
+ // Keep the original gate, tactile tiles and road, grading the bank below
+ // them. The survey had a 90 cm step across the footway at z = -86.
+ const front=z=>107.366+(z+89.668)*.19942;
+ const grades=[[-109,.78],[-104.898,.546],[-104.17,.498],[-102,.394],[-100,.394],
+  [-96,.454],[-92,.52],[-89,.554],[-86,.618],[-83,.71],[-79,1.06],
+  [-77,1.292],[-74,1.49],[-67,1.53],[-61,1.49],[-58,1.444],[-54,1.58],
+  [-46,1.59],[-35,1.672],[-27,1.67],[-25,1.63]];
+ function pavement(z){
+  for(let i=1;i<grades.length;i++){
+   const [Z,Y]=grades[i];
+   if(z>Z)continue;
+   const [a,b]=grades[i-1];
+   return b+(Y-b)*(z-a)/(Z-a);
+  }
+  return 1.63;
+ }
+ const court=x=>1.61-Math.max(0,x-98.2)*.164;
+ // Pull the terrain below both the roadway and its kerb. Do not lower
+ // the upper 1H entrance landing, five metres above the roadside path.
+ function grade(v){
+  const {x,z,y}=v,u=x-front(z);
+  if(y<0||y>7.4)return;
+  if(z>=-109.7&&z< -92.8&&x>=77&&x<106.5)v.y=Math.min(y,court(x)-.16);
+  if(z>=-109.7&&z< -24.8&&u>(z< -94.4?-.42:-1.16)&&u<8)v.y=Math.min(v.y,pavement(z)-.48);
+  if(z>=-47.9&&z< -23.7&&u>=-6.36&&u<-.28){
+   // Preserve the upper ends of the long triangles beside the 1H walk.
+   // Moving the ends to the kerb keeps the path supported up to its lip.
+   if(z< -40&&u< -5&&y>6){
+    v.x=front(z)-6.61;v.y=Math.max(6.35,y);
+   }else v.y=Math.min(v.y,1.23);
+  }
+ }
+ reshape('72_72_72',v=>{
+  if(v.x>102&&v.x<106.4&&v.z>-99.4&&v.z<-95.4&&v.y<1.5)v.y=Math.min(v.y,court(v.x)-.04);
+ });
+ // Four corners of a graded strip. Offset each end so consecutive faces
+ // share their edges, including where the road is not axis aligned.
+ function slab(name,color,x,X,z,Z,depth,top,skewX=0,skewZ=0){
+  const m=box(name,color,x,X,-depth,0,z,Z),a=m.geometry.attributes.position;
+  for(let i=0;i<a.count;i++){
+   const u=a.getX(i),v=a.getZ(i),dx=v>0?skewX:0,dz=u>0?skewZ:0;
+   const h=top(m.position.x+u+dx,m.position.z+v+dz);
+   a.setXYZ(i,u+dx,a.getY(i)+h,v+dz);
+  }
+  m.geometry.computeVertexNormals();
+ }
+ const curb=0xb1afa3,brick=0xb18875;
+ for(let i=1;i<grades.length;i++){
+  const [a]=grades[i-1],[b]=grades[i],x=front(a),dx=front(b)-x;
+  // Reuse the pink pavement and the tactile inserts by the gate.
+  if(a>=-104.898&&a< -86)continue;
+  const strip=(name,color,u,U,d,h)=>slab(name,color,x+u,x+U,a,b,d,(_,z)=>pavement(z)+h,dx);
+  strip('H1 paving',brick,-.28,3.02,.62,0);
+  strip('Kerb',curb,3.02,3.2,.32,.012);
+  strip('Tactile path',0xd2a23e,1.39,1.66,.025,.009);
+  for(let j=0;j<4;j++)strip('Tactile rib',0xeab94f,1.41+.065*j,1.445+.065*j,.012,.018);
+ }
+ // The base of the exported brick shell ends at y=1.528 even on the
+ // descending grade. Close the opening under the projecting stair tower.
+ slab('H2 plinth',0x857f75,106.31,107.16,-94.45,-89.7,1.61,()=>1.71,.93);
+ slab('H2 plinth',0x857f75,106.57,107.44,-89.7,-73.4,1.61,()=>1.71,3.25);
+ box('H2 plinth',0x857f75,97.9,107.16,.05,1.71,-94.51,-94.35);
+ block(105.14,106.05,-100.24,-94.4,-.1,2.4);
+ surface(103.4,124,-109,-25,-.1,2.65,(x,z)=>{
+  const u=x-front(z);
+  if(u>3.19||u<-.24)return;
+  if(z< -100.2&&x<105.33)return Math.max(pavement(z),court(x));
+  if(z>=-94.65&&z<=-48.2&&u<(z< -89.49?.962:.32))return null;
+  return pavement(z);
+ });
+
+ // Rear alley from the end of 3H, then the diagonal parking bays and
+ // the blue canopy visible against the neighbouring roofs in both photos.
+ const lane=x=>-110.45+(x-65.2)*1.55/14.8,level=x=>1.68-(x-65.2)*.07/14.8;
+ slab('H3 rear apron',0x565653,65.2,80,-110.45,-107.04,.84,level,0,1.55);
+ slab('Kerb',curb,65.2,80,-107.23,-107.04,.24,x=>level(x)+.11,0,1.55);
+ surface(65.2,80,-110.45,-105.49,.75,2.2,(x,z)=>{
+  const d=z-lane(x);
+  if(d>=0&&d<=3.41)return level(x)+(d>3.22?.11:0);
+ });
+ for(const [x,X,z] of [[77,80,-105.49],[80,98.2,-108.9],[98.2,105.33,-108.9]]){
+  slab('H3 rear apron',0x565653,x,X,z,-94.4,.74,court);
+  surface(x,X,z,-94.88,.05,2.25,court);
+ }
+ slab('H3 rear apron',0x565653,105.33,106.34,-99.9,-94.4,.35,()=>court(105.33));
+ for(let i=0;i<=5;i++){
+  const x=81.3+i*2.66;
+  slab('Parking line',0xe7e0ca,x,x+.09,-99.46,-95.13,.03,()=>1.625,2.12);
+  if(i<5)box('Parking stop',0x464642,x+2.28,x+3.88,1.61,1.74,-95.77,-95.58);
+ }
+ box('Parking line',0xe7e0ca,81.3,94.69,1.597,1.626,-99.55,-99.46);
+ box('Rear shelter',0x537c94,91.3,98.36,4.13,4.31,-114.75,-109.16);
+ for(const x of [91.53,98.13])for(const z of [-114.51,-109.4]){
+  box('Shelter post',0x787b78,x-.074,x+.074,.62,4.13,z-.074,z+.074);
+  block(x-.074,x+.074,z-.074,z+.074,.5,2);
+ }
+
+ // Use the same twig atlas as the other street trees. Keep the walking
+ // strip between the trunks and the brick facade clear at every grade.
+ const crowns=[];
+ function tree(x,z,y,h,r){
+  box('Edge tree trunk',0x594b3b,x-.125,x+.125,y-.65,y+h,z-.125,z+.125);
+  block(x-.125,x+.125,z-.125,z+.125,y-.8,y+1);
+  crowns.push(new DodecahedronGeometry(1,1).scale(r,r*1.24,r*.96).translate(x,y+h,z));
+ }
+ for(const z of [-87.6,-79,-70.5,-62,-53.6,-44.8,-36.2,-28]){
+  const x=front(z)+2.59;
+  slab('H2 topsoil',0x6e5e45,x-.46,x+.46,z-.62,z+.62,.06,(_,v)=>pavement(v)+.018);
+  tree(x,z,pavement(z),4.95+.53*Math.sin(z),1.77+.17*Math.cos(z));
+ }
+ tree(74.72,-100.45,1.55,6.39,3.63);
+ box('H2 topsoil',0x6e5e45,77,78.36,1.48,1.624,-104.07,-102.5);
+ tree(77.63,-103.3,1.61,4.22,2.31);
+ // Planted bank between the vehicle entrance and the parallel street.
+ const bank=[[-47.6,6.66],[-40,6.57],[-34,5.36],[-29,4.16],[-24,2.75]];
+ reshape('180_168_168',grade);
+ for(let i=1;i<bank.length;i++){
+  const [z,h]=bank[i-1],[Z,H]=bank[i],x=front(z),dx=front(Z)-x;
+  const crest=(_,v)=>h+(H-h)*(v-z)/(Z-z);
+  slab('Kerb',curb,x-6.86,x-6.56,z,Z,2.8,crest,dx);
+  slab('H2 topsoil',0x6e5e45,x-6.56,x-.44,z,Z,2.8,
+   (u,v)=>crest(u,v)-.08-(u-front(v)+6.56)*(crest(u,v)-1.95)/6.12,dx);
+  slab('Kerb',curb,x-.44,x-.25,z,Z,.64,()=>1.95,dx);
+ }
+ const end=front(-24)-6.86;
+ slab('Kerb',curb,end,end+6.61,-24.14,-23.96,1.05,u=>2.75-.8*(u-end)/6.61,.035);
+ surface(108,121,-47.6,-24,.94,7.32,(x,z)=>{
+  const u=x-front(z);
+  if(u>=-7.06&&u<=-.06)return null;
+ });
+ for(const args of [[112.77,-43,4.8,6.04,2.41],[114.32,-38.12,4,5.21,2.77],
+  [113,-33.75,4.21,5.7,2.88],[115.85,-28.73,2.78,4.62,2.47],[117,-25.92,2.52,3.71,1.92]])tree(...args);
+ for(let j=0;j<22;j++){
+  const z=-46.2+j;
+  crowns.push(new DodecahedronGeometry(1,1).scale(.8,.47+.2*Math.sin(z),.78).translate(front(z)-1.17,2.23-(z+25)*.019,z));
+ }
+ const foliage=new Mesh(mergeGeometries(crowns),new MeshStandardMaterial({color:0x60723a,roughness:1}));
+ foliage.name='Street trees';group.add(foliage);
+ // Close the triangular gaps under the booth and bevel the granite lip
+ // between the road and the upper apron. Use its grade in both directions.
+ slab('Kerb',curb,89.98,92.35,-46.42,-46.12,.75,x=>7.74-(x-90)*.078);
+ const lip=(x,z)=>7.21+(-45.91-z)*.84-(x-93.4)*.022;
+ slab('Kerb',curb,92.35,94.72,-46.31,-45.91,.42,lip);
+ surface(92.35,94.72,-46.31,-45.91,6.96,7.74,lip);
+
  // Pull the entire rounded planter end back behind the curved booth glass.
  // Preserve the arc, shortening only the straight run after the last shrub.
  for(const id of ['228_192_156','168_168_156','192_180_132']){
   reshape(id,(v,i)=>{
+   if(id==='168_168_156')grade(v);
    if(v.x<60.9||v.x>91.81||v.z< -49.44||v.z> -46.62||v.y<8.63||v.y>13.95)return;
    const shift=Math.min(3.04,Math.max(0,(v.x-84.31)*.5));
    v.x-=shift;v.y+=.1*shift;

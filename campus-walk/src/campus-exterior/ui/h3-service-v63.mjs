@@ -173,6 +173,8 @@ export function fitServiceLane(model,{box,block,surface,group}){
   piece(0x973d2d,x+.017,x+.427,-89.63,-89.604,12.819,13.558);
   sign(x+.22,13.323,-89.638,Math.PI,.332,.13,'소 화 기',0xffffff,0x963c2c);
  }
+ fitRearAlley(box,piece,surface);
+ fitPlantYard(piece);
  finish();
 
  // Blend the previously bare concrete seam into the sloping Hall 5 approach.
@@ -190,4 +192,150 @@ export function fitServiceLane(model,{box,block,surface,group}){
   if(x<=24.548)return 12.656;
   return z>=-89.95?12.80:12.656+(x-24.548)*.008/35.448;
  });
+}
+
+// R37–38. The alley descends over five metres along the back of Hall 3.
+// Its exported asphalt sank below the terrain between the two bends.
+// Sections are x, house side, campus side and finished pavement height.
+function fitRearAlley(box,piece,surface){
+ const road=[
+  [-15,-113.6,-109.42,7.035],[-11,-113,-108.93,6.66],[-8,-112.1,-108.27,6.39],
+  [-3,-110.85,-107.21,6.16],[1.04,-109.86,-106.44,6.02],[5.6,-109,-105.39,5.48],
+  [8.2,-108.72,-105.24,5.24],[12.7,-108.23,-105.05,4.79],[19.8,-108.25,-104.82,4.46],
+  [23.3,-108.32,-104.81,4.12],[29,-108.63,-104.92,3.82],[36,-109,-105.2,3.52],
+  [43,-109.38,-105.52,3.22],[51,-109.82,-105.9,2.78],[57.4,-110.24,-106.23,2.22],
+  [61,-110.32,-106.59,1.95],[65.2,-110.45,-107.04,1.68]
+ ];
+ // The pavement overrides the ground sampler. Retain clearance against the
+ // oblique house fronts where they overlap its outer edge.
+ const fronts=[
+  [-15,-112.31,-9.29,-110.87],[-7.11,-110.41,1.82,-108.25],
+  [9.5,-109.48,16.37,-107.75],[16.89,-109.35,23.32,-107.57],
+  [25.11,-110.88,38.49,-108.21],[42.55,-108.75,47.16,-108.37],
+  [47.58,-110.05,52.25,-109.33],[52.52,-110.55,54.73,-110.2]
+ ];
+ for(let i=1;i<road.length;i++){
+  const [x,z,b,y]=road[i-1],[X,Z,B,Y]=road[i];
+  // Shear both ends to the same section, including the kerb on the wall side.
+  function strip(mesh,outer,inner,h,H,skew=0){
+   const p=mesh.geometry.attributes.position;
+   for(let j=0;j<p.count;j++){
+    const u=p.getX(j)+skew*p.getZ(j),t=(mesh.position.x+u-x)/(X-x);
+    const edge=b+t*(B-b);
+    const v=p.getZ(j)>0?edge+inner:outer==null?z+t*(Z-z):edge+outer;
+    const crossfall=i===1 ? .125*(1-t)*(v-z)/(b-z) : 0;
+    p.setXYZ(j,u,p.getY(j)+h+t*(H-h)-crossfall,v);
+   }
+   mesh.geometry.computeVertexNormals();
+  }
+  strip(box('H3 rear apron',0x565653,x,X,-.8,0,-.5,.5),null,0,y,Y);
+  // Ease the T junction down to the lower side lane instead of leaving
+  // a raised asphalt lip across its mouth.
+  const junction=x>=1.04&&X<=12.7;
+  const toe=u=>5.56-(u-1.04)*.082;
+  if(junction){
+   const ramp=box('H3 rear apron',0x565653,x,X,-.67,0,-.5,.5);
+   const p=ramp.geometry.attributes.position;
+   for(let j=0;j<p.count;j++){
+    const end=p.getX(j)>0,rim=p.getZ(j)>0;
+    p.setY(j,p.getY(j)+(rim?(end?Y:y):toe(end?X:x)));
+    p.setZ(j,rim?(end?Z:z):-112);
+   }
+   ramp.geometry.computeVertexNormals();
+  }
+  strip(piece(0xb1afa3,x,X,-.5,.5,-.02,.11),-.19,0,y,Y);
+  strip(piece(0x41423f,x,X,-.5,.5,-.016,.009),-.325,-.188,y,Y);
+  // Two yellow and white speed tables visible in both overhead views.
+  if(x===-15||x===23.3){
+   const u=x+2.22;
+   strip(piece(0xd3a44c,u-1.23,u+1.23,-.5,.5,-.085,.046),-3.23,-.38,y,Y);
+   for(const offset of [-.68,0,.68])
+    strip(piece(0xe3dec9,u+offset-.135,u+offset+.135,-.5,.5,.042,.054),-3.19,-.42,y,Y,.76);
+  }
+  // Both exported fence ends were single-sided sheets, 11.66 m apart.
+  // Follow the descent from the tall screen to the low brick plinth.
+  if(x>=1.04&&x<12.7){
+   const cap=u=>u<=5.6?9.48-(u-1.04)*.11:6.15-(u-8.2)*.085;
+   const top=cap(x),end=cap(X);
+   strip(piece(0x72746b,x,X,-.5,.5,-4.6,0),0,.26,top,end);
+   strip(piece(0xb5b6aa,x,X,-.5,.5,-.05,.075),-.038,.3,top,end);
+   for(let u=x+.14;u<X;u+=.96){
+    const t=(u-x)/(X-x),v=b+t*(B-b),h=top+t*(end-top);
+    piece(0x535750,u-.043,u+.043,v-.027,v+.061,y-.7,h);
+   }
+   if(x===8.2){
+    for(let u=x;u<X;u+=.146){
+     const t=(u-x)/(X-x),v=b+t*(B-b),h=top+t*(end-top);
+     piece(0x64505b,u-.024,u+.024,v+.054,v+.131,h,h+1.526);
+    }
+    for(const h of [.32,1.33])
+     strip(piece(0x554951,x,X,-.5,.5,h,h+.05),.11,.166,top,end);
+   }
+  }
+  surface(x,X,junction?-112:Math.min(z,Z),Math.max(b,B)+.27,Math.min(y,Y)-1,Math.max(y,Y)+.65,(u,v)=>{
+   const t=(u-x)/(X-x),edge=b+t*(B-b);
+   if(v>=edge-.22)return null;
+   for(const [a,c,d,e] of fronts)
+    if(u>=a-.22&&u<=d+.22&&v<c+(e-c)*(u-a)/(d-a)+.22)return null;
+   const outer=z+t*(Z-z),level=y+t*(Y-y);
+   if(v>=outer)return level-(i===1 ? .125*(1-t)*(v-z)/(b-z) : 0);
+   if(junction){
+    if(u<2.04+.262*(-108.25-v)||u>9.28+.223*(-109.48-v))return null;
+    return level+(toe(u)-level)*(outer-v)/(outer+112);
+   }
+  });
+ }
+}
+
+// The rear photographs look through the louvres. R37 and R38 provide the
+// footprints behind them. Equipment and shelter heights are estimates.
+function fitPlantYard(piece){
+ const iron=0x48534e,rim=0x9c9f95;
+ for(const [x,X,z,Z] of [[-14.9,4.58,-104.33,-97.325],[-14.9,-.04,-97.325,-95.01]]){
+  piece(0x87877d,x+.05,X-.05,z+.08,Z,5.22,13.07);
+  piece(0xa6a69b,x,X,z,Z,13.049,13.13);
+ }
+ for(const x of [-13.9,-10.4,-6.9,-3.4,.1,3.6])
+  piece(0x73756f,x-.09,x+.09,-104.38,-104.19,6.25,13.062);
+ // Three staggered rows of paired fan housings, clear of the bin shelter.
+ for(let row=0;row<3;row++){
+  for(let i=0;i<(row===2?8:10);i++){
+   const x=-12.95+i*1.676,z=-103.18+row*2.58+i*.232;
+   function unit(color,dx,w,d,y,Y){
+    const u=x+dx,v=z+.138*dx;
+    piece(color,u-w/2,u+w/2,v-d/2,v+d/2,y,Y).rotation.y=-.137;
+   }
+   unit(iron,0,1.48,.77,13.126,13.242);
+   unit(i%3?0xb9bcb4:0xabadab,0,1.57,.966,13.23,14.085);
+   piece(0x79817b,x-.58,x+.56,z+.472,z+.509,13.34,13.968).rotation.y=-.137;
+   piece(0xbfc1b7,x-.036,x+.036,z+.47,z+.518,13.301,14.09).rotation.y=-.137;
+   unit(rim,0,1.61,1,14.075,14.148);
+   for(const dx of [-.39,.39]){
+    unit(0x333936,dx,.584,.6,14.144,14.173);
+    unit(0x777f7a,dx,.056,.604,14.17,14.189);
+   }
+  }
+ }
+ // A green painted patch previously followed the full slope. Span the
+ // lower bank with a folded metal canopy and return the uprights to earth.
+ const pitch=.36;
+ for(let i=0;i<10;i++){
+  const x=7.47+i*2.79;
+  piece([0x578c85,0x659a90,0x619489][i%3],x,x+2.79,-104.48,-96.15,8.532,8.637).rotation.x=-pitch;
+  piece(0xa8bcb0,x-.025,x+.037,-104.53,-96.1,8.636,8.70).rotation.x=-pitch;
+ }
+ for(let i=0;i<=10;i+=2){
+  const x=7.47+i*2.79;
+  piece(iron,x-.082,x+.082,-104.12,-103.95,3.46,7.18);
+  piece(iron,x-.082,x+.082,-96.73,-96.55,8,10.032);
+  piece(0x63716a,x-.082,x+.082,-104.49,-96.11,8.39,8.55).rotation.x=-pitch;
+ }
+ piece(0xa7bcb2,7.35,35.49,-104.27,-104.1,6.942,7.18);
+ piece(0x6e9991,7.35,35.49,-96.48,-96.32,9.84,10.133);
+ // Continue the coping to the brick corner between Halls 2 and 3.
+ piece(0xb7b4a8,60.02,65.09,-95.054,-94.85,12.437,12.629);
+ piece(0x83857d,64.94,65.11,-94.987,-94.588,4.65,12.462);
+ piece(iron,64.87,65.057,-94.905,-94.611,12.626,14.48);
+ for(const x of [60.16,62.55,64.88])
+  piece(0x98998f,x-.07,x+.07,-95.033,-94.884,6.05,12.469);
 }
