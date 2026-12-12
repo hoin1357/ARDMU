@@ -12,6 +12,7 @@ import {extendWorldWalk} from './walk-world.js';
 import {createFlightCollision} from './flight-collision.mjs';
 import {createDoorRig} from './doors.js';
 import {createLifts} from './lifts-v59.mjs';
+import {createLibraryGates} from './library-gates-v64.mjs';
 import {entrances,registerLobbies} from './lobby-walk.mjs';
 import {registerHall4Doors} from './h4-entry-v55.mjs';
 import {registerH6Entrance} from './h6-entry-v57.mjs';
@@ -45,7 +46,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  let flight=null,collision=null,stick=null,avatar=false,avatarPending=0,avatarMoving=false,avatarAngle=0,initialAvatarTried=false;
  const avatarFromLink=!structure&&new URL(location.href).searchParams.get('avatar')==='donggrae';
  const held=new Map();
- let lifts=null,nearLift=null;
+ let lifts=null,nearLift=null,gates=null;
+ const liftDoors=el('liftDoors');
  const vector={go:[1,0],back:[-1,0],left:[0,-1],right:[0,1]};
  const coarse=matchMedia('(pointer:coarse)').matches,walkSpeed=2.8,flySpeed=12,verticalSpeed=7;
  const normalHelp=coarse?'조이스틱으로 걷기 · 드래그로 시점 돌리기':structure?'WASD·방향키 이동 · 드래그로 둘러보기 · E 문 열기':'WASD·방향키 이동 · Space 꾹 눌러 상승 · E 문 열기';
@@ -108,8 +110,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   return d;
  }
  function aim(moving=avatarMoving){
+  if(gates?.approach(state)&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   const h=state.y+1.57, c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
-  const d=avatar?cameraBoom(f,z):0,third=d>=.78;
+  const d=avatar&&!lifts?.riding?cameraBoom(f,z):0,third=d>=.78;
   if(third){
    const height=flight?1.57-Math.sin(pitch)*d:clip(1.61-Math.sin(pitch)*d,1.08,2.03);
    camera.position.set(state.x-f*d,state.y+height,state.z-z*d);
@@ -129,7 +132,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const sharedLobby=structure&&zone==='floor:lib-1f'&&state.x>=36.83&&state.x<=43.63&&state.z>=-14.84&&state.z<=-10.95;
   const indoor=zone?.startsWith('floor:')&&(structure||zone.endsWith('-lobby')||zone.startsWith('floor:wc-'))&&nav.starts['floor-review-'+zone.slice(6)];
   const adjusted=sharedLobby?'1호관·도서관 1층 공용 로비':indoor?indoor.name.replace(' · 층별 검토',''):floorLabel(zone);
-  const placeName=adjusted||(!structure&&!/^floor-review-\dh-lobby$/.test(selected)&&nav.starts[selected]?.name)||'캠퍼스 외부';
+  const placeName=lifts?.level?'4호관 '+lifts.level+'층':adjusted||(!structure&&!/^floor-review-\dh-lobby$/.test(selected)&&nav.starts[selected]?.name)||'캠퍼스 외부';
   const place=flight?(avatar?'동그래 자유 비행':'캠퍼스 자유 비행'):placeName+(avatar?' · 동그래':' · 1인칭');
   if(el('place').textContent!==place)el('place').textContent=place;
   refreshDoor();changed();
@@ -158,6 +161,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   nearLift=mode&&state&&lifts?lifts.near(state,flight):null;
   viewport.dataset.lift=nearLift?.id||'';
   viewport.dataset.liftOpen=nearLift?nearLift.t.toFixed(2):'';
+  liftDoors.hidden=!nearLift||lifts.riding||!lifts.inside(nearLift,state)||!!flight;
+  doorBtn.disabled=!!lifts?.riding;
+  flyButton.disabled=doorBtn.disabled;
   nearDoor=!nearLift&&mode&&state&&rig?rig.nearest(state,pitch,collision.blockedLine):null;
   if(nearLift){
    const action=lifts.action(nearLift,state);
@@ -184,28 +190,34 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   doorFrame=0;if(!rig)return;
   const dt=doorClock?Math.min(.10,Math.max(0,(now-doorClock)*.001)):1/60;doorClock=now;
   const r=rig.tick(dt,mode?state:null);
+  const gate=gates?.step(dt);
+  if(gate?.changed)changed();
   const car=lifts?.step(dt,mode?state:null);
   if(car?.arrived){
    selected='lift-'+car.arrived.id;select.value=selected;viewport.dataset.walkStart=selected;
    updateURL(true,selected);avatarAngle=-state.yaw;pitch=-.08;aim();
    activeTip(car.arrived.id==='h4-6'?'6층이야. 내린 뒤 오른쪽 열린 문으로 들어가. 나무 통로 끝에서 오른쪽 문이 동아리실 복도야.':car.arrived.from+'에 도착했어. 앞으로 걸어서 내려.');
+  }else if(car?.travel){
+   aim(false);
+   activeTip('4호관 '+lifts.level+'층 · '+(nearLift.id==='h4-1'?'올라가는 중':'내려가는 중'));
   }else if(car?.changed){refreshDoor();changed();}
   if(r.changed||r.obstructed){refreshDoor();publishDoors();}
   if(r.obstructed){if(lastDoorAction?.id===r.obstructed)lastDoorObstructed=true;activeTip('문이 닿는 자리야. 한 걸음 물러나서 다시 해봐.');}
-  if(r.active||car?.active)doorFrame=requestAnimationFrame(animateDoor);
+  if(r.active||car?.active||gate?.active)doorFrame=requestAnimationFrame(animateDoor);
   else{doorClock=0;if(mode&&lastDoorAction&&!lastDoorObstructed)activeTip(lastDoorAction.label+' · '+(lastDoorAction.t===1?'열렸어.':'닫혔어.'));lastDoorAction=null;}
 
  }
- function interact(){
+ function interact(command){
   refreshDoor();
   if(nearLift){
-   const action=lifts.use(nearLift,state);
+   const action=lifts.use(nearLift,state,command);
    if(!action)return;
+   if(action==='문턱'){activeTip('문에서 한 걸음 떨어진 뒤 닫아줘.');return;}
    if(action==='이동'){
     clear();flight=null;flightUi();camera.far=380;camera.updateProjectionMatrix();
-    pitch=-.08;avatarAngle=-state.yaw;aim();
+    pitch=nearLift.glass?-.20:-.08;avatarAngle=-state.yaw;aim();
    }
-   activeTip(action==='이동'?nearLift.to+' 이동 중':action==='호출'?'안으로 들어가서 E 또는 목적지 버튼을 눌러.':'엘리베이터 문을 닫는 중');
+   activeTip(action==='이동'?nearLift.to+' 이동 중':action==='호출'?'안으로 들어가서 E 또는 목적지 버튼을 눌러.':action==='열기'?'엘리베이터 문을 여는 중':'엘리베이터 문을 닫는 중');
    refreshDoor();
    if(!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
    return;
@@ -215,6 +227,10 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(!doorFrame){doorClock=0;doorFrame=requestAnimationFrame(animateDoor);}
  }
  doorBtn.addEventListener('click',()=>{interact();getStage()?.focus({preventScroll:true});});
+ for(const button of liftDoors.querySelectorAll('button'))button.addEventListener('click',()=>{
+  if(nearLift&&!liftDoors.hidden)interact(button.dataset.liftKey);
+  getStage()?.focus({preventScroll:true});
+ });
 
  function directions(){
   let f=stick?.f||0,d=stick?.d||0,u=0;
@@ -349,7 +365,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function relocate(key){
   const p=nav.spawn(structure&&key==='floor-review-inside8f1'?'review-h8-stair':key);
   if(!p||rig?.blocks(p,p))return false;
-  lifts?.reset();
+  lifts?.reset();gates?.reset();
   clear();flight=null;flightUi();camera.far=380;camera.updateProjectionMatrix();
   selected=key;state=p;pitch=p.pitch??0;avatarMoving=false;avatarAngle=-p.yaw;
   viewport.dataset.walkStart=key;select.value=key;
@@ -411,7 +427,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  function exit(){
   if(!mode)return;
-  lifts?.reset();nearLift=null;viewport.dataset.lift='';viewport.dataset.liftOpen='';
+  lifts?.reset();gates?.reset();nearLift=null;liftDoors.hidden=true;viewport.dataset.lift='';viewport.dataset.liftOpen='';
   mode=false;clear();flight=null;void changeAvatar(false);avatarButton.hidden=true;flightUi();delete viewport.dataset.locomotion;nearDoor=null;doorBtn.hidden=true;viewport.dataset.walkDoor='';setControls(true);viewport.dataset.mode='orbit';
   pad.hidden=true;flightControls.hidden=true;el('walkStatus').hidden=true;el('orbitHelp').hidden=false;el('orbitControls').hidden=false;
   el('orbitSelect').hidden=false;el('walkSelect').hidden=true;el('all').hidden=false;el('tags').hidden=false;
@@ -474,7 +490,10 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(drag?.id!==e.pointerId)return;
   const tap=event==='pointerup'&&drag.distance<6;
   drag=null;
-  if(tap&&nearLift&&lifts.hit(nearLift,camera,canvasHost.getBoundingClientRect(),e.clientX,e.clientY))interact();
+  if(tap&&nearLift){
+   const command=lifts.hit(nearLift,state,camera,canvasHost.getBoundingClientRect(),e.clientX,e.clientY);
+   if(command)interact(command);
+  }
  });
  window.addEventListener('blur',clear);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
@@ -484,8 +503,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   rig.bind(model);
   if(!structure){
    lifts=createLifts(model,nav,doorMoved);
+   gates=createLibraryGates(model,nav,doorMoved);
    const blocks=rig.blocks;
-   rig.blocks=(a,b)=>blocks(a,b)||lifts.blocks(a,b);
+   rig.blocks=(a,b)=>blocks(a,b)||lifts.blocks(a,b)||gates?.blocks(a,b);
   }
   collision=createFlightCollision(model);
   publishDoors();viewport.dataset.walkPreloaded='true';return true;

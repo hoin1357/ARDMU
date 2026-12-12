@@ -1,4 +1,4 @@
-import {BufferGeometry,Matrix4} from 'three';
+import {BufferGeometry,Matrix4,Mesh,MeshStandardMaterial,PlaneGeometry} from 'three';
 import {room} from './survey-fit-v49.mjs';
 import {glaze} from './glass-v59.mjs';
 import {details} from './detail-kit-v58.mjs';
@@ -45,20 +45,14 @@ export function fitCentreLifts(model){
    }
    continue;
   }
-  // Hall 4's shaft is glazed. The old facade crosses through the cab
-  // on both floors, including the duplicate used outside walk mode.
-  // At 6F one mullion projects through the call landing, and a
-  // crossbar extends beyond the car into the neighbouring glass bay.
-  const lower=id==='h4-1',shaft=lower
-   ?[-1.01,1.01,-.006,2.34,-1.94,.032]
-   :[-1.01,2.57,-.01,2.36,-1.94,1.5];
-  for(const mesh of model.getObjectByName('DMU_EXTERIOR').children){
-   if(mesh.isMesh&&/exterior_(168_180_168|108_108_108|192_192_180|180_192_180|216_204_180|96_120_108|108_132_144)@1/.test(mesh.name))
-    cut(mesh,shaft);
-  }
+  const lower=id==='h4-1';
   cut(lower?'geometry_54_3':'geometry_25_4',[-1.01,1.01,.84,.94,-1.80,-1.62]);
   if(lower){
-   cut('geometry_56_3',[-1.01,1.01,.38,2.34,-2.06,-1.78]);
+   // The original car roof and the lobby ceiling were separate solids.
+   remove('overhead_88');
+   for(const k of ['geometry_54_3','geometry_55_3','overhead_50'])
+    cut(k,[-1.25,1.1,2.28,3.32,-1.94,.018]);
+   cut('geometry_56_3',[-1.01,1.01,.38,3.24,-2.06,-1.78]);
    // glassCentre has already separated Hall 1's windows. The remaining
    // faces in that batch wrap the two sides of this glazed lift shaft.
    const returns=model.getObjectByName('Exterior fittings · H1 library fixed pane');
@@ -69,11 +63,65 @@ export function fitCentreLifts(model){
  }
 }
 
+// P04, V04 00:45–47. The two measured landings are offset by 95 cm.
+// Clear the swept volume through the old facade and retain the window
+// returns and braces outside the car.
+function glassShaft(model,cut){
+ const car=[-58.49,-56.46,12.744,32.81,-88.76,-85.71];
+ const upper=[-58.54,-55.1,30.44,32.81,-89.29,-85.71];
+ for(const mesh of model.getObjectByName('DMU_EXTERIOR').children){
+  if(mesh.isMesh&&/exterior_(168_180_168|108_108_108|192_192_180|180_192_180|216_204_180|96_120_108|108_132_144|132_168_156|192_192_156)@1/.test(mesh.name))
+   cut(mesh,car,upper);
+ }
+ cut(model.getObjectByName('Exterior fittings · 4H lift corner cap'),[-58.47,-57.8,15.90,16.02,-88.81,-86.414]);
+ for(const k of ['geometry_19_4','geometry_22_4','geometry_24_4','geometry_44_4'])
+  cut(k,[-58.31,-56.58,30.43,30.51,-87.84,-85.69]);
+
+ // Thin glass and bolted steel cross braces on the field-facing side.
+ const {box,group,finish}=details(model,null);
+ group.name='Hall 4 · panoramic shaft';
+ const pane=new Mesh(new PlaneGeometry(3.60,14.45),new MeshStandardMaterial({roughness:.25}));
+ pane.rotation.y=Math.PI/2;pane.position.set(-58.53,23.225,-87.48);
+ group.add(glaze(pane,.083,0xb8d1d5));
+ const frame=0x475456,trim=0x848f8e,dark=0x303c40;
+ // Return of the masonry bay at the left jamb, beyond the glass.
+ box(0xbfb59d,-58.65,-58.58,-86.44,-85.47,15.94,30.45);
+ box(0x777c79,-58.58,-56.36,-85.66,-85.54,15.94,30.45);
+ box(0x6a7070,-56.425,-56.36,-88.96,-85.59,29.37,30.45);
+ for(const z of [-89.27,-85.69]){
+  box(frame,-58.58,-58.47,z-.035,z+.035,15.95,30.46);
+  box(trim,-58.475,-58.46,z-.02,z+.02,15.95,30.46);
+  box(frame,-57.54,-57.42,z-.022,z+.022,15.95,30.45);
+  box(trim,-57.5,-57.46,z-.057,z+.057,15.95,30.45);
+ }
+ for(let i=0;i<4;i++){
+  const y=16.29+3.54*i,mid=y+1.77;
+  box(0x608483,-58.58,-58.56,-86.442,-85.47,y-.28,y+.26);
+  for(const h of [y,mid])box(frame,-58.56,-58.46,-89.285,-85.67,h-.025,h+.025);
+  for(const angle of [Math.PI/4,-Math.PI/4])
+   box(frame,-58.46,-58.43,-87.495,-87.445,mid-2.48,mid+2.48).rotateX(angle);
+  box(trim,-58.43,-58.405,-87.556,-87.384,mid-.086,mid+.086);
+  for(const z of [-87.518,-87.422])for(const h of [mid-.048,mid+.048])
+   box(dark,-58.405,-58.393,z-.011,z+.011,h-.011,h+.011);
+  // Intermediate landing doors viewed from the moving car.
+  const z=-87.67+(i+1)*.19;
+  box(0x6a7070,-56.425,-56.36,-88.96,-85.59,y-1.08,y+2.46);
+  for(const side of [-1,1]){
+   const u=z+side*.33;
+   box(0xa6a7a0,-56.46,-56.425,u-.325,u+.325,y+.012,y+2.14);
+   box(frame,-56.475,-56.425,u+side*.34-.014,u+side*.34+.014,y,y+2.19);
+  }
+  for(const h of [y,y+2.16])box(dark,-56.475,-56.425,z-.695,z+.695,h-.018,h+.018);
+ }
+ finish();
+}
+
 // V04, 00:44–46. The metal leaf is held open towards the stair rail.
 // The exported closed leaf and waste bin blocked the only way into the hall.
 const hingeX=-55.99,hingeZ=-83.61,swing=-108*Math.PI/180;
 function fitClubLanding(model){
  const {part,cut,remove,node}=room(model,'4h-6f',[0,0,0]);
+ glassShaft(model,cut);
  const door=new Matrix4().makeTranslation(hingeX,0,hingeZ)
   .multiply(new Matrix4().makeRotationY(swing))
   .multiply(new Matrix4().makeTranslation(55.978,0,83.52));

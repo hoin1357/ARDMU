@@ -27,6 +27,7 @@ export function createLifts(model,nav,moved){
   const s={...stop,from,to,dest,t:0,goal:0,sin:Math.sin(stop.yaw),cos:Math.cos(stop.yaw)};
   const floor=model.getObjectByName('DMU_FLOOR_'+s.floor);
   const group=new Group();group.name='Lift '+s.id;
+  if(s.glass)group.userData.dmuLiftCar=true;
   const pose=new Matrix4().makeRotationY(s.yaw).setPosition(s.x,s.y,s.z);
   group.matrix.copy(floor.matrixWorld).invert().multiply(pose);
   group.matrixAutoUpdate=false;floor.add(group);
@@ -89,22 +90,49 @@ export function createLifts(model,nav,moved){
   if(!s.goal)return '엘리베이터 호출';
   return depth(s,p.x,p.z)>.27?'엘리베이터 닫기':'안으로 들어가세요';
  }
- function use(s,p){
+ function use(s,p,command){
   if(ride)return;
-  if(inside(s,p)){
-   ride={from:s,to:stops.get(s.dest),wait:.42};s.goal=0;ride.to.goal=0;
-   Object.assign(p,at(s,-s.depth*.55),{yaw:Math.PI-s.yaw});
+  const aboard=inside(s,p);
+  if(aboard&&(!command||command==='travel')){
+   ride={from:s,to:stops.get(s.dest),time:0};s.goal=0;ride.to.goal=0;
+   Object.assign(p,at(s,s.glass?-.65:-s.depth*.55),{yaw:s.glass?-s.yaw+.09:Math.PI-s.yaw});
+   if(s.glass)p.z-=.16;
    return '이동';
   }
-  if(depth(s,p.x,p.z)<.25&&s.goal)return;
-  s.goal=1-s.goal;
-  return s.goal?'호출':'닫기';
+  const open=command==='open'||(!command&&!s.goal);
+  if(!open&&Math.abs(depth(s,p.x,p.z))<.25)return '문턱';
+  s.goal=Number(open);
+  return open?(aboard?'열기':'호출'):'닫기';
  }
  function slide(s,t){
   s.t=t;
   const meshes=s.cab.setOpen(t);
   s.group.updateMatrixWorld(true);
   if(meshes?.length)moved?.(meshes);
+ }
+ // Only the glass car shares one surveyed shaft. Its two landings are
+ // slightly offset in plan. Move the passenger and the entire car together
+ // in world space, outside the departure floor's visibility bounds.
+ const carPose=new Matrix4();
+ function panorama(p,f){
+  const {from:a,to:b}=ride,group=a.group;
+  if(!ride.home){
+   ride.home=group.parent;ride.rest=group.matrix.clone();
+   ride.inverse=model.matrixWorld.clone().invert();
+   ride.nodes=[group];group.traverse(o=>{if(o.userData.dmuLiftLeaf)ride.nodes.push(o);});
+   b.group.visible=false;model.add(group);
+  }
+  const t=f*f*(3-2*f),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
+  ride.level=Math.round(a.y<b.y?1+5*t:6-5*t);
+  group.matrix.multiplyMatrices(ride.inverse,carPose.makeRotationY(a.yaw).setPosition(x,y,z));
+  group.updateMatrixWorld(true);moved?.(ride.nodes);
+  p.x=x-.65;p.y=y;p.z=z-.16;
+ }
+ function park(){
+  if(!ride?.home)return;
+  const {home,rest,from,to,nodes}=ride;
+  home.add(from.group);from.group.matrix.copy(rest);from.group.updateMatrixWorld(true);
+  to.group.visible=true;moved?.(nodes);
  }
  function step(dt,p){
   let active=false,changed=false,arrived=null;
@@ -115,31 +143,42 @@ export function createLifts(model,nav,moved){
    else{slide(s,t);changed=true;}
    if(s.t!==s.goal)active=true;
   }
-  if(ride&&ride.from.t===0&&ride.to.t===0&&(ride.wait-=dt)<=0){
-   const s=ride.to;
-   Object.assign(p,at(s,-s.depth*.55),{yaw:Math.PI-s.yaw});
-   delete p.portal;delete p.zone;delete p.floor;
-   s.goal=1;ride=null;arrived=s;active=true;changed=true;
+  if(ride&&ride.from.t===0&&ride.to.t===0){
+   ride.time+=dt;
+   const duration=ride.from.glass?5.6:.42;
+   if(ride.time>=duration){
+    const s=ride.to;
+    park();
+    Object.assign(p,at(s,-s.depth*.55),{yaw:Math.PI-s.yaw});
+    delete p.portal;delete p.zone;delete p.floor;
+    s.goal=1;ride=null;arrived=s;active=true;changed=true;
+   }else if(ride.from.glass){
+    panorama(p,ride.time/duration);
+    changed=true;
+   }
   }
-  return {changed,arrived,active:active||!!ride};
+  return {changed,arrived,active:active||!!ride,travel:!!ride?.home};
  }
  function reset(){
-  ride=null;
+  park();ride=null;
   for(const s of stops.values()){s.goal=0;if(s.t)slide(s,0);}
  }
  const ray=new Raycaster(),uv=new Vector2();
- function hit(s,camera,rect,x,y){
+ function hit(s,p,camera,rect,x,y){
+  if(ride)return;
+  camera.updateMatrixWorld();
   ray.setFromCamera(uv.set(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height),camera);
   // Test the opening in sill coordinates. The moving leaves and the
   // surveyed call button can be in different render layers.
   const {origin:o,direction:v}=ray.ray;
-  const d=depth(s,o.x,o.z),inCab=d<-.25;
-  const t=((inCab?-.19:0)-d)/(v.x*s.sin+v.z*s.cos);
-  if(!(t>0&&t<5.5))return false;
-  const yAt=o.y+t*v.y-s.y,u=Math.abs(across(s,o.x+t*v.x,o.z+t*v.z));
-  if(inCab)return u>=s.width/2-.04&&u<=half(s)&&yAt>.72&&yAt<1.55;
-  if(u<=s.width/2)return yAt>0&&yAt<s.height;
-  return u<=s.width/2+.58&&yAt>.82&&yAt<1.68;
+  const d=depth(s,o.x,o.z),inCab=inside(s,p);
+  const t=((inCab?-.197:s.id==='h4-6'?.126:.056)-d)/(v.x*s.sin+v.z*s.cos);
+  if(!(t>0&&t<5.5))return;
+  const yAt=o.y+t*v.y-s.y,u=across(s,o.x+t*v.x,o.z+t*v.z);
+  if(inCab)return s.cab.panelAt(u,yAt);
+  const offset=Math.abs(u)-s.width/2;
+  if((offset<=0&&yAt>0&&yAt<s.height)||(offset>0&&offset<=.58&&yAt>.76&&yAt<1.68))
+   return s.goal?'close':'open';
  }
- return {near,blocks,step,action,use,hit,reset,get riding(){return !!ride;}};
+ return {near,inside,blocks,step,action,use,hit,reset,get level(){return ride?.level;},get riding(){return !!ride;}};
 }

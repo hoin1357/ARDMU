@@ -95,3 +95,12 @@ header h1{font-size:18px}
  .actions button{padding:0 4px}
 }
 @media(pointer:fine) and (min-width:820px){.walk-pad{display:none}}
+.lift-doors:not([hidden]){position:absolute;z-index:3;right:max(16px,env(safe-area-inset-right));bottom:117px;display:flex;gap:5px}
+.lift-doors button{display:flex;align-items:center;gap:4px;height:44px;min-width:70px;padding:6px 9px;touch-action:manipulation;font-size:13px;box-shadow:0 2px 5px #16362d40}
+.lift-doors svg{width:19px;height:16px;fill:currentColor}
+.evening .lift-doors button{background:#182638ed;border-color:#698196;color:var(--ink)}
+.evening .lift-doors button:hover{background:#304559}
+.lift-doors button:not(:disabled):active{background:#145949;color:white}
+.door-action:disabled:after{display:none}
+@media(max-width:640px){.lift-doors:not([hidden])~.walk-status{bottom:169px}.door-action:disabled~.walk-status{bottom:124px}}
+@media(max-height:410px){.lift-doors:not([hidden])~.walk-status{bottom:12px;max-width:calc(100% - 230px)}}

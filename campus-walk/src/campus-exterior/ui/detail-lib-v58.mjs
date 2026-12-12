@@ -1,4 +1,5 @@
 import {details} from './detail-kit-v58.mjs';
+import {lobbyPosts,lawnPosts} from './library-gates-v64.mjs';
 import {Vector3} from 'three';
 
 const ivory=0xe6e0d2, ink=0x22272b, red=0xbc3345, blue=0x374970, metal=0x959c9f;
@@ -259,9 +260,9 @@ function study(model){
   box(red,x-.045,x+.045,-10.311,-10.303,.834,.842);
  }
  // V14 00:36–39. Entry readers are on the rounded ends of the gates.
- for(const z of [-12,-12.84,-13.68,-14.52]){
+ for(const z of lobbyPosts){
   box(ink,41.35,41.406,z-.055,z+.055,.75,.85);
-  sign(41.347,.8,z,-half,.096,.105,'×',0xff3256);
+  sign(41.347,.8,z,-half,.096,.105,'↓',0x42f8ad);
   box(0x4767ac,41.35,41.37,z-.015,z+.015,.148,.594);
  }
  finish();
@@ -316,9 +317,9 @@ function readingRoom(model){
  }
  // V15 00:40–43. Reader heads, indicator panels, desk and chair at the
  // lawn gates. Both counters share the same footprint in their own frame.
- for(const x of [16.12,17.61,19.11,20.6]){
+ for(const x of lawnPosts){
   box(ink,x-.058,x+.058,-22.871,-22.843,.692,.817);
-  sign(x,.755,-22.839,0,.11,.113,'×',0xff334c);
+  sign(x,.755,-22.839,0,.11,.113,'↓',0x42f8ad);
   box(blue,x-.072,x+.072,-23.675,-23.620,.95,1.032);
   for(let i=-1;i<=1;i++)box(ivory,x+i*.032-.009,x+i*.032+.009,-23.62,-23.616,.98,1.008);
  }

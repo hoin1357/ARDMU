@@ -49,10 +49,12 @@ export class SoftwareOrbit{
     }
     if(!geom.boundingSphere)geom.computeBoundingSphere();const sphere=new Sphere().copy(geom.boundingSphere).applyMatrix4(mw);
     let owner=o;
-    while(owner&&!owner.userData.dmuMovingDoor)owner=owner.parent;
+    while(owner&&!owner.userData.dmuMovingDoor&&!owner.userData.dmuLiftCar)owner=owner.parent;
     let floor=o;while(floor&&!floor.userData.dmuFloor&&!floor.name.startsWith('DMU_FLOOR_'))floor=floor.parent;
     const part={floor,dynamicVisibility:o.userData.dmuViewVisibility?o:null,p:wpos,idx,tile,faceColor,sphere,n:a.count,alpha:((owner||floor?.userData?.dmuFloor||o.userData.dmuGlass)&&matDefault.transparent||/(?:sideglass|frontglass)/.test(o.name))?Math.round((matDefault.opacity??1)*255):255};(owner?this.moving:this.parts).push(part);max=Math.max(max,a.count);
     if(owner){
+     const car=owner.userData.dmuLiftLeaf?owner.parent.parent:owner;
+     if(car?.userData.dmuLiftCar){part.dynamicVisibility=car;part.floor=null;}
      const records=this.doorParts.get(owner)||[];this.doorParts.set(owner,records);
      const extra=o.isInstancedMesh?new Matrix4():null;if(extra)o.getMatrixAt(ii,extra);
      records.push({part,mesh:o,points:a,instance:extra,world:new Matrix4()});

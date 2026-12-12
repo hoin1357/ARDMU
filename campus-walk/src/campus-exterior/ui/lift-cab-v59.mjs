@@ -116,13 +116,23 @@ export function buildCab(group,stop){
  const guide=eight?['3F   구내식당','2F   서점, 모닝글로리, 카페','1F   대강당, 국민은행','       CU편의점, 서브웨이','B1   주차장']:[stop.from,stop.to].filter(Boolean);
  if(guide.length)sign(info,1.509,-.187,front,.227,.198,guide.join('\n'),ink,paper);
  sign(info,1.389,-.187,front,.227,.04,'DONGYANG MIRAE',paper,blue);
- const floors=eight?['4','3','2','1','B1']:stop.glass?['6','5','4','3','2','1']:['4','3','2','1'];
+ // The link between Hall 6 and Hall 8 has a 1F at both ends.
+ const cross=target===number;
+ const floors=cross?['6관','8관']:eight?['4','3','2','1','B1']:stop.glass?['6','5','4','3','2','1']:['4','3','2','1'];
+ const next=cross?stop.to[0]+'관':target,here=cross?stop.from[0]+'관':number;
+ const buttons=[];
  for(const [i,f] of floors.entries()){
-  const y=1.303-i*.062;
-  box(light,ctrl-.025,ctrl+.025,-.195,-.18,y-.025,y+.025);
-  sign(ctrl,y,-.197,front,.045,.045,f,paper,f===target?red:ink);
+  const y=1.331-i*.068,enabled=f===next||f===here;
+  box(light,ctrl-.043,ctrl+.043,-.195,-.18,y-.031,y+.031);
+  sign(ctrl,y,-.197,front,.078,.054,f,enabled?paper:0xa6a8aa,f===next?red:ink);
+  if(enabled)buttons.push({y,command:f===next?'travel':'open'});
  }
- sign(ctrl,.868,-.192,front,.13,.054,'◁▷  ▷◁',paper,ink);
+ // Looking out of the car, cabin +X is to the left of the passenger.
+ for(const dir of [1,-1]){
+  const x=ctrl+dir*.058;
+  box(light,x-.055,x+.055,-.195,-.18,.805,.918);
+  sign(x,.862,-.197,front,.102,.101,dir>0?'◀│▶\n열림':'▶│◀\n닫힘',paper,dir>0?0x17604d:ink);
+ }
  for(let i=0;i<5;i++)box(edge,ctrl-.033,ctrl+.033,-.184,-.18,.733+i*.012,.738+i*.012);
  finish();
 
@@ -160,7 +170,11 @@ export function buildCab(group,stop){
    o.userData.dmuMovingDoor=true;o.userData.dmuLiftLeaf=true;moving.push(o);
   }});
  }
- return {setOpen(t){
+ return {panelAt(u,y){
+  if(Math.abs(u-ctrl)>.145)return;
+  if(y>=.78&&y<=.943)return u>ctrl?'open':'close';
+  if(Math.abs(u-ctrl)<.094)return buttons.find(b=>Math.abs(y-b.y)<=.034)?.command;
+ },setOpen(t){
   for(const [i,leaf] of leaves.entries()){
    leaf.position.x=(i?1:-1)*w*t;
    // The glass tower has no opaque pocket beyond the outer jamb.
