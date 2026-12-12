@@ -105,11 +105,20 @@ export function extendWorldWalk(exterior,data,opts={}){
  const baseH=(side,r,y,x,z)=>side===OUT?exterior.sample({r:r||'base',y},x,z):floors.get(side)?.sample(x,z)??null;
  for(const p of portals){
   if(p.from!==OUT)continue;
-  const d=byBank.get(p.id), [x,y,z]=p.standOutside||p.outside; const key='entry-'+p.id, r=p.outsideRegion||'base';
+  const d=byBank.get(p.id);let [x,y,z]=p.standOutside||p.outside; const key='entry-'+p.id, r=p.outsideRegion||'base';
+  // Leave space to see both jambs and clear the swinging leaves. Stop at
+  // a step or obstruction rather than placing a visitor across a gap.
+  for(let steps=0;steps<21&&vDepth(p,x,z)>-2.04;steps++){
+   const ax=x-p.nx*.1,az=z-p.nz*.1,h=baseH(OUT,r,y,ax,az);
+   if(!nearY(h,y,.07)||!nearY(h,p.heights[0],.12))break;
+   x=ax;z=az;y=h;
+  }
   const f=baseH(OUT,r,y,x,z);
   if(!nearY(f,y,.22))continue;
   starts[key]={name:(d?.label||spec.floors[p.to].label||p.id)+' · 문 밖',r};
-  extra.set(key,{x,y:f,z,yaw:Math.atan2(p.x-x,z-p.z),pitch:0,r,key});
+  // At Hall 1 the right leaf leads to the aisle beside the library gates.
+  const target=p.id==='hq1-link-2'?p.inside:[p.x,0,p.z];
+  extra.set(key,{x,y:f,z,yaw:Math.atan2(target[0]-x,z-target[2]),pitch:0,r,key});
  }
  const reviewFloor=floors.get('1h-1f'),reviewRegion='floor:1h-1f';
  for(const [key,name,x,z,yaw,pitch] of [

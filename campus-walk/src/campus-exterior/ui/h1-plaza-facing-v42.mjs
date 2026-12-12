@@ -37,14 +37,13 @@ function subtract(poly,tri,vol){
  }
  return out;  // the final polygon lay inside all six planes.
 }
-function variant(o,spec){
- const g=o.geometry,a=g.attributes.position,n=g.index.count/3,p=new Vector3(),pos=i=>p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).toArray(),ix=g.index.array;
- if(o.material.name!==spec[0]||n!==spec[1]||pos(ix[3*spec[2]]).some((v,i)=>Math.abs(v-spec[3][i])>.003))return null;
+export function trimVolumes(o,cuts){
+ const g=o.geometry,a=g.attributes.position,n=(g.index?.count??a.count)/3,p=new Vector3(),pos=i=>p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).toArray(),ix=g.index?.array;
  const original=g.attributes,extra=[],idx=[];let affected=0,retainedNew=0;
  for(let f=0;f<n;f++){
-  const corners=[ix[3*f],ix[3*f+1],ix[3*f+2]],tri=corners.map(pos);
+  const corners=ix?[ix[3*f],ix[3*f+1],ix[3*f+2]]:[3*f,3*f+1,3*f+2],tri=corners.map(pos);
   let fragments=[basis];
-  for(const b of CUTS){
+  for(const b of cuts){
    if([0,1,2].some(k=>Math.max(...tri.map(pt=>pt[k]))<b[2*k]|| Math.min(...tri.map(pt=>pt[k]))>b[2*k+1]))continue;
    fragments=fragments.flatMap(poly=>subtract(poly,tri,b));if(!fragments.length)break;
   }
@@ -68,6 +67,13 @@ function variant(o,spec){
   geometry.setAttribute(key,new BufferAttribute(aa,sz));
  }
  geometry.setIndex(idx);geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ return {geometry,affected,retainedNew};
+}
+function variant(o,spec){
+ const g=o.geometry,p=new Vector3().fromBufferAttribute(g.attributes.position,g.index.getX(3*spec[2])).applyMatrix4(o.matrixWorld);
+ if(o.material.name!==spec[0]||g.index.count!==spec[1]*3||p.toArray().some((v,i)=>Math.abs(v-spec[3][i])>.003))return null;
+ const {geometry,affected,retainedNew}=trimVolumes(o,CUTS);
+ if(!geometry)return {skip:true};
  const ext=new Mesh(geometry,o.material);ext.name='v42-hall1-plaza-outside-'+o.name;
  ext.matrixAutoUpdate=false;ext.matrix.copy(o.matrix);ext.castShadow=o.castShadow;ext.receiveShadow=o.receiveShadow;ext.renderOrder=o.renderOrder;ext.layers.mask=o.layers.mask;
  ext.userData.dmuViewVisibility=true;

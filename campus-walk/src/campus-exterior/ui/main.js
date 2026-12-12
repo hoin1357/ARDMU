@@ -9,10 +9,12 @@ import {applyPlazaPavingPhotoV42} from './plaza-paving-photo-v42.mjs';
 import {installInteriorViewMasks} from './interior-view-v41.mjs';
 import {masks as interiorMaskData} from './interior-mask-data-v41.mjs';
 import {roomMasks,restoreEntranceGlass,restoreFloorFinishes} from './interior-photo-v47.mjs';
+import {bindCampusEntries} from './campus-entries-v48.mjs';
+import {fitCampusJoins} from './campus-joins-v48.mjs';
 import {restoreHall6Rear} from './hall6-rear-v40.mjs';
 import {restorePlazaModel} from './hq4-plaza-v40.mjs';
 import {restoreH3OperableGlass} from './h3-operable-glass-v43.mjs';
-import {applyHall8GroundRestore,isHall8GroundView} from './hall8-ground-v40.mjs';
+import {applyHall8GroundRestore} from './hall8-ground-v40.mjs';
 import {applyHall4RearRestore} from './hall4-rear-v40.mjs';
 import {restoreHall6FieldNet} from './field-net-v40.mjs';
 import {applyHall1AtriumRestore,isHall1AtriumView} from './hall1-atrium-v40.mjs';
@@ -47,7 +49,7 @@ function lightRoom(inside){
  sun.updateMatrixWorld(true);
 }
 const cam=new PerspectiveCamera(45,1,.05,1400);let renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
-let stopDisplayScale=null,doorDraw=null,hall1AtriumSkin=null,hall4RearRestore=null,h8GroundSkin=null,interiorViewMasks=null,h1PlazaFacing=null,h23Photo=null;
+let stopDisplayScale=null,doorDraw=null,hall1AtriumSkin=null,hall4RearRestore=null,interiorViewMasks=null,h1PlazaFacing=null,h23Photo=null;
 const neighborhoodLegend=bindNeighborhoodLegend({showExterior:()=>{if(ready&&contextBox)focus('all');},showDetail:id=>{if(ready&&spots.has(id))focus(id);}});
 let openingFrame=false;
 // Roof samples are already loaded for the photo layer; read their bounds once
@@ -71,9 +73,6 @@ function renderWorld(){
  v.dataset.interiorV41Hidden=String(interiorViewMasks?.update(cam.userData.walk,zone,cam.position)||0);
  v.dataset.hall1AtriumRestored=String(!!hall1Room);v.dataset.hall1ReviewRoom=hall1Room||'';
  v.dataset.hall4RearOutsideFragmentsHidden=String(hall4RearRestore?.update(cam.userData.walk,v.dataset.walkZone,cam.position)||0);
- const h8Ground=!!h8GroundSkin&&isHall8GroundView(cam.userData.walk,v.dataset.walkZone);
- if(h8GroundSkin)h8GroundSkin.visible=!h8Ground;
- v.dataset.hall8GroundRestored=String(h8Ground);
  const eligible=!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
  if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible);v.dataset.doorDraw=used?'cached-color-depth':'scene';}
  else renderer.render(scene,cam,eligible);
@@ -92,7 +91,7 @@ function init(sw=false){
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
  resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;cam.updateProjectionMatrix();if(sw)r.setSize(w,h);else{const p=displayPlan(w,h,false,r.capabilities.maxTextureSize);r.setDrawingBufferSize(w,h,p.ratio);}if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus'&&!openingFrame,openingFrame);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
 }
-function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();interiorViewMasks?.reset();h1PlazaFacing?.reset();h23Photo?.reset();if(h8GroundSkin)h8GroundSkin.visible=true;renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
+function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();interiorViewMasks?.reset();h1PlazaFacing?.reset();h23Photo?.reset();renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
 function fail(detail){ready=false;v.dataset.state='error';disable(true);$('wait').hidden=false;$('loading-title').textContent='캠퍼스를 열지 못했어';$('loading-msg').textContent=detail;$('progress').hidden=true;$('retry').hidden=false;}
 function validVec(x){return Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);}
 function sortRank(id,l){if(/도서관|library|lib/i.test(id+' '+l))return 9;return Number((l+' '+id).match(/[1-8]/)?.[0]||10);}
@@ -287,6 +286,7 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  hall1AtriumSkin=applyHall1AtriumRestore(model);
  restoreFloorFinishes(model,canvasFallback);
  v.dataset.entrancePanes=String(restoreEntranceGlass(model));
+ bindCampusEntries(model);
  interiorViewMasks=installInteriorViewMasks(model,[...interiorMaskData,...roomMasks]);
  v.dataset.interiorV41Faces=String(interiorViewMasks.faceCount);
  v.dataset.interiorV41Errors=String(interiorViewMasks.errors.length);
@@ -295,8 +295,7 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  v.dataset.h1PlazaFacingFaces=String(h1PlazaFacing.affected);v.dataset.h1PlazaFacingErrors=String(h1PlazaFacing.errors.length);
  if(h1PlazaFacing.errors.length)console.warn('H1 external shell verification',h1PlazaFacing.errors);
  hall4RearRestore=applyHall4RearRestore(model);
- h8GroundSkin=applyHall8GroundRestore(model);
- v.dataset.hall8GroundSourceMatched=String(!!h8GroundSkin);
+ v.dataset.hall8GroundSourceMatched=v.dataset.hall8GroundRestored=String(!!applyHall8GroundRestore(model));
  v.dataset.hall4RearFragments=String(hall4RearRestore?.count||0);
  v.dataset.hall1AtriumSourceMatched=String(!!hall1AtriumSkin);
  const plazaPavers=applyPlazaPavingPhotoV42(model);
@@ -306,6 +305,7 @@ function unwrapKey(arg){if(spots.has(arg)||bounds.has(arg))return arg;if(arg==='
  const eastPavers=restoreCentralPlazaSettsV42(model);
  v.dataset.plazaEastPaverFaces=String(eastPavers.faces);
  const h67Photo=applyH67PhotoV42(model);v.dataset.h7PhotoBedSegments=String(h67Photo.bedSegments||0);v.dataset.h7PhotoBark=String(h67Photo.barkSourceFaces||0);v.dataset.h7PhotoPierBricks=String(h67Photo.pierBricks||0);
+ v.dataset.campusJoinFaces=String(fitCampusJoins(model));
  model.updateMatrixWorld(true);world=new Box3().setFromObject(model);
  if(world.isEmpty()||!world.min.toArray().every(Number.isFinite)||!world.max.toArray().every(Number.isFinite))throw Error('empty scene');
  boxRadius=Math.max(2,world.min.distanceTo(world.max)*.5);scene.add(model);

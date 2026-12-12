@@ -1,5 +1,6 @@
 import {applyH4RampWalkV42} from './photo-h45-v42.mjs';
 import {withHall8ExteriorStairs} from './hall8-exterior-stairs-v41.mjs';
+import {registerCampusEntries} from './campus-entries-v48.mjs';
 import {registerExteriorReviewStarts,exteriorFocusStarts} from './outdoor-review-starts-v41.mjs';
 import {restoreHall6RearWalk} from './hall6-rear-v40.mjs';
 import {restorePlazaWalk} from './hq4-plaza-v40.mjs';
@@ -39,6 +40,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    const a=new Uint8Array(await resp.arrayBuffer()),buf=a[0]===31&&a[1]===139?gunzipSync(a):a;
    const data=restoreHall6RearWalk(restorePlazaWalk(JSON.parse(new TextDecoder().decode(buf))));
    applyH4RampWalkV42(data);
+   registerCampusEntries(data);
    viewport.dataset.h4PhotoWalk=String(!!data.base?.h4EntranceSlopeV42);
    registerExteriorReviewStarts(data);
    rig=createDoorRig(data.doors??data.world?.doors??[],nodes=>{doorMoved?.(nodes);changed();});
@@ -324,6 +326,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  const preferredEntrance=focus=>{
   const doors=rig?.list().filter(d=>d.enabled&&nav?.starts['entry-'+d.id])||[];
+  if(focus==='library-terrace'&&valid('entry-lib-terrace'))return 'entry-lib-terrace';
+  if(focus==='H6'&&valid('entry-h6-main'))return 'entry-h6-main';
   const bids={H1:'1h',HQ:'1h',H3:'3h',H4:'4h',H6:'6h',H8:'inside8',LIB:'lib',library:'lib'};
   const b=bids[focus];
   // Hall 1's exterior entrance is in the recessed shared lobby. Its backing ground
