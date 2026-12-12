@@ -51,57 +51,115 @@ function grid(data,id,origin,rects){
  f.grid=btoa(s);
 }
 
-function hall8(model){
- const {part,box,cut,remove}=room(model,'inside8f1',h8);
- const white='geometry_379_1',stone='geometry_219_5',metal='geometry_387_1',floor='geometry_376_1',dark='geometry_900';
- // The sloped outdoor fill otherwise crosses the lift approach in flight.
- cut(model.getObjectByName('H8_1F_preserved_exterior_infill'),[4.5,10.98,.002,3.22,-1.03,1.95]);
- const keys=(i,j)=>series(i,j).map(n=>'geometry_'+n+'_1');
- // V09 1.9–9.1 s, photos 79–81. The locker wall steps back into a
- // passage. The hydrant is on the short wall beside the restroom turn.
- cut(stone,[8.24,8.99,-.05,3.24,1.86,2.01]);
- cut('geometry_152_5',[8.54,10.1,-.02,3.3,1.22,1.62]);
- cut('geometry_366_1',[4.48,8.4,-.05,3.25,.05,2.05]);
- remove('geometry_381_1','geometry_412_1',853);
- part([...keys(377,379),'geometry_380',...keys(383,395),'overhead_396','overhead_397',...keys(398,400),401,402,...series(854,863)],shift(-1.23,0,0));
- part(keys(403,406),shift(-3.8,0,-.31));
- part(keys(407,408),shift(-1.23,0,0));
- part(['geometry_158_5','geometry_225_5','geometry_226_5','geometry_227_5'],turn(8.67,.6,Math.PI/2,6.84,-1.39));
- part(['geometry_157_4','geometry_302_3'],turn(8.72,1.12,-Math.PI/2,8.83,-.93));
- box(floor,4.43,10.85,-1.14,1.9,-.09,.002);
- box(white,4.42,4.55,.12,1.99,0,3.17);
- box(white,4.42,8.87,1.87,2,0,3.17);
- box(white,6.44,7.39,-1.14,-.99);
- box(white,6.44,6.58,-1.14,-.24);
- box(white,8.53,10.89,-1.14,-.99);
- box(white,7.27,7.39,-2.38,-1);
- box(white,7.28,8.6,-2.46,-2.34);
- box(white,8.5,8.62,-2.38,-1);
- box(floor,7.34,8.58,-2.42,-1.1,-.09,.002);
- box(white,7.3,8.58,-2.45,-1.13,2.76,2.88);
- box(white,9.23,10.9,-1.05,-.7);
- box(white,4.42,10.99,-1.16,2,2.76,2.88);
- // The offset WC entrances and the steel access door at the end of the return.
- box('geometry_899',7.49,8.41,-2.338,-2.3,.02,2.16);
- box(metal,7.52,8.38,-2.3,-2.28,.02,2.11);
- box(metal,7.55,7.7,-2.28,-2.21,.92,.97);
- box('geometry_407_1',7.68,8.2,-.88,-.6,.003,.02);
- for(const x of [7.26,8.72]){
-  box(dark,x-.085,x+.085,-.99,-.97,1.36,1.55);
-  // Paired restroom pictograms on the two returns beside the hydrant.
-  for(const c of [x-.036,x+.036]){
-   box(white,c-.013,c+.013,-.97,-.965,1.494,1.52);
-   box(white,c-.022,c+.022,-.97,-.965,1.43,1.486);
-   for(const u of [c-.012,c+.012])box(white,u-.007,u+.007,-.97,-.965,1.39,1.432);
+// Preserve the original glass, frames and lettering when the export has
+// combined fixed walls and movable doors into the same material batches.
+function splitLeaves(node,group,origin,keys,names,select){
+ const inv=frame(origin).invert(),p=new Vector3(),v=new Vector3();
+ const leaves=names.map(name=>{
+  const leaf=new Group();leaf.name=name;group.add(leaf);return leaf;
+ });
+ for(const key of keys){
+  const o=node('geometry_'+key),g=o.geometry,idx=g.index.array,m=inv.clone().multiply(o.matrixWorld);
+  const fixed=[],moving=leaves.map(()=>[]);
+  for(let k=0;k<idx.length;k+=3){
+   p.set(0,0,0);
+   for(let j=0;j<3;j++)p.add(v.fromBufferAttribute(g.attributes.position,idx[k+j]));
+   p.divideScalar(3).applyMatrix4(m);
+   const dst=moving[select(key,p)]??fixed;
+   dst.push(idx[k],idx[k+1],idx[k+2]);
   }
+  if(fixed.length)o.geometry=g.clone().setIndex(fixed);
+  else o.removeFromParent();
+  moving.forEach((indices,j)=>{
+   if(!indices.length)return;
+   const mesh=new Mesh(undefined,o.material);mesh.name=leaves[j].name+'_'+key;
+   for(const [k,a] of Object.entries(g.attributes))mesh.geometry.setAttribute(k,a);
+   // The software renderer transforms every vertex in each moving buffer.
+   mesh.geometry=mesh.geometry.setIndex(indices).toNonIndexed();
+   mesh.matrix.copy(m);mesh.matrixAutoUpdate=false;
+   leaves[j].add(mesh);
+  });
  }
- box('geometry_899',6.413,6.44,-1.13,-.32,1.04,2.08);
- box('geometry_404_1',6.403,6.413,-1.1,-.35,1.07,2.05);
- box(white,10.83,11.01,-1.05,.13,0,2.76);
+}
+
+const hall8Corridor=[[-25.69,.87],[-27.55,.77]];
+// Lift openings in the local ground floor frame. The two approaches
+// around the auditorium stair are perpendicular in V12 02:17–02:26.
+const lifts=[
+ [6.38,.86,Math.PI,'서브웨이 맞은편'],[-3.94,-39.24,Math.PI,'강당 쪽 창가'],
+ [-5.61,-36.67,Math.PI/2,'강당 쪽 계단'],[-6.59,-27.68,Math.PI,'강당 쪽 복도']
+];
+const liftPose=([x,z,a])=>turn(0,0,a,x,z);
+function windowGlass(mesh){
+ const glass=mesh.material.clone();
+ glass.transparent=true;glass.opacity=.26;glass.depthWrite=false;
+ return glass;
+}
+function hall8(model){
+ const {part,box,cut,remove,group,node}=room(model,'inside8f1',h8);
+ const white='geometry_378_1',stone='geometry_219_5',metal='geometry_387_1',floor='geometry_376_1',dark='geometry_900';
+ const keys=(i,j)=>series(i,j).map(n=>'geometry_'+n+'_1');
+ const tactile=node('geometry_407_1').material;
+ const cabin=[...keys(377,378),...keys(383,395),'overhead_396','overhead_397',...keys(398,400),401,402,...series(854,863)];
+ for(const [i,lift] of lifts.entries()){
+  const m=liftPose(lift);
+  part(cabin,m.clone().multiply(shift(-12.07,0,-.74)),i!==0);
+  for(const j of [0,1]){
+   const panel=box(metal,-.055,-.015,j?0:-.49,j?.49:0,.02,2.135);
+   panel.applyMatrix4(m);panel.name='Door_h8_lift_'+i+'_'+j;
+  }
+  const pad=box(tactile,-.79,-.5,-.3,.3,.004,.018);
+  pad.applyMatrix4(m);
+ }
+ // V09 0–8 s. Turn right past the stairs: the noticeboard continues
+ // to the car on the right, the hydrant and offset WC screens are left.
+ cut(model.getObjectByName('H8_1F_preserved_exterior_infill'),[4.5,10.98,.002,3.22,-1.03,1.95]);
+ const exterior=model.getObjectByName('DMU_EXTERIOR');
+ for(const tag of ['168_168_156','204_192_180'])
+  cut(exterior.getObjectByName('exterior_'+tag+'@1'),[4.59,6.5,.002,2.8,-.12,1.86]);
+ cut(stone,[8.24,8.99,-.05,3.24,1.86,2.01]);
+ cut('geometry_152_5',[8.54,10.97,-.02,3.3,-1.2,1.87]);
+ cut('geometry_366_1',[4.48,8.4,-.05,3.25,.05,2.05]);
+ cut('geometry_371_1',[9.2,11,-.01,2.77,-1.12,.62]);
+ remove('geometry_381_1','geometry_412_1',853,'geometry_379_1',380,...keys(407,408));
+ part(keys(403,406),turn(10.68,-.67,-Math.PI/2,8.56,-.66));
+ part(['geometry_158_5','geometry_225_5','geometry_226_5','geometry_227_5'],turn(8.67,.6,Math.PI/2,8.37,-1.4));
+ part(['geometry_157_4','geometry_302_3'],turn(8.72,1.12,Math.PI,10.75,1.3));
+ box(floor,4.43,10.85,-1.16,1.9,-.09,.002);
+ box(white,4.42,10.99,-1.16,2,2.76,2.88);
+ box(white,4.42,4.55,.03,1.99,0,3.17);
+ box(white,4.42,10.98,1.87,2,0,3.17);
+ box(white,4.43,6.32,-.26,-.13);
+ box(white,6.26,6.39,-1.6,.34,0,2.76);
+ box(white,6.26,6.39,1.38,1.9,0,2.76);
+ box('geometry_899',6.39,6.411,-1.55,-.19,1.02,2.04);
+ box('geometry_404_1',6.411,6.42,-1.52,-.22,1.05,2.01);
+ box(white,8.55,10.91,-1.16,-1.03);
+ box(white,8.55,8.7,-1.15,-.2);
+ box(white,8.54,10.32,.77,.9);
+ box(white,10.83,10.98,-1.14,1.92);
+ box(white,9.37,9.49,.89,1.16);
+ box('geometry_899',10.81,10.83,-.83,.41,.005,2.18);
+ box(metal,10.79,10.81,-.8,.38,.02,2.14);
+ for(const z of [-.27,.83]){
+  box(dark,8.525,8.55,z-.097,z+.097,1.36,1.55);
+  for(const c of [z-.036,z+.036]){
+   box(white,8.52,8.525,c-.013,c+.013,1.494,1.52);
+   box(white,8.52,8.525,c-.022,c+.022,1.43,1.486);
+   for(const u of [c-.012,c+.012])box(white,8.52,8.525,u-.007,u+.007,1.39,1.432);
+  }
+  box(tactile,7.91,8.2,z+.25,z+.78,.003,.019);
+ }
  // V12 1:58–2:47. The chairs face the auditorium. The glazed doors
  // and the low cart are along the display wall, perpendicular to them.
+ const doorGlass=windowGlass(node('geometry_40_6'));
+ for(const k of ['geometry_40_6','geometry_43_6'])node(k).material=doorGlass;
  const side=turn(0,-36.72,-Math.PI/2,3.78,-36.72);
  part(['39_6','40_6','41_6','42_6','43_6','44_6','45_5',...series(133,137).map(n=>n+'_5'),'138_5','139_5','145_5',...series(220,224).map(n=>n+'_5'),'257_3','258_3','277_3',...series(726,731)].map(s=>typeof s==='string'?'geometry_'+s:s),side);
+ for(const [j,ids] of [['40_6','41_6','42_6'],['43_6','44_6','45_5']].entries()){
+  const pivot=new Group();pivot.name='Door_h8_stair_'+j;group.add(pivot);
+  pivot.add(...ids.map(k=>node('geometry_'+k)));
+ }
  part(series(868,889),shift(1.72,0,-36.65).multiply(new Matrix4().makeScale(.87,1,1)).multiply(turn(0,-33.8,-Math.PI/2,0,0)));
  part([899,900],turn(.68,-36.6,-Math.PI/2,3.71,-35.99));
  remove('geometry_141_5',890,892);
@@ -112,32 +170,52 @@ function hall8(model){
  box(stone,3.71,3.85,-29.96,-29.16);
  box(stone,3.71,3.85,-36.72,-29.16,3.04,5.9);
  box(stone,-.19,.13,-31.9,-31.49,0,5.88);
- // The white return and second lift are beside the stair, across from
- // the seats, with the glazed corridor returning towards the street.
- cut(stone,[-4.12,-3.92,-.05,3.05,-33.75,-29.17]);
- // The path to the lift goes behind the stairs, never over the planter.
- cut(stone,[-.14,.15,-.01,3.05,-36.64,-33.87]);
- box(floor,-9.42,-3.95,-33.82,-26.15,-.09,.003);
- box(floor,-6.68,.01,-36.73,-33.79,-.09,.003);
- box(white,-6.8,.03,-36.8,-36.64);
- box(white,-6.8,-6.65,-36.76,-33.78);
- box(white,-6.75,.02,-36.78,-33.8,3.02,3.15);
+ // The passage parallel to the hall has a pair at each end of the vestibule.
+ for(const [i,[z,width]] of hall8Corridor.entries()){
+  splitLeaves(node,group,h8,series(800+i*6,802+i*6),[0,1].map(j=>'Door_h8_corridor_'+i+'_'+j),(key,p)=>{
+   if(p.y<2.11&&Math.abs(p.x-5.26)<width-.005)return Number(p.x>5.26);
+  });
+ }
+ for(const k of [stone,'geometry_148_5'])cut(k,[4.36,6.16,.001,2.41,-29.38,-28.99]);
+ box(floor,3.96,6.56,-29.32,-27.62,-.09,.001);
+ box(white,3.84,3.96,-29.16,-27.6,0,2.77);
+ box(white,6.56,6.66,-29.16,-27.6,0,2.77);
+ box(white,3.96,6.56,-29.16,-27.62,2.69,2.77);
+ // V12 02:16–02:29. The path passes behind the planter, with a
+ // separate window bay beyond the cross passage and chairs on its right.
+ cut(stone,[-4.12,-3.92,-.05,3.05,-33.75,-29.17],[-.14,.15,-.01,3.05,-36.64,-33.87]);
+ box(floor,-9.42,-3.95,-36.76,-26.15,-.09,.003);
+ box(floor,-4.05,.01,-40.64,-33.79,-.09,.003);
+ box(white,-9.51,.02,-40.66,-33.8,3.02,3.15);
  box(white,-.13,.1,-34.09,-33.73,0,3.03);
- box(white,-9.5,-6.66,-33.87,-33.75);
- box(white,-9.51,-9.39,-33.82,-26.07);
- box(white,-9.41,-6.61,-30.77,-26.12);
- // V12 02:16–02:29. A second lift faces the stairs across the corner
- // from the one on the long side. The glazed passage continues past both.
+ box(white,-.13,.04,-40.65,-36.64);
+ box(white,-9.51,-9.39,-36.77,-26.07);
+ box(white,-9.51,-6.13,-36.8,-36.64);
+ box(white,-5.09,-3.94,-36.8,-36.64);
+ box(white,-9.51,-3.94,-36.8,-36.64,2.15,3.04);
+ box(white,-6.64,-6.5,-38.55,-36.77);
+ box(white,-6.64,-4.02,-38.58,-38.46);
+ box(white,-4.07,-3.94,-38.72,-36.7);
+ box(white,-4.07,-3.94,-40.68,-39.76);
+ box(white,-4.07,-3.94,-39.76,-38.72,2.15,3.05);
+ box('geometry_168_5',-4.05,-.11,-40.64,-40.6,.09,2.78);
+ for(const x of [-4.05,-2.75,-1.45,-.15])box(metal,x-.03,x+.03,-40.68,-40.55,0,2.82);
+ for(const y of [0,1.04,2.74])box(metal,-4.05,-.11,-40.68,-40.55,y,y+.09);
+ box(white,-4.05,-.11,-40.68,-40.55,2.83,3.04);
+ part([868,869,870,874,875,876,880,882,883,886,887],turn(0,-32.18,Math.PI,-.16,-39.29),true);
+ part(keys(403,406),turn(10.68,-.67,0,-4.42,-36.65),true);
+ box('geometry_899',-3.94,-3.91,-38.23,-37.19,.28,2.13);
+ box(metal,-3.91,-3.89,-38.2,-37.22,.31,2.1);
+ // The glazed long wing runs back towards the stores. The branch on
+ // the opposite side opens alongside the stair, behind the white core.
+ box(white,-9.41,-6.61,-30.77,-28.2);
+ box(white,-9.41,-6.61,-27.16,-26.12);
+ box(white,-9.41,-6.61,-28.2,-27.16,2.15,3.05);
+ box(white,-8.54,-8.41,-28.2,-27.16);
  box(white,-6.75,-6.61,-26.14,-9.52);
  box(floor,-6.74,-3.99,-26.17,-9.56,-.09,.003);
  box(white,-6.74,-3.97,-26.14,-9.52,3.02,3.15);
  box(white,-6.7,-4.01,-9.66,-9.54);
- box(white,-6.76,-6.57,-30.78,-29.99);
- box(metal,-8.15,-7,-30.85,-30.76,.012,2.15);
- box(dark,-7.583,-7.567,-30.86,-30.85,.02,2.14);
- part([...keys(377,378),...keys(383,384),...keys(387,390),'geometry_398_1',402],turn(12.07,.74,-Math.PI/2,-7.575,-30.81),true);
- part(keys(403,406),turn(10.68,-.67,Math.PI,-8.84,-30.83),true);
- box('geometry_407_1',-7.92,-7.24,-31.38,-31.08,.004,.021);
  box(white,-9.5,-3.93,-33.87,-26.1,3.02,3.15);
  box(white,-4.13,-3.96,-33.76,-29.12,2.76,3.05);
  box(white,-4.16,-3.94,-33.82,-33.61,0,2.82);
@@ -146,23 +224,12 @@ function hall8(model){
  for(let j=0;j<5;j++)box(metal,-3.98+j*.95,-3.92+j*.95,-33.84,-33.76,0,2.77);
  for(const y of [0,2.15,2.67])box(metal,-3.98,-.13,-33.84,-33.76,y,y+.06);
  box(white,-3.98,-.13,-33.84,-33.76,2.73,3.06);
- for(const z of [-32.95,-31.57]){
-  box('geometry_899',-9.31,-9.29,z-.018,z+.018,.12,2.62);
-  box(metal,-9.31,-9.27,z-.032,z+.032,.12,2.62);
- }
  box(white,-4.16,-3.94,-29.44,-29.13,0,2.82);
  box(white,-6.82,-6.49,-30.78,-30.64);
+ box('geometry_168_5',-9.39,-9.36,-36.6,-30.79,.12,2.62);
+ for(const z of [-35.25,-33.86,-32.47,-31.08])box(metal,-9.36,-9.32,z-.03,z+.03,.12,2.62);
+ box(metal,-9.36,-9.32,-36.62,-30.79,1.1,1.16);
  box(metal,-6.56,-6.52,-30.32,-29.56,.18,2.12);
- box('geometry_168_5',-9.39,-9.36,-33.67,-30.79,.12,2.62);
- box(metal,-9.36,-9.32,-33.68,-30.79,1.1,1.16);
- part(series(868,870),shift(-8.45,0,-33.69).multiply(turn(0,-32.18,-Math.PI/2,0,0)),true);
- part(series(874,876),shift(-8.45,0,-33.69).multiply(turn(0,-32.18,-Math.PI/2,0,0)),true);
- box(metal,-9.14,-6.89,-33.51,-33.41,.06,.38);
- // Copy the actual lift door, recessed reveal, call plate and threshold.
- part([...keys(383,384),...keys(387,390),'geometry_398_1',402],turn(12.07,.74,Math.PI,-6.58,-27.68),true);
- box(metal,-6.6,-6.55,-28.24,-27.12,0,2.14);
- box(dark,-6.55,-6.54,-27.69,-27.67,0,2.13);
- box('geometry_407_1',-6.32,-6.04,-28.02,-27.33,.005,.023);
  box('geometry_899',-6.6,-6.55,-30.35,-29.45,.01,2.14);
  box(dark,-6.52,-6.51,-29.95,-29.93,.18,2.12);
  box(metal,-6.59,-6.55,-29.23,-28.78,.42,1.36);
@@ -186,25 +253,52 @@ export function fitSurvey(model){
  model.updateMatrixWorld(true);
 }
 export function fitSurveyWalk(data){
+ data.route.starts.library.p[2]=4.08;
  hall6Walk(data);
  libraryWalk(data);
  plazaWalk(data);
  groundHallWalk(data);
+ const point=(x,z)=>new Vector3(x,0,z).applyMatrix4(frame(h8)).toArray();
+ for(const [i,[z,width]] of hall8Corridor.entries()){
+  data.doors.push({id:'h8-corridor-'+i,label:'8호관 복도 유리문 '+(i+1),floor:'inside8f1',interiorOnly:true,
+   leaves:[0,1].map(j=>({node:'Door_h8_corridor_'+i+'_'+j,hinge:point(5.26+(j?width:-width),z),
+    end:point(5.26,z),angle:(j?-1:1)*Math.PI/2,top:1.36}))});
+ }
+ const cars=[];
+ for(const [i,lift] of lifts.entries()){
+  const m=liftPose(lift);
+  const pos=(x,z)=>new Vector3(x,0,z).applyMatrix4(m);
+  const at=z=>pos(-.035,z).applyMatrix4(frame(h8));
+  data.doors.push({id:'h8-lift-'+i,label:'8호관 '+lift[3]+' 승강기',floor:'inside8f1',interiorOnly:true,
+   leaves:[0,1].map(j=>{
+    const edge=at(j?.49:-.49),end=at(0);
+    return {node:'Door_h8_lift_'+i+'_'+j,hinge:edge.toArray(),end:end.toArray(),top:1.39,slide:edge.sub(end).toArray()};
+   })});
+  const a=pos(-.53,-.24),b=pos(1.31,.24);
+  cars.push([Math.min(a.x,b.x),Math.max(a.x,b.x),Math.min(a.z,b.z),Math.max(a.z,b.z),true]);
+ }
+ data.doors.push({id:'h8-stair-hall',label:'8호관 강당 계단 옆 유리문',floor:'inside8f1',interiorOnly:true,
+  leaves:[0,1].map(j=>({node:'Door_h8_stair_'+j,hinge:point(3.78,j?-30.55:-32.27),
+   end:point(3.78,-31.41),angle:(j?-1:1)*Math.PI/2,top:1.44}))});
  grid(data,'inside8f1',h8,[
-  [4.87,10.51,-.68,1.54,true],[10.52,13.75,-.71,1.92],
-  [7.67,8.19,-2.02,-.59,true],[6.1,6.82,-1.1,.06],[6.18,7.61,-2.47,-.72],[8.23,10.9,-1.13,-.72],[9,10.9,-.76,-.42],
+  [4.4,13.75,-1.16,2],[5.78,8.31,-2.8,-1.13,true],[6.7,8.24,-1.94,1.64,true],
+  [5.94,6.67,-1.83,-1.1],[7.63,8.99,-1.84,-.92],[8.12,8.79,-1.4,-.02],
+  [8.02,10.47,.05,.54,true],[8.01,9.05,1.14,1.64,true],
   [-.01,3.38,-36.32,-29.2,true],[-4,.15,-36.6,-33.5],[-.28,.38,-32.1,-31.22],[-.08,3.6,-36.77,-35.75],
-  [3.41,3.98,-36.63,-29.13],[2.92,3.78,-35.05,-33.28],
-  [-9.07,-4.25,-33.28,-29.66,true],[-6.31,-4.4,-35.6,-32.51,true],[-6.61,-6.18,-34.1,-33.41],[-6.3,.72,-36.28,-34.39,true],[-3.97,.07,-30.62,-29.18],[-9.39,-6.26,-31.02,-26],
-  [-6.23,-4.42,-30.32,-10.02,true],[-4.22,-3.82,-33.97,-33.45],[-9.25,-6.68,-33.7,-32.78],[-4.45,-3.78,-31.64,-30.98,true],
-  [7.02,8.83,-2.71,-2.1],[8.22,8.85,-2.71,-.73],[8.33,10.94,-1.34,-.72]
+  [3.41,3.98,-36.63,-29.13],[2.92,3.78,-35.05,-33.28],[3.27,4.84,-31.94,-30.88,true],
+  [-9.07,-4.35,-36.27,-31.14,true],[-9.07,.72,-36.28,-34.23,true],
+  [-3.57,-.54,-40.23,-35.8,true],[-1.11,-.14,-40.12,-37.35],
+  [-3.97,.07,-30.62,-29.18],[-9.39,-6.26,-31.12,-26],
+  [-6.23,-4.42,-31.28,-10.02,true],[-4.22,-3.82,-33.97,-33.45],[-4.45,-3.78,-32.99,-30.56],
+  [4.83,5.69,-29.72,-25.13,true],[5.73,6.05,-9.7,-7.25,true],
+  ...cars
  ]);
 }
 
 // V07 00:54–01:12. Leave the single stainless opening at each end.
 // The smaller doors on the same wall are raised utility cupboards.
 function hall6(model){
- const {cut,box,remove}=room(model,'6h-1f',h6);
+ const {cut,box,group,node}=room(model,'6h-1f',h6);
  for(const [x,z,side] of [[-13.9,-2.67,1],[-66.59,-2.43,-1]]){
   const panel=(key,u,v,w,y,Y)=>box(key,x+side*(u+v)/2-(v-u)/2,x+side*(u+v)/2+(v-u)/2,z-w,z+w,y,Y);
   cut('geometry_82_4',[x-.22,x+.22,0,2.44,z-.71,z+.71]);
@@ -213,27 +307,46 @@ function hall6(model){
   panel('geometry_185_4',.036,.048,.52,.29,2.09);
   panel('geometry_184_4',.048,.052,.009,.29,2.09);
  }
- for(const side of ['L','R'])model.getObjectByName('Door_v35_h6_west_inner_'+side).removeFromParent();
- remove('geometry_93_5');
- // The glazed inner screen bisected the open landing. Clear its lintel,
- // floor rails and the old, wider facade still visible through the leaves.
+ // V07 30–40s. Split the two glazed pairs out of the static batches, including
+ // their lettering, pulls and meeting stiles. Leave the sidelights in place.
+ const glass=windowGlass(node('geometry_86_4'));
+ const centres=[-49.3,-44.6];
+ splitLeaves(node,group,h6,['72_5','82_4','86_4','94_5','95_5'],centres.flatMap((_,i)=>[0,1].map(j=>'Door_h6_corridor_'+i+'_'+j)),(key,p)=>{
+  const i=centres.findIndex(x=>Math.abs(p.x-x)<(key==='82_4'?.16:.898));
+  if(i>=0&&Math.abs(p.z-1.4)<.055&&p.y>0&&p.y<2.178)return 2*i+Number(key!=='95_5'&&p.x>centres[i]);
+ });
+ for(const leaf of group.children)if(leaf.name.startsWith('Door_h6_corridor_')){
+  for(const m of leaf.children)if(m.material===node('geometry_86_4').material)m.material=glass;
+ }
+ // The fixed window between the pairs is set in the maple wall at sill height.
+ cut('geometry_86_4',[-48.405,-45.495,.88,2.2,1.36,1.44]);
+ box(glass,-48.36,-45.54,1.39,1.41,.89,2.18);
+ for(const [y,Y] of [[.105,.89],[2.18,2.82]])box('geometry_88_4',-48.36,-45.54,1.325,1.34,y,Y);
+ for(const y of [.89,2.14])box('geometry_82_4',-48.36,-45.54,1.31,1.46,y,y+.04);
+ // V07 57–69s. Keep the inner glazed vestibule and its own door bank.
+ // Only the old, wider exterior opening overlaps the court doors.
  for(const key of ['82_4','84_4','85_4','86_4','92_5'])cut('geometry_'+key,
-  [-79.15,-71.27,-.005,3.38,5.73,6.08],[-77.07,-72.54,.003,3.5,8.75,9.16]);
+  [-77.07,-72.54,.003,3.5,8.75,9.16]);
  const ext=model.getObjectByName('DMU_EXTERIOR');
  for(const c of ['108_132_144','192_180_168','72_72_72','168_180_180']){
   cut(ext.getObjectByName('exterior_'+c+'@1'),[-77.07,-72.54,.008,3.49,8.7,9.27]);
  }
  // Original photograph of the court: four leaves, narrow lights and a recessed
- // surround. Tie each jamb into the slab rather than the former inner screen.
+ // surround. Tie each jamb into the slab.
  for(const x of [-77.03,-76.72,-74.92,-73.12,-72.54])box('geometry_82_4',x-.027,x+.027,8.98,9.115,0,2.31);
  for(const x of [-77.12,-72.48])box('geometry_84_4',x-.06,x+.06,8.76,10.47,0,3.52);
  box('geometry_82_4',-77.16,-72.42,8.78,10.49,3.52,3.59);
 }
 function hall6Walk(data){
  const nav=data.worldNav;
- data.doors=data.doors.filter(d=>d.id!=='h6-west-inner');
- nav.portals=nav.portals.filter(p=>p.id!=='h6-west-inner');
- grid(data,'6h-1f',h6,[[-78.8,-71.61,5.12,6.73,true],[-76.38,-73.44,7.24,8.69,true]]);
+ for(const [i,cx] of [-49.3,-44.6].entries()){
+  const point=(x,z=1.4)=>new Vector3(cx+x,0,z).applyMatrix4(frame(h6)).toArray();
+  const bank={id:'h6-corridor-'+i,label:'6호관 복도 유리문 '+(i+1),floor:'6h-1f',interiorOnly:true,
+   outside:point(0,.6),inside:point(0,2.2),leaves:[0,1].map(j=>({node:'Door_h6_corridor_'+i+'_'+j,
+    hinge:point(j ? .9 : -.9),end:point(0),top:14.91,angle:(j?1:-1)*Math.PI/2}))};
+  data.doors.push(bank);nav.portals.push({...makePortal(bank),standOutside:bank.outside,standInside:bank.inside});
+ }
+ grid(data,'6h-1f',h6,[[-76.38,-73.44,7.24,8.69,true]]);
  const right=data.doors.find(d=>d.id==='h6-court');
  for(const [i,cx] of [-74.02,-75.82].entries()){
   const point=(u,d,y=0)=>new Vector3(cx+u,y,9.03+d).applyMatrix4(frame(h6)).toArray();
@@ -256,7 +369,7 @@ function library(model){
  cut('geometry_113_5',[34.9,35.94,-.03,1.05,-17.57,-15.94],[20.48,21.94,-.03,1.05,-22.67,-20.7]);
  remove('geometry_133_7','geometry_134_7','geometry_135_7');
  part(desk,turn(35.42,-16.75,0,21.22,-21.6),true);
- part(desk,turn(35.42,-16.75,Math.PI/2,35.4,-16.71));
+ part(desk,turn(35.42,-16.75,-Math.PI/2,35.4,-16.71));
  for(const [x,z,w,d] of [[21.22,-21.6,.45,.74],[35.4,-16.71,.74,.45]])
   for(const u of [x-w,x+w])for(const v of [z-d,z+d])box('geometry_113_5',u-.028,u+.028,v-.028,v+.028,0,.95);
 

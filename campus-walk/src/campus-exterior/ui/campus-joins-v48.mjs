@@ -9,6 +9,10 @@ const hall1Doors=[47.85,61.02,13.51,16.49,-27.92,-26.88];
 const hall6Vestibule=[-71.05,-69.36,12.72,16.05,-106.47,-103.85];
 const hall4Landing=[-55.84,-53.96,15.09,16.43,-86.44,-86.37];
 const joins=[
+ // Remnants of the fixed thresholds and pull on the original exterior.
+ [['168_168_156'],[[41.39,43.27,.035,2.18,-11.4,-11.12]]],
+ [['132_120_120'],[[33.34,35.52,.065,2.18,.81,1.09]]],
+ [['84_96_96'],[[-70.62,-70.25,13.54,13.94,-105.28,-104.90]]],
  // Hall 1 and library (V02, V14). Exterior returns continued across
  // the ground floor passage, the terrace entrance and the side of the hall.
  [cladding,[

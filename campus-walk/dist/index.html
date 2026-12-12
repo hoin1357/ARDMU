@@ -53,10 +53,10 @@
   </div>
   <div id="flightControls" class="flight-controls" role="group" aria-label="비행 조작" hidden>
     <div id="flightVertical" class="flight-vertical" hidden>
-      <button type="button" data-flight-dir="up" aria-keyshortcuts="R">↑ 상승</button>
-      <button type="button" data-flight-dir="down" aria-keyshortcuts="F">↓ 하강</button>
+      <button type="button" data-flight-dir="up" aria-keyshortcuts="Space">↑ 상승</button>
+      <button type="button" data-flight-dir="down" aria-keyshortcuts="Shift">↓ 하강</button>
     </div>
-    <button type="button" id="toggleFlight" aria-pressed="false" aria-keyshortcuts="Space">비행</button>
+    <button type="button" id="toggleFlight" aria-pressed="false" aria-keyshortcuts="Space X">비행</button>
   </div>
   <button type="button" id="toggleAvatar" aria-pressed="false" class="avatar-toggle" hidden>동그래로 걷기</button>
   <button type="button" class="door-action" id="doorAction" hidden>문 열기</button>
@@ -66,7 +66,7 @@
   <div class="selectwrap" id="orbitSelect"><label for="building">건물 바로 보기</label><select id="building" disabled><option value="all">캠퍼스 전체</option></select></div>
   <div class="selectwrap" id="walkSelect" hidden><label for="walkStart">출발 위치</label><select id="walkStart" aria-label="출발 위치"></select></div>
   <div class="actions"><button id="toggleWalk" aria-pressed="false" disabled>1인칭 걷기</button><button id="all" disabled>전체 보기</button><button id="tags" aria-pressed="true" disabled>건물 이름</button></div>
-  <span class="keyhelp">E 문 열기 · Space 비행/착지</span>
+  <span class="keyhelp">E 문 열기 · Space 상승 · Shift 하강 · X 착지</span>
 </footer>
 <details class="credits"><summary>모델 안내 · 지도: © OpenStreetMap 기여자 외</summary>
 <p>문 앞에서 E를 누르거나 화면의 문 열기를 눌러. 건물 안팎은 한 모델이야. 출발 위치의 층별 검토는 해당 층을 바로 보는 기능이고, 새 계단이나 승강기 연결은 아니야. 2·5·7호관은 외부만 볼 수 있어.</p>
@@ -76,5 +76,5 @@
 </details>
 </main>
 <noscript>3D 캠퍼스를 보려면 자바스크립트를 켜줘.</noscript>
-<script defer src="./app.js?v=unified-v49"></script>
+<script defer src="./app.js?v=unified-v50"></script>
 </body></html>

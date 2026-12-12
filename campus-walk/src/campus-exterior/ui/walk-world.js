@@ -124,10 +124,12 @@ export function extendWorldWalk(exterior,data,opts={}){
    ['1h-1f',.03,'review-hq-atrium','1호관 1층 · 함께 확인한 홀',49.03,-12.55,Math.atan2(2.88,3.065),.40],
    ['1h-1f',.03,'review-hq-lounge','1호관 1층 · 검정 의자 라운지',61.83,-22.05,2.69194102,.06],
    ['1h-4f',13.5151,'review-hq-service','1호관 4층 · 학생서비스센터',54.5,-22.7,Math.PI],
+   ['lib-4f',13.03754,'review-lib4-desk','도서관 4층 · 1호관 쪽 데스크',35.4,-14.4,0,-.36],
+   ['6h-1f',12.73,'review-h6-glass','6호관 1층 · 복도 유리문',-117.556,-116.456,3.135,-.18],
    ['inside8f1',-.75,'review-h8-lobby','8호관 1층 · 기존 로비부터 보기',-103.909,-43.559,.2269,.04],
-   ['inside8f1',-.75,'review-h8-street-lift','8호관 1층 · 서브웨이 맞은편',-98.303,-36.948,1.095],
+   ['inside8f1',-.75,'review-h8-street-lift','8호관 1층 · 서브웨이 맞은편',-96.963,-41.637,3.28,-.14],
    ['inside8f1',-.75,'review-h8-stair','8호관 1층 · 강당 앞 큰 계단',-97.003,-64.584,.027],
-   ['inside8f1',-.75,'review-h8-hall-lift','8호관 1층 · 강당 쪽 승강기',-102.174,-72.50,-2.185]
+   ['inside8f1',-.75,'review-h8-hall-lift','8호관 1층 · 강당 쪽 승강기',-98.618,-74.614,.058,-.135]
  ]){
   const y=floors.get(id)?.sample(x,z),r=region(id);
   if(!nearY(y,level,.16))continue;
