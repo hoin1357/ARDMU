@@ -69,6 +69,7 @@ function setupEvening(update){
  const button=$('timeOfDay');
  function apply(evening){
   scene.userData.evening=evening;
+  if(!scene.userData.nightGame)document.querySelector('a.seal').href=evening?'../?time=evening':'../';
   document.body.classList.toggle('evening',evening);
   button.querySelector('span').textContent=evening?'낮':'저녁';
   button.title=button.querySelector('span').textContent+'으로 전환';

@@ -121,6 +121,7 @@ export function createNightHud(viewport,action,settings){
  <div class="ng-off"></div>
  <div class="ng-sub" aria-live="polite"></div>
  <div class="ng-cover">
+  <a class="ng-home" href="../">← PLAY DMU 홈</a>
   <div class="ng-title">
    <small>동양미래대학교 <time>00:49</time></small>
    <div class="ng-heading"></div>
@@ -148,6 +149,7 @@ export function createNightHud(viewport,action,settings){
   </section>
  </div>`;
  viewport.append(root);
+ root.querySelector('.ng-home').href=document.querySelector('a.seal').href;
  const el=k=>root.querySelector('.ng-'+k),hand=el('hand'),screen=el('screen'),content=el('content'),tabs=el('tabs');
  const rig=createPhoneHand(el('grip'),screen);
  let angle=0,glow=0;

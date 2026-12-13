@@ -262,6 +262,9 @@ body.night-game{background:#020407;color:#eff6fd}
 .ng-cover,.ng-settings{display:flex;align-items:center;background:linear-gradient(90deg,#030609e8 0%,#05090db0 29%,transparent 77%),linear-gradient(0deg,#0506089c,transparent 31%);pointer-events:auto;padding:5vh 8vw;overflow:auto}
 #night:not(:is([data-view=loading],[data-view=title],[data-view=caught],[data-view=over])) .ng-cover{display:none}
 .ng-cover{animation:ng-appear .92s both}
+#night .ng-home{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(3vw,env(safe-area-inset-right));padding:12px;color:var(--ng-ash);font:600 13px/1.5 system-ui,sans-serif;letter-spacing:.02em;background:#080e1670;border:0;border-radius:8px}
+#night .ng-home:hover,#night .ng-home:focus-visible{background:#172432}
+#night:not([data-view=title]) .ng-home{display:none}
 @keyframes ng-appear{from{opacity:0}to{opacity:1}}
 .ng-title{margin:auto 0;text-shadow:0 1px 10px #030508}
 .ng-title small,.ng-settings small{display:flex;align-items:center;gap:1.45em;color:#ddd9d0ce;font-size:clamp(11px,.96vw,16px);letter-spacing:.19em;font-weight:500}

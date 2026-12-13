@@ -611,7 +611,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(night&&!night.locked&&e.target.closest('[data-do]'))getStage()?.focus({preventScroll:true});
  });
  document.addEventListener('keydown',e=>{
-  if(viewport.dataset.state!=='ready')return;
+  if(viewport.dataset.state!=='ready'||e.target.tagName==='A')return;
   const sneak=night&&e.ctrlKey&&/^((Control|Shift)(Left|Right)|Key[WASDE]|Arrow(Up|Down|Left|Right))$/.test(e.code);
   if(night&&!e.altKey&&(!e.ctrlKey||sneak)&&!e.metaKey){
    if(night.key(e))return;
@@ -720,12 +720,12 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   }else exit();
   if(old.label)getStage()?.setAttribute('aria-label',old.label);else getStage()?.removeAttribute('aria-label');
   const url=new URL(old.url);
-  if(url.searchParams.get('mode')==='night')url.searchParams.delete('mode');
+  if(url.searchParams.get('mode')==='night')url.searchParams.set('mode','orbit');
   history.replaceState(null,'',url);
   if(rig.active()&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   getStage()?.focus({preventScroll:true});
  }
- gameButton.addEventListener('click',()=>startNight());
+ gameButton.addEventListener('click',()=>startNight(true));
  async function bindModel(model,pause){
   worldModel=model;
   if(!nav||!rig)return false;
