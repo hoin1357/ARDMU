@@ -81,9 +81,23 @@ export function fitH1Lobby(model,{box,cut,group}){
 }
 
 export function fitH1LobbyWalk(data){
+ // V27 16–19 s. The fire door stands open on the right. Reserve its
+ // footprint, and stop on the landing before the unregistered flights.
+ (data.worldNav.floors['1h-1f'].walkBlocks??=[]).push({
+  id:'h1-east-stair-leaf',bounds:[82.235,-29.49,83.103,-28.64],radius:.2,low:0,high:.38
+ });
  // Keep clearance at the new edges, including the bins in the second bay.
  grid(data,'1h-1f',[0,.03,0],[
+  [79.997,83.58,-37.1,-29.64],[81.43,81.998,-30.02,-29.03,true],
   [52.92,53.73,-17.08,corner-.26,true],[75.9,face-.27,-22.75,-21.3,true],
   ...bays.map(([lo,hi],k)=>[76.06,back-.34,lo+(k ? .67 : .34),hi-.34,true])
+ ]);
+ // V01 24–28 s. Open only the landing, not the lower stairwell or the
+ // upper landing above it. Leave room to continue east towards 401.
+ (data.worldNav.floors['1h-4f'].walkBlocks??=[]).push({
+  id:'h1-fourth-stair-leaf',bounds:[74.794,-29.039,75.601,-28.35],radius:.2,low:13.5,high:13.88
+ });
+ grid(data,'1h-4f',[0,13.5151,0],[
+  [74.084,74.556,-29.64,-28.604,true],[73.4,75.531,-31.172,-29.435,true]
  ]);
 }

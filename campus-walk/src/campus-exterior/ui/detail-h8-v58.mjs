@@ -1,8 +1,10 @@
+import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial} from 'three';
 import {details} from './detail-kit-v58.mjs';
 import {h8} from './survey-fit-v49.mjs';
+import {westStops} from './lift-west-v59.mjs';
 
 export function detailH8(model){
- const {box,sign,tileGrid,finish}=details(model,'inside8f1',h8);
+ const {box,sign,tileGrid,finish,group}=details(model,'inside8f1',h8);
  const front=Math.PI,side=-Math.PI/2,ink=0x252934,paper=0xf4f3ea,blue=0x184883,red=0xa72c39,steel=0x878c91;
 
  // P71, P75, P79. Continue the square joints through the two lobbies,
@@ -42,6 +44,34 @@ export function detailH8(model){
  for(const [size,color,depth] of [[1.128,0xddec66,.61],[.685,0x67f1d8,.616],[.324,ink,.622]])
   sign(-1.384,3.431,-9-depth,front,size,size,'●',color);
  sign(-3.758,2.829,-17.02,-side,.685,.231,'강  당',ink);
+ // V12 1:40–1:45. Each painted band belongs to a moving glass leaf.
+ for(const [id,x] of [['left',-1.86],['right',.405]])for(const i of [0,1]){
+  const door=floor.getObjectByName('Door_h8-hall-'+id+'_'+i);
+  sign(x+(i?.544:-.544),1.39,-9.146,0,.69,.081,'DONGYANG MIRAE',paper,null,door);
+  sign(x+(i?.544:-.544),1.333,-9.146,0,.48,.039,'U N I V E R S I T Y',paper,null,door);
+ }
+ // V12 1:56 and 2:51. The freestanding programme is in the final
+ // recessed bay. Only the heading is legible from the hall.
+ programme(box,sign);
+ // V12 2:44. The planter has a dark reveal beneath a projecting stone cap.
+ box(0x48403c,-3.712,-.14,-29.49,-29.37,.248,.268);
+ box(0xb7ab9d,-3.719,-.134,-29.49,-29.36,.268,.287);
+ // The short return stops at the first riser. Only the far end wraps
+ // around the landing.
+ for(const [x,z] of [[-3.665,-30.604],[-.185,-32.01]]){
+  box(0x48403c,x-.057,x+.057,z,-29.49,.248,.268);
+  box(0xb7ab9d,x-.06,x+.06,z,-29.49,.268,.287);
+ }
+ // V12 2:34. Both flights have ten 152 mm rises. The first edge
+ // is yellow and the remaining non-slip strips are dark graphite.
+ for(let i=0;i<10;i++){
+  const x=-3.797+.308*i,u=-.663-.308*i,y=.152*(i+1);
+  box(i?0x373638:0xd6a640,x,x+.033,-31.755,-30.685,y+.002,y+.005);
+  box(0x373638,u-.033,u,-32.915,-31.845,y+1.522,y+1.525);
+ }
+ box(0x836957,-1.27,-.183,-32.026,-31.986,.241,1.345);
+ for(const key of ['897','898'])floor.getObjectByName('geometry_'+key).visible=false;
+ atriumGarden(group,box);
  // P77. A small no-entry disc and two lines on each centre leaf.
  for(const z of [-16.45,-17.97]){
   sign(-5.986,1.51,z+.038,-side,.074,.074,'⊖',red);
@@ -119,8 +149,8 @@ export function detailH8(model){
   box(z<1.4?red:blue,5.593,5.598,z+.012,z+.196,1.477,1.506);
  }
  for(const [z,label] of [[1.47,'MEN'],[3.28,'WOMEN']])sign(8.238,1.398,z,side,.128,.028,label,paper);
- // Both recessed cabinets have the same arrangement turned a quarter turn.
- for(const [x,z,a] of [[8.217,1.088,side],[-5.312,-36.587,0]]){
+ // V12 1:58. A third cabinet sits below the notice beside the timeline.
+ for(const [x,z,a] of [[8.217,1.088,side],[-5.312,-36.587,0],[3.658,-29.593,side]]){
   function panel(col,u,y,w,h,d=.012){
    const cx=x+Math.cos(a)*u+Math.sin(a)*d/2,cz=z-Math.sin(a)*u+Math.cos(a)*d/2;
    box(col,cx-w/2,cx+w/2,cz-d/2,cz+d/2,y-h/2,y+h/2).rotation.y=a;
@@ -129,9 +159,11 @@ export function detailH8(model){
   panel(ink,0,1.084,.561,.007,.016);
   panel(ink,-.213,.695,.017,.115,.021);
   panel(red,-.101,1.197,.092,.108,.043);
+  panel(0xdf535a,.158,1.204,.059,.058,.052);
   panel(paper,-.185,.989,.14,.138,.016);
   panel(ink,-.224,1.184,.019,.124,.024);
   sign(x+.017*Math.sin(a),.695,z+.017*Math.cos(a),a,.112,.489,'소\n화\n전',ink);
+  if(z===-29.593)continue;
   sign(x-.013*Math.sin(a),1.681,z-.013*Math.cos(a),a,.466,.044,'피난안내도',paper,red);
   for(let i=0;i<4;i++)panel(ink,-.182,1.614-i*.05,.047,.01,.005);
   panel(steel,.069,1.539,.252,.01,.005);
@@ -175,6 +207,19 @@ export function detailH8(model){
   box(paper,x-1.95,x-1.64,-27.05,-26.925,.04,2.52);
   sign(x-1.795,2.415,-27.056,front,.23,.134,'0'+(i+1),ink,paper);
   box(ink,x-2,x-1.604,-27.144,-26.958,.002,.051);
+  // V12 2:39. The dark blue facets wrap around inset screens.
+  box(0xe0e3e7,x-1.63,x+2,-26.985,-26.975,.05,2.3);
+  box(0x263c67,x+.03,x+1.23,-26.994,-26.985,.41,1.61).rotation.z=.7854;
+  for(let j=0;j<4;j++){
+   const u=x-1.455+.232*j,h=[.27,.22,.321,.186][j];
+   box(0x3c4659,u,u+.228,-26.993,-26.985,.06,h);
+   for(let k=0;k<3;k++)box(0x9bafbb,u+.01,u+.215,-26.999,-26.993,h-.03-k*.032,h-.018-k*.032);
+  }
+  box(ink,x+.303,x+.96,-27.014,-26.99,1.044,1.481);
+  box(0x353b45,x+.325,x+.938,-27.021,-27.014,1.064,1.461);
+  sign(x+.63,.934,-27.004,front,.767,.086,'DONGYANG MIRAE',paper);
+  sign(x-1.795,1.838,-27.056,front,.244,.113,'60th',blue);
+  for(let row=0;row<4;row++)box(0x596476,x-1.419,x-.56+row*.066,-26.99,-26.985,1.19-row*.062,1.207-row*.062);
   if(i!==1)continue;
   for(const u of [x-.81,x-.27,x+.27,x+.81]){
    box(0xb46539,u-.251,u+.251,-29.899,-29.378,.47,.507);
@@ -182,4 +227,103 @@ export function detailH8(model){
   }
  }
  finish();
+ // V12 0:06–0:09. Dark tiled landing, call plate, fire cabinet and notice.
+ // Work in sill coordinates to leave both the sliding leaves and glazing free.
+ const stop=westStops.find(s=>s.id==='h8-upper');
+ const upper=details(model,stop.floor,[stop.x,stop.y,stop.z,-stop.yaw*180/Math.PI]);
+ const landing=model.getObjectByName('DMU_FLOOR_inside8f4');
+ for(const id of ['19_9','20_9','44_7'])landing.getObjectByName('geometry_'+id).visible=false;
+ for(const id of ['21_8','22_9']){
+  const wall=landing.getObjectByName('geometry_'+id);
+  wall.material=wall.material.clone();wall.material.color.setHex(0x393b3b);
+ }
+ upper.box(ink,-.29,.29,.063,.078,2.161,2.262);
+ upper.box(steel,-.878,-.605,.027,.061,.928,1.493);
+ upper.box(0xeee6cf,-.867,-.616,.061,.064,.941,1.481);
+ upper.box(0xb6bab9,.632,1.02,.081,.096,.303,1.208);
+ upper.box(ink,.641,1.011,.096,.098,.989,1);
+ upper.box(paper,.651,.821,.098,.101,.843,.971);
+ upper.box(steel,.656,.683,.098,.126,.56,.705);
+ upper.box(red,.815,.908,.098,.128,1.047,1.146);
+ upper.box(red,.941,.99,.098,.132,1.106,1.159);
+ upper.box(paper,.568,.62,.033,.049,.318,.403);
+ upper.sign(.578,1.029,.084,0,.071,.074,'▼',blue,paper);
+ upper.sign(.896,.65,.1,0,.076,.39,'소\n화\n전',ink);
+ upper.tileGrid(-2.18,1.04,.06,3.21,.002,.61,.61,0x635b54,.005);
+ upper.finish();
+}
+
+function programme(box,sign){
+ const steel=0x5c6265,edge=0x959798;
+ box(0xe2ded3,-4.15,-3.19,-23.025,-19.785,.004,.008);
+ box(0x353a3e,-4.12,-3.22,-22.995,-19.815,.008,.012);
+ box(0xcdd341,-3.664,-3.63,-22.741,-20.059,.182,2.689);
+ for(const z of [-22.819,-19.981]){
+  for(const x of [-3.773,-3.635])for(const d of [-.062,.062])
+   box(steel,x-.011,x+.011,z+d-.011,z+d+.011,.012,2.725);
+  for(let i=0;i<13;i++){
+   const y=.167+.194*i;
+   box(edge,-3.641,-3.629,z-.008,z+.008,y-.115,y+.115).rotation.x=(i%2?1:-1)*.568;
+   box(steel,-3.71,-3.698,z-.006,z+.006,y-.119,y+.119).rotation.z=(i%2?1:-1)*.618;
+  }
+  for(const d of [-.09,.09])for(const y of [.021,.163])
+   box(steel,-4.001,-3.4,z+d-.011,z+d+.011,y,y+.019);
+  for(const x of [-3.991,-3.8,-3.59,-3.41])
+   box(edge,x-.012,x+.012,z-.098,z+.098,.027,.16);
+ }
+ for(const y of [.028,.147,2.704])for(const x of [-3.773,-3.635])
+  box(steel,x-.011,x+.011,-22.892,-19.908,y,y+.022);
+ for(const z of [-22.421,-21.4,-20.379]){
+  box(steel,-3.76,-3.445,z-.012,z+.012,2.693,2.718);
+  box(steel,-3.5,-3.415,z-.067,z+.067,2.655,2.722).rotation.z=.45;
+  box(0xffffde,-3.496,-3.429,z-.058,z+.058,2.64,2.655).rotation.z=.45;
+ }
+ sign(-3.625,2.542,-20.648,Math.PI/2,.963,.181,'G-valley',0x233543);
+ for(const z of [-22.047,-20.753]){
+  box(0xeff0e4,-3.631,-3.624,z-.612,z+.612,.266,2.304);
+  box(0x439da2,-3.624,-3.619,z-.56,z+.56,2.143,2.194);
+  for(let i=0;i<4;i++){
+   const y=1.78-i*.43;
+   box(i%2?0x9ebe55:0x478bb3,-3.624,-3.618,z+.463,z+.549,y,y+.308);
+   for(let j=0;j<5;j++)box(j?0xadb7b6:0x57727b,-3.624,-3.62,z-.489+(3*j+i)%4*.093,z+.393,y+.26-j*.053,y+.28-j*.053);
+  }
+ }
+ box(0x918c75,-3.619,-3.613,-22.759,-20.041,1.384,1.39);
+}
+
+// V12 2:10 and 2:44. Folded broad leaves under the flight, small ground
+// cover and clusters of pink flowers at the stone edge, in one floor mesh.
+function atriumGarden(group,box){
+ const pos=[],rgb=[],indices=[],color=new Color();
+ let seed=87;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ function leaf(x,y,z,a,l,w,h,tint){
+  const start=pos.length/3,c=Math.cos(a),s=Math.sin(a);
+  color.setHex(tint).multiplyScalar(.75+rand()*.47);
+  for(const [u,v,r] of [[0,0,0],[.41,1,.27],[.78,.68,.18],[1,0,0],[.78,-.68,.18],[.41,-1,.27],[.52,0,.4]]){
+   pos.push(x+c*u*l-s*v*w,y+h*u+r*l,z+s*u*l+c*v*w);
+   rgb.push(color.r,color.g,color.b);
+  }
+  for(let i=0;i<6;i++)indices.push(start+6,start+i,start+(i+1)%6);
+ }
+ for(let i=0;i<24;i++){
+  const x=i<16?-3.31+i*.188:-.5,z=i<16?-30.22+rand()*.32:-30.41-(i-16)*.165;
+  const h=i<16?.19+rand()*.16+Math.min(1,i/11)*.71:.57+rand()*.29;
+  box(0x425433,x-.013,x+.013,z-.013,z+.013,.22,.22+h);
+  for(let j=0;j<12;j++){
+   const l=i<16?.24+rand()*.175:.174+rand()*.093;
+   leaf(x,.22+h*(.16+.84*j/11),z,j*2.4+i,l,l*.34,rand()*.28-.17,j%2?0x264931:0x346344);
+  }
+ }
+ for(let i=0;i<74;i++){
+  const x=-3.416+rand()*3.022,z=-29.571-rand()*.412;
+  for(let j=0;j<6;j++)leaf(x,.226,z,i+j*1.047,.114+rand()*.09,.059,.052+rand()*.114,j%2?0x62834c:0x395937);
+  if(i%3===0)for(let j=0;j<5;j++)leaf(x,.368,z,j*1.256,.046,.025,.028,j%2?0xed9c9d:0xc34c64);
+ }
+ const g=new BufferGeometry();
+ g.setAttribute('position',new Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new Float32BufferAttribute(rgb,3));
+ g.setIndex(indices);g.computeVertexNormals();
+ const plants=new Mesh(g,new MeshStandardMaterial({vertexColors:true,side:DoubleSide,roughness:.81}));
+ plants.name='Hall 8 atrium planting';group.add(plants);
 }

@@ -1,4 +1,4 @@
-import {Mesh,MeshStandardMaterial,SphereGeometry,Vector3} from 'three';
+import {CylinderGeometry,Mesh,MeshStandardMaterial,SphereGeometry,Vector3} from 'three';
 
 // R12, R36, R39. The two surveyed edges stop several metres apart behind
 // the shelter. Follow both grades up to the wall at the vehicle entrance.
@@ -56,20 +56,55 @@ function frontage({box,group,block,surface}){
  for(let j=0;j<7;j++)shrub(7.84+j*.96,.32,6.28,.55,j);
 }
 
+// V02 1–8 s. The folded gates park against the banner supports. Keep the
+// sloping tactile route and the break that leads out to the terrace clear.
+function gateApproach({box,block,group}){
+ const steel=0xaba79d,trim=0x606660;
+ for(const [x,z,y,n,edge] of [[36.97,9.008,.541,12,38.25],[42.856,8.429,.666,2,43.607]]){
+  for(let i=0;i<n;i++){
+   const u=x+i*.111;
+   box('H1 folded gate',steel,u,u+.048,y+.044,y+1.258,z-.154,z+.154);
+  }
+  for(const h of [.049,1.234])box('H1 gate rail',trim,x,edge,y+h,y+h+.04,z-.18,z+.18);
+  block(x,edge,z-.166,z+.166,.02,2);
+ }
+ // V02 7.5–9.5 s. The artwork consists of solid weathered half discs.
+ // The spacing between the plates is estimated from the oblique view.
+ box('H1 sculpture bed',0x606048,36.14,38.673,.05,.505,4.835,7.398);
+ box('H1 bed edge',0xaaa293,38.673,38.74,.064,.524,4.81,7.42);
+ const rust=new MeshStandardMaterial({color:0x743b32,roughness:.47,metalness:.22});
+ const arc=new CylinderGeometry(1,1,.048,28,1,false,-Math.PI/2,Math.PI).rotateX(-Math.PI/2);
+ for(const [x,z,r,h,angle] of [[37.247,5.177,.959,1.17,0],[37.99,6.116,.917,1.423,Math.PI/2],[37.114,6.705,.994,1.064,0]]){
+  const plate=new Mesh(arc,rust);
+  plate.name='H1 terrace sculpture';
+  plate.position.set(x,.498,z);plate.scale.set(r,h,1);plate.rotation.y=angle;
+  group.add(plate);
+ }
+ box('H1 sculpture plate',steel,38.235,38.42,.506,.639,4.959,5.096);
+ box('H1 sculpture caption',trim,38.226,38.43,.639,.65,4.951,5.103);
+ for(const z of [5.009,6.09,7.171]){
+  box('H1 belt stand',steel,38.401,38.612,.505,.536,z-.106,z+.106);
+  box('H1 belt post',steel,38.491,38.523,.536,1.409,z-.016,z+.016);
+  box('H1 post cap',trim,38.478,38.536,1.338,1.46,z-.032,z+.032);
+ }
+ box('H1 guard ribbon',0xc6444b,38.501,38.515,1.366,1.43,5.037,7.143);
+ block(36.14,38.74,4.81,7.42,0,1.9);
+}
+
 // Keep the terrace planter, its shrubs and the sculpture beside the approach
 // together on the edge of the paving, clear of both door axes.
 function fitApproach(model,library,{box,block,cut}){
  const p=new Vector3();
- for(const id of ['82_6','83_6','167_6','168_6','169_6','170_6']){
+ cut(library.getObjectByName('geometry_167_6'),[37.95,.09,4.95,40.1,1.85,7.21]);
+ for(const id of ['82_6','83_6','168_6','169_6','170_6']){
   const mesh=library.getObjectByName('geometry_'+id);
   const g=mesh.geometry,pos=g.attributes.position,inv=mesh.matrixWorld.clone().invert();
-  const sculpture=id==='167_6';
   for(let i=0;i<pos.count;i++){
    p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
-   if(p.x<36.2||p.z<1.14||p.z>(sculpture?7.2:3.05))continue;
+   if(p.x<36.2||p.z<1.14||p.z>3.05)continue;
    // Leave clearance on the west side for the library terrace door.
-   p.x=sculpture?p.x-1.8:36.1+(p.x-36.23)*.6;
-   p.y+=sculpture ? .39 : .33;
+   p.x=36.1+(p.x-36.23)*.6;
+   p.y+=.33;
    p.applyMatrix4(inv);
    pos.setXYZ(i,p.x,p.y,p.z);
   }
@@ -82,7 +117,6 @@ function fitApproach(model,library,{box,block,cut}){
  }
  box('H1 terrace bed foot',0xaaa293,36.1,38.62,.04,.36,1.54,2.64);
  block(36.1,38.62,1.54,2.64,0,1);
- block(36.17,38.29,4.99,7.19,0,1.9);
  // Keep the central aisle open between the window seats and the four
  // shared tables. The terrace door has a projecting jamb on either side.
  for(const x of [33,35.69])block(x,x+.2,1.25,2.15,-.23,1.23);
@@ -101,6 +135,10 @@ export function fitHall1(model,tools){
  const library=model.getObjectByName('DMU_FLOOR_lib-1f');
  fitApproach(model,library,tools);
  frontage(tools);
+ gateApproach(tools);
+ // The exterior plinth at y=.002 spans the first-floor stairwell. Cut
+ // only its concealed horizontal patch below the descending flight.
+ cut(model.getObjectByName('exterior_192_192_192@1'),[80.23,-.004,-33.526,81.75,.009,-30.29]);
  const approach=[36.79,.02,-9.57,43.66,3.10,1.36];
  for(const name of ['geometry_96_6','geometry_98_7'])cut(library.getObjectByName(name),approach);
  for(const name of ['overhead_86_1','geometry_94_7','geometry_95_7'])

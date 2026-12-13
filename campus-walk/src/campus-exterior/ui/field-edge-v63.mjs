@@ -118,11 +118,18 @@ function well(box){
  }
 }
 
-// V06 00:38–44. Keep the apron continuous below the glazed shelter.
+// V06 00:09–17. The pitch side of the stair has a full-height screen.
 // The sign and planter mark the two sides of the access to the stands.
 function hall6Corner({box,sign},part){
  const glass=new MeshStandardMaterial({color:0x98b8bf,roughness:.28,transparent:true,opacity:.53,depthWrite:false});
  part('shelter glass',glass,-10.17,-3.32,15.427,15.468,-3.84,-.51);
+ part('shelter screen',glass,-9.94,-3.66,12.683,15.302,-.62,-.599);
+ for(let i=0;i<=12;i++){
+  const x=-9.94+6.28*i/12;
+  box(0x808787,x-.018,x+.018,-.65,-.582,12.67,15.32);
+ }
+ box(0x4c4d46,-10.047,-10.036,-.966,-.665,13.488,13.74);
+ sign(-10.051,13.614,-.815,-Math.PI/2,.27,.206,'주 의',0x923423,0xe5decf);
  for(const x of [-9.94,-3.66]){
   for(const v of [-3.48,-.82]){
    box(0x868a85,x-.068,x+.068,v-.065,v+.065,12.403,15.321);

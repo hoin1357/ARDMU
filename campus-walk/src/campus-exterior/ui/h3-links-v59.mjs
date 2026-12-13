@@ -101,15 +101,30 @@ function signs(model){
  }
  // The outer door is around the corner from the end of the hall.
  sign(-41.476,14.905,-77.28,east,.88,.224,'출구  ▶',0xffffff,0x236854);
- // P14 and P18. Keep the photographed room ranges, rather than
- // assigning a room number to a door whose plaque is out of frame.
- const low=15.365;
- for(const [x,labels] of [[-19.24,['101 ~ 105','113 ~ 114']],[28.95,['106 ~ 112']]]){
-  box(white,x-.039,x+.039,-78.419,-76.141,low,low+.271);
-  box(ink,x-.042,x+.042,-78.42,-76.14,low-.018,low);
-  for(const v of [-78.121,-76.439])box(0x7d807e,x-.013,x+.013,v-.014,v+.014,low+.271,16.18);
-  for(const side of [-1,1])for(const [i,t] of labels.entries())
-   sign(x+side*.044,low+.138,-77.28+((labels.length-1)/2-i)*1.34,side*east,.802,.197,t,ink);
+ // V31 00:01–10 and 01:13–23. Match each crossbeam to its black tile
+ // inlay. The numbers are on the ends nearest the respective rooms.
+ for(const [x,left,right] of [
+  [36.33,null,['110-1','통합공동훈련센터']],
+  [29.88,null,['110-2','컴퓨터공학부 학회실']],
+  [23.71,['107','상담실'],['111','대의원회']],
+  [-25.32,null,['114','세미나실']],
+  [-28.87,['102','전산실습실']]
+ ]){
+  box(white,x-.075,x+.075,-78.42,-76.14,15.31,16.18);
+  box(ink,x-.08,x+.08,-78.42,-76.14,15.27,15.31);
+  box(ink,x-.08,x+.08,-78.42,-76.14,13.002,13.006);
+  for(const side of [1,-1]){
+   const z=-77.28+side*1.124;
+   const label=side>0?left:right;
+   box(ink,x-.079,x+.079,z-.019,z+.019,label&&x!==23.71?15.17:13.003,15.278);
+   if(!label)continue;
+   const [number,title]=label,w=number.length>3?.494:.285;
+   for(const dir of [1,-1]){
+    const X=x+dir*.079;
+    sign(X,15.438,z-side*(.046+w/2),dir*east,w,.203,number,wine);
+    sign(X,15.425,z-side*(w+.313),dir*east,.497,.079,title,ink);
+   }
+  }
  }
  finish();
 }

@@ -36,8 +36,17 @@ function fifth(model){
  box(0x888782,2.265,2.33,.39,.463,.012,3.215);
  for(const h of [.23,1.4,2.8])box(0x675e54,2.252,2.345,.382,.47,h,h+.028);
  box(0xb4b6b4,-2.97,-2.326,.383,.455,.789,1.51);
- sign(-2.648,1.148,.46,0,.59,.625,'',paper,0xd8dae1);
- for(let i=0;i<6;i++)box(0x7d8286,-2.9,-2.53+.135*(i%2),.461,.463,.94+i*.078,.951+i*.078);
+ // V23 00:05–08. Blue floor plan below the small metal plaque.
+ sign(-2.648,1.148,.46,0,.61,.61,'',paper,0x294487);
+ sign(-2.648,1.39,.464,0,.56,.071,'5호관 층별 안내',paper);
+ for(const [a,b] of [[-2.893,-2.879],[-2.713,-2.701],[-2.59,-2.58],[-2.43,-2.414]])
+  box(0xbbc9db,a,b,.464,.468,1.068,1.298);
+ for(const y of [1.064,1.131,1.196,1.293])box(0xbbc9db,-2.892,-2.415,.465,.47,y,y+.009);
+ for(let i=0;i<3;i++)box(0xa5bbd4,-2.9,-2.53+.135*(i%2),.461,.463,.898+i*.046,.909+i*.046);
+ box(0xb8b3a6,-2.88,-2.41,.392,.431,1.613,1.85);
+ sign(-2.645,1.723,.435,0,.437,.127,'동양미래대학교',ink);
+ for(const [u,w,n] of [[-19.73,5.77,5],[-12.77,6.74,6]])
+  for(let i=0;i<n;i++)sign(u+w*(i+.5)/n,1.68,-.113,0,.426,.106,'동양미래대학교\nDONGYANG MIRAE',paper);
  for(const [i,x] of [-1.61,-.51,.95].entries()){
   const target=i<2?model.getObjectByName('Door_5h-lobby_'+i):undefined;
   sign(x,1.21,-.057,0,.59,.126,'DONGYANG MIRAE\nUNIVERSITY',paper,undefined,target);

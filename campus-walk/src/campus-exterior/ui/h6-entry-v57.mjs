@@ -73,18 +73,27 @@ export function fitH6Entrance(model,tools){
  for(const id of ['82_4','86_4','84_4','85_4','80_5','83_4','169_4'])
   cut('geometry_'+id,[-4.35,.18,-.015,3.4,-1.83,7.36]);
  cut('overhead_77',[-4.35,.18,3.3,3.4,-1.83,7.36]);
- cut('geometry_72_5',[.21,1,0,1.6,2.8,3.8]);
- for(const id of ['130_4','148_4'])cut('geometry_'+id,[-4.33,.16,-.01,1.1,6.89,7.64]);
+ // V34 00:25–34. The numbered study rooms run along the inner edge
+ // of the D screen. Their other wall carries the vestibule directory.
+ // Keep only the booth numbers here. The lift and rear lettering share
+ // this batch and are already set separately in detailH6.
+ cut('geometry_72_5',[-91,-6,0,3.4,-9,9],[.21,1,0,1.6,2.8,3.8]);
  const glass=new MeshStandardMaterial({color:0x8eb0b9,transparent:true,opacity:.2,depthWrite:false,roughness:.3});
  const metal=node('geometry_82_4').material,wall=new MeshStandardMaterial({color:0xaaa79f});
  node('geometry_87_5').material=wall;
  const charcoal=new MeshStandardMaterial({color:0x4b4e50}),stone=new MeshStandardMaterial({color:0x918a80});
  const tactile=node('geometry_114_3').material;
- for(const id of ['206_4','207_4'])node('geometry_'+id).material=glass;
- part(['72_5','203_3','204_4','205_4','206_4','207_4','208_4'].map(k=>'geometry_'+k),new Matrix4().makeTranslation(-1.3,0,0));
- box(wall,-4.48,-4.35,1.9,7.4,2.88,3.37);
- box(wall,-4.48,-4.35,6.96,7.4,0,2.89);
+ node('geometry_111_4').material=glass;
+ const frost=new MeshStandardMaterial({color:0x88938c,transparent:true,opacity:.68,depthWrite:false,roughness:.65});
+ for(const id of ['206_4','207_4'])node('geometry_'+id).material=frost;
+ part(['72_5','203_3','204_4','205_4','206_4','207_4','208_4'].map(k=>'geometry_'+k),new Matrix4().makeTranslation(-2.6,0,0));
+ box(wall,-4.48,-4.35,1.9,7.4,0,3.37);
+ box(wall,-5.73,-4.48,1.94,6.98,2.88,3.36);
+ for(const v of [3.2,4.452,5.705,6.96])box(wall,-5.68,-4.48,v-.019,v+.019,0,2.88);
  box(wall,-4.4,face(7.34),7.32,7.42,.01,3.36);
+ // The diagonal curtain wall cut also clips the triangular end of the
+ // pier. Close the gap visible through the blue six from the forecourt.
+ box(wall,-2.68,.302,7.36,7.44,.01,3.62);
 
  // The paving edge and vestibule meet exactly on the sloped jamb line.
  function slab(material,v,V,inside,y,Y){
@@ -113,7 +122,7 @@ export function fitH6Entrance(model,tools){
   }));
   parent.add(new Mesh(merged,mat));
  }
- combine(group,line);combine(group,tactile);
+ combine(group,line);combine(group,tactile);combine(group,wall);
  const facade=new Group();facade.position.x=face(0);facade.rotation.y=-Math.atan(fall);group.add(facade);
  function panel(mat,v,V,y,Y,d,D,parent=facade){
   parent.add(box(mat,d,D,v*scale,V*scale,y,Y));

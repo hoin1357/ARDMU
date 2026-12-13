@@ -15,6 +15,22 @@ export function fitH8Atm(model){
  cut('overhead_204',clip);
  for(const id of ['23_5','24_6'])cut('geometry_'+id,[.41,.967,-.02,2.72,-9.43,-8.95]);
  part(['Door_h8-hall-right_0','Door_h8-hall-right_1','geometry_23_5','geometry_24_6'],shift(right,0));
+ // V12 1:40. Extend the vertical pulls without stretching their mounting
+ // brackets. Keep each handle attached to its original moving door.
+ for(const id of ['35_6','38_4','27_5','30_6']){
+  const pull=node('geometry_'+id),point=new Vector3();
+  const inverse=pull.matrixWorld.clone().invert();
+  pull.geometry=pull.geometry.clone();
+  const p=pull.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   point.fromBufferAttribute(p,i).applyMatrix4(pull.matrixWorld);
+   point.y+=point.y-h8[1]<1.05?-.7:.132;
+   point.applyMatrix4(inverse);
+   p.setXYZ(i,point.x,point.y,point.z);
+  }
+  pull.geometry.computeBoundingBox();
+  pull.geometry.computeBoundingSphere();
+ }
  box(metal,-.775,-.68,-9.2,-9.12,0,2.7);
  box(metal,-.775,2.04,-9.19,-9.13,2.654,2.71);
  box(glass,-.775,2.04,-9.17,-9.15,2.414,2.657);
@@ -66,6 +82,8 @@ export function fitH8AtmWalk(data){
   [-.54,7.64,-9.74,-4.36,true],[-.99,-.46,-9.48,-8.84],
   [1.235,edge+.26,-9.66,-8.85],[1.76,edge+.26,-9.44,-7.24],
   [2.21,3.23,-7.45,-6.73],[3.11,4.44,-7.45,-6.5],
-  [returnX-.27,7.7,-9.78,-8.9],[7.61,8.25,-8.93,-4.84],[7.42,7.69,-9,-8.11]
+  [returnX-.27,7.7,-9.78,-8.9],[7.61,8.25,-8.93,-4.84],[7.42,7.69,-9,-8.11],
+  // V12 2:51. Programme stand between the last two auditorium piers.
+  [-3.99,-3.34,-23.11,-19.69]
  ]);
 }

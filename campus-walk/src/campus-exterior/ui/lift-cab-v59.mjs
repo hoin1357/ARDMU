@@ -150,19 +150,23 @@ export function buildCab(group,stop){
    kit.box(steel,x-w/2,x+w/2,-.043,.004,.01,h);
    kit.box(edge,side*.004-.005,side*.004+.005,-.046,.007,.01,h);
    if(eight){
-    for(const face of [-1,1])print(leaf,x,h/2,face>0?.006:-.045,face>0?0:front,w-.014,h-.036);
-    kit.sign(side*.083,1.748,-.048,front,.129,.032,'주  의',paper,red);
-    kit.sign(side*.083,1.686,-.048,front,.129,.093,side>0?'':'⚠',ink,side>0?paper:0xf3d062);
-    if(side>0){
-     kit.box(ink,.061,.102,-.0495,-.049,1.653,1.693);
+    // V09 00:09. The same labels travel with the doors on both faces.
+    for(const face of [-1,1]){
+     const yaw=face>0?0:front,z=face>0?.009:-.048;
+     print(leaf,x,h/2,z-face*.003,yaw,w-.014,h-.036);
+     kit.sign(side*.083,1.748,z,yaw,.129,.032,'주  의',paper,red);
+     kit.sign(side*.083,1.686,z,yaw,.129,.093,side>0?'':'⚠',ink,side>0?paper:0xf3d062);
+     kit.sign(side*.083,1.625,z,yaw,.129,.032,side>0?'손대지 마세요':'기대면 추락 위험',paper,blue);
+     if(side<0)continue;
+     const mark=z+face*.0015;
+     kit.box(ink,.061,.102,mark-.0003,mark+.0003,1.653,1.693);
      for(const [i,len] of [.019,.027,.031,.026].entries()){
       const u=.061+i*.011;
-      kit.box(ink,u,u+.008,-.0495,-.049,1.692,1.692+len);
+      kit.box(ink,u,u+.008,mark-.0003,mark+.0003,1.692,1.692+len);
      }
-     kit.box(ink,.099,.112,-.0495,-.049,1.668,1.698).rotation.z=-.57;
-     kit.box(red,.016,.15,-.051,-.05,1.683,1.689).rotation.z=.56;
+     kit.box(ink,.099,.112,mark-.0003,mark+.0003,1.668,1.698).rotation.z=-.57;
+     kit.box(red,.016,.15,mark+face*.001-.0003,mark+face*.001+.0003,1.683,1.689).rotation.z=.56;
     }
-    kit.sign(side*.083,1.625,-.048,front,.129,.032,side>0?'손대지 마세요':'기대면 추락 위험',paper,blue);
    }
   }
   kit.finish();

@@ -1,4 +1,4 @@
-import {DataTexture,LinearFilter,LinearMipmapLinearFilter,MeshStandardMaterial,RepeatWrapping,SRGBColorSpace} from 'three';
+import {DataTexture,LinearFilter,LinearMipmapLinearFilter,Matrix4,MeshStandardMaterial,RepeatWrapping,SRGBColorSpace} from 'three';
 import {grid,h6,room} from './survey-fit-v49.mjs';
 
 // V07 00:08–11. Staggered stone tiles and narrower boards on the lounge
@@ -26,7 +26,7 @@ function floorFinish(mesh,boards){
 // V07 00:02–11. The inner door bank ends flush with the stone return.
 // Viewed from the vestibule, the D screen and lounge are on the left.
 export function fitH6Lobby(model){
- const {node,box,cut}=room(model,'6h-1f',h6);
+ const {node,box,cut,part,remove}=room(model,'6h-1f',h6);
  const id=k=>'geometry_'+k;
  const wall=new MeshStandardMaterial({color:0xb4b2a9,roughness:.88});
  const jamb=id('82_4');
@@ -48,6 +48,14 @@ export function fitH6Lobby(model){
  box(frosting,-5.67,-4.47,1.888,1.90,.113,2.04);
  box(jamb,-5.68,-4.46,1.876,1.916,2.04,2.08);
 
+ // V34 00:30–36. The triangular seat faces two end-to-end tables.
+ // Clear both the skewed desk and the row that ran through the glass,
+ // leaving the PC and printer in their own recess.
+ for(const k of ['128_4','130_4','82_4'])cut(id(k),[-8.65,-.92,-.008,.76,3.53,8.39]);
+ remove(id('148_4'));
+ part(['256_2','257_2','258_2','259_2','260_2','261_2','262_2'].map(id),new Matrix4().makeTranslation(-.79,0,0));
+ node(id('129_4')).material=new MeshStandardMaterial({color:0xbda582});
+
  // The stone aisle and wood lounge floor meet at the screen tip.
  const wood=new MeshStandardMaterial({color:0xe3c499,roughness:.75});
  const stone=new MeshStandardMaterial({color:0xb7b6b4,roughness:.85});
@@ -68,6 +76,12 @@ export function fitH6LobbyWalk(data){
  grid(data,'6h-1f',h6,[
   [-7.04,-4.61,-1.52,-.25,true],
   [-7.45,-4.45,-1.95,-1.54,false],
-  [-5.92,-4.46,1.62,2.16,false],
+  [-9.39,-5.94,1.67,8.46,true],
+  [-9.68,-9.39,1.67,3.34,true],
+  [-9.61,-9.39,4.62,8.37,true],
+  [-9.06,-5.94,2.13,3.36,false],
+  [-8.51,-6.65,3.48,7.08,false],
+  [-8.04,-7.12,7.08,7.55,false],
+  [-5.94,-4.46,1.62,7.22,false],
  ]);
 }

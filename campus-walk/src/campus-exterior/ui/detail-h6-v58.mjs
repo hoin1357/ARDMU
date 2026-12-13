@@ -1,4 +1,4 @@
-import {DoubleSide} from 'three';
+import {BoxGeometry,CircleGeometry,CylinderGeometry,DoubleSide} from 'three';
 import {details} from './detail-kit-v58.mjs';
 import {h6,room} from './survey-fit-v49.mjs';
 
@@ -17,9 +17,57 @@ function doorPrint(model,sign){
 }
 
 export function detailH6(model){
- const {box,sign,finish,tileGrid}=details(model,'6h-1f',h6);
+ const {part,box,sign,finish,tileGrid}=details(model,'6h-1f',h6);
  const {remove,cut,node}=room(model,'6h-1f',h6);
  const right=Math.PI/2,teal=0x205d64,white=0xeeeae2,dark=0x30363a,wood=0xc6a984,steel=0x727876;
+ // V34 00:05–07. Address medallion and the three reliefs on the pier.
+ // Only the street number and name are legible at this distance.
+ const navy=0x1e2b5b;
+ part(new CylinderGeometry(.154,.154,.024,24),navy,.36,1.296,7.61).rotation.z=right;
+ part(new CircleGeometry(.139,24),white,.374,1.296,7.61).rotation.y=right;
+ sign(.378,1.304,7.61,right,.256,.098,'445-6',navy);
+ sign(.378,1.233,7.61,right,.116,.033,'경인로',navy);
+ box(steel,.344,.386,8.91,9.17,1.084,1.39);
+ box(0xb5aea0,.386,.395,8.931,9.149,1.105,1.369);
+ box(dark,.394,.413,9.074,9.097,1.193,1.282);
+ for(const [z,color] of [[8.617,0x885634],[8.167,0x34453e]]){
+  box(color,.349,.389,z-.169,z+.169,1.088,1.505);
+  part(new CircleGeometry(.077,14),0xac9065,.394,1.384,z).rotation.y=right;
+  for(const [y,w] of [[1.24,.115],[1.212,.088],[1.165,.129],[1.136,.122]])
+   box(0xc6af7a,.389,.395,z-w,z+w,y,y+.009);
+ }
+ // V34 00:14–26. Stone courses stop at the recessed glazed doors.
+ for(const x of [-2.25,-2.15]){
+  box(steel,x-.013,x+.013,-2.204,-2.17,.015,2.175);
+  box(0xbbbab2,x-.015,x+.015,-2.126,-2.098,.79,1.44);
+  for(const y of [.82,1.41])box(steel,x-.014,x+.014,-2.18,-2.11,y,y+.024);
+ }
+ for(const y of [.78,1.56,2.34,3.12]){
+  for(const [x,X] of y<2.24?[[-4.38,-2.75],[-1.65,-.46]]:[[-4.38,-.46]])
+   box(steel,x,X,-1.842,-1.836,y,y+.005);
+  box(steel,-4.352,-4.347,1.95,7.31,y,y+.005);
+ }
+ for(const z of [2.91,3.94,4.97,6,7.03])box(steel,-4.352,-4.347,z,z+.005,.02,3.32);
+ for(const x of [-3.79,-2.87,-1.49,-.57])box(steel,x,x+.005,-1.842,-1.836,.11,3.32);
+ box(white,-1.53,-1.19,-1.838,-1.808,1.48,1.61);
+ box(white,-1.41,-1.33,-1.838,-1.808,.99,1.12);
+ // Two separate sheets, one for floor listings and one for notices.
+ box(dark,-4.35,-4.315,2.19,3.69,.94,1.95);
+ for(const z of [2.57,3.31]){
+  box(white,-4.316,-4.288,z-.368,z+.368,.947,1.945);
+  box(0x247c98,-4.289,-4.283,z-.368,z+.368,1.881,1.945);
+ }
+ sign(-4.279,1.91,3.5,right,.3,.058,'6호관 층별안내');
+ sign(-4.28,1.784,2.57,right,.55,.078,'동양미래대학교',teal);
+ box(0xcccad8,-4.288,-4.282,2.248,2.89,1.01,1.56);
+ for(let j=0;j<7;j++){
+  const y=1.09+j*.111;
+  box(steel,-4.289,-4.28,3.49,3.62,y,y+.018);
+  box(0x989995,-4.289,-4.28,3.06+(j%3)*.076,3.406,y,y+.012);
+  box(0x777888,-4.282,-4.277,2.32+(j%3)*.035,2.83,1.06+j*.069,1.068+j*.069);
+ }
+ box(0xd6a438,-4.2,-3.91,2.42,3.43,.021,.026);
+ for(let j=0;j<4;j++)box(0xe3b451,-2.749+j*.059,-2.722+j*.059,1.04,4.22,.026,.031);
  // P50–53. Continue the corridor's staggered 48 x 96 cm joint pattern
  // across the previously bare lift bays and rear entrance. The substrate
  // stays below the hazard pads and stops short of the lounge floor.
@@ -34,18 +82,60 @@ export function detailH6(model){
    if(v<Z)tileGrid(left,end,v,Z,.005,1,.96,0x888884,.005);
   }
  }
- // V07 00:10. Staggered blinds above the window counter and a low
- // opening over the sill. The table has blue shell chairs and black legs.
+ // V07 00:10, V34 00:30–36. One raised blind, four glazed study booths,
+ // two joined maple tables and nine blue chairs, including the end seat.
  for(const key of ['198_4','199_4'])cut('geometry_'+key,[-7.08,-5.48,.92,1.29,8.72,8.84]);
  box(wood,-7.08,-5.48,8.71,8.81,1.28,1.312);
+ for(const [x,X] of [[-10.33,-7.08],[-5.48,-4.53]])box(0x977655,x,X,8.816,8.834,.962,2.56);
+ box(0x977655,-7.08,-5.48,8.816,8.834,1.29,2.56);
+ for(const z of [2.57,3.82,5.08,6.33])sign(-5.719,1.756,z,-right,.54,.06,'ONLINE STUDY ROOM');
+ for(const z of [3.64,5.25]){
+  box(0xdcb586,-8.075,-7.085,z,z+1.6,.708,.745);
+  for(const x of [-7.91,-7.25])for(const v of [z+.105,z+1.495])box(dark,x-.022,x+.022,v-.022,v+.022,.005,.708);
+ }
+ const back=new BoxGeometry(.028,.344,.4,1,1,5),p=back.attributes.position;
+ for(let i=0;i<p.count;i++)p.setX(i,p.getX(i)-1.48*p.getZ(i)**2);
+ back.computeVertexNormals();
+ const chair=(x,z,yaw)=>{
+  const blue=0x2d5c90;
+  box(blue,x-.202,x+.202,z-.206,z+.206,.429,.463);
+  for(const i of [-1,1])for(const j of [-1,1]){
+   const u=x+i*.16,v=z+j*.16;
+   box(dark,u-.014,u+.014,v-.014,v+.014,.005,.434).rotation.z=i*.081;
+  }
+  const u=x+.21*Math.cos(yaw),v=z-.21*Math.sin(yaw);
+  part(back.clone(),blue,u,.621,v).rotation.set(0,yaw,-.14,'YXZ');
+ };
+ for(const z of [4,4.78,5.62,6.42]){
+  chair(-8.09,z,Math.PI);chair(-7.07,z,0);
+ }
+ chair(-7.58,6.96,-right);
+ // V34 00:34–36. Green drink dispenser and the adjacent sorting
+ // cabinet. Retain the original display stock and printer recess.
+ const cabinet=node('geometry_140_4').material.clone();
+ cabinet.color.setHex(0x1d6656);
+ // V07 00:51. The second machine has a blue wrap on its side only.
+ for(const key of ['140_4','340_1','353_1'])node('geometry_'+key).material=cabinet;
+ box(0x9fc3de,-9.808,-9.805,7.554,8.31,.764,1.613);
+ for(const y of [.8,1.065,1.33]){
+  box(white,-9.807,-9.776,7.553,8.312,y-.033,y);
+  for(const z of [7.693,7.852,8.012,8.171]){
+   box(white,-9.808,-9.794,z-.023,z+.023,y+.147,y+.176);
+   box(navy,-9.777,-9.773,z-.028,z+.028,y-.026,y-.011);
+  }
+ }
+ box(white,-9.825,-9.817,7.86,8.289,.527,.736);
+ for(let j=0;j<3;j++)box(steel,-9.818,-9.812,7.9,8.248,.57+j*.058,.58+j*.058);
+ box(0xe5af45,-9.798,-9.779,7.423,7.482,1.129,1.176);
+ for(const [z,Z,h] of [[5.847,6.169,.855],[6.466,6.915,1.14]]){
+  box(0x69492e,-10.098,-10.082,z,Z,.704,h);
+  box(dark,-10.082,-10.076,z+.017,Z-.017,.718,h-.023);
+ }
  box(steel,-9.83,-4.52,8.62,8.89,.914,.967);
  for(const x of [-7.79,-6.50,-5.23]){
   box(white,x-.067,x+.067,8.59,8.63,.77,.862);
   for(const dx of [-.03,.03])box(dark,x+dx-.016,x+dx+.016,8.582,8.592,.8,.832);
  }
- box(dark,-5.97,-5.72,3.99,4.17,.741,.754).rotation.y=.54;
- box(white,-5.96,-5.73,4,4.16,.754,.765).rotation.y=.54;
- box(0x275578,-5.92,-5.774,4.04,4.055,.765,.779).rotation.y=.32;
  box(0x242834,-10.02,-9.934,3.705,3.769,.743,.769);
  for(let j=0;j<4;j++)box(white,-10.174,-10.166,3.816,4.06-j*.037,1.08-.025*j,1.089-.025*j);
  // V07 00:16–41. Lintels with small dark transoms, room notice holders
@@ -90,7 +180,26 @@ export function detailH6(model){
  box(dark,-55.414,-55.37,-1.37,-1.075,2.19,2.52);
  sign(-55.363,2.271,-1.22,right,.25,.066,'MEN');
  sign(-55.363,2.394,-1.22,right,.243,.168,'♂ ♿');
- for(const x of [-43,-65])sign(x,.89,1.16,Math.PI,.26,.076,'소 화 전',0x9b2431);
+ // V07 00:31–36 and 00:49. The corridor sign spans the ceiling.
+ // A small green pictogram sits on either side above the passage.
+ box(0x242528,-46.87,-46.73,-1.34,1.34,2.36,2.765);
+ box(steel,-46.885,-46.715,-.137,.137,2.414,2.688);
+ for(const d of [-1,1]){
+  const x=-46.8+d*.093;
+  sign(x,2.55,0,d*right,.232,.232,' ',white,0x00aa95);
+  part(new CircleGeometry(.017,8),white,x+d*.008,2.619,.037).rotation.y=d*right;
+  for(const [y,z,l,a] of [[2.563,.002,.08,.56],[2.508,-.04,.068,.92],[2.486,-.08,.045,-1.57],
+                         [2.526,.01,.059,-1.37],[2.496,.048,.067,-.37],[2.574,.044,.07,-.92],
+                         [2.59,-.006,.063,1.56],[2.57,-.05,.055,.63]])
+   box(white,x-.006,x+.006,z-.01,z+.01,y-l/2,y+l/2).rotation.x=a;
+ }
+ for(const x of [-43,-65]){
+  sign(x,.855,1.164,Math.PI,.07,.286,'소\n화\n전',dark);
+  box(white,x-.151,x-.039,1.17,1.19,.991,1.12);
+  box(0xb44137,x-.151,x-.039,1.165,1.17,1.09,1.12);
+  box(steel,x+.097,x+.119,1.153,1.19,.796,.928);
+  part(new CylinderGeometry(.042,.042,.027,12),0xa51c24,x+.051,1.222,1.164).rotation.x=right;
+ }
  for(const x of [-30.76,-46.12,-62.3]){
   box(steel,x-.16,x+.16,-1.342,-1.271,.29,.461);
   sign(x,.375,-1.264,0,.285,.145,'←',white,0x128166);
@@ -100,12 +209,32 @@ export function detailH6(model){
  for(const k of ['178_4','179_4']){
   cut('geometry_'+k,[-67.23,-66.81,-.01,.034,-2.7,-2.18],[-13.67,-13.26,-.01,.034,-2.96,-2.4]);
  }
- cut('geometry_72_5',[-68.02,-67.83,1.82,1.96,-4.04,-3.85]);
  cut('geometry_177_4',[-13.95,-13.85,.92,1.26,-3.68,-3.42]);
+ // V34 00:45–52. One P.S. cupboard and the maple screen between it
+ // and the lift. The wall diagram is schematic, with no guessed numbers.
+ box(wood,-13.88,-13.844,-3.37,-1.98,.097,2.421);
  box(wood,-13.859,-13.833,-3.188,-2.152,.29,2.09);
  box(0x866b4e,-13.834,-13.826,-2.677,-2.663,.29,2.09);
+ for(const y of [.263,2.093])box(0x916e4c,-13.847,-13.834,-3.206,-2.134,y,y+.022);
  sign(-13.82,1.838,-2.437,right,.18,.085,'P.S');
  for(const z of [-2.72,-2.62])box(steel,-13.833,-13.817,z-.022,z+.022,1.13,1.18);
+ box(0x927451,-13.91,-13.841,-4.368,-3.37,.092,2.688);
+ for(let j=0;j<20;j++){
+  const z=-4.357+j*.05;
+  box(wood,-13.842,-13.814,z,z+.032,.096,2.686);
+ }
+ box(white,-13.816,-13.794,-4.014,-3.77,1.261,1.548);
+ sign(-13.791,1.426,-3.892,right,.225,.102,'엘리베이터\n이용 안내',navy);
+ box(navy,-13.793,-13.787,-4.014,-3.77,1.271,1.305);
+ box(teal,-17.382,-16.425,-1.329,-1.297,1.32,1.78);
+ box(white,-17.376,-16.432,-1.298,-1.283,1.328,1.773);
+ sign(-16.588,1.717,-1.279,0,.254,.061,'6호관 1F',teal);
+ for(const y of [1.423,1.515,1.549,1.643])box(steel,-17.321,-16.49,-1.284,-1.276,y,y+.006);
+ for(let i=0;i<=9;i++){
+  const x=-17.32+i*.092;
+  for(const y of [1.423,1.549])box(steel,x,x+.005,-1.284,-1.276,y,y+.094);
+ }
+ box(0xb5352e,-16.584,-16.492,-1.278,-1.274,1.562,1.633);
  cut('geometry_177_4',[-66.651,-66.564,.91,1.26,-3.29,-3.10]);
  // P52. A single service panel at either end of the wall, with a dark
  // P.S tag on the left of the seam. Close the false third cupboard.

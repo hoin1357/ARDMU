@@ -1,4 +1,7 @@
 import {fitLawn} from './plaza-lawn-v63.mjs';
+import {parkingStair} from './parking-v67.mjs';
+import {details} from './detail-kit-v58.mjs';
+import {CylinderGeometry,MeshStandardMaterial,SphereGeometry,TorusGeometry} from 'three';
 
 // Parking entrances on the plaza (161800) and by the field (P30, V06).
 // Only the flights visible from outdoors are known. End at a closed landing.
@@ -98,6 +101,113 @@ function stair({box,cut,block,surface},ground,x,X,z,Z,h,n){
  surface(x,X,z,Z,bottom-.38,h+.4,u=>h-rise*Math.min(n,Math.max(0,Math.floor((u-start)/run)+1)));
 }
 
+// V10 00:37–51. The entry faces the library, with a trimmed bed on the
+// side nearest the bridge. Leave the walkway between the two beds open.
+function parkingFour(model,tools,ground){
+ const x=-26.95,z=-29.85,h=12.986;
+ tools.cut(ground,[x-6.21,8.7,z-1.51,x-1.18,13,z+1.51]);
+ parkingStair(model,tools,x,h,z,Math.PI,false);
+ const {box,part,sign,finish}=details(model,null,[x,h,z,180]);
+ const dark=0x4c5257,trim=0x92989a;
+ const glass=new MeshStandardMaterial({color:0x8ca5ad,roughness:.34,opacity:.53,transparent:true,depthWrite:false});
+ tools.box('Parking 4 glass',glass,x-6.58,x+.24,h+2.793,h+2.83,z-1.88,z+1.88);
+ for(const v of [-1.6,1.6]){
+  for(const u of [.12,6.19]){
+   box(dark,u-.078,u+.078,v-.078,v+.078,-.071,2.72);
+   box(trim,u-.083,u-.078,v-.077,v+.076,.01,2.62);
+  }
+  box(dark,-.24,6.58,v-.082,v+.082,2.576,2.8);
+ }
+ for(const u of [-.24,6.49])box(trim,u,u+.09,-1.88,1.88,2.745,2.87);
+ for(let i=0;i<=8;i++){
+  const u=.054+i*.766;
+  box(dark,u,u+.115,-1.84,1.84,2.63,2.8);
+ }
+ box(dark,.053,6.52,-.072,.072,2.50,2.628);
+ box(dark,.018,.053,-1.69,1.69,2.47,2.72);
+ sign(.012,2.594,0,-Math.PI/2,.78,.228,'4  주차장',0xf5f4ee,0x32393f);
+ const bush=new SphereGeometry(1,9,6);
+ for(const v of [-2.35,2.35]){
+  box(0x89796b,.29,6.75,v-.62,v+.62,-.07,.037);
+  box(0xaca699,.23,6.8,v-.655,v+.655,-.07,.019);
+  for(let i=0;i<35;i++){
+   const u=x-.55-.172*i,d=z-v+(i%2?.21:-.21)+.06*Math.sin(i*4.2);
+   const b=tools.box('Plaza hedge',i%3?0x815a33:0x6c5d36,u-.4,u+.4,h-.057,h+.56,d-.4,d+.4);
+   b.geometry=bush;b.scale.set(.427,.34+Math.sin(i*3.8)*.042,.438);
+   b.rotation.y=i*2.34;
+  }
+  tools.block(x-6.81,x-.24,z-v-.66,z-v+.66,12.48,13.69);
+ }
+ box(0x333436,-.33,.09,-2.17,-1.75,-.065,-.03);
+ for(const [a,b,color] of [[0,.31,0xe66933],[.31,.424,0xf9eee1],[.424,.514,0xe66933],[.514,.588,0xf9eee1],[.588,.706,0xe66933]])
+  part(new CylinderGeometry(.18-b*.19,.18-a*.19,b-a,12),color,-.12,(a+b)/2-.03,-1.96);
+ box(0x56564f,-.136,-.102,-1.975,-1.945,.67,1.04);
+ sign(-.14,1.03,-1.96,-Math.PI/2,.38,.2,'주 의',0x9d3224,0xede6d3);
+ tools.block(x-.09,x+.33,z+1.75,z+2.17,12.48,13.69);
+ finish();
+}
+
+// P30, V06 00:00 and V22. There is a continuous painted route next to
+// the glazed lift. The stair in the background belongs to the pitch.
+function accessibleBay(model,tools){
+ const {box,part,sign,finish}=details(model,null,[-63.85,12.632,-90.53]);
+ const paint=0xf1e9d3,blue=0x426c97,red=0x9f493c;
+ box(0x635d59,-.31,5.25,-.27,4.04,-.35,-.024);
+ box(paint,0,4.94,0,3.92,-.027,0);
+ box(blue,.075,4.85,1.08,3.84,0,.005);
+ box(red,.075,4.85,.077,1.005,0,.005);
+ box(paint,0,1.16,-5.1,.03,-.18,-.001);
+ box(red,.075,1.085,-5.1,.16,-.001,.003);
+ for(let j=0;j<6;j++)box(0xae5544,.08,1.08,-5.07+j*.83,-4.68+j*.83,.003,.006);
+ for(let j=0;j<5;j++)box(paint,3.98,4.83,1.16+.522*j,1.211+.522*j,.005,.01);
+ box(paint,3.93,4.007,1.08,3.84,.005,.01);
+ part(new TorusGeometry(.426,.052,4,23,4.82).rotateZ(.21).rotateX(-Math.PI/2),paint,1.99,.014,2.24).scale.y=.18;
+ part(new CylinderGeometry(.144,.144,.012,14),paint,2.037,.014,3.104);
+ box(paint,1.986,2.095,2.167,2.92,.009,.021);
+ box(paint,2.018,2.56,2.52,2.616,.009,.021);
+ box(paint,1.997,2.591,2.166,2.267,.009,.021);
+ box(paint,2.615,2.717,1.804,2.254,.009,.021).rotation.y=-.436;
+ box(paint,2.703,2.908,1.805,1.898,.009,.021);
+ box(steel,1.08,1.129,3.79,3.836,0,1.68);
+ box(blue,.824,1.387,3.765,3.84,1.13,1.77);
+ sign(1.205,1.553,3.761,Math.PI,.279,.328,'P',paint,0x285c96);
+ part(new TorusGeometry(.066,.009,4,16,4.9).rotateZ(1.82),paint,1.008,1.50,3.748);
+ part(new SphereGeometry(.023,8,5),paint,1.006,1.643,3.746);
+ box(paint,.998,1.013,3.739,3.75,1.506,1.611);
+ box(paint,.911,1.011,3.738,3.749,1.503,1.518);
+ box(paint,.89,.906,3.739,3.75,1.45,1.516).rotation.z=-.46;
+ sign(1.105,1.258,3.761,Math.PI,.51,.13,'장애인전용주차구역',paint,0x285c96);
+ for(const u of [5.4,6.77,8.14])box(steel,u,u+.048,.623,.67,-.04,1.01);
+ for(const y of [.28,.62,.956])box(0xb8b9b4,5.4,8.188,.62,.673,y,y+.056);
+ tools.block(-58.45,-55.66,-89.91,-89.86,12.19,13.86);
+ tools.surface(-64.16,-58.6,-90.8,-86.49,12.12,13.06,()=>12.636);
+ tools.surface(-63.85,-62.69,-95.63,-90.53,12.12,13.06,()=>12.637);
+ finish();
+}
+
+// V10 00:15 and 00:38. Shallow rubber sections on both level approaches.
+function bridgeThresholds(model,tools){
+ const {box,finish}=details(model,null);
+ for(const [x,z,y,dir] of [[-59.19,-23.64,12.367,1],[-44.92,-24.4,12.922,-1]]){
+  for(let i=0;i<5;i++){
+   const v=z+(i-2)*.456,color=i%2?0xc39b4e:0x363639;
+   box(color,x-.122,x+.122,v-.225,v+.225,y-.006,y+.04);
+   for(const s of [-1,1]){
+    const u=x+s*.198,w=v+s*.042;
+    box(color,u-.079,u+.079,v-.225,v+.225,y-.001,y+.023).rotation.z=-s*.217;
+    box(0xf1eee0,x-.064,x+.064,w-.021,w+.021,y+.04,y+.044).rotation.y=dir*s*.724;
+    for(const d of [-1,1]){
+     const b=x+d*.088,k=v+s*.165;
+     box(0x242526,b-.012,b+.012,k-.012,k+.012,y+.04,y+.042);
+    }
+   }
+  }
+  tools.surface(x-.277,x+.277,z-1.14,z+1.14,y-.34,y+.35,
+   u=>y+Math.min(.04,(.277-Math.abs(u-x))*.258));
+ }
+ finish();
+}
+
 export function fitPlaza(model,tools){
  const {box,cut,block,surface}=tools;
  const shell=model.getObjectByName('DMU_EXTERIOR');
@@ -111,16 +221,10 @@ export function fitPlaza(model,tools){
  const old=[-64.47,12.65,-88.5,-58.48,15.45,-82.58];
  cut(apron,old,[-63.23,12.42,-88.37,-63.09,12.66,-88.21],[-63.83,12.42,-85.94,-63.65,12.66,-85.79]);
  cut(part('168_180_180'),old);
- const x=-63.65,X=-59.03,z=-90.35,Z=-86.78,h=12.62;
- stair(tools,apron,x,X,z,Z,h,10);
- const glass=part('168_180_180').material;
- for(let i=0;i<4;i++){
-  const u=x+i*(X-x)/4;
-  box('Field roof pane',glass,u,u+(X-x)/4,h+2.45,h+2.49,z,Z);
-  box('Field side pane',glass,u+.04,u+(X-x)/4-.04,h+1.1,h+2.36,Z-.10,Z-.06);
-  box('Field mullion',steel,u-.034,u+.034,h+.12,h+2.44,Z-.11,Z-.05);
- }
- for(const w of [z+.08,Z-.08])box('Field roof edge',steel,x-.15,X+.15,h+2.38,h+2.53,w-.085,w+.085);
+ cut(part('84_108_144'),[-68,12.46,-93.48,-63,12.66,-88.3]);
+ accessibleBay(model,tools);
+ parkingFour(model,tools,part('156_144_120'));
+ bridgeThresholds(model,tools);
 
  // V24, 17.35 s. A metal grate spans the void between the west wall and deck.
  box('Library grate support',0x575f5f,-5.97,-.47,12.71,12.92,-30,-18.8);
@@ -160,7 +264,8 @@ export function fitPlaza(model,tools){
   }
   block(a,b,w-.07,w+.07,12.6,13.48);
  }
- box('Library border',0xa88d80,.28,8.71,12.90,13.32,-30.03,-28.07);
- box('Library hedge',0x5e6d38,.42,8.57,13.32,13.89,-29.89,-28.21);
- block(.28,8.71,-30.03,-28.07,12.54,13.63);
+ // Leave space to turn from the plaza onto the ramp at the hedge end.
+ box('Library border',0xa88d80,.28,7.37,12.90,13.32,-30.03,-28.07);
+ box('Library hedge',0x5e6d38,.42,7.23,13.32,13.89,-29.89,-28.21);
+ block(.28,7.37,-30.03,-28.07,12.54,13.63);
 }

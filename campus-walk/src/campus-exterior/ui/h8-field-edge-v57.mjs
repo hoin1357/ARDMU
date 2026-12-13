@@ -199,15 +199,18 @@ function fitServiceLane(model,piece,masonry,surface){
   box(iron,x-.117,x+.117,6.31,6.69,y,y+.038);
 
  // P61/V12. The service trench runs behind the stepped retaining wall.
- // Keep everything on its street side, clear of both staircase flights.
+ // V12 00:46–51. The wall steps back below the pipe rack at the
+ // condenser bay. Keep the high coping and pipes above that recess.
  for(const [x,X,y] of [[-3,1.6,7.05],[1.6,6.4,8.53],[6.4,8.3,9.59]]){
-  box(0x585649,x,X,4.359,4.62,5.1,y);
+  const low=x<1.6?5.1:7.32;
+  box(0x585649,x,X,4.359,4.62,low,y);
   if(x===6.4)box(0xaba599,x,X,4.337,4.655,y,y+.105);
-  for(let u=x+.26;u<X;u+=.89)box(0x383833,u,u+.014,4.346,4.36,5.1,y);
+  for(let u=x+.26;u<X;u+=.89)box(0x383833,u,u+.014,4.346,4.36,low,y);
  }
- box(0x302c29,-2.91,8.91,4.64,7.22,5.68,5.89);
+ box(0x302c29,-2.91,1.6,4.64,7.22,5.68,5.89);
+ box(0x302c29,1.6,8.91,5.58,7.22,5.68,5.89);
  for(let x=-2.7;x<8.28;x+=1.75){
-  for(const z of [4.83,6.79])box(iron,x,x+.085,z,z+.084,5.86,7.46);
+  for(const z of [x<1.6?4.83:5.67,6.79])box(iron,x,x+.085,z,z+.084,5.86,7.46);
   box(0x343a38,x-.05,x+.125,4.68,7.06,7.33,7.713);
  }
  for(let i=0;i<6;i++){

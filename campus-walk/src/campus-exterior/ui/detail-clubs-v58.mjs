@@ -1,7 +1,7 @@
 import {details} from './detail-kit-v58.mjs';
 import {glaze} from './glass-v59.mjs';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
-import {BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Mesh,MeshBasicMaterial,SRGBColorSpace} from 'three';
+import {BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Matrix4,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
 
 const doors=[-35.02,-39.02,-43.02,-47.02,-52.02,-57.02,-61.22,-65.42,-69.62,-74.02];
 
@@ -68,7 +68,59 @@ function glazing(floor,group,box){
  privacyPrint(group,panes);
 }
 
-function liftLanding(model,box){
+function clubBridge(floor,group,box){
+ // V04 00:23–31. A fluted translucent sheet spans the five bays on
+ // the left. The narrow bars of the original model are the flutes.
+ const frame=0xd5d5ce;
+ trim(floor.getObjectByName('geometry_47_4'),[[-58.31,-58.26,30.50,30.83,-83.47,-76.53]]);
+ const pane=new Mesh(new PlaneGeometry(6.85,1.55),new MeshBasicMaterial({
+  color:0xb9c5c9,transparent:true,opacity:.76,depthWrite:false,side:DoubleSide,forceSinglePass:true
+ }));
+ pane.name='Club bridge fluted glazing';
+ pane.rotation.y=Math.PI/2;pane.position.set(-58.275,31.625,-80.02);
+ pane.userData.dmuGlass=true;group.add(pane);
+ for(const y of [30.82,32.41])box(frame,-58.34,-58.244,-83.46,-76.58,y,y+.046);
+ box(frame,-58.13,-57.78,-83.43,-82.92,30.45,30.73);
+ box(frame,-58.23,-57.78,-83.43,-83.055,30.73,31.45);
+ box(frame,-58.31,-58.22,-83.15,-83.038,30.85,32.42);
+ box(0x45494a,-58.224,-58.198,-83.14,-83.048,31.8,31.982);
+ for(let i=0;i<4;i++)box(0x7b8181,-58.198,-58.194,-83.12,-83.068,31.83+.037*i,31.844+.037*i);
+
+ // The U-shaped opening in the near screen looks into a planted bed,
+ // with the continuous fence and the air conditioning units behind it.
+ box(frame,-55.51,-55.16,-82.724,-80.192,30.45,31.02);
+ box(0x656853,-55.492,-55.18,-82.685,-80.231,31.02,31.034);
+ // Small sprays of lanceolate leaves. One indexed mesh joins the
+ // floor batch, with no billboards or additional foliage textures.
+ const pos=[],idx=[],rgb=[];
+ for(let i=0;i<21;i++){
+  const x=-55.406+.071*(i%3),z=-82.55+.108*i;
+  const top=31.92+Math.sin(i*3.73)*.27+i%3*.095;
+  const lean=.135*Math.sin(2.23*i);
+  const stalk=box(0x748356,x-.007,x+.007,z-.007,z+.007,31.026,top);
+  stalk.rotation.x=lean;
+  for(let j=0;j<5;j++)for(let k=-1;k<=1;k++){
+   const y=top-.16*j-.045,a=i*2.61+j*2.37+k*.73;
+   const u=Math.cos(a),v=Math.sin(a),h=.092+.063*Math.sin(i+j*2+k);
+   const b=z+(y-stalk.position.y)*Math.tan(lean);
+   const m=pos.length/3,mid=x+.062*u,t=b+.086*v;
+   pos.push(x,y,b, mid-.022*v,y+.65*h,t+.022*u, mid+.022*v,y+.65*h,t-.022*u,
+    x+.134*u,y+h,b+.194*v, mid,y+.65*h+.012,t, mid,y+.65*h-.008,t);
+   idx.push(m,m+1,m+4,m,m+4,m+2,m+1,m+3,m+4,m+3,m+2,m+4,
+    m,m+5,m+1,m,m+2,m+5,m+1,m+5,m+3,m+3,m+5,m+2);
+   const c=.75+.35*Math.sin(i*11+j*2+k*7);
+   for(let q=0;q<6;q++)rgb.push(.092*c,.192*c,.075*c);
+  }
+ }
+ const g=new BufferGeometry();
+ g.setAttribute('position',new Float32BufferAttribute(pos,3));
+ g.setAttribute('color',new Float32BufferAttribute(rgb,3));
+ g.setAttribute('uv',new Float32BufferAttribute(new Float32Array(pos.length/3*2),2));
+ g.setIndex(idx);g.computeVertexNormals();
+ box(frame,0,0,0,0,0,0).geometry=g;
+}
+
+function liftLanding(model,floor,box){
  // V04 00:36–46. The old flat shaft cap covered half the curved skylight
  // and its inner wall crossed both the stairs and the call panel.
  const cap=[-57.87,-50.56,30.44,35.3,-89.30,-86.38];
@@ -88,6 +140,24 @@ function liftLanding(model,box){
  }
  box(orange,-52.798,-52.742,-89.12,-83.71,33,33.26);
  for(const y of [32.982,33.26])box(orange,-52.86,-52.68,-89.12,-83.71,y,y+.024);
+ // V04 00:39–44. The return wall runs to the half-landing. The old
+ // skirting and guardrail ran through the 6/5 plate on this solid wall.
+ trim(floor.getObjectByName('geometry_43_4'),[[-51.69,-51.62,29.29,30.28,-88.79,-84.05]]);
+ box(wall,-51.634,-51.38,-89.14,-83.69,29.295,33.26);
+ const move=new Matrix4().makeTranslation(0,.62,1.09);
+ for(const id of ['96_4','97_4','98_4','99_3','100_3','101_4']){
+  const plate=floor.getObjectByName('geometry_'+id);
+  plate.matrix.copy(plate.parent.matrixWorld).invert().multiply(move).multiply(plate.matrixWorld);
+  plate.matrixAutoUpdate=false;
+ }
+ for(const z of [-88.70,-84.14]){
+  box(orange,-51.807,-51.635,z-.018,z+.018,29.295,33.26);
+  for(const dz of [-.089,.089])box(orange,-51.821,-51.635,z+dz-.01,z+dz+.01,29.295,33.26);
+ }
+ box(orange,-51.82,-51.632,-88.80,-84.04,33.015,33.26);
+ for(const y of [33,33.26])box(orange,-51.843,-51.626,-88.80,-84.04,y,y+.016);
+ for(const z of [-88.72,-84.12])for(const x of [-52.799,-51.821])for(const y of [33.06,33.132,33.204])
+  box(0x8c5136,x-.014,x,z-.014,z+.014,y-.014,y+.014);
 }
 
 function terraceDoor(model,box){
@@ -154,7 +224,8 @@ export function detailClubs(model){
  const {box,sign,tileGrid,finish,group}=details(model,'4h-6f');
  const floor=model.getObjectByName('DMU_FLOOR_4h-6f');
  glazing(floor,group,box);
- liftLanding(model,box);
+ clubBridge(floor,group,box);
+ liftLanding(model,floor,box);
  terraceDoor(model,box);
  clubFurniture(box);
  const left=-Math.PI/2,right=-left,steel=0x8d928f,white=0xeeeae0,dark=0x373639;

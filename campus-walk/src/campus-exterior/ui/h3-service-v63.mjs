@@ -13,6 +13,34 @@ export function fitServiceLane(model,{box,block,surface,group}){
   part.name='Service lane fittings';group.add(part);
   return part;
  }
+ // V31 01:35–01:43, from the west landing towards Hall 5. The yellow
+ // chain sags between the existing four bollards, behind the walking line.
+ const posts=[-87.598,-83.5,-79.3,-75];
+ const yellow=box('H3 west tread',0xe5be3c,-42.28,-42.195,12.93,12.937,-82.688,-80.919).material;
+ for(const [i,z] of posts.entries()){
+  for(const y of [13.01,13.182,13.334])
+   round(new CylinderGeometry(.053,.053,.055,12),yellow,-45.816,y,z);
+  if(!i)continue;
+  const start=posts[i-1],step=(z-start)/10;
+  for(let j=0;j<10;j++){
+   const u=start+j*step;
+   const y=13.306-.0074*j*(10-j),dy=.0074*(2*j-9);
+   piece(0xe6c93b,-45.828,-45.804,u-.003,u+step+.003,y+dy/2-.013,y+dy/2+.013).rotation.x=-Math.atan2(dy,step);
+  }
+ }
+ block(-45.864,-45.768,-87.642,-74.954,12.64,13.378);
+ // Fill the gaps between the exported uprights. Leave the glazing open
+ // behind them, so the lab remains visible from the connecting bridge.
+ for(const z of [-84.69,-81.922,-79.15,-76.378]){
+  for(let i=0;i<8;i++){
+   const u=z-.7+i*.2;
+   piece(0xaa9e8f,-46.006,-45.984,u-.011,u+.011,13.472,14.706);
+  }
+  for(const y of [13.516,14.14,14.641])piece(0xb2a799,-45.994,-45.966,z-.838,z+.838,y,y+.023);
+ }
+ for(const x of [-46.833,-46.015])
+  round(new CylinderGeometry(.023,.023,.616,8),chrome,x,13.045,-87.598);
+ round(new CylinderGeometry(.024,.024,.862,8),chrome,-46.424,13.338,-87.598).rotation.z=Math.PI/2;
  // Stored cabinets with packing bands, and the round pedestal next to PDLAB.
  for(const x of [-19.32,-18.93]){
   piece(0xe8e4d6,x-.19,x+.19,-94.79,-94.36,12.665,14.11);
@@ -110,20 +138,41 @@ export function fitServiceLane(model,{box,block,surface,group}){
   for(const y of [9.96,11.94])piece(iron,x-.094,x+.094,-95.265,-95.077,y,y+.038);
  }
 
- // Fluted soffit and brushed-metal return at the rear door (V18 30–34 s).
+ // V18 28–34 s. The fins run out from the wall, interrupted by a round
+ // recessed light. The pale square in the fanlight is behind the glass.
  for(let i=0;i<13;i++){
   const z=-91.291+i*.103;
-  piece(0x505350,-21.09,-2.45,z,z+.014,15.527,15.54);
+  piece(0x505350,-21.09,-9.91,z,z+.014,15.527,15.54);
+  piece(0x505350,-3.04,-2.45,z,z+.014,15.527,15.54);
  }
+ piece(0x80817e,-9.91,-3.04,-91.31,-89.97,15.518,15.546);
+ for(let i=0;i<65;i++){
+  const x=-9.892+i*.107;
+  piece(0x373b3a,x,x+.009,-91.309,-89.976,15.513,15.518);
+ }
+ const lens=box('Rear lamp',0xe1dbca,-6.65,-6.41,14.945,15.204,-89.777,-89.745).material;
  for(const x of [-16.9,-6.54]){
-  piece(iron,x-.365,x+.365,-90.81,-90.59,15.467,15.535);
-  piece(0xf0eddb,x-.34,x+.34,-90.795,-90.605,15.448,15.468);
+  round(new CylinderGeometry(.121,.117,.035,20),chrome,x,15.498,-90.70);
+  round(new CylinderGeometry(.093,.092,.009,20),lens,x,15.48,-90.70);
  }
- for(const x of [-6.65,-6.41]){
-  piece(steel,x-.017,x+.017,-89.974,-89.94,13.32,14.185);
-  for(const y of [13.46,14.023])piece(steel,x-.02,x+.02,-89.944,-89.805,y,y+.034);
+ piece(0xcbdcda,-6.637,-6.423,-89.781,-89.777,14.956,15.191);
+ for(const side of [-1,1]){
+  const x=-6.53+side*.077;
+  round(new CylinderGeometry(.018,.018,1.19,10),chrome,x,13.82,-89.969);
+  for(const y of [13.431,13.825,14.214])
+   round(new CylinderGeometry(.019,.019,.113,8),chrome,x,y,-89.914).rotation.x=Math.PI/2;
+  const u=-6.53+side*.047;
+  piece(steel,u-.018,u+.018,-89.876,-89.81,12.705,14.844);
+  piece(iron,u-.009,u+.009,-89.88,-89.876,14.759,14.783);
+  sign(-6.53+side*.485,14.025,-89.823,Math.PI,.627,.132,'DONGYANG MIRAE\nUNIVERSITY',0xe3e6e2);
  }
- sign(-6.54,15.098,-89.887,Math.PI,.65,.165,'3 호 관',0xf9faf5,0x28455b);
+ // V18 30 s. Utility tap and downpipe at the end of the tiled strip.
+ round(new CylinderGeometry(.051,.051,2.83,10),chrome,-.162,14.086,-90.113);
+ for(const y of [12.813,14.017,15.353])
+  piece(iron,-.234,-.09,-90.179,-89.983,y,y+.036);
+ round(new CylinderGeometry(.052,.052,.265,10),chrome,-.162,12.775,-90.218).rotation.x=Math.PI/2;
+ round(new CylinderGeometry(.018,.018,.162,8),chrome,-.431,13.552,-90.085).rotation.x=Math.PI/2;
+ piece(iron,-.479,-.389,-90.138,-90.115,13.584,13.607);
  // P13. Partly lowered blue-green roller shades behind the upper panes.
  for(const [x,y] of [[-25.048,14.567],[-20.008,14.31],[-15.152,14.42],[-9.912,14.56],[-5.312,14.34]]){
   piece(0x789597,x,x+2.264,-89.749,-89.735,y,14.845);

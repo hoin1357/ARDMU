@@ -1,3 +1,4 @@
+import {CircleGeometry,PlaneGeometry} from 'three';
 import {details} from './detail-kit-v58.mjs';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 
@@ -70,10 +71,111 @@ function notices({box,sign}){
  }
 }
 
+// V14 55–58 s. The machine faces the tables, with a basin and two metal
+// shelves against the deep charcoal recess. Stay inside the existing counter.
+function lounge({box,part,sign}){
+ const steel=0xa8a9a5,coal=0x222429;
+ box(coal,53.687,53.706,-26.53,-20.526,.141,2.863);
+ box(0x393a3c,53.706,53.716,-26.21,-21.657,.935,1.995);
+ for(const y of [1.34,1.67])box(steel,53.977,53.988,-26.217,-21.681,y,y+.035);
+ box(steel,53.757,54.442,-22.856,-22.051,.935,.951);
+ box(0x1c2225,53.831,54.411,-22.822,-22.085,.951,.953);
+ box(steel,53.773,53.805,-22.465,-22.433,.951,1.206);
+ box(steel,53.773,54.023,-22.465,-22.433,1.2,1.231);
+ box(steel,53.994,54.023,-22.465,-22.433,1.134,1.2);
+ for(const z of [-23.16,-23.89,-24.62,-25.35]){
+  box(0x16191a,53.716,53.732,z-.083,z+.083,1.055,1.134);
+  for(const d of [-.04,.04])part(new CircleGeometry(.026,8),0x5d6163,53.733,1.095,z+d).rotation.y=east;
+ }
+ box(0x16181b,54.505,54.517,-21.456,-20.646,.159,1.865);
+ box(0xb9d7ef,54.517,54.524,-21.444,-20.977,1.023,1.732);
+ sign(54.525,1.658,-21.211,east,.465,.139,'COFFEE',paper,navy);
+ for(let i=0;i<3;i++){
+  const z=-21.415+i*.143;
+  box(paper,54.524,54.528,z,z+.122,1.23,1.488);
+  box([0x9b584b,0xc59562,0x593c32][i],54.528,54.532,z+.02,z+.099,1.283,1.422);
+ }
+ box(0x222427,54.517,54.535,-20.914,-20.696,1.159,1.504);
+ box(0xeab856,54.535,54.539,-20.894,-20.716,1.354,1.481);
+ box(steel,54.518,54.625,-21.445,-20.721,.914,.935);
+ box(0x393837,54.524,54.529,-21.392,-20.851,.392,.871);
+}
+
+// V27 16 s and V01 25 s. Both steel doors rest open towards the corridor.
+function stairDoor({box},x,y,z,width,angle){
+ const cs=Math.cos(angle),sn=Math.sin(angle),steel=0xa7aaa7;
+ function panel(c,u,U,v,V,b,B){
+  const a=(u+U)/2,d=(v+V)/2;
+  const X=x-a*cs+d*sn,Z=z+a*sn+d*cs;
+  box(c,X-(U-u)/2,X+(U-u)/2,Z-(V-v)/2,Z+(V-v)/2,y+b,y+B).rotation.y=angle;
+ }
+ panel(0x606068,0,width,-.023,.023,.008,2.16);
+ panel(steel,.044,width-.06,-.105,-.065,.91,.978);
+ panel(0x8a8e90,.235,width-.06,-.11,-.095,.9,.988);
+ for(const t of [.06,width-.11])panel(steel,t,t+.024,-.083,-.017,.924,.959);
+ panel(steel,.093,.331,-.086,-.022,2.004,2.074);
+ panel(steel,-.104,.214,-.066,-.047,2.074,2.099);
+}
+
+// V25 9–14 s and V27 12–22 s. Through the open grey fire door, the
+// ascending flight is on the right. The left-hand run drops out of sight.
+function stairLobby(floor,{box,sign}){
+ const steel=0xa7aaa7,door=0x606068,rail=0x363d42;
+ for(const id of [7,8])floor.getObjectByName('geometry_'+id).removeFromParent();
+ // Keep the surveyed jamb, the right-hand stair, its nosings and headroom.
+ for(const id of [14,26,27]){
+  const o=floor.getObjectByName('geometry_'+id);
+  const {geometry}=trimVolumes(o,[[80.1,81.75,-.21,3.9,-36.71,-30.002]]);
+  if(geometry)o.geometry=geometry;
+ }
+ box(0xa7adae,80.04,81.75,-30.29,-30.04,.009,.03);
+ box(0x444950,80.014,81.75,-36.71,-30.26,-.965,-.911);
+ box(0x545964,80.005,81.747,-33.55,-33.49,-.935,3.54);
+ box(0x444950,80.213,80.237,-33.51,-30.283,-.929,.029);
+ box(0x444950,81.726,81.76,-33.516,-30.29,-.929,.029);
+ for(let i=1;i<=5;i++){
+  const z=-30.29-(i-1)*.315,y=.03-i*.165;
+  box(0x818586,80.018,81.737,z-.315,z,y-.173,y);
+  box(rail,80.06,81.69,z-.313,z-.276,y,y+.003);
+ }
+ box(0x2a3137,80.674,81.086,-33.493,-33.41,.747,.917);
+ for(const x of [80.693,80.891])box(0xe0f4f8,x,x+.174,-33.409,-33.402,.766,.897);
+ for(let i=0;i<=6;i++){
+  const z=-30.29-i*.858,y=.03+i*.448;
+  box(rail,81.741,81.773,z-.018,z+.018,y-.05,y+1.001);
+ }
+ for(const h of [.31,.63,.985]){
+  box(rail,81.742,81.774,-35.79,-29.93,1.374+h,1.401+h).rotation.x=.481;
+  box(rail,81.651,81.679,-32.302,-30.168,h-.486,h-.457).rotation.x=-.481;
+ }
+ for(let i=0;i<3;i++){
+  const z=-30.29-i*.937,y=-.495*i;
+  box(rail,81.653,81.678,z-.016,z+.016,y-.105,y+1.017);
+ }
+ stairDoor({box},82.28,.03,-29.47,1.09,2.39);
+ // The closed utility doors flanking this junction don't open onto a
+ // registered room. Add their faces without cutting holes into the lift.
+ for(const [x,z] of [[78.174,-29.49],[67.14,-30.39]]){
+  box(0x44464c,x-.52,x+.52,z,z+.047,.032,2.254);
+  box(door,x-.465,x+.465,z+.047,z+.061,.04,2.186);
+  box(steel,x+.324,x+.412,z+.061,z+.076,.843,1.137);
+  box(steel,x+.218,x+.382,z+.076,z+.128,.965,.992);
+  box(navy,x+.605,x+.849,z+.002,z+.018,1.616,1.67);
+  box(0xcccac1,x+.605,x+.849,z+.002,z+.018,1.543,1.616);
+ }
+ box(door,65.669,65.701,-29.355,-28.343,.055,2.166);
+ box(steel,65.703,65.738,-29.254,-29.113,.954,.996);
+ box(steel,72.216,72.239,-28.432,-28.394,3.066,3.547);
+ box(steel,72.198,72.253,-28.544,-28.282,2.814,3.066);
+ sign(72.256,2.94,-28.413,east,.245,.247,'←',0x17755e,paper);
+}
+
 function gallery(model){
  const floor=model.getObjectByName('DMU_FLOOR_1h-1f');
  const kit=details(model,'1h-1f');
  const {box,sign,tileGrid,finish}=kit;
+ lounge(kit);
+ stairLobby(floor,kit);
  // Tile counts from V14, I162151 and I162159, measured against door spans.
  tileGrid(43.63,53.23,-18.47,-7.05,.032,.8,.8,0xc3bcb4,.005);
  tileGrid(49.83,53.23,-19.03,-18.47,.032,.8,.56,0xc3bcb4,.005);
@@ -110,6 +212,18 @@ function gallery(model){
  sign(54.999,.363,-14.968,west,.544,.081,'대학본부(1호관) 1층 102호',0xa4424a);
  sign(54.999,.229,-14.968,west,.55,.091,'동양미래대학교',navy);
  box(0x9baac1,53.3,53.81,-15.55,-15.46,1.444,1.915);
+ // V14 49–53 s. Blue display on the approach face, with the two slim
+ // metallic support rods on the back of the admissions banner.
+ box(0x418ce0,54.723,54.732,-16.008,-15.292,.179,.865);
+ for(const [z,y,r] of [[-15.87,.68,.099],[-15.726,.45,.173],[-15.46,.655,.153],[-15.464,.302,.118]]){
+  const glow=kit.part(new CircleGeometry(r,12),0x418ce0,54.722,y,z);
+  glow.geometry.attributes.color.setXYZ(0,.07,.91,1);
+  glow.rotation.y=west;
+ }
+ for(const side of [-1,1]){
+  const z=-14.969+side*.139;
+  box(0xadaea5,55.046,55.059,z-.008,z+.008,1.254,1.91).rotation.x=side*.415;
+ }
  sign(53.572,1.678,-15.558,north,.458,.447,'↑ 입시지원팀\n↑ 입시상담실\n← 웰컴갤러리',navy,0xe6efff);
  // Office numbers are from the registered rooms, not the small video lettering.
  sign(55.726,1.73,-11.657,west,.329,.068,'102',paper,navy);
@@ -146,9 +260,48 @@ function gallery(model){
  finish();
 }
 
+// V28 28–31 s. The runner stops short of the two rows of swinging doors.
+function plazaDoors({box,part,sign}){
+ box(0x302e2c,49.17,59.89,-26.06,-25.01,13.515,13.522);
+ for(let i=0;i<13;i++){
+  const z=-26.02+.08*i;
+  part(new PlaneGeometry(10.63,.022),0x3c3936,54.53,13.523,z).rotation.x=-east;
+ }
+ for(const x of [51.16,54.73,57.9]){
+  box(0x555755,x-.129,x+.129,-27.741,-27.69,16.003,16.266);
+  sign(x,16.133,-27.683,0,.237,.239,'⇧',paper,0x18775d);
+  for(const z of [-27.21,-29.94]){
+   box(0xe5ac38,x-.759,x+.759,z-.146,z+.146,13.515,13.52);
+   for(let i=-2;i<=2;i++){
+    const u=x+i*.303;
+    for(let k=-1;k<=1;k++){
+     const a=u+k*.081;
+     box(0xf3c65b,a-.02,a+.02,z-.111,z+.111,13.52,13.525);
+    }
+   }
+  }
+ }
+}
+
 // V28 41–50 s. The library door itself belongs to the connector.
-function link({box,sign,tileGrid}){
+function link({box,part,sign,tileGrid}){
  tileGrid(36.83,43.63,-19.7,-16.7,13.517,.6,.6,0xbdb6ae);
+ // Paired one-way arrows at both flights, including the half landing.
+ for(const x of [37.855,42.605]){
+  box(0xe3aa35,x-.941,x+.941,-21.307,-21.231,13.515,13.52);
+  for(const d of [-1,1]){
+   const u=x+d*.454;
+   for(const [y,z] of [[13.519,-21.086],[11.686,-24.846]]){
+    part(new CircleGeometry(.119,18),navy,u,y,z).rotation.x=-east;
+    box(paper,u-.012,u+.012,z-.069,z+.069,y,y+.0015);
+    for(const side of [-1,1]){
+     const a=u+side*.025,b=z-d*.031;
+     box(paper,a-.01,a+.01,b-.036,b+.036,y,y+.002).rotation.y=side*d*.78;
+    }
+   }
+  }
+ }
+ sign(40.24,13.497,-26.703,0,.097,.219,'4\n3',ink,paper);
  sign(42.924,15.101,-16.765,north,.574,.175,'〈 대학본부\n학생서비스센터',ink);
  box(0x444654,39.155,41.157,-16.78,-16.755,13.519,16.56);
  sign(40.653,15.025,-16.787,north,.932,2.693,'STU\nDENT\nSER\nVICE\nCEN\nTER',0xe1dfd8);
@@ -163,10 +316,47 @@ function link({box,sign,tileGrid}){
  sign(37.153,14.658,-17.19,east,.422,.27,'△\n문이 천천히 열립니다\n조심해 주세요',0x27201e,0xeab435);
 }
 
+// V01 9–11 s and 19 s, V28 12 s. Low relief on the display closest
+// to the lounge. The second top reflects the wall and reads as dark glass.
+function exhibition(model,{box,sign}){
+ const floor=model.getObjectByName('DMU_FLOOR_1h-4f');
+ // The six plain rectangles on the west face are a placeholder for the map.
+ const relief=floor.getObjectByName('geometry_107');
+ const {geometry}=trimVolumes(relief,[[72.58,72.68,14.5,15.3,-21,-19.3]]);
+ if(geometry)relief.geometry=geometry;
+ // Keep the same footprints on the relief and the tabletop. Unreadable
+ // labels and the precise heights of the miniature buildings are inferred.
+ const blocks=[
+  [-.43,.21,.38,.18,0],[-.39,.006,.42,.083,0],[-.133,.125,.092,.36,0],
+  [.18,.175,.48,.089,.19],[.471,.222,.196,.098,.19],[.558,.087,.091,.259,-.38],
+  [.29,-.06,.427,.139,.22],[.008,-.132,.084,.174,-.45],[-.298,-.206,.23,.086,-.44],
+  [.22,-.267,.365,.082,-.103],[.519,-.193,.187,.103,.638]
+ ];
+ box(0x82928e,70.798,71.662,-23.323,-22.077,14.382,14.385);
+ for(const [i,[u,v,w,h,a]] of blocks.entries()){
+  const z=-20.15+u,y=14.998+v;
+  box(0xe8e5da,72.622,72.676,z-w/2,z+w/2,y-h/2,y+h/2).rotation.x=-a;
+  const X=71.23+.76*v,Z=-22.7+.85*u;
+  box(i%3?0xb4bab2:0x9da6a4,X-h*.38,X+h*.38,Z-w*.425,Z+w*.425,14.385,14.392+(i%4)*.005).rotation.y=a;
+ }
+ sign(72.667,15.448,-20.553,west,.529,.064,'CAMPUS MAP',ink);
+ sign(72.666,14.205,-20.12,west,.975,.07,'동양미래대학교   캠퍼스 안내',ink);
+}
+
 function service(model){
  const kit=details(model,'1h-4f');
  const {box,sign,finish}=kit;
  link(kit);
+ plazaDoors(kit);
+ exhibition(model,kit);
+ // V01 24–28 s: steel panic bar on the left, recessed dark panel at right.
+ const floor=model.getObjectByName('DMU_FLOOR_1h-4f');
+ for(const id of [24,25])floor.getObjectByName('geometry_'+id+'_1').removeFromParent();
+ stairDoor(kit,74.83,13.515,-29.012,.984,2.445);
+ box(0x24313c,73.975,75.086,-27.136,-27.12,13.562,15.663);
+ box(0xb6afa3,74.929,74.953,-27.173,-27.136,14.315,14.641);
+ sign(74.345,14.991,-27.141,north,.48,.096,'취업지원센터',paper);
+ sign(74.345,14.899,-27.141,north,.48,.076,'CAREER',0xf9ce52);
  // V01 24 s. Keep the big hanging sign. Letter the smaller transom behind it.
  sign(75.889,15.862,-28.102,west,1.61,.132,'동양미래대학교   │   401  취업지원센터',navy,paper);
  // These two back offices are identified by their registered room names.

@@ -1,4 +1,36 @@
 import {diffuse} from './plaza-paving-photo-v42.mjs';
+import {details} from './detail-kit-v58.mjs';
+import {glaze} from './glass-v59.mjs';
+
+// V31 00:01–00:18. The long office fronts continue past the four panes
+// by the lobby. Stop each reveal at the existing door or cross-wall.
+function officeWindows(model,hall,cut){
+ const windows=[[18.36,21.55],[22.99,26.93],[27.34,30.83],
+  [22.44,24.55,true],[25.96,28.01,true],[31.78,35.44,true]];
+ const openings=windows.map(([x,X,north])=>{
+  const z=north?-78.48:-76.08;
+  return [x,13.103,z-.074,X,15.613,z+.074];
+ });
+ for(const id of ['33_1','36_1'])cut(hall.getObjectByName('geometry_'+id),...openings);
+ const clear=details(model,'3h-1f'),frost=details(model,'3h-1f');
+ const {box:trim,finish}=details(model,'3h-1f');
+ for(const [x,X,north] of windows){
+  const z=north?-78.48:-76.08,m=(x+X)/2;
+  const rail=0x909894;
+  for(const u of [x,m,X])trim(rail,u-.022,u+.022,z-.077,z+.077,13.084,15.633);
+  for(const y of [13.093,15.582])trim(rail,x,X,z-.079,z+.079,y,y+.043);
+  clear.box(0xffffff,x,X,z-.006,z+.006,13.135,15.582);
+  const face=z+(north?.012:-.012);
+  frost.box(0xffffff,x,X,face-.003,face+.003,13.784,14.532);
+  for(const y of [13.73,13.754,14.561,14.585])
+   trim(0xb3c3c0,x,X,face-.002,face+.002,y,y+.011);
+ }
+ finish();
+ for(const [kit,opacity] of [[clear,.17],[frost,.46]]){
+  kit.finish();
+  glaze(kit.group.children[0],opacity,0xb0c6c5);
+ }
+}
 
 // The west and east pairs move with the Hall 3 door rig. The rear service
 // entrance remains a fixed part of the outdoor survey.
@@ -6,6 +38,7 @@ export function fitHall3(model,{box,cut,block,surface}){
  const shell=model.getObjectByName('DMU_EXTERIOR');
  const outside=rgb=>shell.getObjectByName('exterior_'+rgb+'@1');
  const hall=model.getObjectByName('DMU_FLOOR_3h-1f');
+ officeWindows(model,hall,cut);
  const stone=outside('204_204_192'),glass=outside('108_132_144').material;
  const metal=outside('156_156_144').material,clay=outside('204_156_108');
  const frame=0x717875,pane=0x3c5156;
@@ -64,7 +97,7 @@ export function fitHall3(model,{box,cut,block,surface}){
  box('H3 rear transom',metal,-7.46,-5.60,14.84,14.93,-89.875,-89.81);
  box('H3 rear lintel',metal,-7.52,-5.54,15.26,15.31,-90,-89.77);
  box('H3 rear sill',stone.material,-7.52,-5.54,12.67,12.706,-90,-89.77);
- for(const x of [-6.65,-6.41])box('H3 rear pull',metal,x-.016,x+.016,13.48,13.97,-89.91,-89.81);
+ // The pulls and their two stand-offs per leaf are fitted with the soffit.
  block(-7.52,-5.54,-89.81,-89.78,12,14.9);
 
  // Clear the buried curtain wall and the old fixed pulls inside the reveal.

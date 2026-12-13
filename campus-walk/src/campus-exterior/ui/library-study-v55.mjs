@@ -1,4 +1,4 @@
-import {Matrix4,Vector3} from 'three';
+import {Float32BufferAttribute,Matrix4,Vector3} from 'three';
 
 // V14 2–5 s: enter along the planter, with glass study rooms on the right.
 // V26 22–46 s: approach past the bench, turn at D-Study, pass the stairs
@@ -7,19 +7,29 @@ export function fitStudy({part,node,cut,box},windowGlass){
  const key=id=>'geometry_'+id;
  // The export groups the glass, posts, skirtings and seats by material.
  // Move the matching joints together without displacing the other rooms.
- function move(ids,inside,dx,dz){
+ function adjust(ids,inside,change){
   for(const id of ids){
    const o=node(key(id)),g=o.geometry.clone(),p=g.attributes.position;
    const inv=o.matrixWorld.clone().invert(),v=new Vector3();
    for(let i=0;i<p.count;i++){
     v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
     if(!inside(v.x,v.z))continue;
-    v.x+=dx;v.z+=dz;v.applyMatrix4(inv);
+    change(v);v.applyMatrix4(inv);
     p.setXYZ(i,v.x,v.y,v.z);
    }
    g.computeBoundingBox();g.computeBoundingSphere();o.geometry=g;
   }
  }
+ const move=(ids,inside,dx,dz)=>adjust(ids,inside,v=>{v.x+=dx;v.z+=dz;});
+ // V02 00:14–20. Keep the planting low beside the entrance. These two
+ // canopies belong to the raised bed subsequently positioned by fitHall1.
+ adjust(['82_6','83_6','170_6'],(x,z)=>x>36.2&&z>1.14&&z<3.05,v=>{
+  v.z=2.09+(v.z-2.09)*.55;
+  v.y=.21+(v.y-.72)*.33+.029*Math.sin(19*v.x)*Math.cos(v.z*21);
+ });
+ // The long pulls move with the glass on both sides of each door.
+ adjust(['8_10','10_9'],(x,z)=>Math.abs(x-34.43)>.09&&Math.abs(x-34.43)<.14&&Math.abs(z-1.24)>.02,
+  v=>{v.y=v.y<1?.354:1.592;});
  // V14 0:03–0:07. Leave a route round both ends of the planting, clear
  // of the bin, the first counter chair and the handles on the glazing.
  const bed=new Matrix4().makeTranslation(16.27,0,-13.10)
@@ -77,14 +87,24 @@ export function fitStudy({part,node,cut,box},windowGlass){
  move(['106_5'],(x,z)=>x>29.4&&x<33.8&&Math.abs(z+10.31)<.01,0,-.136);
  // Turn the glass corner behind the stair post. Keep the chair backs
  // clear of the walk line all the way to the far end of the long desk.
+ // Move the counter legs first. They share a batch with the mullions,
+ // which would fall into the counter selection after their own move.
+ move(['94_7','142_5','143_5','144_6'],(x,z)=>x>23.1&&x<33.12&&z>-8.32&&z<-7.08,0,.67);
  move(['94_7'],(x,z)=>x>22.36&&x<33.98&&z>-8.56&&z<-8.36,0,.76);
- const clear=windowGlass(node(key('97_7'))),blue=key('196_6');
+ move(['92_7','93_7'],(x,z)=>Math.abs(z+8.46)<.01,0,.76);
+ const clear=windowGlass(node(key('97_7'))),blue=clear.clone();
+ // V14 00:11–13, V26 00:42–45. Fade the blue privacy film towards
+ // eye level using the existing panels and no extra texture or mesh.
+ blue.name='D-Study privacy film';blue.vertexColors=true;
+ blue.color.setHex(0xffffff);blue.opacity=1;
  cut(key('97_7'),[22.39,33.97,.03,3,-14.07,-8.41]);
  for(const [x,X,z,Z] of [[22.42,22.44,-13.56,-7.70],[22.44,33.93,-7.71,-7.69]]){
-  box(blue,x,X,z,Z,.07,.87);
-  box(clear,x,X,z,Z,.87,2.96);
+  const film=box(blue,x,X,z,Z,.07,1.53),p=film.geometry.attributes.position,colors=[];
+  for(let i=0;i<p.count;i++)colors.push(...(p.getY(i)<0?[.009,.019,.091,.97]:[.32,.47,.66,.2]));
+  film.geometry.setAttribute('color',new Float32BufferAttribute(colors,4));
+  film.userData.dmuGlass=true;
+  box(clear,x,X,z,Z,1.53,2.96);
  }
- move(['94_7','142_5','143_5','144_6'],(x,z)=>x>23.1&&x<33.12&&z>-8.32&&z<-7.08,0,.67);
  box(wall,33.88,33.99,-8.47,-7.67,0,3.02);
  for(const id of ['96_6','98_7'])cut(key(id),[22.52,22.84,-.04,3.08,-10.66,-9.85]);
  box(wall,22.475,22.52,-10.63,-9.88,0,3.05);
@@ -130,8 +150,9 @@ export const studyWalk=[
  [24.33,29.26,-9.49,-7.99,true],
  [29.22,33.60,-9.16,-7.99,true],
  [33.60,34.73,-9.16,-8.68,true],
- // The closed office door, the two orchid pots and the booklet stand.
+ // The closed office door, two orchid pots, booklet stand and antenna.
  [35.28,36.83,-9.73,1.15,false],
  [34.86,35.29,-9.46,-7.9,false],
- [34.88,35.29,-6.95,-5.94,false]
+ [34.88,35.29,-6.95,-5.94,false],
+ [34.89,35.29,-1.63,-.99,false]
 ];

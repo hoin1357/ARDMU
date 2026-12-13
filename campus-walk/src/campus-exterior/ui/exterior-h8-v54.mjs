@@ -1,6 +1,7 @@
-import {CircleGeometry,CylinderGeometry,DodecahedronGeometry,Matrix4,Mesh,MeshStandardMaterial} from 'three';
+import {CanvasTexture,CircleGeometry,CylinderGeometry,DodecahedronGeometry,Matrix4,Mesh,MeshStandardMaterial,RepeatWrapping,SRGBColorSpace} from 'three';
 import {h8StairLocal,h8StairWorld} from './hall8-exterior-stairs-v41.mjs';
 import {room} from './survey-fit-v49.mjs';
+import {details} from './detail-kit-v58.mjs';
 
 // The shopfront and the outside stair share a 13° grid. Here z grows
 // towards the street. Dimensions are fitted to the existing tread edges.
@@ -99,6 +100,22 @@ export function fitHall8(model,{box,cut,group,block,surface}){
   for(let b=z+.61;b<Z-.10;b+=.61)part('tile joint',0x9d978d,x,X,y,y+.002,b,b+.009);
  }
  // V12 47–53 s. Screened equipment opposite the sign pier.
+ // The old wall is present in both the masonry and concrete batches.
+ for(const id of ['108_108_96','132_132_120'])
+  crop(shell.getObjectByName('exterior_'+id+'@1'),[1.63,3.22,4.32,8.25,7.32,4.67]);
+ const fittings=details(model,null,[x0,0,z0,13]);
+ fittings.group.name='H8 west landings';
+ condenserBay(part,fittings);
+ landingSigns(model,fittings,part);
+ fittings.finish();
+ // V12 00:46. Link the two existing end posts across the landing.
+ for(const y of [5.77,6.61])part('turn guard',rail,5.936,7.63,y-.021,y+.021,3.604,3.646);
+ for(let i=1;i<14;i++){
+  const x=5.944+i*.12;
+  part('turn picket',rail,x-.012,x+.012,5.76,6.62,3.613,3.637);
+ }
+ part('turn grip',rail,5.94,7.62,6.406,6.441,3.552,3.587);
+ for(const x of [6.06,7.504])part('grip bracket',rail,x-.015,x+.015,6.396,6.42,3.56,3.639);
  for(const x of [1.63,3.05,4.47,5.89])part('screen post',0x393633,x-.04,x+.04,3.22,5.14,3.76,3.84);
  for(let i=0;i<12;i++){
   const y=3.245+i*.153;
@@ -178,6 +195,144 @@ export function fitHall8(model,{box,cut,group,block,surface}){
   shrub(x,y+.22,-5.61,2.05,1.12,1.63);
   const [a,b]=h8StairWorld(x,5.61);
   block(a-.1,a+.1,b-.1,b+.1,12,13);
+ }
+}
+
+// Small repeating swatches for the stone cages and horizontal fan grilles.
+function swatch(size,draw){
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=size;
+ draw(canvas.getContext('2d'));
+ const map=new CanvasTexture(canvas);
+ map.colorSpace=SRGBColorSpace;map.wrapS=map.wrapT=RepeatWrapping;map.anisotropy=4;
+ return new MeshStandardMaterial({map,roughness:.87});
+}
+
+function condenserBay(part,{box,sign}){
+ // V12 00:45–51. Two rows of top-discharge cabinets, facing the stair.
+ // The stair and landings retain their original footprint and clearance.
+ const stone=swatch(256,c=>{
+  let seed=1227;
+  const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+  c.fillStyle='#49433e';c.fillRect(0,0,256,256);
+  for(let i=0;i<1450;i++){
+   const x=rnd()*268-6,y=rnd()*268-6,r=3+8*rnd();
+   c.fillStyle='hsl('+(18+26*rnd())+',9%,'+(23+40*rnd())+'%)';c.beginPath();
+   for(let k=0;k<6;k++)c.lineTo(x+r*(.5+rnd())*Math.cos(k*1.047),y+r*Math.sin(k*1.047));
+   c.fill();c.fillStyle='#211a1640';c.lineTo(x,y);c.lineTo(x+r,y);c.fill();
+  }
+  for(let i=0;i<256;i+=16){
+   c.fillStyle='#26272a8c';c.fillRect(i,0,2,256);c.fillRect(0,i,256,2);
+   c.fillStyle='#d9d6c8ba';c.fillRect(i,0,1,256);c.fillRect(0,i,256,1);
+  }
+ });
+ function cage(x,X,y,Y,z,Z){
+  const {uv,normal}=part('stone cage',stone,x,X,y,Y,z,Z).geometry.attributes;
+  for(let i=0;i<uv.count;i++)
+   uv.setXY(i,uv.getX(i)*(Math.abs(normal.getX(i))>.5?Z-z:X-x)/1.28,uv.getY(i)*(Math.abs(normal.getY(i))>.5?Z-z:Y-y)/1.28);
+ }
+ cage(1.61,8.3,3.21,7.33,5.44,5.62);
+ for(const x of [1.6,8.13])cage(x,x+.17,3.21,7.33,4.32,5.44);
+ box(0x676258,1.6,8.3,4.36,5.45,7.315,7.36);
+ box(0x87837d,1.62,8.24,3.68,5.45,3.19,3.32);
+ const fan=swatch(128,c=>{
+  c.fillStyle='#c6c6ba';c.fillRect(0,0,128,128);
+  c.fillStyle='#3f4648';c.beginPath();c.arc(64,64,59,0,Math.PI*2);c.fill();
+  c.save();c.translate(64,64);c.fillStyle='#8a9191';
+  for(let i=0;i<3;i++){
+   c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(44,-61,55,-6);
+   c.quadraticCurveTo(55,15,0,0);c.fill();c.rotate(2*Math.PI/3);
+  }
+  c.restore();c.fillStyle='#bfc4c1';c.beginPath();c.arc(64,64,11,0,Math.PI*2);c.fill();
+  for(let i=3;i<128;i+=6){c.fillRect(i,0,1.8,128);if(i%18===3)c.fillRect(0,i,128,1.8);}
+ });
+ for(const [x,z,y,n] of [[4.18,5.04,5.28,1],[5.39,5.04,5.28,2],[6.69,5.04,5.28,2],[7.76,5.04,5.28,1],
+                        [4.27,4.25,4.99,2],[5.55,4.25,4.99,1],[6.74,4.25,4.99,2],[7.8,4.25,4.99,1]]){
+  const w=.294*n+.014,b=z-.302;
+  box(0x424644,x-w,x+w,b,z+.3,3.32,3.45);
+  box(0xd3ccbc,x-w,x+w,b,z+.3,3.45,y);
+  for(let i=0;i<n;i++){
+   const a=x+(i-(n-1)/2)*.585;
+   part('fan guard',fan,a-.287,a+.287,y,y+.032,z-.287,z+.287);
+  }
+  const l=z>5?x+.04:x-w+.054;
+  box(0x383f43,l,x+w-.04,b-.01,b,3.5,y-.37);
+  for(let i=1;i<6;i++)box(0x969a98,l,x+w-.04,b-.021,b-.01,3.5+i*.17,3.515+i*.17);
+  for(let u=l+.116;u<x+w-.062;u+=.14)box(0x949892,u,u+.012,b-.025,b-.01,3.5,y-.37);
+  box(0xe5d492,x+w-.24,x+w-.067,b-.012,b,y-.21,y-.113);
+  sign(x-w+.14,y-.17,b-.01,Math.PI,.122,.068,'LG',0x983c42);
+ }
+ // V12 00:55–57. The low cage beneath the weathered concrete is
+ // distinct from the taller wire baskets flanking the steps.
+ cage(-1.065,1.58,3.398,3.923,4.054,4.35);
+ for(const [x,X,y] of [[-10.098,-6.9,3.395],[-6.9,-3,5.13],[-3,-1.067,7.05]])
+  cage(x,X,-.698,y,4.305,4.387);
+ part('landing wall',0x878275,-1.07,1.59,3.916,7.045,4.306,4.368);
+ for(const x of [-.86,-.28,.3,.88,1.46])
+  for(let y=3.95;y<7;y+=.49)box(0x534f4a,x-.014,x+.014,4.3,4.307,y,y+.028);
+ box(0x43433f,-.61,-.546,4.144,4.226,3.8,4.042);
+ box(0x383b3e,-.637,-.52,4.122,4.244,4.04,4.113);
+}
+
+function landingSigns(model,{box,sign},part){
+ // V12 00:35–36. The small plate is on the concrete to the left of
+ // INFORMATION. The much longer restaurant sign stays inside on the return.
+ const blue=0x264e99,ink=0x343944,white=0xf1f1ed;
+ box(ink,-2.548,-2.19,-1.46,-1.427,8.896,9.165);
+ sign(-2.369,9.07,-1.423,0,.31,.067,'CCTV 촬영중',0xd3a598);
+ // V12 00:16–20. Reverse face of the blue 8, and warning studs all
+ // the way to the stair, without adding hundreds of small cylinders.
+ box(blue,15.687,15.731,-4.77,-3.944,12.68,14.047);
+ box(white,15.678,15.689,-4.75,-3.956,12.711,14.021);
+ const face=-Math.PI/2;
+ sign(15.672,13.856,-4.35,face,.663,.132,'INFORMATION',white,blue);
+ sign(15.672,13.431,-4.35,face,.66,.643,'3F    구내식당\n2F    서점 · 모닝글로리 · 카페\n1F    대강당 · 국민은행\n      CU편의점 · 서브웨이\nB1    주차장',ink);
+ sign(15.672,12.959,-4.35,face,.542,.071,'DONGYANG MIRAE UNIVERSITY',blue);
+ const dots=swatch(96,c=>{
+  c.fillStyle='#cca24b';c.fillRect(0,0,96,96);
+  for(let x=8;x<96;x+=16)for(let y=8;y<96;y+=16){
+   for(const [off,color] of [[1,'#956b35'],[-1,'#f5d278'],[0,'#d6aa55']]){
+    c.fillStyle=color;c.beginPath();c.arc(x,y+off,4,0,2*Math.PI);c.fill();
+   }
+  }
+ });
+ for(const [x,X,z,Z] of [[11.703,11.997,.49,1.92],[11.683,11.977,1.92,3.57],[12,17.855,.49,.79]]){
+  const {uv}=part('warning studs',dots,x,X,12.367,12.371,z,Z).geometry.attributes;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(X-x)/.3,uv.getY(i)*(Z-z)/.3);
+ }
+ // V12 00:07–15. Keep the three X-banners to the sides of the
+ // vestibule. Only the legible headings and product lines are printed.
+ for(const [x,z,s,bg] of [[12.02,-5.259,-1,0x554798],[11.24,-5.259,-1,0xffdb59],[11.62,-7.585,1,0x66b7df]]){
+  const a=s<0?Math.PI:0;
+  box(bg,x-.329,x+.329,z-.012,z+.012,12.578,14.32);
+  for(const k of [-1,1]){
+   box(0xc5c5bf,x-.009,x+.009,z-s*.037-.008,z-s*.037+.008,12.525,14.364).rotation.z=k*.355;
+   box(0x555661,x+k*.3-.021,x+k*.3+.021,z-.069,z+.069,12.54,12.579);
+  }
+  const print=(y,h,text,fg,bg,w=.642)=>sign(x,y,z+s*.016,a,w,h,text,fg,bg);
+  if(s>0){
+   print(14.181,.263,'박카스 신제품 출시!',white,blue);
+   print(13.933,.224,'얼 박',0xc9383c,white);
+   print(13.702,.221,'피로회복',white,blue);
+   print(13.358,.402,'따끈한 국물에\n꼬치오뎅 한 입!',0xa5332d,0xffbd7a,.499);
+   print(12.854,.161,'Drink Your Energy!',white);
+  }else if(bg===0xffdb59){
+   print(14.135,.342,'모닝글로리\n할인 매장',ink,white);
+   print(13.802,.29,'8호관 2층',0xcb342c,white);
+   print(13.185,.84,'출력  컬러출력\n제본\n사무용품\n생활용품\n전산용품',ink);
+   print(12.658,.139,'morning glory',white,blue);
+  }else{
+   print(14.01,.586,'100% 인턴십 기회\n놓치지 마세요!',white,0x363468);
+   box(0x976a9e,x-.3,x+.3,z-.02,z-.011,13.34,13.65);
+   box(white,x-.32,x+.32,z-.02,z-.011,13.051,13.312);
+   for(let i=0;i<4;i++)box(0x9786c2,x-.236,x+.236,z-.018,z-.011,12.655+i*.092,12.675+i*.092);
+  }
+ }
+ // Print directly on each moving leaf. Local +X points back outdoors.
+ for(const [name,x,z] of [['Door_v35_h8_field_entrance_L',12.915,-6.311],['Door_v35_h8_field_entrance_R',12.89,-7.14],
+                         ['Door_h8-lift-inner_0',10.216,-6.251],['Door_h8-lift-inner_1',10.192,-7.04]]){
+  const leaf=model.getObjectByName(name);
+  for(const s of [1,-1])sign(x+s*.017,13.818,z,s*Math.PI/2+.0297,.598,.147,'DONGYANG MIRAE\nUNIVERSITY',white,null,leaf);
  }
 }
 

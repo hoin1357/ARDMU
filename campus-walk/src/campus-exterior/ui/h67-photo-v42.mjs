@@ -1,6 +1,6 @@
 // Exterior-only H7 photo pass; no model file, navmesh, neighbouring tree or door is replaced.
 // Anchors: survey 44 corner benches/detail, H7 161443 at 03.23 and 04.32, turn facing the wall.
-import {BufferGeometry,Float32BufferAttribute,Mesh,Group,MeshStandardMaterial,Color,Vector3,DoubleSide} from 'three';
+import {BufferGeometry,CanvasTexture,Float32BufferAttribute,Mesh,Group,MeshStandardMaterial,Color,Vector3,DoubleSide} from 'three';
 const q='DMU_H7_photo_detail_v42', nrmX=.6997,nrmZ=.7145;
 const palette=new Map(), V=(x,y,z)=>new Vector3(x,y,z);
 function col(hex){if(!palette.has(hex))palette.set(hex,new Color(hex));return palette.get(hex)}
@@ -59,15 +59,15 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
   }
  }
  // P44. The maple grows alongside the far end of the pergola.
- function limb(a,b,width){
+ function limb(a,b,width,bark=0x514337,shade=0x4d4239,taper=.66){
   const axis=b.clone().sub(a).normalize();
   const side=axis.clone().cross(V(1,0,0)).normalize().multiplyScalar(width);
   const face=axis.clone().cross(side);
-  let low=a.clone().add(side),high=b.clone().addScaledVector(side,.66);
+  let low=a.clone().add(side),high=b.clone().addScaledVector(side,taper);
   for(let j=1;j<=6;j++){
    const angle=j*Math.PI/3,offset=side.clone().multiplyScalar(Math.cos(angle)).addScaledVector(face,Math.sin(angle));
-   const l=a.clone().add(offset),h=b.clone().addScaledVector(offset,.66);
-   out.tri(l,low,high,0x514337);out.tri(high,h,l,0x4d4239);
+   const l=a.clone().add(offset),h=b.clone().addScaledVector(offset,taper);
+   out.tri(l,low,high,bark);out.tri(high,h,l,shade);
    low=l;high=h;
   }
  }
@@ -79,5 +79,82 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
   const mid=fork.clone().lerp(tip,.48).add(V(-.12,.35,.05));
   limb(fork,mid,.074);limb(mid,tip,.044);
  }
+ // V20 00:15–00:18 and V21 looking back along the railing. Two cut-off
+ // trunks in the source end at eye height. Fork from those exact tips.
+ // A tiny shared needle mask breaks the silhouettes without adding
+ // individual needles to the geometry. The planes follow the branches.
+ const needles=document.createElement('canvas');needles.width=needles.height=64;
+ const ctx=needles.getContext('2d');
+ ctx.fillStyle='#fff';
+ for(let i=0;i<145;i++){
+  const a=rand()*6.283,r=Math.sqrt(rand())*23;
+  ctx.beginPath();ctx.ellipse(32+r*Math.cos(a),32+r*Math.sin(a),4+rand()*5,.8+rand()*1.2,a+rand()-.5,0,6.2832);ctx.fill();
+ }
+ const tufts=builder('H7 needle sprays'),uv=[];
+ function sprays(center,r,n){
+  for(let k=0;k<n;k++){
+   const a=rand()*6.283,d=Math.sqrt(rand())*r;
+   const p=center.clone().add(V(d*Math.cos(a),(.4-d*.5)*rand(),d*Math.sin(a)));
+   const w=.18+rand()*.124,tint=leaves[k%5];
+   const axis=V(Math.cos(a)*w,.076*Math.cos(a*4),Math.sin(a)*w);
+   const up=V(-Math.sin(a)*.124,w*.68,Math.cos(a)*.124);
+   const l=p.clone().sub(axis),h=p.clone().add(axis);
+   const a0=l.clone().sub(up),a1=h.clone().sub(up),a2=h.add(up),a3=l.add(up);
+   tufts.tri(a0,a1,a2,0x354325,0x465634,tint);tufts.tri(a0,a2,a3,0x354325,tint,0x778453);
+   uv.push(0,0,1,0,1,1,0,0,1,1,0,1);
+  }
+ }
+ // The old trunks include flat duplicated strips. Replace only the two
+ // verified ranges, keeping the tall tree immediately beside them.
+ const trunks=ex.getObjectByName('exterior_36_36_48@1');
+ if(trunks?.geometry.index?.count===11388&&near(coords(trunks,0),V(-143.374,22.066,-153.536))&&near(coords(trunks,295*3),V(-142.63,23.706,-155.064))){
+  cut(trunks,0,159);cut(trunks,240,295);
+ }
+ for(const p of [V(-143.41,23.51,-153.62),V(-142.69,23.49,-155.11)]){
+  const foot=p.clone().add(V(-.34,-1.984,.255));
+  limb(foot,p,.16);
+  limb(foot.clone().lerp(p,.524),foot.clone().lerp(p,.716),.146,0xac895a,0xb59a6e,.952);
+  for(let i=0;i<3;i++)sprays(foot.clone().add(V(.28,.584,.5-i*.53)),.243,18);
+  for(let i=0;i<6;i++){
+   const a=i*2.4,r=1.02-i*.09;
+   const tip=p.clone().add(V(r*Math.cos(a),.22+i*.211,r*Math.sin(a)));
+   const mid=p.clone().lerp(tip,.63).add(V(.18,.13,-.12));
+   limb(p,mid,.093);limb(mid,tip,.053);
+   sprays(tip,.544,33);
+  }
+ }
+ // The rounded shrub just outside the shelter and the darker hedge below.
+ const root=V(-135.94,21.34,-176.6);
+ for(let i=0;i<7;i++){
+  const b=V(.56*Math.cos(i*.9),.36,.49*Math.sin(i*.9));
+  sprays(root.clone().add(b),.54,35);
+  b.y=1.77+rand()*.23;
+  const tip=root.clone().add(b);
+  limb(root,tip,.056);sprays(tip,.6,40);
+ }
+ // V20 00:39–00:47. Follow the trellis to the roof edge. The woody vines
+ // grow from the rear planting strip and turn over the slatted beams.
+ for(const [x,z] of [[-142.85,-183.95],[-139.33,-184.08],[-136.21,-184.1],[-133.4,-183.93]]){
+  let p=V(x,21.56,z);
+  for(let j=1;j<=6;j++){
+   const q=V(x+.084*Math.sin(j*2+x),21.56+j*.433,z+.04*j);
+   limb(p,q,.062);p=q;
+  }
+  for(let j=1;j<=6;j++){
+   const q=V(x+.29*Math.sin(j+x),24.156+rand()*.106,z+.65*j);
+   limb(p,q,.045);p=q;
+  }
+ }
+ for(let j=0;j<28;j++){
+  const x=-144.45+j*.272,z=-180.19-j*.0095;
+  const p=V(x,24.18,z-.35),q=V(x+rand()*.43,24.12+rand()*.162,z+.092);
+  limb(p,q,.028);limb(q,V(x+.09,23.65+rand()*.38,z+.166),.012);
+  if(j%3===0)sprays(q,.23,6);
+ }
+ const foliage=tufts.finish();
+ foliage.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
+ foliage.material.alphaMap=new CanvasTexture(needles);
+ foliage.material.alphaTest=.37;
+ group.add(foliage);
  group.add(out.finish());return ts.length-1}
 export function applyH67PhotoV42(model){if(!model)return{};const ex=model.getObjectByName('DMU_EXTERIOR');if(!ex)return{};let prev=ex.getObjectByName(q);if(prev)return prev.userData.photoV42;model.updateMatrixWorld(true);if(ex.matrixWorld.elements.some((n,i)=>Math.abs(n-(i%5===0?1:0))>1e-5))return{};let group=new Group;group.name=q;let report={barkSourceFaces:registerBark(ex,group),pierBricks:registerPier(ex,group),bedSegments:registerBed(ex,group)};group.userData.photoV42=report;if(group.children.length){ex.add(group);group.updateMatrixWorld(true)}return report}

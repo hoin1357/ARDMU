@@ -1,4 +1,5 @@
 import {BufferGeometry,Color,CylinderGeometry,DataTexture,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,MeshStandardMaterial,RepeatWrapping,SphereGeometry,Vector3} from 'three';
+import {details} from './detail-kit-v58.mjs';
 
 export function fitHall7(model,{box,cut,group,surface,block}){
  const exterior=model.getObjectByName('DMU_EXTERIOR');
@@ -54,6 +55,104 @@ export function fitHall7(model,{box,cut,group,surface,block}){
 
  shutter(skin,{cut,group,surface});
  garden(skin,{box,cut,group,block,surface});
+ serviceYard(model,block);
+}
+
+// V19 00:00–00:04 and the reverse view in V21. Keep the stacked
+// material on the left apron, clear of the rolling shutter and the ramp.
+function serviceYard(model,block){
+ const {box,sign,finish}=details(model,null);
+ const zinc=0x949c99,frame=0x4a5150;
+ box(zinc,-153.88,-153.79,-145.74,-145.63,17.33,20.17);
+ for(const y of [17.58,18.82,20.02])box(frame,-153.9,-153.77,-145.77,-145.6,y,y+.046);
+ for(const x of [-151.56,-146.98]){
+  box(frame,x-.032,x+.032,-145.82,-145.51,19.92,19.997);
+  box(0x424a49,x-.104,x+.104,-145.59,-145.37,19.85,19.94).rotation.x=.37;
+  box(0xbbbdb1,x-.086,x+.086,-145.56,-145.393,19.835,19.866).rotation.x=.37;
+ }
+ for(let i=0;i<7;i++){
+  const x=-151.43+i*.812;
+  box(frame,x-.022,x+.022,-145.9,-145.005,19.984,20.035).rotation.x=.087;
+ }
+ // Loose sheets, taped cartons and a black-lidded recycling bin.
+ const kraft=[0xb8946a,0xc6ac87,0xa98564,0xd9c3a1,0x918173];
+ for(let i=0;i<4;i++){
+  const x=-155.92+.984*i,z=-144.92+.13*Math.sin(i),y=17.72+.45*Math.sin(i+.4);
+  box(kraft[i],x-.48,x+.48,z-.49,z+.49,17.09,y);
+  box(0xdfc9a2,x-.047,x+.047,z+.49,z+.496,17.42,y);
+  for(let j=0;j<7;j++){
+   const w=.42+.2*Math.sin(i+j*1.7),h=y+j*.055;
+   const sheet=box(kraft[(i+j)%5],x-w,x+w,z-.523,z+.523,h,h+.048);
+   sheet.rotation.set(.074*Math.cos(j+i),.36*Math.sin(j*i+2),.15*Math.sin(i+1));
+  }
+ }
+ for(const [x,y,z,a] of [[-155.1,18.4,-144.59,.35],[-154.3,18.29,-144.46,-.36],[-153.7,17.81,-144.44,.57],[-154.42,17.73,-144.19,.23]]){
+  box(0xddc6a3,x-.423,x+.423,z-.37,z+.37,y,y+.031).rotation.set(.66,a,.28);
+ }
+ box(0xc5ad5b,-152.74,-152.12,-145.045,-144.402,17.225,18.003);
+ box(0x303336,-152.77,-152.09,-145.071,-144.37,18.003,18.088);
+ box(frame,-152.556,-152.302,-144.848,-144.777,18.088,18.138);
+ block(-156.41,-152.09,-145.58,-144.24,16.82,18.54);
+
+ // V20 00:14–00:19. The low retaining wall bends twice under the
+ // handrail. Continue the exposed block courses around both bends.
+ const edge=[-139.7,-139.76,-139.82,-139.87,-139.91,-139.96,-139.98,-139.93,-139.88,-139.8,-139.78,-139.71,-139.65];
+ const stone=[0x999998,0xa4a29b,0x9b9d99,0xa8a7a2,0x969694];
+ for(let i=0;i<edge.length-1;i++){
+  const x=(edge[i]+edge[i+1])*.5+.017,z=-145.625-i*.45;
+  const yaw=Math.atan((edge[i]-edge[i+1])/.45);
+  const cap=21.86-i*.025;
+  box(0x858586,x-.154,x+.066,z-.235,z+.235,cap,cap+.2).rotation.y=yaw;
+  for(let j=0;j<9;j++){
+   const y=21.86-(j+1)*.278;
+   if(y>cap)continue;
+   box(stone[(i*3+j*7)%5],x-.075,x+.037+.009*Math.sin(j+3*i),z-.221,z+.221,y,Math.min(y+.269,cap)).rotation.y=yaw;
+  }
+  if(i===2||i===9)box(0x313338,x+.028,x+.055,z-.028,z+.028,21.574,21.635).rotation.y=yaw;
+ }
+
+ // V21 00:08. Small hand truck, door notices and the broom bucket at the
+ // end of the upper path. The two glass leaves in the middle stay clear.
+ for(const [i,z] of [-146.502,-147.195,-147.939,-148.734].entries()){
+  const x=-156.065+(z+148.74)*-.146;
+  box(zinc,x-.072,x+.072,z-.334,z+.334,23.182,23.256).rotation.y=-.146;
+  if(i===1||i===2){
+   box(0xeeeadd,x+.021,x+.037,z-.123,z+.123,23.454,23.799).rotation.y=-.146;
+   for(let j=0;j<4;j++)box(j===0?0x3c5474:frame,x+.04,x+.05,z-.1,z+.1,23.703-j*.055,23.724-j*.055).rotation.y=-.146;
+  }
+ }
+ box(frame,-155.98,-155.91,-146.343,-146.315,22.29,23.03).rotation.z=-.15;
+ box(frame,-155.94,-155.54,-146.44,-146.19,22.28,22.341);
+ box(0xc89b67,-155.96,-155.28,-149.12,-148.365,22.24,23.249);
+ box(0xb38351,-155.279,-155.268,-148.759,-148.726,22.255,23.241);
+ box(0x2179af,-155.16,-154.85,-149.071,-148.754,22.23,22.721);
+ box(0x309bd1,-155.181,-154.829,-149.09,-148.734,22.687,22.748);
+ box(0x12384a,-155.143,-154.867,-149.054,-148.769,22.748,22.752);
+ for(let i=-1;i<=1;i++){
+  const x=-155.02+.069*i,z=-148.931+i*.034;
+  box(i===0?0x548769:0x93754e,x-.013,x+.013,z-.016,z+.016,22.746,23.262).rotation.x=i*.177;
+  for(let j=-2;j<=2;j++){
+   const v=z+i*.046+j*.024;
+   box(j%2?0xbc9c6d:0xa38457,x-.02,x+.02,v-.018,v+.018,23.229,23.612+.019*j).rotation.x=j*.102;
+  }
+ }
+ block(-156.04,-154.83,-149.13,-148.365,22,23.25);
+
+ // V20 00:39–00:46. Metal shoes and signs are fixed to the posts
+ // of the two offset pergolas, directly above their existing pavers.
+ for(const [x,y,z,notice] of [
+  [-144.35,21.578,-180.396,true],[-140.8,21.546,-180.524],[-137.316,21.506,-180.645],
+  [-144.46,21.626,-183.51],[-140.91,21.594,-183.64],[-137.43,21.554,-183.76],
+  [-136.85,21.474,-178.52,true],[-132.95,21.434,-178.65],[-133.048,21.474,-181.30],[-133.14,21.514,-183.91]
+ ]){
+  box(zinc,x-.105,x+.105,z-.107,z+.107,y+.035,y+.233).rotation.y=.035;
+  for(const u of [x-.064,x+.064])box(frame,u-.012,u+.012,z+.104,z+.119,y+.095,y+.12);
+  if(notice){
+   box(0xede8d8,x-.201,x+.201,z+.096,z+.127,y+1.35,y+1.643);
+   sign(x,y+1.503,z+.13,0,.339,.221,'금 연 구 역\n⊘',0xb54336);
+  }
+ }
+ finish();
 }
 
 // 16:12:01 / 16:12:05. The brick apron extends to the narrow concrete

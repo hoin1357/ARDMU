@@ -1,6 +1,7 @@
 import {Matrix4,MeshStandardMaterial,SphereGeometry} from 'three';
 import {diffuse} from './plaza-paving-photo-v42.mjs';
 import {fitFieldEdge} from './field-edge-v63.mjs';
+import {parkingStair} from './parking-v67.mjs';
 
 // P55–56. Local (0,0) is the grass corner. The short end of the
 // pitch, the net and the ventilation trench are on the same bearing.
@@ -23,12 +24,15 @@ export function fitFieldCorner(model,tools){
  // apron. Under the old free-form road the terrain was partly exposed.
  const stone=new MeshStandardMaterial({map:diffuse([126,126,121]),roughness:.96});
  const pale=new MeshStandardMaterial({map:diffuse([182,178,161]),roughness:.95});
- const strips=[[-10.45,4.19,-9.65,-.075,12.409,pale],[-14.95,-10.45,-3.93,-.075,12.409,pale],
+ const strips=[[-10.45,4.19,-9.65,-3.68,12.409,pale],[-10.45,4.19,-.66,-.075,12.409,pale],
+  [-10.45,-9.95,-3.68,-.66,12.409,pale],[-3.66,4.19,-3.68,-.66,12.409,pale],
+  [-14.95,-10.45,-3.93,-.075,12.409,pale],
   [-10.45,2.95,-11.01,-9.65,12.421,pale],[4.19,7.18,-9.65,-5.14,12.445,stone],
   [4.19,9.55,-5.14,-.075,12.37,stone],[.085,9.55,-.075,9.28,12.37,stone],
   [.085,.48,9.28,23.68,12.37,stone],[2.26,9.55,9.28,23.68,12.37,stone]];
  for(const id of ['96_84_84','120_120_108','168_168_156']){
   trim(id,...strips.map(([u,U,v,V])=>[u,12.27,v,U,12.57,V]),[.48,10.66,9.28,2.26,12.5,23.68]);
+  trim(id,[-9.95,8.41,-3.68,-3.66,12.57,-.66]);
  }
  function paving(u,U,v,V,y,mat){
   const mesh=part('paving',mat,u,U,12.247,y,v,V);
@@ -36,6 +40,7 @@ export function fitFieldCorner(model,tools){
   for(let i=0;i<uv.count;i++)uv.setXY(i,(position.getX(i)+(u+U)/2)/.88,(position.getZ(i)+(v+V)/2)/.88);
  }
  for(const row of strips)paving(...row);
+ parkingStair(model,tools,originX-9.95*c+2.17*s,12.535,originZ-9.95*s-2.17*c,angle,true);
  // P56. Bring the open light well forward to the end of the tree row.
  const steel=0x9da6a5,concrete=0xa49f8e;
  part('well floor',0x5d6060,.48,2.26,10.59,10.69,9.28,23.68);

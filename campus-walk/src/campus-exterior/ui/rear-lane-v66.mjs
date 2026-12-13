@@ -1,4 +1,4 @@
-import {DataTexture,LinearFilter,LinearMipmapLinearFilter,Matrix4,MeshStandardMaterial,RepeatWrapping,SRGBColorSpace} from 'three';
+import {CanvasTexture,CylinderGeometry,DataTexture,LinearFilter,LinearMipmapLinearFilter,Matrix4,Mesh,MeshStandardMaterial,RepeatWrapping,SRGBColorSpace} from 'three';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 import {details} from './detail-kit-v58.mjs';
 
@@ -140,9 +140,75 @@ function laneGable(model){
  finish();
 }
 
-export function fitRearLane(model,{box}){
+// V08 00:05–00:25, V21 00:10. The two blue panels face the foot of
+// the stairs. Follow the existing rail down to the next flight.
+function rearWalk(model,block){
+ const {box,sign,group,finish}=details(model,null,[-138.54,16.764,-132.062,12.99]);
+ const silver=0xa9b5be,paper=0xeee9df;
+ for(const x of [-1.08,0,1.08]){
+  box(silver,x-.038,x+.038,-.187,-.113,-.058,2.12);
+  box(0x808a8c,x-.069,x+.069,-.209,-.09,-.035,.018);
+ }
+ for(const x of [-.54,.54]){
+  box(0xbac1c5,x-.51,x+.51,-.162,-.108,.37,1.94);
+  sign(x,1.786,-.167,Math.PI,1.012,.278,'DMU  동양미래대학교',paper,0x213776);
+  for(let i=0;i<12;i++){
+   const u=x+.4*Math.sin(i*13.17+x),y=.45+(i*7%12)*.1;
+   box(0x939b9d,u,u+.061,-.167,-.162,y,y+.019).rotation.z=Math.sin(i);
+  }
+ }
+ box(paper,-.314,-.145,-.171,-.162,1.215,1.457);
+ box(0xa0aec2,-.292,-.173,-.174,-.171,1.323,1.423);
+ box(0xd96e4b,.299,.629,-.17,-.162,1.184,1.452);
+ box(paper,.305,.617,-.24,-.225,1.04,1.328).rotation.x=.44;
+ block(-139.59,-137.48,-132.35,-132.07,16.42,17.1);
+ for(const x of [-12.7,1.78,10.1,19.63,28.34]){
+  const y=.802-x*.012;
+  box(0x302f35,x-.341,x+.341,-.071,-.044,y-.151,y+.151);
+  sign(x+.233,y+.061,-.077,Math.PI,.159,.167,'⚠',0xec523a);
+  sign(x-.065,y+.064,-.077,Math.PI,.443,.133,'추락위험',paper);
+  sign(x,y-.071,-.077,Math.PI,.61,.096,'난간에 오르지 마시오',paper);
+ }
+ // The iron covers sit flush with the darker brick strip. A single
+ // small shared face keeps the concentric casting and holes off the mesh.
+ const c=document.createElement('canvas');c.width=c.height=128;
+ const ctx=c.getContext('2d');
+ function disc(x,y,r,fill){
+  ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
+ }
+ ctx.fillStyle='#473b34';ctx.fillRect(0,0,128,128);
+ for(const [r,t] of [[63,'#98857b'],[60,'#493936'],[57,'#966551'],[46,'#634e43'],[44,'#895741'],[25,'#6f463a'],[22,'#ab7f63']])disc(64,64,r,t);
+ for(let i=0;i<16;i++){
+  const x=64+Math.sin(i*Math.PI/8)*39,y=64+Math.cos(i*Math.PI/8)*39;
+  disc(x,y,5,'#b88468');disc(x,y,3.5,'#382e2a');
+ }
+ const map=new CanvasTexture(c);map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const cover=new Mesh(new CylinderGeometry(.34,.34,.024,24),new MeshStandardMaterial({map,roughness:.92}));
+ for(const x of [5.35,29.92]){
+  const lid=cover.clone();lid.name='H6 lane cover';
+  lid.position.set(x,.016-.0122*x,-1.32);lid.rotation.z=-.0122;group.add(lid);
+ }
+ for(const x of [7.1,24.15]){
+  const y=-.0122*x,z=-2.89;
+  box(0x454548,x-.056,x+.056,z-.056,z+.056,y-.05,y+4.58);
+  box(silver,x-.097,x+.097,z-.097,z+.097,y-.03,y+.19);
+  box(0x525455,x-.04,x+.04,z,z+1.15,y+4.61,y+4.699).rotation.x=-.18;
+  box(0x494f51,x-.147,x+.147,z+.923,z+1.445,y+4.59,y+4.746);
+  box(paper,x-.122,x+.122,z+.967,z+1.409,y+4.57,y+4.59);
+  box(0x253b4e,x-.013,x+.013,z+.075,z+.706,y+1.85,y+3.59);
+  sign(x-.017,y+2.95,z+.39,-Math.PI/2,.61,.66,'DMU',0xb3d169);
+  sign(x-.017,y+2.337,z+.39,-Math.PI/2,.61,.127,'동양미래대학교',paper);
+  for(const h of [1.84,3.59])box(silver,x-.03,x+.03,z,z+.739,y+h,y+h+.029);
+  const u=-138.54+.9744*x-.2248*z,v=-132.062+.2248*x+.9744*z;
+  block(u-.08,u+.08,v-.08,v+.08,15.95,17.1);
+ }
+ finish();
+}
+
+export function fitRearLane(model,{box,block}){
  alley(model,box);
  retainingWall(box);
+ rearWalk(model,block);
  gateWindow(model);
  laneGable(model);
 }

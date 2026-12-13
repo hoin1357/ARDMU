@@ -1,4 +1,5 @@
 import {details} from './detail-kit-v58.mjs';
+import {Float32BufferAttribute,SphereGeometry} from 'three';
 
 const east=Math.PI/2,west=-east,ivory=0xf0ecdd,steel=0xb1babd,ink=0x303643;
 
@@ -27,6 +28,62 @@ function guide(box,x,y,z,yaw){
 function hall4(model){
  const {box,sign,tileGrid,finish}=details(model,'4h-1f');
  const floor=model.getObjectByName('DMU_FLOOR_4h-1f');
+ // V32 00:21–47 and V33 00:11–18. Both locker corridors have an
+ // exposed dark soffit, with a cable tray east of the lighting track.
+ for(const [start,end] of [[-84.46,-56.57],[-48.79,-25.78]]){
+  box(0x505057,-58.29,-55.51,start,end,15.912,15.93);
+  const stop=Math.min(-33.3,end);
+  box(0x767678,-56.25,-56.09,start,stop,15.584,15.625);
+  for(const x of [-56.25,-56.106])box(0x989792,x,x+.016,start,stop,15.625,15.68);
+  for(const x of [-55.783,-55.72])box(0x878683,x,x+.036,start,stop,15.616,15.652);
+  for(let z=start+.82;z<stop;z+=2.4){
+   box(0x999a94,-56.285,-56.058,z-.026,z+.026,15.562,15.584);
+   for(const x of [-56.28,-56.075])box(0x8b8d86,x,x+.014,z-.008,z+.008,15.584,15.912);
+   box(0x636568,-55.81,-55.52,z-.022,z+.022,15.596,15.621);
+  }
+ }
+ // V32 00:18, 00:48. Small escape lights above the two thresholds.
+ for(const [z,y] of [[-84.42,15.253],[-56.626,15.644]]){
+  box(steel,-57.033,-56.767,z-.032,z+.032,y-.134,y+.134);
+  const green=0x239671,white=0xf4fff6;
+  for(const yaw of [0,Math.PI]){
+   const s=yaw===0?1:-1;
+   sign(-56.9,y,z+s*.034,yaw,.223,.225,'',green,green);
+   sign(-56.917,y+.068,z+s*.036,yaw,.044,.044,'●',white);
+  }
+  for(const [x,h,w,a] of [[-.004,.014,.073,-1.14],[-.043,.031,.051,.19],[-.07,.012,.04,1.09],
+   [.036,.018,.049,-.77],[.063,.004,.033,.08],[-.009,-.033,.064,.68],[-.05,-.053,.049,-.14],
+   [.04,-.032,.052,-.4],[.062,-.064,.057,-1.29]])
+   box(white,-56.9+x-w/2,-56.9+x+w/2,z-.036,z+.036,y+h-.01,y+h+.01).rotation.z=a;
+ }
+ // V32 00:51–54. The stair lights are separate from the two rows
+ // over the display case. Batch the five globes with the other fittings.
+ box(0x454447,-61.44,-58.75,-53.01,-50.03,17.068,17.085);
+ for(const [x,z,y,r] of [[-59.15,-52.73,15.30,.187],[-59.98,-52.25,15.53,.164],
+  [-59.30,-51.77,15.51,.184],[-60.04,-51.25,15.69,.155],[-59.46,-50.73,16.04,.177]]){
+  box(0xb5b1a2,x-.008,x+.008,z-.008,z+.008,y+r,17.07);
+  box(0xd2cbbc,x-.03,x+.03,z-.03,z+.03,y+r-.015,y+r+.055);
+  const globe=box(0xf4edda,x-r,x+r,z-r,z+r,y-r,y+r);
+  const g=new SphereGeometry(r,12,8),rgb=globe.geometry.attributes.color.array.subarray(0,3);
+  const colors=new Float32Array(g.attributes.position.count*3);
+  for(let k=0;k<colors.length;k+=3)colors.set(rgb,k);
+  g.setAttribute('color',new Float32BufferAttribute(colors,3));
+  globe.geometry=g;
+ }
+ // V33 00:04–10. Narrow two-light end window, raised sill and lower
+ // opening sash above the bench, opposite the blue locker bank.
+ floor.getObjectByName('geometry_478').removeFromParent(); // Old midrail crossed the upper pane.
+ const wall=0xe9e6df,sash=0xb9bcb7;
+ box(wall,-58.29,-55.51,-25.84,-25.77,12.865,13.62);
+ box(wall,-58.29,-55.51,-25.84,-25.77,15.30,15.91);
+ box(0x747471,-58.29,-55.51,-25.85,-25.77,12.75,12.865);
+ box(wall,-58.29,-57.74,-25.84,-25.77,13.62,15.30);
+ box(wall,-56.41,-55.51,-25.84,-25.77,13.62,15.30);
+ for(const x of [-57.74,-56.47])box(sash,x,x+.06,-25.86,-25.772,13.62,15.30);
+ for(const y of [13.62,14.075,15.24])box(sash,-57.68,-56.47,-25.86,-25.772,y,y+.06);
+ box(0xd5d6d0,-57.78,-56.37,-25.95,-25.79,13.596,13.64);
+ for(const x of [-57.68,-56.513])box(steel,x,x+.043,-25.884,-25.841,13.68,14.075);
+ for(const y of [13.68,14.032])box(steel,-57.637,-56.513,-25.884,-25.841,y,y+.043);
  // P82 and V05. The two grids share the same grout line at the hall.
  const pitch=2.90/3;
  tileGrid(-58.35,-55.45,-84.52,-25.74,12.752,pitch,pitch,0xb4b1a9,.005);
@@ -64,6 +121,11 @@ function hall4(model){
  }
  const entrance=model.getObjectByName('H4 pane').material;
  for(const id of [473,476])floor.getObjectByName('geometry_'+id).material=entrance;
+ // V32 00:18–21. Keep the handles and both operating leaves intact.
+ for(const suffix of ['L_part_21','R_part_25']){
+  const glass=model.getObjectByName('Door_v35_h4_north_inner_'+suffix);
+  glass.material=entrance;glass.userData.dmuGlass=true;
+ }
  const wood=0xa57e59;
  const colors=[0x516d89,0xc29c72,0x384757,0xab7155,0x889288];
  for(let i=0;i<5;i++){
@@ -145,6 +207,15 @@ function hall3(model){
  sign(9.12,14.625,-67.305,0,.211,.211,'♿︎',ink);
  box(ivory,9.008,9.232,-67.333,-67.316,14.308,14.353);
  sign(9.884,14.43,-67.726,0,.316,.149,'장애인 화장실은\n1층에 있습니다',ivory);
+ // The inner warning tiles precede the dark entrance mat (V03 00:04).
+ for(let i=0;i<6;i++){
+  const x=10.16+i*.298;
+  box(0xbc8737,x,x+.291,-68.181,-67.903,13.001,13.008);
+  for(let k=0;k<4;k++)for(let j=0;j<4;j++){
+   const z=-68.161+k*.071,u=x+.022+j*.073;
+   box(0xd3a653,u,u+.028,z,z+.028,13.008,13.012);
+  }
+ }
  // V03 6–12 s. The right banner faces the entrance. Lettering on the
  // left banner and the directional signs already exist in the source.
  box(0x626184,12.192,12.728,-77.781,-77.777,13.887,14.827);
@@ -163,15 +234,143 @@ function hall3(model){
   box(ink,x,x+.049,-77.782,-77.779,y,y+.048);
   box(ivory,x+.011,x+.037,-77.779,-77.776,y+.011,y+.037);
  }
- for(const [z,x] of [[-75.63,5.43],[-75.63,12.58]]){
-  for(const dx of [-.155,.11])for(const dz of [-.283,.283])
-   box(ink,x+dx-.024,x+dx+.024,z+dz-.024,z+dz+.024,13.005,13.064);
-  for(let i=0;i<3;i++){
-   const a=z+.095+i*.044;
-   box([0x48383a,0xe6d7c1,0x432e35][i],x-.178,x-.134,a,a+.032,13.631,13.848+i*.016);
+ // V03 00:11, V31 00:26. Both plywood racks have a flat top shelf
+ // above two stepped pockets. Keep each inside the original footprint.
+ for(let i=152;i<=156;i++)floor.getObjectByName('geometry_'+i+'_2').removeFromParent();
+ for(const [x,z,d] of [[5.165,-75.63,1],[12.846,-75.68,-1]]){
+  const wood=0xbd905e,edge=0xd5aa74;
+  function rack(color,a,b,u,v,y,Y){
+   const l=x+d*a,r=x+d*b;
+   return box(color,Math.min(l,r),Math.max(l,r),z+u,z+v,y+13,Y+13);
+  }
+  for(const u of [-.286,.286])for(const a of [.053,.372])
+   rack(ink,a-.023,a+.023,u-.021,u+.021,.001,.065);
+  rack(wood,0,.425,-.351,.351,.057,.428);
+  rack(wood,0,.34,-.351,.351,.428,.668);
+  rack(wood,0,.259,-.351,.351,.668,.865);
+  rack(wood,0,.018,-.351,.351,.865,1.058);
+  for(const [a,b,y,Y] of [[.258,.343,.662,.809],[.341,.426,.425,.557]]){
+   rack(wood,b-.018,b,-.343,.343,y,Y-.054);
+   for(const u of [-.34,-.024,.15,.34])
+    rack(edge,a,b,u-.009,u+.009,y,Y+.041);
+   for(const [i,u] of [-.306,.008,.177].entries()){
+    if(y<.5&&i!==+(d<0)*2)continue;
+    const w=i?.129:.248;
+    rack([0x323240,ivory,0x486688][i],a+.013,b-.027,u,u+w,y+.002,Y+.082);
+    rack(0xc7b59b,b-.027,b-.023,u+.011,u+w-.011,Y+.04,Y+.057);
+   }
+  }
+  for(const u of [-.342,.342]){
+   rack(wood,.011,.257,u-.011,u+.011,.862,1.058);
+   rack(edge,.257,.269,u-.011,u+.011,.863,.991);
+   rack(edge,.205,.279,u-.011,u+.011,1.017,1.032).rotation.z=-d*.85;
+  }
+  for(const u of [-.291,.026])for(let i=0;i<(u<0?4:2);i++){
+   const y=.866+i*.018;
+   rack(ivory,.033,.239,u,u+.257,y,y+.014);
+   rack(i%2?0x344e69:0x95886d,.029,.242,u-.003,u+.259,y+.014,y+.018);
+  }
+  const yaw=d*east;
+  sign(x+d*.428,13.283,z,yaw,.277,.289,'●',ink);
+  sign(x+d*.431,13.283,z,yaw,.258,.269,'●',ivory);
+  sign(x+d*.435,13.292,z,yaw,.158,.063,'DMU',0x234b8d);
+ }
+ hall3Corridor(model,box,sign);
+ finish();
+}
+
+function hall3Corridor(model,box,sign){
+ // V31 01:04–01:26. The exported western ceiling was bare after room
+ // 104. Reuse the floor's existing lamp material and night circuit.
+ const lamps=details(model,'3h-1f');
+ for(let i=0;i<9;i++){
+  const x=-11.36-i*3.38;
+  box(0x898f8c,x-.077,x+.077,-77.933,-76.627,16.148,16.177);
+  lamps.box(0xffffff,x-.06,x+.06,-77.897,-76.663,16.14,16.15);
+ }
+ lamps.finish();
+ lamps.group.children[0].material=model.getObjectByName('DMU_FLOOR_3h-1f').getObjectByName('geometry_32_2').material;
+ // V31 01:08–01:16, 01:23. Routed panels and vision slots on the
+ // classroom leaves; grey steel at 102 and 114, blue at 110-2.
+ const charcoal=0x26252a;
+ for(const [x,d,paint] of [[-10.37,-1],[-16.17,1],[-25.32,1,0x777c83],[-28.87,-1,0x595b60],
+  [-38.17,-1,0x33425b],[22.33,-1,0x363840],[25.23,1,0x323542],[29.88,1,0x1f3d70],[36.33,1,0x273457]]){
+  const z=d>0?-78.463:-76.097;
+  function panel(color,u,v,y,Y,a,b){
+   const l=z+d*a,r=z+d*b;
+   return box(color,x+u,x+v,Math.min(l,r),Math.max(l,r),y,Y);
+  }
+  for(const u of [-.554,.554])panel(charcoal,u-.074,u+.074,13.004,15.246,.025,.083);
+  panel(charcoal,-.52,.52,15.159,15.246,.05,.083);
+  panel(charcoal,-.595,.595,13.003,13.009,.004,.19);
+  if(paint)panel(paint,-.487,.487,13.041,15.134,.002,.012);
+  else{
+   for(const y of [13.19,13.615,14.069,14.505,15.018])panel(0x513b30,-.391,.364,y,y+.009,.001,.007);
+   panel(0x513b30,.36,.369,13.19,15.027,.001,.007);
+  }
+  if(x===-10.37||x===-25.32){
+   panel(steel,.172,.297,14.137,14.923,.014,.024);
+   panel(0x222a2f,.185,.284,14.149,14.912,.024,.028);
+   panel(0x46535a,.19,.21,14.156,14.901,.028,.031);
+  }
+  panel(steel,.369,.449,13.903,13.984,.015,.076);
+  panel(0x5c6261,.38,.428,13.921,13.966,.076,.122);
+  panel(steel,.244,.431,13.927,13.959,.119,.145);
+  panel(0x848785,-.461,-.168,14.989,15.071,.005,.086);
+  panel(steel,-.398,-.067,15.088,15.104,.044,.059).rotation.y=d*.172;
+  panel(0x63696b,-.278,-.063,15.074,15.086,.069,.084);
+ }
+ // V31 00:04–16. A pair of louvred service doors between the office
+ // windows; notices and the timber pulls sit outside the frosted band.
+ box(ink,20.457,21.817,-78.42,-78.382,13.006,15.156);
+ for(const x of [20.815,21.46]){
+  box(0x727984,x-.318,x+.318,-78.383,-78.367,13.03,15.118);
+  box(0x363a3c,x-.246,x+.246,-78.367,-78.359,13.187,13.83);
+  for(let i=0;i<12;i++){
+   const y=13.19+i*.052;
+   box(0x696f79,x-.243,x+.243,-78.359,-78.333,y,y+.036).rotation.x=-.31;
+  }
+  const u=x+(x<21?.244:-.244);
+  box(steel,u-.021,u+.021,-78.369,-78.29,13.949,13.989);
+ }
+ sign(21.455,14.493,-78.361,0,.106,.116,'▲',ink,0xefc23a);
+ for(const x of [19.89,20.03]){
+  box(0x8d552e,x-.018,x+.018,-76.248,-76.211,13.692,14.754);
+  for(const y of [13.801,14.641])box(steel,x-.016,x+.016,-76.212,-76.088,y,y+.034);
+ }
+ for(const [x,d] of [[18.99,-1],[24.03,-1],[23.67,1],[27.51,1],[32.21,1]]){
+  const z=d>0?-78.46:-76.10;
+  box(ivory,x-.112,x+.112,z-.005,z+.005,14.39,14.711);
+  for(let i=0;i<6;i++){
+   const y=14.66-i*.045;
+   box(i?0x919395:0x353c62,x-.096,x+(i%2?.054:.093),z-.008,z+.008,y,y+(i?.006:.022));
   }
  }
- finish();
+ // The frosted sections obscure most of the furnishings. Only model
+ // the worktops and files visible near the glass (V31 00:04, 00:19).
+ for(const [x,z] of [[19.76,-75.29],[24.48,-75.29],[26.96,-79.44],[33.28,-79.44]]){
+  box(0xc1b7a1,x-.724,x+.724,z-.31,z+.31,13.725,13.772);
+  for(const dx of [-.649,.649])box(0x78847f,x+dx-.019,x+dx+.019,z-.254,z+.254,13.006,13.725);
+  for(let i=0;i<4;i++){
+   const u=x+.264+i*.074;
+   box([0xb3baa9,0x677874,0x919eab,0xb3baa9][i],u,u+.071,z-.092,z+.124,13.772,14.074);
+  }
+ }
+ // Projecting emergency cabinet, marker and low-level wayfinding.
+ const x=-30.44;
+ box(0x777775,x-.339,x+.339,-78.423,-78.384,13.246,14.653);
+ box(0xa09d96,x-.313,x+.313,-78.386,-78.378,13.273,14.314);
+ box(steel,x-.313,x+.313,-78.386,-78.378,14.327,14.628);
+ box(ink,x-.278,x-.247,-78.378,-78.352,13.671,13.821);
+ sign(x,13.86,-78.373,0,.107,.527,'소\n화\n전',0x292728);
+ sign(x-.148,14.476,-78.371,0,.228,.239,'●',0xb42a24);
+ box(0x9d2723,x+.086,x+.14,-78.38,-78.338,14.471,14.538);
+ box(0x962828,x+.097,x+.187,-78.421,-78.339,15.062,15.207);
+ for(const u of [-27.22,17.33,33.46]){
+  box(ivory,u-.113,u+.113,-76.202,-76.139,13.263,13.387);
+  sign(u,13.329,-76.207,Math.PI,.169,.089,'◀',0x297756);
+ }
+ box(charcoal,-41.429,-40.316,-82.603,-80.974,13.005,13.013);
 }
 
 // P05. Recessed pinboards face the passage, not the terracotta wall.

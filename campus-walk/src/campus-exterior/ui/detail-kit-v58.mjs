@@ -30,11 +30,11 @@ export function details(model,id,[x,y,z,a=0]=[0,0,0]){
    part(new PlaneGeometry(X-x,width).rotateX(-Math.PI/2),color,(x+X)/2,y,v);
  }
  // The face normal starts at +Z. Yaw in radians, just like a Three mesh.
- function sign(x,y,z,yaw,w,h,text,fg=0xffffff,bg,target=group){
+ function sign(x,y,z,yaw,w,h,text,fg=0xffffff,bg,target=group,roll=0){
   const lines=String(text).split('\n');
   const scale=Math.min(52*lines.length/h,768/w,768/h)*labelScale;
   const W=Math.ceil(w*scale),H=Math.ceil(h*scale);
-  labels.push({x,y,z,yaw,w,h,lines,fg,bg,W,H,target});
+  labels.push({x,y,z,yaw,w,h,lines,fg,bg,W,H,target,roll});
  }
  function finish(){
   if(parts.length){
@@ -46,7 +46,7 @@ export function details(model,id,[x,y,z,a=0]=[0,0,0]){
   labels.sort((a,b)=>b.H-a.H);
   while(labels.length)printSheet(model,group,labels);
  }
- return {box,sign,tileGrid,finish,group};
+ return {part,box,sign,tileGrid,finish,group};
 }
 const solid=new MeshStandardMaterial({vertexColors:true,roughness:.9});
 const ink=n=>'#'+n.toString(16).padStart(6,'0');
@@ -63,7 +63,7 @@ function newSheet(model){
 function printSheet(model,group,labels){
  const sheet=sheets.get(model)??newSheet(model),byTarget=new Map();
  let {map,ctx,u,v,row}=sheet,count=0;
- for(const {x,y,z,yaw,w,h,lines,fg,bg,W,H,target} of labels){
+ for(const {x,y,z,yaw,w,h,lines,fg,bg,W,H,target,roll} of labels){
   if(u+W+gutter>size){v+=row+2*gutter;row=0;u=gutter;}
   if(v+Math.max(row,H)+gutter>size){
    sheets.delete(model);
@@ -80,7 +80,9 @@ function printSheet(model,group,labels){
   const font=lh*.77*Math.min(1,W*.92/Math.max(1,width));
   ctx.font='bold '+font+'px "Malgun Gothic","Apple SD Gothic Neo",sans-serif';
   lines.forEach((t,i)=>ctx.fillText(t,u+W/2,v+lh*(i+.5),W*.95));
-  const g=new PlaneGeometry(w,h).rotateY(yaw).translate(x,y,z),uv=g.attributes.uv;
+  const g=new PlaneGeometry(w,h),uv=g.attributes.uv;
+  if(roll)g.rotateZ(roll);
+  g.rotateY(yaw).translate(x,y,z);
   for(let i=0;i<uv.count;i++)uv.setXY(i,(u+uv.getX(i)*W)/size,(v+(1-uv.getY(i))*H)/size);
   if(!byTarget.has(target))byTarget.set(target,[]);
   byTarget.get(target).push(g);count++;

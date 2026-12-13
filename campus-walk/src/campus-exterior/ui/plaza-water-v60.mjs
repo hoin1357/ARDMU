@@ -1,4 +1,4 @@
-import {BoxGeometry,BufferGeometry,CanvasTexture,CylinderGeometry,DodecahedronGeometry,Float32BufferAttribute,Group,InstancedMesh,Matrix4,Mesh,MeshStandardMaterial,Object3D,PlaneGeometry,SRGBColorSpace,Vector3} from 'three';
+import {BoxGeometry,CanvasTexture,CylinderGeometry,DodecahedronGeometry,Group,InstancedMesh,Matrix4,Mesh,MeshStandardMaterial,Object3D,PlaneGeometry,SRGBColorSpace,Vector3} from 'three';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
@@ -27,6 +27,44 @@ function mesh(group,g,m,name){
 }
 const box=(x,y,z,w,h,d)=>new BoxGeometry(w,h,d).translate(x,y,z);
 
+// V24 00:09–12. One repeated pair of wire chairs and a folding table.
+function deckTables(shell,group){
+ const furniture=shell.getObjectByName('exterior_204_204_192@1');
+ const {geometry}=trimVolumes(furniture,[[-11.68,-9.68,13.173,14,-29.07,-21.1]]);
+ if(geometry)furniture.geometry=geometry;
+ const parts=[box(0,.74,0,.688,.032,.698)];
+ function rod(x,y,z,X,Y,Z,r=.011){
+  const a=new Vector3(x,y,z),b=new Vector3(X,Y,Z);
+  const g=new CylinderGeometry(r,r,a.distanceTo(b),5,1,true);
+  g.applyMatrix4(new Matrix4().lookAt(a,b,new Vector3(0,1,0)).multiply(new Matrix4().makeRotationX(Math.PI/2)));
+  parts.push(g.translate((x+X)/2,(y+Y)/2,(z+Z)/2));
+ }
+ for(const s of [-1,1]){
+  for(const d of [-1,1]){
+   rod(s*.284,.012,d*.26,-s*.276,.731,d*.243,.014);
+   const z=d*.231;
+   for(const x of [.469,.886])rod(x*s,.032,z,s*(x+.021),.436,z);
+   rod(.469*s,.03,z,.886*s,.03,z);
+   rod(.49*s,.438,z,.899*s,.438,z);
+  }
+  for(let i=0;i<=10;i++){
+   const z=(i-5)*.046;
+   rod(.48*s,.443,z,.88*s,.443,z,.006);
+   rod(.88*s,.443,z,.93*s,.486,z,.006);
+   rod(.93*s,.486,z,.991*s,.813-.0016*(i-5)**2,z,.006);
+  }
+  rod(.48*s,.437,-.236,.48*s,.437,.236);
+  rod(.883*s,.437,-.236,.883*s,.437,.236);
+  for(let i=-5;i<5;i++)
+   rod(.991*s,.813-.0016*i*i,.046*i,.991*s,.813-.0016*(i+1)**2,.046*(i+1),.009);
+ }
+ const row=new InstancedMesh(mergeGeometries(parts),new MeshStandardMaterial({color:0xf4f3ed,roughness:.54,metalness:.15}),2*tables.length);
+ row.name='한볕뜰 · 테이블과 철제 의자';
+ let i=0;
+ for(const z of tables)for(const x of [-10.68,-7.43])row.setMatrixAt(i++,new Matrix4().makeTranslation(x,deck,z));
+ group.add(row);
+}
+
 // A few vertices of the terrain under the lawn protruded above the grass
 // and through the timber step. Keep the shared exterior face order intact.
 function seating(shell,group){
@@ -52,27 +90,23 @@ function seating(shell,group){
   new MeshStandardMaterial({color:0xb9b8b0,roughness:.83}),'잔디밭 각석');
  mesh(group,mergeGeometries(seats.map(([x,z])=>box(x,13.422,z,.512,.031,.512))),
   new MeshStandardMaterial({color:0xd6d4d0,metalness:.54,roughness:.29}),'각석 상판');
- // V24 00:09–00:12 shows a second row along the library side.
- const furniture=shell.getObjectByName('exterior_204_204_192@1'),g=furniture.geometry;
- const p=g.attributes.position,v=new Vector3(),positions=[];
- for(let i=0;i<g.index.count;i+=3){
-  v.fromBufferAttribute(p,g.index.getX(i)).applyMatrix4(furniture.matrixWorld);
-  if(v.x< -11.64||v.x> -9.72||v.z< -29.04||v.z> -21.15||v.y<13.17||v.y>13.97)continue;
-  for(let j=0;j<3;j++){
-   v.fromBufferAttribute(p,g.index.getX(i+j)).applyMatrix4(furniture.matrixWorld);
-   positions.push(v.x+3.25,v.y,v.z);
-  }
- }
- const row=new BufferGeometry();row.setAttribute('position',new Float32BufferAttribute(positions,3));row.computeVertexNormals();
- mesh(group,row,new MeshStandardMaterial({color:0xeeeede,roughness:.54,metalness:.18}),'테이블과 의자');
+ deckTables(shell,group);
  const steel=[];
  for(const z of posts)for(const x of [-12.77,-8.32]){
   steel.push(new CylinderGeometry(.068,.068,3.18,16).translate(x,14.76,z),
    new CylinderGeometry(.105,.12,.017,20).translate(x,13.182,z));
  }
- steel.push(box(-10.54,16.351,-25.08,4.69,.017,9.68));
+ for(const z of posts){
+  steel.push(box(-10.54,16.321,z,4.69,.05,.027));
+  for(const x of [-12.77,-8.32])
+   steel.push(new CylinderGeometry(.093,.093,.012,12).translate(x,16.288,z));
+ }
+ for(let i=0;i<4;i++)for(let j=0;j<3;j++)
+  steel.push(box(-12.102+j*1.563,16.351,-28.71+i*2.42,1.553,.017,2.408));
+ steel.push(new CylinderGeometry(.042,.042,.115,12).translate(-6.067,13.61,-30.68));
  mesh(group,mergeGeometries(steel),new MeshStandardMaterial({color:0xdbdeda,metalness:.83,roughness:.19}),'반사 차양과 원기둥');
- mesh(group,box(-7.705,13.004,-30.626,3.15,.112,.344),new MeshStandardMaterial({color:0xb5926e}),'데크 계단');
+ const steps=[box(-7.705,13.004,-30.626,3.15,.112,.344),box(-7.705,12.934,-30.923,3.15,.034,.25)];
+ mesh(group,mergeGeometries(steps),new MeshStandardMaterial({color:0xb5926e}),'데크 계단');
 }
 
 function caution(group){
@@ -167,6 +201,13 @@ export function addPlazaWater(model,scene,renderer,schedule){
  seating(shell,group);
  const w=right-left,d=back-front,x=(left+right)/2,z=(front+back)/2;
  const trim=[box(x,13.042,z,w,.024,d)];
+ trim.push(new CylinderGeometry(.035,.041,.636,10).translate(-6.067,13.243,-30.68));
+ // The small metal fittings break the reflection in front of the gravel.
+ for(let i=0;i<6;i++){
+  const v=front+.68+i*1.12;
+  trim.push(new CylinderGeometry(.102,.12,.08,12).translate(x,level-.028,v),
+   new CylinderGeometry(.036,.049,.032,10).translate(x,level+.024,v));
+ }
  for(const u of [left,right])trim.push(box(u,13.109,z,.022,.128,d));
  for(const v of [front,back])trim.push(box(x,13.109,v,w,.128,.022));
  mesh(group,mergeGeometries(trim),new MeshStandardMaterial({color:0x262727,roughness:.49}),'수로 턱');

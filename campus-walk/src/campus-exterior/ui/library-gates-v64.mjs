@@ -68,6 +68,8 @@ function fitWalk(nav){
   return lowerSample(x,z);
  };
  fourth.sample=(x,z)=>{
+  // Match the existing bay 01 desk clearance at the two newly furnished bays.
+  if(x>8.08&&x<9.96&&(Math.abs(z+5.543)<.64||Math.abs(z+3.243)<.64))return null;
   if(z> -24.58&&z< -21.74&&x>15.84&&x<20.47){
    if(z< -22.65&&z> -24.40&&occupied(lawnPosts,x,.29))return null;
    if(z> -22.86&&z< -21.84&&x<19.55&&occupied(lawnPosts,x,.27))return null;

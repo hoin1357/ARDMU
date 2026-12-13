@@ -35,8 +35,9 @@ function studentCenter(box,sign){
   box(metal,35.575,35.591,z,Z,.032,.112);
   for(const y of [.73,1.44,2.15,2.86])box(0xbdb8ae,35.586,35.59,z,Z,y,y+.005);
  }
- front(-8.72,1.702,1.23,.205,'학생홍보센터');
- front(-8.72,1.536,1.14,.084,'STUDENT PROMOTION CENTER',steel);
+ // V26 00:56.5. The small wall lettering is distinct from the
+ // description of the student promotion office on the glass.
+ front(-8.271,1.497,.416,.091,'디자인홍보실');
  for(const [z,h,r] of [[-9.02,.39,.143],[-8.43,.58,.107]]){
   const x=35.31;
   box(white,x-r,x+r,z-r,z+r,.043,h);
@@ -134,9 +135,122 @@ function studentCenter(box,sign){
  }
 }
 
+// V14 00:06–22. The long desks share pairs of facing seats. Each pair
+// has a tapered fabric shade on two legs over a recessed socket panel.
+function studyDesks(box){
+ const wood=0x714b36,brass=0xa38a67;
+ function row(x,z,n,pitch,across=false){
+  // Work in table coordinates for both orientations.
+  function part(c,u,U,v,V,y,Y){
+   return across?box(c,x+v,x+V,z+u,z+U,y,Y):box(c,x+u,x+U,z+v,z+V,y,Y);
+  }
+  if(n===4)for(const u of [0,4.76]){
+   const d=across?.596:.571;
+   part(wood,u,u+.04,-d,d,.04,.73);
+  }
+  for(let i=0;i<n;i++){
+   const a=(i+.5)*pitch,r=pitch*.44;
+   for(const b of [a-r+.077,a+r-.077])part(ink,b-.012,b+.012,-.012,.012,.775,1.085);
+   const shade=part(i===1&&n===4?0xf5f7ee:0xe4d8ba,a-r,a+r,-.083,.083,1.079,1.291);
+   const g=shade.geometry,p=g.attributes.position;
+   for(let j=0;j<p.count;j++)if(p.getY(j)>0){
+    if(across)p.setX(j,p.getX(j)*.52);
+    else p.setZ(j,p.getZ(j)*.52);
+   }
+   g.computeVertexNormals();
+   part(brass,a-r-.003,a+r+.003,-.048,.048,1.291,1.298);
+   part(0x514d45,a-.129,a+.129,-.046,.046,.776,.784);
+   for(const b of [a-.075,a,a+.075])part(0x1b1a19,b-.019,b+.019,-.018,.018,.784,.787);
+  }
+ }
+ for(const z of [-11.26,-8.56,-5.56,-2.66])row(15.83,z,4,1.2);
+ for(const x of [25.03,28.23,31.43])row(x,-6.16,4,1.2,true);
+ row(23.23,-7.36,7,1.4);
+ row(22.11,-13.35,3,.96,true);
+
+ // V26 00:32–34. Trailing leaves between the glass and the side counter.
+ box(wood,22.214,22.389,-13.341,-10.482,.775,1.053);
+ for(let i=0;i<24;i++){
+  const z=-13.25+i*.116,h=1.217+.084*Math.sin(i*4);
+  box(i%2?0x577038:0x3c6236,22.267,22.308,z-.049,z+.049,1.01,h).rotation.z=.79;
+  box(i%3?0x6b863e:0x436832,22.327,22.359,z-.05,z+.05,1.01,h+.042).rotation.z=-.54;
+ }
+ // V14 00:14–16. Panelled column bases and trim under the roller blinds.
+ for(const x of [22.43,29.63]){
+  for(const y of [.05,.819])box(wood,x-.407,x+.407,.018,.863,y,y+.078);
+  for(const u of [x-.353,x+.324])box(wood,u,u+.029,.029,.046,.897,2.965);
+ }
+ for(const [x,X] of [[15.33,21.73],[23.13,28.93],[30.33,32.93]]){
+  box(wood,x,X,1.051,1.088,.085,.859);
+  box(brass,x,X,1.048,1.093,.858,.865);
+ }
+}
+
+function terrace(model,box,sign){
+ // V02 00:15–20. Attach the print to the moving glass, clear of the
+ // pulls and the split down the middle. Keep the existing header text.
+ for(let i=0;i<2;i++){
+  const leaf=model.getObjectByName('Door_lib-terrace_'+i);
+  if(!leaf)continue;
+  sign(i?34.98:33.88,1.126,1.259,0,.89,.093,'∪    ∩    ∪    ∩    ∪',0xcad1ce,undefined,leaf);
+  if(!i){
+   sign(34.004,1.697,1.26,0,.353,.256,'출입문은\n닫아주세요',0x424953,0xf5f4ed,leaf);
+   sign(34.112,1.76,1.263,0,.082,.122,'꼭',red,undefined,leaf);
+  }
+ }
+ box(0x402432,33.805,35.055,.382,1.203,.031,.041);
+ for(const [x,X] of [[33.253,33.75],[35.11,35.591]]){
+  box(0xa7a9a7,x,X,1.459,1.524,.098,.104);
+  for(let u=x+.018;u<X-.015;u+=.036)box(ink,u,u+.013,1.471,1.512,.104,.106);
+ }
+ // V02 00:09–14. A dark runner breaks up the timber walkway at each
+ // approach. Keep the outer edges inside the clear lane between tables.
+ for(const [x,X] of [[36.31,38.31],[33.24,35.62]]){
+  box(0x353338,x,X,2.917,4.187,.068,.078);
+  box(0x434147,x+.023,X-.023,2.941,4.163,.078,.081);
+ }
+ sign(36.21,.491,2.724,0,.211,.072,'CAUTION\nWET FLOOR',ink);
+ sign(36.21,.374,2.753,0,.134,.134,'⚠',ink);
+ sign(36.21,.253,2.772,0,.246,.082,'미끄럼주의',ink);
+ // V14 00:24–26. The narrow white antenna stands beside the office,
+ // aligned with the pedestal rather than the moving glass wings.
+ box(0x979995,35.076,35.255,-1.422,-.934,.034,.21);
+ for(const z of [-1.439,-.971])box(ivory,35.148,35.182,z,z+.035,.21,1.692);
+ for(let i=0;i<5;i++){
+  const y=.217+i*.362;
+  box(ivory,35.148,35.182,-1.404,-.971,y,y+.03);
+  if(i<4)for(const z of [-1.296,-1.08])sign(35.164,y+.196,z,-half,.209,.25,'◯',ivory);
+ }
+ // Blue edge lights, exit marker and reader caps.
+ for(const x of [33.69,35.17]){
+  box(0x3767dd,x-.015,x+.015,-.733,-.724,.143,.593);
+  box(0x4777e4,x-.015,x+.015,.404,.413,.143,.593);
+  box(ink,x-.066,x+.066,-.627,-.441,1.04,1.049);
+  box(0x9daebd,x-.047,x+.047,-.612,-.459,1.049,1.052);
+ }
+ box(0xb7c1c2,35.003,35.378,1.075,1.174,2.245,2.511);
+ sign(35.19,2.378,1.072,Math.PI,.322,.227,'출구  →',0xffffff,0x079178);
+}
+
 function study(model){
  const {box,sign,tileGrid,finish}=details(model,'lib-1f');
  studentCenter(box,sign);
+ studyDesks(box);
+ terrace(model,box,sign);
+ // V26 00:06–08, 00:14–16. The lit case and the digital display have
+ // different content. Use the legible headings only, leaving fine print
+ // and dates off the small plaques.
+ const gold=0xefda9c;
+ sign(38.026,1.408,-17.03,-half,.287,.194,'LINC 3.0\n동양미래대학교',gold,0x1c2946);
+ sign(38.025,.961,-16.88,-half,.249,.285,'대한민국\n혁신전문대학\n동양미래대학교',gold,0x211e22);
+ sign(38.026,.939,-17.33,-half,.252,.082,'동양미래대학교',gold,0x203568);
+ const screenBlue=0x263ea7;
+ box(screenBlue,31.549,32.55,-19.529,-19.525,1.258,1.914);
+ sign(32.049,1.793,-19.52,0,.564,.097,'2학기 기말고사',ivory);
+ sign(32.049,1.601,-19.52,0,.982,.215,'시험 부정행위 예방 안내',screenBlue,0xf2f1eb);
+ box(0xe24d69,31.594,32.512,-19.525,-19.519,1.347,1.42);
+ for(const [x,title] of [[33.11,'시험 전 필수 준수사항'],[34.166,'시험 중 사용 금지 기기'],[35.221,'주요 부정행위']])
+  sign(x,1.82,-19.524,0,.768,.131,title,ivory);
  studyWindows(model,'lib-1f','97_7',['17_10','19_10'],'z',-15.66);
  // V14 00:04.8. Glass door numbers and the printed notice are separate
  // from the wall graphics visible through them.
@@ -253,13 +367,23 @@ function study(model){
  box(0x327a99,25.968,26.274,-11.724,-11.456,.03,.435);
  box(0x398cb0,25.953,26.289,-11.735,-11.444,.435,.465);
  box(0x173d51,25.98,26.26,-11.706,-11.468,.465,.47);
- // V26 00:47–53. The three wall plates line up with desk grommets.
+ // V26 00:47–53. The stairs are enclosed by the blue lining. Its
+ // return, recessed strip and end panel frame the counter underneath.
+ box(0x182b43,29.48,33.68,-10.323,-10.321,.89,2.891);
+ box(0x243956,29.48,33.68,-10.32,-9.784,2.91,3.033);
+ box(0x193049,33.54,33.68,-10.322,-9.785,.031,2.91);
+ box(0x4d8ed3,29.56,33.54,-10.32,-10.247,2.864,2.91);
+ box(0x9addff,29.56,33.54,-10.313,-10.245,2.869,2.891);
+ for(const x of [30.91,32.232])box(0x121e32,x,x+.005,-10.321,-10.319,.891,2.865);
+ // The three wall plates line up with desk grommets.
  for(const x of [30.42,31.565,32.71]){
   box(0xbab5a5,x-.063,x+.063,-10.177,-10.082,.773,.779);
   for(const dx of [-.035,.035])box(ink,x+dx-.012,x+dx+.012,-10.15,-10.111,.779,.782);
   box(red,x-.045,x+.045,-10.311,-10.303,.834,.842);
  }
  // V14 00:36–39. Entry readers are on the rounded ends of the gates.
+ box(0x839192,43.418,43.529,-13.452,-13.068,2.324,2.589);
+ sign(43.415,2.457,-13.26,-half,.331,.217,'출구  →',0xffffff,0x089477);
  for(const z of lobbyPosts){
   box(ink,41.35,41.406,z-.055,z+.055,.75,.85);
   sign(41.347,.8,z,-half,.096,.105,'↓',0x42f8ad);
@@ -268,20 +392,195 @@ function study(model){
  finish();
 }
 
+// V29 00:01–06. The stair bay has a printed opaque pane between the
+// handrail and the tiled pier. All characters use the room's sign atlas.
+function stairLanding(box,sign){
+ const back=Math.PI;
+ box(0xaac6c9,26.956,29.34,-10.508,-10.492,.083,3.045);
+ box(ink,26.944,29.358,-10.531,-10.489,.005,.085);
+ for(const x of [26.95,29.35])box(ink,x-.017,x+.017,-10.525,-10.477,.083,3.045);
+ for(const [char,x,y,a,size=.462,color=0x302935] of [
+  ['톡',28.67,2.405,15],['린',28.39,2.49,-5,.396],['루',27.77,2.458,20,.49],
+  ['온',28.80,2.00,-19,.442],['미',28.41,2.01,15,.61,0x284ca5],
+  ['마',28.10,2.265,-17,.412],['래',27.87,1.98,4,.466],['나',27.54,2.20,12],
+  ['빛',27.51,1.84,34,.396],['루',28.82,1.552,12,.502],['열',28.47,1.57,-7,.474],
+  ['빛',28.08,1.67,-7,.374],['너',27.757,1.565,3,.411],['열',27.426,1.465,-4,.408],
+  ['톡',28.76,1.08,-41,.435],['나',28.38,1.155,10,.51,0x14553a],['린',28.08,1.318,-7,.406],
+  ['래',27.70,1.103,-19,.561,0xd76125],['미',28.56,.748,10,.49],
+  ['온',28.15,.808,-21,.46],['톡',27.81,.814,21,.422]
+ ])sign(x,y,-10.513,back,size,size,char,color,undefined,undefined,a*Math.PI/180);
+ // V15 00:36–38 / V29 00:10–13. Ribbed lime screen, bench outlets and
+ // portable display. Keep the display in its existing recessed footprint.
+ box(0xabb54e,16.13,17.56,-15.418,-15.41,.051,2.85);
+ for(let x=16.151;x<17.56;x+=.042)box(0x99a540,x,x+.008,-15.423,-15.418,.05,2.85);
+ box(ink,16.10,17.57,-15.454,-15.405,.005,.054);
+ box(ink,16.092,16.13,-15.454,-15.405,.005,2.89);
+ for(const x of [18.17,21.90,24.824]){
+  box(ivory,x-.047,x+.047,-16.137,-16.127,.156,.281);
+  for(const y of [.191,.248])box(0x5d5953,x-.019,x+.019,-16.141,-16.137,y-.018,y+.018);
+ }
+ // Sloping face of the existing freestanding kiosk.
+ const face=(col,x,w,y,h,offset=0)=>{
+  const z=-16.26+(y-.89)*.19+offset;
+  box(col,x-w/2,x+w/2,z,z+.004,y-h/2,y+h/2).rotation.x=.188;
+ };
+ face(0xb3cbd8,16.83,.51,.89,.55,.005);
+ face(0x465e82,16.83,.51,1.111,.064);
+ face(0x56869d,16.81,.39,.712,.055);
+ for(let i=0;i<3;i++)face(i===1?0x599aa4:0x8a9aaa,16.666+i*.16,.135,.918,.146);
+}
+
+// V15 00:19–21 / V30 00:11–16. The two screens are built into a
+// mint-tiled bar beside the opening. The existing keyboards stay in place.
+function searchCounter(box,sign,tileGrid){
+ const grout=0xc1d7cd;
+ box(0x82aba6,28.847,28.855,-7.743,-5.243,.014,.89);
+ for(let z=-7.618;z< -5.25;z+=.125)box(grout,28.843,28.847,z,z+.004,.014,.89);
+ for(let y=.137;y<.89;y+=.125)box(grout,28.843,28.847,-7.742,-5.244,y,y+.004);
+ tileGrid(28.855,29.605,-7.743,-5.243,.893,.125,.125,grout,.003);
+ for(const z of [-7.006,-5.98]){
+  box(0x212633,29.135,29.141,z-.318,z+.318,1.045,1.298);
+  box(0x637493,29.13,29.135,z-.318,z+.318,1.275,1.298);
+  box(0xe2e7e1,29.13,29.135,z-.192,z+.192,1.145,1.167);
+  box(0x3376ae,29.125,29.13,z+.146,z+.192,1.145,1.167);
+  sign(29.125,1.214,z,-half,.32,.043,'동양미래대학교 도서관',0xf5f7ff);
+  for(let i=0;i<7;i++){
+   const c=z-.246+i*.082;
+   box(i>4?0x4277b3:0x435173,29.13,29.135,c-.036,c+.036,1.064,1.111);
+  }
+  box(0x9da3a4,29.131,29.16,z-.33,z+.33,1.002,1.044);
+  box(ink,29.125,29.131,z-.009,z+.009,1.014,1.032);
+  box(metal,29.047,29.235,z-.105,z+.105,.894,.902);
+  for(let j=0;j<5;j++)box(0x686d71,28.894+j*.028,28.897+j*.028,z-.211,z+.211,.914,.916);
+  box(0x424647,28.871,29.063,z+.23,z+.398,.894,.898);
+  box(ink,28.913,29.012,z+.27,z+.336,.898,.932);
+ }
+}
+
+// V15 00:06–13, V30 00:14–16. Replace the block stools and table bases.
+// The beige and red material batches also contain booths and reading chairs.
+function lounge(model,box,sign){
+ const floor=model.getObjectByName('DMU_FLOOR_lib-4f'),p=new Vector3();
+ const within=()=>p.x>18.8&&p.x<25&&p.z> -6.45&&p.z< -4.13&&p.y>13.04&&p.y<13.8;
+ for(const id of ['68_7','80_8','81_7','82_7','31_10','70_8']){
+  const mesh=floor.getObjectByName('geometry_'+id),g=mesh.geometry,keep=[];
+  const at=i=>g.index?g.index.getX(i):i;
+  for(let i=0;i<(g.index?.count??g.attributes.position.count);i+=3){
+   p.fromBufferAttribute(g.attributes.position,at(i)).applyMatrix4(mesh.matrixWorld);
+   if(!within())keep.push(at(i),at(i+1),at(i+2));
+  }
+  if(!keep.length)mesh.visible=false;
+  else mesh.geometry=g.clone().setIndex(keep);
+ }
+ // Retain the six round tabletops, lowering them to match the seat pads.
+ const tops=floor.getObjectByName('geometry_79_8'),inv=tops.matrixWorld.clone().invert();
+ const g=tops.geometry.clone(),positions=g.attributes.position;
+ for(let i=0;i<positions.count;i++){
+  p.fromBufferAttribute(positions,i).applyMatrix4(tops.matrixWorld);
+  if(!within())continue;
+  p.y-=.255;
+  p.applyMatrix4(inv);
+  positions.setXYZ(i,p.x,p.y,p.z);
+ }
+ g.computeBoundingBox();g.computeBoundingSphere();tops.geometry=g;
+ const cream=0xd9c9b6,pink=0xd5a4aa,slate=0x8ca2b7,steel=0x9b9997;
+ box(0x958f87,18.91,25.02,-7.747,-2.797,.002,.008);
+ for(const x of [20.03,21.93,23.83])for(const z of [-6.043,-4.543]){
+  for(const dx of [-.185,.185])for(const dz of [-.185,.185])
+   box(steel,x+dx-.01,x+dx+.01,z+dz-.01,z+dz+.01,.013,.44);
+  for(const a of [Math.PI/4,-Math.PI/4])box(steel,x-.268,x+.268,z-.01,z+.01,.012,.031).rotation.y=a;
+ }
+ for(const [x,colors] of [[19.13,[slate,0,pink]],[20.98,[pink,cream,slate]],
+  [22.88,[cream,slate,pink]],[24.73,[slate,0,cream]]]){
+  colors.forEach((c,i)=>{
+   if(!c)return;
+   const z=-6.043+i*.75;
+   box(c,x-.221,x+.221,z-.22,z+.22,.354,.438);
+   box(c,x-.208,x+.208,z-.207,z+.207,.438,.447);
+   for(const s of [-.18,.18]){
+    box(steel,x+s-.009,x+s+.009,z-.189,z+.189,.014,.031);
+    box(steel,x-.171,x+.171,z+s-.009,z+s+.009,.014,.031);
+    for(const t of [-.18,.18])box(steel,x+s-.009,x+s+.009,z+t-.009,z+t+.009,.029,.354);
+   }
+  });
+ }
+ for(const z of [-8.143,-2.543]){
+  sign(18.826,1.437,z,-half,.128,.095,z< -5?'01':'02',ink);
+  const seat=z< -5?z+.64:z-.64;
+  for(const x of [18.882,24.976])box(0xaaa7a7,x-.05,x+.05,seat-.421,seat+.421,.348,.772);
+  box(pink,20.14,20.706,seat-.211,seat+.211,.48,.57).rotation.y=.18;
+ }
+ // Recessed data plates and the continuous roller shade over the window bar.
+ for(let i=0;i<4;i++){
+  const x=18.692+i*2.298;
+  box(0xbab9ae,x,x+2.291,-.882,-.854,1.51,2.555);
+  box(0x9b998f,x,x+2.291,-.89,-.848,1.495,1.517);
+ }
+ box(ivory,17.24,17.828,-4.429,-3.947,.981,.985);
+ box(0x6d8886,17.26,17.803,-4.342,-4.334,.985,.987);
+ box(ivory,17.433,17.61,-5.605,-5.323,.981,.99);
+ box(0x424448,17.482,17.561,-5.567,-5.365,.99,.994);
+ // V16 00:01 and V30 00:11. Steel reveals of the Onbitmaru opening.
+ for(const z of [-7.565,-5.53]){
+  box(steel,15.21,16.037,z-.027,z+.027,.007,2.487);
+  box(0x596266,15.204,15.218,z-.034,z+.034,.007,2.504);
+ }
+ box(steel,15.215,16.03,-10.418,-.814,2.487,2.72);
+ box(0x596266,15.196,15.215,-10.418,-.814,2.72,2.758);
+ for(const z of [-10.158,-1.042]){
+  box(0xe3ded2,18.83,25.028,z-.032,z+.032,.746,.943);
+  for(let i=0;i<6;i++){
+   const x=19.321+i*1.04,d=z< -5?1:-1;
+   box(ivory,x-.083,x+.083,z-.041,z+.041,.782,.874);
+   for(const off of [-.038,.038])box(0x474747,x+off-.018,x+off+.018,
+    z+d*.043-.004,z+d*.043+.004,.812,.844);
+  }
+ }
+ // V15 00:31–34. Contrasting bolsters on the cafe's black settees.
+ for(const [x,z,col] of [[26.42,-26.751,0x9c4145],[28.197,-26.726,0xbab1a1],
+  [29.4,-22.697,0xcbb9a4],[30.98,-22.696,0xbab1a1],[31.99,-24.87,0xab9181]]){
+  box(col,x-.258,x+.258,z-.122,z+.122,.469,.846).rotation.x=z< -26?-.31:.31;
+ }
+}
+
 function readingRoom(model){
  const {box,sign,tileGrid,finish}=details(model,'lib-4f',[0,13.03754,0]);
  studyWindows(model,'lib-4f','34_9',['12_11','14_11','16_9','18_11'],'x',32.93);
+ stairLanding(box,sign);
+ searchCounter(box,sign,tileGrid);
+ lounge(model,box,sign);
  // V15 00:16–23. Preserve the original STUDY ROOM 1–4 lettering.
  // Room 4 has the red outline graphic; the others have whiteboards.
- for(const z of [-12.943,-9.923,-6.893]){
+ for(const z of [-12.943,-9.923,-6.893,-3.883]){
   box(ink,33.562,35.82,z+.007,z+.034,.869,1.985);
   box(0xe7e6db,33.584,35.798,z+.034,z+.042,.891,1.963);
   box(metal,33.564,35.82,z+.036,z+.103,.855,.89);
   for(const x of [33.642,33.824,33.983])box(x<33.8?blue:red,x,x+.122,z+.054,z+.074,.89,.908);
  }
- for(const y of [1.05,2.402])box(red,33.83,35.05,-3.882,-3.869,y,y+.039);
- for(const x of [33.83,35.014])box(red,x,x+.036,-3.882,-3.869,1.05,2.441);
- sign(34.45,1.751,-3.864,0,1.137,1.266,'THINK\nOUT OF THE\nBOX',ink);
+ // V29 00:03 / V15 00:16. Room 4 has the graphic on the right,
+ // a whiteboard on the left and a charcoal shade behind the screen.
+ sign(35.27,1.953,-7.019,Math.PI,1.47,.785,'BLAH',0xe7ba40);
+ sign(34.155,1.891,-7.019,Math.PI,.738,.339,'BLAH',ink);
+ sign(34.57,1.41,-7.019,Math.PI,.89,.444,'BLA',ink);
+ box(0x56595c,32.996,36.715,-.843,-.786,.447,3.047);
+ for(const y of [1.05,2.402])box(red,33.83,35.05,-.856,-.843,y,y+.039);
+ for(const x of [33.83,35.014])box(red,x,x+.036,-.856,-.843,1.05,2.441);
+ sign(34.45,1.751,-.861,Math.PI,1.137,1.266,'THINK\nOUT OF THE\nBOX',ivory);
+ for(const x of [30.205,31.686]){
+  box(0x75777a,x,x+1.471,-.82,-.788,1.298,2.551);
+  box(ink,x,x+1.471,-.826,-.786,1.28,1.304);
+ }
+ for(const z of [-11.493,-8.473,-5.443,-2.343]){
+  box(0xb87f58,33.003,36.687,z-1.372,z+1.372,3.012,3.048);
+  box(0x626366,36.661,36.681,z-1.377,z+1.377,1.332,2.96);
+  box(0x444749,36.654,36.682,z-1.377,z+1.377,1.31,1.335);
+  box(0x4c4d4d,34.57,35.041,z-.045,z+.045,.746,.753);
+  for(const x of [34.36,35.228]){
+   box(ink,x-.009,x+.009,z-.009,z+.009,2.456,3.015);
+   box(ink,x-.092,x+.092,z-.092,z+.092,2.32,2.472);
+   box(0xffefd2,x-.081,x+.081,z-.081,z+.081,2.302,2.32);
+  }
+ }
  tileGrid(30.03,36.82,-13,-.85,.002,.6,.6,0xbdbbb5);
  tileGrid(15.48,22.02,-27.72,-18.24,.002,.6,.6,0xc1beb8);
  tileGrid(24.84,36.79,-27.72,-18.24,.002,.6,.6,0xc7c4bd);
@@ -292,7 +591,7 @@ function readingRoom(model){
   for(let z=-27.74;z<Z;z+=.9)box(0xc5c3ba,x,x+.002,z,z+.005,.119,3.05);
   for(let y=.45;y<3;y+=.45)box(0xc5c3ba,x,x+.002,-27.74,Z,y,y+.005);
  }
- // V15 00:01–03. Numbered bays under a two-row jacket display.
+ // V15 00:01–03 / V30 00:01–04. Numbered bays under a two-row jacket display.
  box(0xc3ab84,7.925,8.034,-8.756,-2.32,0,2.93);
  sign(8.042,2.515,-5.539,half,3.97,.354,'Beyond The Dream',ink);
  const covers=[0xa14a39,0x353841,0xddd7c9,0xaf8e45,0x70556d,0x4c674f,0x414861];
@@ -303,10 +602,24 @@ function readingRoom(model){
   box(ivory,8.105,8.109,z-.04,z+.04,y+.02,y+.049);
  }
  for(let i=0;i<3;i++){
-  const z=-8.715+i*2.3;
+  const z=-8.715+i*2.3,center=z+.872;
   sign(10.044,1.352,z+.107,half,.102,.109,'0'+(i+1),ink,ivory);
-  box(0xcb9d43,8.093,8.113,z+.03,z+1.78,.775,1.478);
-  if(!i)continue; // Existing full-size seats in bay 01.
+  box(0xe7c45e,8.093,8.113,z+.03,z+1.71,.768,1.478);
+  // Bay 01 has a full-depth desk. The two other bays only have a ledge.
+  if(i){
+   box(0xd6ac73,8.525,9.67,center-.34,center+.34,.72,.765);
+   box(0xc59358,9.618,9.67,center-.34,center+.34,.018,.72);
+   box(0x5a493c,9.604,9.653,center-.329,center+.329,.003,.018);
+  }
+  box(0xbca07d,8.984,9.562,center-.268,center+.268,.7655,.769);
+  box(0x342e2b,8.115,8.16,center-.277,center+.277,1.353,1.384);
+  box(0xcfac74,8.115,8.196,center-.245,center+.245,1.34,1.39);
+  box(0xf3dfb6,8.124,8.186,center-.236,center+.236,1.331,1.34);
+  for(const v of [center-.05,center+.05]){
+   box(ivory,8.113,8.126,v-.039,v+.039,.789,.896);
+   for(const y of [.814,.863])box(0x777068,8.126,8.129,v-.015,v+.015,y,y+.014);
+  }
+  if(!i)continue;
   for(const side of [1,-1]){
    const end=side===1?z+.034:z+1.764;
    const mid=end+side*.154;
