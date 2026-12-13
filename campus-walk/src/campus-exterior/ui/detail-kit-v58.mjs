@@ -1,5 +1,21 @@
-import {BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
+import {BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+// The two cases face local +X. Share the original print and its aspect ratio.
+const posterSheet=new PlaneGeometry(.65,.65*1280/1019).rotateY(Math.PI/2);
+let posterMaterial;
+export function levelUpPoster(group,x,y,z){
+ if(!posterMaterial){
+  const map=new TextureLoader().load('ccc-level-up.jpg');
+  map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+  posterMaterial=new MeshBasicMaterial({map});
+ }
+ const print=new Mesh(posterSheet,posterMaterial);
+ print.name='CCC · 너의 다음 레벨업';
+ print.userData.dmuLettering=true;
+ print.position.set(x,y,z);
+ group.add(print);
+}
 
 // Group small fixed fittings by room, so they follow the existing floor culling.
 // The room origin and yaw use the same metre frame as survey-fit.

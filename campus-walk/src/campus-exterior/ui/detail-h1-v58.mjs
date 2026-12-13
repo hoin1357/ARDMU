@@ -1,5 +1,5 @@
 import {CircleGeometry,PlaneGeometry} from 'three';
-import {details} from './detail-kit-v58.mjs';
+import {details,levelUpPoster} from './detail-kit-v58.mjs';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 
 const east=Math.PI/2,west=-east,north=Math.PI;
@@ -7,7 +7,7 @@ const navy=0x243f67,paper=0xf2f0eb,ink=0x34393e;
 
 // V14 74–77 s shows three individual cases. Keep the readable titles,
 // colour blocks and relative sizes, without guessing small print or QR codes.
-function notices({box,sign}){
+function notices({box,sign,group}){
  for(const z of [-21.92,-23.85,-25.78]){
   box(0xa7a9a9,70.688,70.733,z-.95,z+.95,1.045,2.268);
   box(0xc0c6c4,70.733,70.741,z-.936,z+.936,1.061,2.194);
@@ -60,10 +60,11 @@ function notices({box,sign}){
   box(ink,70.75,70.751,-24.735,-24.155,y+.003,y+.009);
  }
  sign(70.753,1.411,-24.58,east,.31,.165,'축적된 시간\n펼쳐질 가능성',paper,ink);
- sheet(-25.194,1.855,.163,.238,paper);
- lines(-25.194,1.789,.154,navy);
- sheet(-25.762,1.873,.172,.256,0xe7bd37);
- lines(-25.762,1.824,.142,ink);
+ sheet(-25.006,1.925,.163,.238,paper);
+ lines(-25.006,1.859,.154,navy);
+ sheet(-25.006,1.602,.172,.256,0xe7bd37);
+ lines(-25.006,1.553,.142,ink);
+ levelUpPoster(group,70.746,1.628,-25.481);
  for(const [z,c,a] of [[-26.069,paper,0x777086],[-26.475,0x372d44,paper]]){
   sheet(z,2.031,.399,.576,c);
   lines(z,1.958,.328,a);

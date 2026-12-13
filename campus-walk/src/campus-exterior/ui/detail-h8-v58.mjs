@@ -1,5 +1,5 @@
 import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial} from 'three';
-import {details} from './detail-kit-v58.mjs';
+import {details,levelUpPoster} from './detail-kit-v58.mjs';
 import {h8} from './survey-fit-v49.mjs';
 import {westStops} from './lift-west-v59.mjs';
 
@@ -136,6 +136,7 @@ export function detailH8(model){
  // a light horizontal one and two small sheets. Keep illegible copy blank.
  box(steel,5.586,5.6,.485,3.045,2.01,2.077);
  box(blue,5.6,5.608,.485,.979,2.01,2.077);
+ levelUpPoster(group,5.594,1.53,2.43);
  box(0x253335,5.586,5.593,.58,1.156,1.257,2.01);
  box(0x748b54,5.593,5.6,.594,1.14,1.5,1.915);
  box(0x9bb7ce,5.586,5.593,1.224,1.873,1.525,1.938);
