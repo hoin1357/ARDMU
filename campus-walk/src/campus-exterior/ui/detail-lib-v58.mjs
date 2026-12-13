@@ -718,7 +718,7 @@ function readingBenches(box,part,pad){
 function onbitEntry(floor,group,box,part,tileGrid,sign){
  const inPier=p=>p.x>15.15&&p.x<16.08&&p.z> -7.59&&p.z< -5.48;
  clearBay(floor,['31_10','36_8','78_8','20_11'],inPier);
- function shiftZ(ids,inside,offset){
+ function shiftZ(ids,inside,offset,offsetX){
   const p=new Vector3();
   for(const id of ids){
    const mesh=floor.getObjectByName('geometry_'+id),inv=mesh.matrixWorld.clone().invert();
@@ -726,6 +726,7 @@ function onbitEntry(floor,group,box,part,tileGrid,sign){
    for(let i=0;i<pos.count;i++){
     p.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld);
     if(!inside(p))continue;
+    if(offsetX)p.x+=offsetX(p.x);
     p.z+=offset;p.applyMatrix4(inv);
     pos.setXYZ(i,p.x,p.y,p.z);
    }
@@ -736,6 +737,11 @@ function onbitEntry(floor,group,box,part,tileGrid,sign){
  // V15 00:11–14. Tuck the window stools under the desk, leaving a
  // continuous aisle between their backs and the low shelves.
  shiftZ(['70_8','83_7'],p=>p.x>18.91&&p.x<24.91&&p.z> -2.08&&p.z< -1.625,.31);
+ // V15 00:05–07. Set the lamp bench against the stair glazing and tuck
+ // all seven chairs in. Offset seats 3 and 5 clear of the intermediate legs.
+ shiftZ(['31_10','79_8','84_7'],p=>p.x>18.72&&p.x<26.25&&p.z> -10.34&&p.z< -9.54,-.14);
+ shiftZ(['70_8','83_7'],p=>p.x>19&&p.x<25.8&&p.z> -9.55&&p.z< -9.12,-.48,
+  x=>x>21&&x<22 ? .15 : x>23&&x<24 ? -.15 : 0);
  // Recessed transom and stainless soffit. Vary the brushed steel in the
  // existing vertex-colour batch so the reflections need no extra pass.
  const rail=0x414a4b,sea=0x85afa7,lamps=[];
@@ -889,7 +895,7 @@ function lounge(model,box,sign,part,group){
  box(0x6d8886,17.26,17.803,-4.342,-4.334,.985,.987);
  box(ivory,17.433,17.61,-5.605,-5.323,.981,.99);
  box(0x424448,17.482,17.561,-5.567,-5.365,.99,.994);
- for(const z of [-10.158,-1.042]){
+ for(const z of [-10.298,-1.042]){
   box(0xe3ded2,18.83,25.028,z-.032,z+.032,.746,.943);
   for(let i=0;i<6;i++){
    const x=19.321+i*1.04,d=z< -5?1:-1;

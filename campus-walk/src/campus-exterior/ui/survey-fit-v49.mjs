@@ -627,6 +627,8 @@ function libraryWalk(data){
   [14.95,16.33,-9.08,-1.99,true],
   [14.95,16.3,-10.70,-9.02],[16.26,17.09,-10.73,-10.18],
   [14.95,16.3,-7.03,-3.97],[14.95,16.3,-1.99,-.78],
+  // Four 24 cm rows between shelf 01 and the stair-side lamp bench.
+  [18.36,26.26,-9.39,-8.57,true],
   // Single 24 cm grid row between the tucked chairs and the shelving.
   [18.36,25.54,-2.23,-2.05,true]
  ]);
