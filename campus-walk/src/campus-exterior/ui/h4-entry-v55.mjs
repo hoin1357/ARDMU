@@ -75,10 +75,49 @@ export function fitHall4Doors(model,tools){
  }
 }
 
+// The retained crown forks at (-41.63,16.53,-45.19), above the paving.
+function plazaTree({group,block},box){
+ const x=-41.86,z=-45.356,y=12.916;
+ const bark=new MeshStandardMaterial({color:0x615042,roughness:.96});
+ const up=new Vector3(0,1,0);
+ function limb(a,b,r,R){
+  const dir=new Vector3().subVectors(b,a);
+  const mesh=new Mesh(new CylinderGeometry(R,r,dir.length(),10),bark);
+  mesh.name='H4 Edge tree trunk';
+  mesh.position.lerpVectors(a,b,.5);
+  mesh.quaternion.setFromUnitVectors(up,dir.normalize());
+  group.add(mesh);
+ }
+ const foot=new Vector3(x,y,z),fork=new Vector3(-41.63,16.53,-45.19);
+ limb(new Vector3(x,y-.03,z),new Vector3(x+.04,y+.49,z),.31,.213);
+ limb(new Vector3(x+.035,y+.39,z),fork,.218,.135);
+ limb(fork,new Vector3(-41.78,16.91,-45.025),.14,.105);
+ limb(new Vector3(-41.69,15.49,-45.24),new Vector3(-42.69,15.73,-45.9),.107,.057);
+ limb(new Vector3(-41.69,15.31,-45.24),new Vector3(-41.43,15.65,-44.37),.098,.052);
+ block(x-.22,x+.22,z-.22,z+.22,y-.25,y+2.5);
+
+ // Flush tree well. Batch the slats and kerb with the existing plaza fittings.
+ box(0x44372c,x-.8,x+.8,z-.8,z+.8,y-.03,y+.008);
+ for(let i=0;i<7;i++){
+  const a=2.4*i;
+  limb(new Vector3(x,y+.19,z),foot.clone().add(new Vector3(.45*Math.sin(a),0,.45*Math.cos(a))),.125,.018);
+ }
+ for(const s of [-1,1]){
+  const u=x+s*.83,v=z+s*.83;
+  box(0x96938a,u-.05,u+.05,z-.88,z+.88,y-.02,y+.031);
+  box(0xa19f96,x-.78,x+.78,v-.05,v+.05,y-.02,y+.031);
+  for(let i=-12;i<=12;i++){
+   const a=x+i*.062,b=z+s*(Math.abs(i)<8?.47:0),c=z+s*.78;
+   box(0x434441,a-.022,a+.022,Math.min(b,c),Math.max(b,c),y+.006,y+.024);
+  }
+ }
+}
+
 // P55–57. Layered clipped evergreens behind the bench, along the hall
 // side of the hedge. Leave the two pale stripes and sloping apron free.
 function fieldBed(model,tools){
  const {box,part,finish}=details(model,null),rim=0xaaa498;
+ plazaTree(tools,box);
  tools.block(-70.26,-68.74,-68.48,-61.64,12.1,12.72);
  tools.box('Field bed',0x69513a,-70.25,-68.75,12.34,12.424,-68.47,-61.65);
  for(const x of [-70.28,-68.78])box(rim,x,x+.06,-68.51,-61.61,12.345,12.453);

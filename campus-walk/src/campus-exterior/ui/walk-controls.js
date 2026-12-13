@@ -44,6 +44,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  const keys=new Map([['w','go'],['arrowup','go'],['s','back'],['arrowdown','back'],['a','left'],['arrowleft','left'],['d','right'],['arrowright','right']]);
  let mode=false, loading=null, nav=null, state=null, pitch=0, drag=null, frame=0, stamp=0, lastDraw=0, selected='h67', entering=false,rig=null,nearDoor=null,doorClock=0,doorFrame=0,lastDoorAction=null,lastDoorObstructed=false;
  let flight=null,collision=null,stick=null,avatar=false,avatarPending=0,avatarMoving=false,avatarAngle=0,initialAvatarTried=false;
+ const playerEye=camera.position.clone();
  const avatarFromLink=!structure&&new URL(location.href).searchParams.get('avatar')==='donggrae';
  const held=new Map();
  let lifts=null,nearLift=null,gates=null;
@@ -120,6 +121,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   }else{
    camera.position.set(state.x,h,state.z);camera.lookAt(state.x+f*c,h+Math.sin(pitch),state.z+z*c);
   }
+  // A third-person camera can sit across a doorway from the player.
+  camera.userData.walkEye=third?playerEye.set(state.x,h,state.z):null;
   const pose=flight?'jump':moving?'walk':'idle';
   if(avatar)donggrae.show(state,avatarAngle,pose,third);
   viewport.dataset.avatarVisible=String(third);

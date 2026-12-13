@@ -1,4 +1,4 @@
-import {CylinderGeometry,Mesh,Vector3} from 'three';
+import {CylinderGeometry,Matrix4,Mesh,Vector3} from 'three';
 import {fitServiceLane} from './h3-service-v63.mjs';
 
 // P12, P13 and V18 (5H studio → cart → rear glass doors).
@@ -23,6 +23,26 @@ export function fitH3Paving(model,tools){
  }
  p.needsUpdate=true;
  g.computeBoundingBox();g.computeBoundingSphere();
+
+ // The west path ends short of the Hall 4 plaza. Bridge the exposed
+ // terrain with the same pavers, using one grade for the mesh and walk.
+ const z0=-66.598,z1=-64.60,y0=12.756,y1=12.925,grade=(y1-y0)/(z1-z0);
+ const wall=-46.4,edge=-41.63;
+ // The old road breaks through the paving from the last wall bay to the hedge.
+ for(const base of [land,part('96_84_84')])cut(base,[-42.45,12.73,-69,edge,12.94,z1]);
+ const walk=box('H3 west walk',part('168_156_132').material,wall,edge,11.85,y0,z0,z1);
+ walk.geometry.applyMatrix4(new Matrix4().makeShear(0,0,0,0,0,grade));
+ walk.position.y+=(y1-y0)/2;
+ // Continue the planter kerb to the wall and close the dropped strip
+ // under the windows on both sides of the raised entrance.
+ const stone=part('156_156_156').material;
+ box('H4 planter kerb',stone,edge-.025,-41.57,12.64,13.071,z0,-64.453);
+ box('H4 plaza return',stone,wall,-45.83,11.85,y1,z1,-25.74);
+ surface(wall,edge,z0,-56.5,12.3,13.35,(x,z)=>{
+  if(x< -46.06)return null;
+  if(z<=z1)return y0+(z-z0)*grade;
+  if(x<=-45.83)return y1;
+ });
 
  // V18 11.7s and 30.0s: the square tiles start and end beside downpipes.
  // Retain the original 1.16 m, ten-tile-wide strip and the doorway reveal.

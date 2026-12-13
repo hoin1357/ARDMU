@@ -148,13 +148,46 @@ function cull(parts){
  }
 }
 let shellParts;
-let exteriorFit,streetBus;
+let exteriorFit,streetBus,walkWorld,previousZone;
+const previousEye=new Vector3();
+function viewZone(travel){
+ if(structure||!cam.userData.walk)return travel;
+ const eye=cam.userData.walkEye||cam.position;
+ // Keep the walked side of a threshold through the small vertical lift-off.
+ // Anchor to the last walk position, so a sustained ascent still changes floors.
+ if(travel==='flight'&&previousZone&&eye.x===previousEye.x&&eye.z===previousEye.z&&Math.abs(eye.y-previousEye.y)<.6)return previousZone;
+ const zone=travel==='flight'?airZone(eye):travel;
+ previousEye.copy(eye);previousZone=zone;
+ return zone;
+}
+function airZone(eye){
+ const shell=flightInterior(eye);
+ if(shell!=='flight'||!walkWorld)return shell;
+ // The surveyed shell volumes only cover the atrium and parts of halls 1
+ // and 8. Use the registered walk layers for the other interior views.
+ const {x,y,z}=eye;
+ for(const [id,floor] of walkWorld.floors){
+  const h=floor.sample(x,z);
+  if(h===null||y<=h||y>h+3.45)continue;
+  const zone='floor:'+id;
+  for(const p of walkWorld.portals){
+   if(p.from!=='outside'||Math.abs(p.heights[0]-h)>.4)continue;
+   const dx=x-p.x,dz=z-p.z;
+   if(dx*dx+dz*dz>12.25||dx*p.nx+dz*p.nz>=0)continue;
+   // The exterior stair landings and upper floors of hall 8 overlap.
+   // Keep the active layer until the camera actually crosses the door.
+   if(previousZone===zone&&(previousEye.x-p.x)*p.nx+(previousEye.z-p.z)*p.nz<0)continue;
+   return 'flight';
+  }
+  return zone;
+ }
+ return 'flight';
+}
 function renderWorld(){
  if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  if(shellParts&&!canvasFallback)cull(shellParts);
- const travelZone=v.dataset.walkZone;
- const zone=!structure&&cam.userData.walk&&travelZone==='flight'?flightInterior(cam.position):travelZone;
+ const zone=viewZone(v.dataset.walkZone);
  if(!canvasFallback)streetBus?.update(cam,drawFrustum,cam.userData.walk?v.dataset.walkPosition:null,cam.userData.walk?zone:null);
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,zone,cam.position);
  for(const {node,box,parts} of floorBoxes){
@@ -171,7 +204,7 @@ function renderWorld(){
  v.dataset.interiorV41Hidden=String(interiorViewMasks?.update(cam.userData.walk,zone,cam.position)||0);
  exteriorFit?.updateHall6(cam.userData.walk&&zone==='floor:6h-1f');
  v.dataset.hall1AtriumRestored=String(!!hall1Room);v.dataset.hall1ReviewRoom=hall1Room||'';
- v.dataset.hall4RearOutsideFragmentsHidden=String(hall4RearRestore?.update(cam.userData.walk,v.dataset.walkZone,cam.position)||0);
+ v.dataset.hall4RearOutsideFragmentsHidden=String(hall4RearRestore?.update(cam.userData.walk,zone,cam.position)||0);
  const eligible=!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
  if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible,cam.userData.walk&&zone||'');v.dataset.doorDraw=used?'cached-color-depth':'scene';}
  else renderer.render(scene,cam,eligible);
@@ -530,7 +563,8 @@ async function showStructure(){
  if(!canvasFallback)streetBus=createBusRoute(scene,schedule);
  // One scene, one parse. All geometry, shaders, and walk grids are prepared
  // while the loading overlay is visible, never in a doorway interaction.
- const canWalk=!!(await navReady)&&walkControl.bindModel(model);
+ walkWorld=await navReady;
+ const canWalk=!!walkWorld&&walkControl.bindModel(model);
  if(!canvasFallback){
   phase('건물 표면과 실내 조명을 준비하고 있어.');
   model.updateMatrixWorld(true);
