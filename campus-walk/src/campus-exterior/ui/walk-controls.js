@@ -66,7 +66,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  async function load(lobbies){
   if(nav)return nav;
   if(!loading)loading=(async()=>{
-   const resp=await fetch(new URL('./walk.bin?v=unified-v36',location.href),{cache:'no-cache'});
+   const resp=await fetch(new URL('./walk.bin?v=unified-v36',location.href));
    if(!resp.ok)throw Error('walk geometry unavailable');
    const data=registeredWalkData(await resp.arrayBuffer(),structure);
    registerLobbies(data,structure?lobbies:Object.values(entrances));

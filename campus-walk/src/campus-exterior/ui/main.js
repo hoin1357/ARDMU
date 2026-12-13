@@ -20,7 +20,7 @@ import {applyHall8GroundRestore} from './hall8-ground-v40.mjs';
 import {applyHall4RearRestore} from './hall4-rear-v40.mjs';
 import {restoreHall6FieldNet} from './field-net-v40.mjs';
 import {applyHall1AtriumRestore,isHall1AtriumView} from './hall1-atrium-v40.mjs';
-import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector2,Vector3,Box3,Frustum,Matrix4,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH} from 'three';
+import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector3,Box3,Frustum,Matrix4,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -97,17 +97,18 @@ for(const p of roofLayout.dome||[])if(validVec(p))domeBounds.expandByPoint(domeP
 if(!domeBounds.isEmpty())domeBounds.min.y=Math.min(0,domeBounds.min.y);
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
 // Survey faces are packed in construction order. Trim only uninterrupted
-// runs beyond the frustum, keeping a single indexed draw per material.
+// runs beyond the frustum, keeping a single draw per material.
 // Restore the full range for reflections, shadows and picking.
-function clipExteriorRuns(o,g){
- if(!g.index||o.material.transparent||Array.isArray(o.material)||
+function clipFixedRuns(o,g){
+ if(o.material.transparent||Array.isArray(o.material)||
     Object.hasOwn(o,'onBeforeRender')||Object.hasOwn(o,'onAfterRender'))return;
- const {start,count}=g.drawRange,end=Math.min(start+count,g.index.count);
- if(end-start<6000)return;
- const step=128*3,boxes=[],p=new Vector3(),positions=g.attributes.position;
+ const positions=g.attributes.position,index=g.index;
+ const {start,count}=g.drawRange,end=Math.min(start+count,index?.count??positions.count);
+ if(end-start<2400)return;
+ const step=64*3,boxes=[],p=new Vector3();
  for(let k=start;k<end;k+=step){
   const b=new Box3(),stop=Math.min(end,k+step);
-  for(let i=k;i<stop;i++)b.expandByPoint(p.fromBufferAttribute(positions,g.index.getX(i)));
+  for(let i=k;i<stop;i++)b.expandByPoint(p.fromBufferAttribute(positions,index?index.getX(i):i));
   boxes.push(b.applyMatrix4(o.matrixWorld));
  }
  o.onBeforeRender=(_renderer,_scene,camera)=>{
@@ -129,9 +130,11 @@ function fixedParts(node,inside){
   if(!o.isMesh||o.layers.mask!==1||o.isInstancedMesh||!o.frustumCulled)return;
   for(let p=o.parent;p&&p!==node;p=p.parent)if(p.userData.dmuLiftCar||p.userData.dmuMovingBall)return;
   const g=o.geometry;
+  // Empty ranges retain their geometry for flight collision only.
+  if(!g.drawRange.count){o.layers.mask=0;return;}
   if(!g.boundingBox)g.computeBoundingBox();
   const bounds=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
-  if(!inside)clipExteriorRuns(o,g);
+  clipFixedRuns(o,g);
   let reach=Infinity;
   if(inside&&!o.material.transparent){
    if(!g.boundingSphere)g.computeBoundingSphere();
@@ -186,7 +189,8 @@ function airZone(eye){
 function renderWorld(){
  if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
- if(shellParts&&!canvasFallback)cull(shellParts);
+ // Bake the static sun shadow with off-camera casters on the first frame.
+ if(shellParts&&!canvasFallback&&!renderer.shadowMap.needsUpdate)cull(shellParts);
  const zone=viewZone(v.dataset.walkZone);
  if(!canvasFallback)streetBus?.update(cam,drawFrustum,cam.userData.walk?v.dataset.walkPosition:null,cam.userData.walk?zone:null);
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,zone,cam.position);
@@ -372,12 +376,20 @@ const walkControl=setupWalkControls({
 const progress=$('progress'),msg=$('loading-msg');
 function phase(text){progress.removeAttribute('value');msg.textContent=text;}
 async function readGLB(){
- const response=await fetch(structure?'./structure.glb?v=54i':'./campus.bin?v=unified-v36',{cache:'no-cache'});if(!response.ok)throw Error('HTTP '+response.status);
+ const response=await fetch(structure?'./structure.glb?v=54i':'./campus.bin?v=unified-v36');if(!response.ok)throw Error('HTTP '+response.status);
  let download=response;
  if(response.body&&typeof TransformStream!=='undefined'){
   let total=+(response.headers.get('content-length')||0),seen=0,last=0;
   const meter=new TransformStream({transform(bytes,controller){seen+=bytes.byteLength;const now=performance.now();if(now-last>145||seen===total){last=now;msg.textContent='캠퍼스 통합 모델 읽는 중 · '+(seen/1048576).toFixed(1)+' MB';if(total){progress.max=total;progress.value=Math.min(seen,total);}}controller.enqueue(bytes);}});
-  download=new Response(response.body.pipeThrough(meter));
+  let stream=response.body.pipeThrough(meter);
+  // Inflate as chunks arrive. Some servers already decode the gzip file.
+  if(!structure&&typeof DecompressionStream!=='undefined'){
+   const [probe,body]=stream.tee(),reader=probe.getReader();
+   const {value}=await reader.read();
+   reader.cancel();
+   stream=value?.[0]===31&&value[1]===139?body.pipeThrough(new DecompressionStream('gzip')):body;
+  }
+  download=new Response(stream);
  }
  // A large Response.blob() can fail even after HTTP 200. Keep the download in memory.
  let bytes=await download.arrayBuffer();
@@ -476,7 +488,7 @@ async function showStructure(){
  }
  init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
  const navReady=!structure&&walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
- const opts=!structure&&fetch('./buildings.json?v=unified-v39',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const opts=!structure&&fetch('./buildings.json?v=unified-v39').then(r=>r.ok?r.json():{}).catch(()=>({}));
  const bytes=await readGLB();phase(structure?'건물과 연결로를 배치하고 있어.':'건물 안팎과 나무를 함께 배치하는 중이야.');
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);
@@ -602,17 +614,10 @@ async function showStructure(){
  else{
   phase('처음 한 번만 실내와 출입문을 준비하고 있어.');
   doorDraw=makeDoorDrawCache(renderer,smallGPU);
-  if(renderer.compileAsync)await renderer.compileAsync(scene,cam);else renderer.compile?.(scene,cam);
-  // Let small devices upload interiors only as they enter the view. On
-  // desktops pre-warm the moving leaves to avoid a hitch at the first door.
-  if(!smallGPU){
-   const warmSize=renderer.getSize(new Vector2()),ratio=renderer.getPixelRatio(),culled=[];
-   model.traverseVisible(o=>{if(o.isMesh&&o.frustumCulled){culled.push(o);o.frustumCulled=false;}});
-   try{renderer.setPixelRatio(1);renderer.setSize(2,2,false);renderer.render(scene,cam);cam.updateMatrixWorld();doorDraw.draw(scene,cam,vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),true);}
-   finally{for(const o of culled)o.frustumCulled=true;renderer.setPixelRatio(ratio);renderer.setSize(warmSize.x,warmSize.y,false);}
-  }
+  await doorDraw.compile(scene,cam);
  }
  v.dataset.sceneLoads='1';v.dataset.floorCount=String(floorBoxes.length);
- ready=true;disable(false);renderWorld();labels();v.dataset.state='ready';v.dataset.mode='orbit';$('wait').hidden=true;walkControl.enable(canWalk);
+ v.dataset.mode='orbit';walkControl.enable(canWalk);
  if(canWalk&&startWalking)await walkControl.start(q.get('start')||'main');
+ ready=true;disable(false);renderWorld();labels();v.dataset.state='ready';$('wait').hidden=true;
  }catch(err){console.error('Campus exterior:',err);fail(String(err.message||'').includes('HTTP 404')?'통합 모델 파일을 찾을 수 없어.':'캠퍼스 3D 파일을 읽지 못했어. 연결을 확인하고 다시 시도해줘.');}})();

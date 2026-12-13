@@ -8,6 +8,15 @@
 <title>3D 캠퍼스 · 동양미래대학교 3D</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23164f44'/%3E%3Cpath d='m4 14 12-7 12 7-12 7-12-7Zm4 4v5l8 4 8-4v-5' fill='none' stroke='%23f2f7e7' stroke-width='2'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="./orbit.css?v=64">
+<script defer src="./app.js?v=unified-v84"></script>
+<link rel="preload" as="fetch" href="./walk.bin?v=unified-v36" crossorigin>
+<script>
+  // Start the selected model alongside the viewer script. The plan has its own GLB.
+  const modelLink=document.createElement('link');
+  modelLink.rel='preload';modelLink.as='fetch';modelLink.crossOrigin='anonymous';
+  modelLink.href=new URLSearchParams(location.search).has('structure')?'./structure.glb?v=54i':'./campus.bin?v=unified-v36';
+  document.head.append(modelLink);
+</script>
 </head>
 <body>
 <header>
@@ -88,5 +97,4 @@
 </details>
 </main>
 <noscript>3D 캠퍼스를 보려면 자바스크립트를 켜줘.</noscript>
-<script defer src="./app.js?v=unified-v83"></script>
 </body></html>

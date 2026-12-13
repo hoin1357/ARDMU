@@ -1,4 +1,4 @@
-import {Box3,BufferGeometry,CanvasTexture,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial,RepeatWrapping,Sphere,SRGBColorSpace,Uint8BufferAttribute,Vector3} from 'three';
+import {Box3,BufferAttribute,BufferGeometry,CanvasTexture,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial,RepeatWrapping,Sphere,SRGBColorSpace,Uint8BufferAttribute,Vector3} from 'three';
 
 // P23–25, 41–44, 47 and 88–89. The deciduous branches are already modelled.
 // Use their late autumn palette, leaving gaps through to the trunks and sky.
@@ -108,11 +108,14 @@ const topiary={'84_108_72':[92,13588],'60_84_48':[0,1536],'96_108_72':[0,768],'8
 // Share the packed buffers, but cull distant trees independently even
 // in mirrors. The last range takes the rest of the triangles.
 function separateRanges(mesh,count,faces){
- const g=mesh?.geometry,step=faces*3;
- if(!g?.index||g.index.count<step*count)return;
- const p=g.attributes.position,v=new Vector3();
- for(let i=0;i<count;i++){
-  const start=i*step,end=i===count-1?g.index.count:start+step;
+ const step=faces*3,total=mesh?.geometry.index?.count;
+ if(total>=step*count)splitRanges(mesh,Array.from({length:count},(_,i)=>i===count-1?total:(i+1)*step));
+}
+
+function splitRanges(mesh,ends){
+ const g=mesh.geometry,p=g.attributes.position,v=new Vector3();
+ for(let i=0;i<ends.length;i++){
+  const start=i?ends[i-1]:0,end=ends[i];
   const chunk=i?new BufferGeometry():g;
   if(i){
    for(const [k,attr] of Object.entries(g.attributes))chunk.setAttribute(k,attr);
@@ -137,6 +140,15 @@ function separateRanges(mesh,count,faces){
 function dressTwigs(shell,lobes,cluster){
  const p=new Vector3(),d=new Vector3(),span=new Vector3();
  const trees=lobes.filter(l=>l.sample&&l.radii.y>.62);
+ // Only crowns within five metres can own a twig. Preserve traversal
+ // order within each strip so ties and the seeded sprays stay identical.
+ const strips=new Map();
+ for(const tree of trees){
+  for(let j=Math.floor((tree.c.x-5)/10);j<=Math.floor((tree.c.x+5)/10);j++){
+   if(!strips.has(j))strips.set(j,[]);
+   strips.get(j).push(tree);
+  }
+ }
  // Only woody ranges in the mixed batches. Skip pergola, trellis and street paving.
  for(const [id,start,end] of [['72_60_60'],['84_72_72'],['247_247_247',0,23750],
    ['72_60_48',53102,84966],['84_60_48',1752,13973],['84_60_48',14263]]){
@@ -146,7 +158,9 @@ function dressTwigs(shell,lobes,cluster){
   for(let i=start||0;i<Math.min(a.count,end||a.count);i+=9){
    p.fromBufferAttribute(a,i).applyMatrix4(tree.matrixWorld);
    let near,dist=3.75;
-   for(const l of trees){
+   const candidates=strips.get(Math.floor(p.x/10));
+   if(!candidates)continue;
+   for(const l of candidates){
     if(Math.abs(l.c.x-p.x)>5||Math.abs(l.c.z-p.z)>5)continue;
     const k=d.subVectors(p,l.c).divide(l.radii).lengthSq();
     if(k<dist){dist=k;near=l;}
@@ -210,10 +224,10 @@ export function finishVegetation(model){
  let seed=2488;
  const r=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
  const foliage=surface(r,false),bark=surface(r,true);
- const pos=[],uv=[],normal=[],color=[],index=[];
+ const pos=[],uv=[],normal=[],color=[],tiles=new Map();
  const box=new Box3(),center=new Vector3(),span=new Vector3(),p=new Vector3(),n=new Vector3();
  const u=new Vector3(),v=new Vector3(),corner=new Vector3(),tint=new Color();
- function spray(s,pine){
+ function spray(s,pine,index){
   const yaw=tau*r(),pitch=(r()-.5)*2.42;
   u.set(Math.cos(yaw),0,Math.sin(yaw)).multiplyScalar(s);
   v.set(-Math.sin(yaw)*Math.sin(pitch),Math.cos(pitch),Math.cos(yaw)*Math.sin(pitch)).multiplyScalar(s*(pine?.79:1));
@@ -262,6 +276,9 @@ export function finishVegetation(model){
  }
  const delta=new Vector3();
  function cluster(c,radii,palette,pine,size,cards,neighbors=[],sample=null){
+  const key=Math.floor(c.x/40)+','+Math.floor(c.z/40);
+  if(!tiles.has(key))tiles.set(key,[]);
+  const index=tiles.get(key);
   for(let k=0;k<cards;k++){
    const radial=.36+.63*Math.sqrt(r());
    if(sample){
@@ -273,10 +290,9 @@ export function finishVegetation(model){
    }
    if(neighbors.some(b=>delta.subVectors(p,b.c).divide(b.radii).lengthSq()<radial*radial))continue;
    tint.setHex(palette).multiplyScalar((1.21+1.50*r())*radial);
-   spray(size*(.77+.46*r()),pine);
+   spray(size*(.77+.46*r()),pine,index);
   }
  }
- // A contiguous prefix lets the existing frustum pass skip the forest.
  const saved=seed;
  woodedBank(shell,r,cluster);
  seed=saved;
@@ -359,7 +375,6 @@ export function finishVegetation(model){
    cluster(center.set(x,y,z+dz),span.set(.56,h,w),0x687b37,true,.34,Math.round(w*225));
   }
  }
- const gardenFaces=index.length/3;
  for(const lobe of lobes){
   const {c,radii,pine}=lobe;
   const neighbors=lobes.filter(b=>b!==lobe&&b.bounds.intersectsBox(lobe.bounds));
@@ -373,11 +388,19 @@ export function finishVegetation(model){
  }
  separateRanges(shell.getObjectByName('exterior_72_60_60@1'),18,9608);
  separateRanges(shell.getObjectByName('exterior_84_72_72@1'),25,6768);
- if(!index.length)return;
+ if(!pos.length)return;
  const geo=new BufferGeometry();
  for(const [name,data] of Object.entries({position:pos,normal,color,uv}))
   geo.setAttribute(name,new Float32BufferAttribute(data,name==='uv'?2:3));
- geo.setIndex(index);
+ // Share the foliage buffers across neighbourhoods. Only submit tiles
+ // in sight, without simplifying a single crown or changing its shadow.
+ const ends=[],indices=new Uint32Array(pos.length/2);
+ let cursor=0;
+ for(const tile of tiles.values()){
+  if(!tile.length)continue;
+  indices.set(tile,cursor);cursor+=tile.length;ends.push(cursor);
+ }
+ geo.setIndex(new BufferAttribute(indices,1));
  const leaves=new Mesh(geo,new MeshStandardMaterial({map:sprays(r),side:DoubleSide,alphaTest:.36,roughness:.96,vertexColors:true}));
  // Fade edge-on sprays before their silhouettes collapse into long slivers.
  leaves.material.onBeforeCompile=shader=>{
@@ -389,6 +412,6 @@ export function finishVegetation(model){
  leaves.name='Autumn foliage';
  leaves.userData.dmuLettering=true;
  leaves.castShadow=leaves.receiveShadow=true;
- separateRanges(leaves,2,gardenFaces);
+ splitRanges(leaves,ends);
  shell.add(leaves);
 }

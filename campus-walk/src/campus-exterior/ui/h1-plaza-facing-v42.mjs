@@ -38,16 +38,25 @@ function subtract(poly,tri,vol){
  return out;  // the final polygon lay inside all six planes.
 }
 export function trimVolumes(o,cuts){
- const g=o.geometry,a=g.attributes.position,n=(g.index?.count??a.count)/3,p=new Vector3(),pos=i=>p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).toArray(),ix=g.index?.array;
+ const g=o.geometry,a=g.attributes.position,n=(g.index?.count??a.count)/3,p=new Vector3(),ix=g.index?.array;
+ // The shell is batched by material. Most triangles miss every opening.
+ // Reuse world coordinates and allocate clipping data only on overlap.
+ const tri=[[0,0,0],[0,0,0],[0,0,0]],pos=(i,k)=>p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld).toArray(tri[k]);
  const original=g.attributes,extra=[],idx=[];let affected=0,retainedNew=0;
  for(let f=0;f<n;f++){
-  const corners=ix?[ix[3*f],ix[3*f+1],ix[3*f+2]]:[3*f,3*f+1,3*f+2],tri=corners.map(pos);
-  let fragments=[basis];
+  const i=3*f,i0=ix?ix[i]:i,i1=ix?ix[i+1]:i+1,i2=ix?ix[i+2]:i+2;
+  const u=pos(i0,0),v=pos(i1,1),w=pos(i2,2);
+  const x=Math.min(u[0],v[0],w[0]),X=Math.max(u[0],v[0],w[0]);
+  const y=Math.min(u[1],v[1],w[1]),Y=Math.max(u[1],v[1],w[1]);
+  const z=Math.min(u[2],v[2],w[2]),Z=Math.max(u[2],v[2],w[2]);
+  let fragments;
   for(const b of cuts){
-   if([0,1,2].some(k=>Math.max(...tri.map(pt=>pt[k]))<b[2*k]|| Math.min(...tri.map(pt=>pt[k]))>b[2*k+1]))continue;
-   fragments=fragments.flatMap(poly=>subtract(poly,tri,b));if(!fragments.length)break;
+   if(X<b[0]||x>b[1]||Y<b[2]||y>b[3]||Z<b[4]||z>b[5])continue;
+   fragments=fragments?fragments.flatMap(poly=>subtract(poly,tri,b)):subtract(basis,tri,b);
+   if(!fragments.length)break;
   }
-  if(fragments.reduce((v,f)=>v+area(f),0)>=1-1e-8){idx.push(...corners);continue;}
+  if(!fragments||fragments.reduce((v,f)=>v+area(f),0)>=1-1e-8){idx.push(i0,i1,i2);continue;}
+  const corners=[i0,i1,i2];
   affected++;
   for(const poly of fragments){
    const pp=poly.map(w=>{
