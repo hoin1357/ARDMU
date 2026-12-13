@@ -24,7 +24,10 @@ export function createReviewWalk(data){
    }
  }
  const gateA=[-134.991,18.53,-138.28],gateB=[-134.256,18.55,-142.58];
- const near=(x,z)=>paths.some(p=>dd(x,z,p.a,p.b)<=p.r);
+ // The upper apron is one paved surface from the field stairs to the
+ // shutter and both uphill lanes. Still require support on the survey.
+ const near=(x,z)=>(x>=-157.82&&x<=-145.28&&z>=-140.45&&z<=-137.19)||
+                   paths.some(p=>dd(x,z,p.a,p.b)<=p.r);
  const nearCourt=(x,z)=>court&&contains(x,z,court.bounds);
  function exact(x,z,floor,maxUp=.31,maxDown=.37,courtOnly=false){
   let h=null;

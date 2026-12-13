@@ -133,6 +133,26 @@ export function fitStudy({part,node,cut,box},windowGlass){
  box(frost,35.606,35.618,-7.91,-2.13,.045,.91).userData.dmuGlass=true;
 }
 
+// Each deep timber tread spans two of the short steps after the first.
+const timberHeight=run=>.165+.33*Math.floor((run+.28)/.56);
+// V15 00:28–34. Follow the rotated bookcase around the inner corner.
+// Leave an aisle between the stacks, armchairs and window seating.
+export const cafeWalk=[
+ [22.77,35.93,-27.39,-21.78,true],
+ [25.12,35.93,-21.82,-20.63,true],
+ [28.09,31.85,-25.13,-23.39],
+ [30.18,31.85,-23.42,-21.09],
+ [28.02,30.27,-23.42,-21.88],
+ [24.78,35.55,-27.4,-26.05],
+ [25.62,26.96,-26.1,-25.26],
+ [28.43,29.71,-26.1,-25.26],
+ [32.47,33.83,-26.1,-25.26],
+ [22.69,24.07,-25.96,-22.88],
+ [34.58,36.02,-24.73,-21.86],
+ [23.86,26.94,-12.51,-11.77,x=>timberHeight(26.94-x)],
+ [17.72,20.8,-13.96,-13.21,x=>timberHeight(x-17.72)]
+];
+
 // Same metre frame as the model. Preserve the stepped cells themselves.
 export const studyWalk=[
  // The grid pitch is 24 cm. Clear the old planter mask, then keep

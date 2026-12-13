@@ -124,7 +124,7 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
   }
  }
  // The rounded shrub just outside the shelter and the darker hedge below.
- const root=V(-135.94,21.34,-176.6);
+ const root=V(-135.22,21.27,-178.16);
  for(let i=0;i<7;i++){
   const b=V(.56*Math.cos(i*.9),.36,.49*Math.sin(i*.9));
   sprays(root.clone().add(b),.54,35);
@@ -197,6 +197,64 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
   const a=rand()*6.283,u=V(r*Math.cos(a),r*tilt,r*Math.sin(a)),v=V(-u.z*.47,.004,u.x*.47);
   const l=p.clone().sub(v),m=p.clone().add(v),tone=litter[Math.floor(rand()*5)];
   out.tri(p.clone().sub(u),l,m,tone);out.tri(p.clone().add(u),m,l,tone);
+ }
+ // P42–43 / V20 00:23–00:37. Three deciduous trees stand between
+ // the dirt court and the benches. Each has a tall, tapering leader
+ // and upward sprays. Replace both tiers of the old interlocking forks.
+ const branches=ex.getObjectByName('exterior_72_60_48@1');
+ if(trunks?.geometry.index?.count===11388&&branches?.geometry.index?.count===141036&&
+    near(coords(trunks,2400),V(-137.35,21.314,-164.56))&&near(coords(branches,28896),V(-135.724,26.876,-162.524))){
+  for(const [mesh,start,end] of [[trunks,2400,7692],[branches,28896,51072]]){
+   const g=mesh.geometry,src=g.index.array,keep=new src.constructor(src.length-end+start);
+   keep.set(src.subarray(0,start));keep.set(src.subarray(end),start);
+   g.setIndex(new g.index.constructor(keep,1));
+  }
+  const bark=builder('h7_v42_court_tree_bark');
+  // Shared rings at every bend keep the undersides of the forks closed.
+  function stem(points,widths,sides){
+   let prev;
+   const dir=points.at(-1).clone().sub(points[0]).normalize();
+   const u=dir.clone().cross(V(1,0,0)).normalize(),v=dir.clone().cross(u);
+   for(let j=0;j<points.length;j++){
+    const ring=[];
+    for(let i=0;i<sides;i++){
+     const a=i*Math.PI*2/sides,r=widths[j]*(1+.065*Math.sin(5*a+j*.3));
+     ring.push(points[j].clone().addScaledVector(u,r*Math.cos(a)).addScaledVector(v,r*Math.sin(a)));
+    }
+    if(prev)for(let i=0;i<sides;i++){
+     const k=(i+1)%sides,tone=[0x51483e,0x665849,0x544d42,0x62574b][i%4];
+     bark.tri(prev[i],prev[k],ring[k],tone);bark.tri(prev[i],ring[k],ring[i],tone);
+    }
+    prev=ring;
+   }
+  }
+  for(const [x,z,height,w] of [[-137.35,-164.24,9.21,.21],[-136.086,-171.21,8.69,.188],[-135.526,-176.59,7.33,.153]]){
+   const axis=t=>V(x+t*.13+.055*Math.sin(t*7),21.277+t*height,z+t*.13+.042*Math.sin(t*13));
+   stem([0,.034,.195,.415,.65,.85,1].map(axis),[1.34,1,.81,.6,.4,.18,.025].map(s=>s*w),10);
+   for(let i=0;i<20;i++){
+    const a=i*2.4+z+.58*rand(),t=.256+i*.032+.04*rand(),base=axis(t);
+    const spread=height*(.229+.116*rand())*(1-.78*t*t);
+    const reach=height*(.19+.224*rand())*(1-t*t);
+    const tip=base.clone().add(V(spread*Math.cos(a),reach,spread*Math.sin(a)));
+    const mid=base.clone().lerp(tip,.49).add(V(.275*Math.sin(a),-.15-.22*rand(),.237*Math.cos(a)));
+    const r=w*(.51-.43*t);
+    stem([base,mid,tip],[r,r*.61,r*.17],6);
+    for(let j=0;j<6;j++){
+     const b=a+(j%2?1:-1)*(.33+rand()),p=mid.clone().lerp(tip,j/5);
+     const d=.33+.61*rand(),end=p.clone().add(V(d*Math.cos(b),.62+rand()*.72,d*Math.sin(b)));
+     const bend=p.clone().lerp(end,.42).add(V(.11*Math.sin(b),-.08,.08*Math.cos(b)));
+     stem([p,bend,end],[r*.37,.011,.0035],3);
+     for(let k=0;k<5;k++){
+      const f=b+k*2.4,start=bend.clone().lerp(end,k/4),l=.19+.33*rand();
+      const point=start.clone().add(V(Math.cos(f)*l,.25+.34*rand(),Math.sin(f)*l));
+      const edge=start.clone().add(V(.012*Math.sin(f),0,-.012*Math.cos(f)));
+      bark.tri(start,edge,point,0x5c5344);
+      if(rand()<.27)leaf(point,.045,.36);
+     }
+    }
+   }
+  }
+  group.add(bark.finish());
  }
  for(const s of [158.15,162.28,164.76,167.69,171.06]){
   const root=V(-136.57+(s-147.5)*.171,21.566,-s);

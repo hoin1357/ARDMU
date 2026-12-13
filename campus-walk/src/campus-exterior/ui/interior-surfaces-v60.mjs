@@ -51,8 +51,12 @@ function swatches(){
     const speck=chip>.24?61:chip<-.25?-78:chip*46;
     value=(coarse?179:215)+speck*(coarse?1:.58)+fine*(coarse?48:56)+16*cloud;
     if(kind==='terrazzo'){
-     value=chip>.34?212:chip<-.22?67:96+chip*35;
-     value+=fine*36+9*cloud;
+     // V04 00:07–13. Dark brown binder, small angular pale chips.
+     // Keep the chips flush so they diffuse the light instead of glinting.
+     const fleck=noise(u+.002*pore,v+.002*cloud,64)+.17*fine;
+     value=chip>.322?195+52*chip:fleck>.33?129+40*fleck:chip<-.245?54:79+chip*32;
+     value+=fine*22+10*cloud;
+     rough=248;
     }
     if(!coarse){
      const row=Math.floor(v*4),col=u*2+row*.5;
@@ -60,8 +64,14 @@ function swatches(){
      joint=Math.max(0,1.6-Math.min(edge(col)/2,edge(v*4)/4)*size);
     }
     hue=chip*10;
-    rough+=speck*.24;
+    if(kind!=='terrazzo')rough+=speck*.24;
     depth+=10*fine;
+   }else if(kind==='cloth'){
+    const warp=Math.sin((x+.5)*Math.PI*.5),weft=Math.sin((y+.5)*Math.PI*.5);
+    const thread=(warp*weft>0?warp:weft)*(.76+.46*pore);
+    value=229+24*thread+15*cloud+32*fine;
+    depth+=48*thread+15*fine;
+    rough=244-13*thread;
    }else if(kind==='brush'){
     const line=noise(u,v,4,256);
     value=235+line*22+fine*8;
@@ -80,9 +90,20 @@ function swatches(){
     // as surveyed strips, so only draw new grooves on otherwise bare floors.
     const vein=edge(u*2+v*3+.74*cloud+.21*noise(u,v,16)+.1*pore);
     value=217+17*cloud+13*noise(u,v,16)+13*pore+14*fine;
-    if(kind==='slab')value+=Math.max(0,1-vein*35)*18;
+    if(kind==='slab'||kind==='sand'){
+     // Layer fine mineral seams over the broad colour changes of honed stone.
+     const seam=Math.max(0,1-vein*36);
+     const band=noise(u+.13*cloud,v+.08*pore,4,8);
+     value+=band*17+seam*(kind==='slab'?23:10);
+     rough+=band*39+seam*17;
+    }
     if(kind==='sand')value+=5*cloud+10*noise(u,v,32);
-    if(kind==='polished')joint=Math.max(0,1.15-size*Math.min(edge(u*2),edge(v*2))/2);
+    if(kind==='polished'){
+     const tone=sample(Math.floor(u*2),Math.floor(v*2));
+     value+=tone*10;
+     rough+=tone*26;
+     joint=Math.max(0,1.15-size*Math.min(edge(u*2),edge(v*2))/2);
+    }
     depth+=16*cloud+7*pore;
     rough+=33*cloud+18*pore;
    }
@@ -112,7 +133,7 @@ const floors={
  '1h-4f':['polished',0x827b75,.17,1.2],
  '3h-1f':['ceramic',0xeeeae3,.18,1.2],
  '4h-1f':['grit',0xc1b5a2,.34,1.25],
- '4h-6f':['terrazzo',0xe4c8b5,.36,.96],
+ '4h-6f':['terrazzo',0xe1c4ae,.95,.61,.61,.0002],
  '6h-1f':['granite',0xddd7c9,.29,1.92],
  'lib-1f':['slab',0xd9d4cc,.45,2.4],
  'lib-4f':['slab',0xb1aaa2,.39,2.4],
@@ -144,6 +165,8 @@ function finish(floor,mesh){
  if(n==='Plan hqStairStone')return ['slab',0x776257,.40,1.5];
  if(n==='Plan stone'||n==='stone'||n==='darkstone')return ['slab',n==='Plan stone'?0xbfb7ac:null,.48,1.5];
  if(/marble/i.test(n))return ['slab',0xe5ddd0,.29,1.75];
+ if(/^(?:Plan fabric|lib-photo-afabric|HQ-review-seat|shop_seat)|upholstery$| (?:black|white)Seat$/.test(n))return ['cloth',null,.81,.36,.36,.00045];
+ if(/^(?:HQ-review-wood|Library photo B wood(?:Lip)?|H8 public shell woodTrim|lib-photo-awoodSeat)$/.test(n))return ['veneer',null,.49,1.3,.68];
  if(n==='Plan readingOak'||n==='Plan oak')return floor.startsWith('lib')?walnut:maple;
  if(n==='Plan clubRoofBoards')return ['boards',0x9d846d,.73,2.4,1.28];
  if(n==='Plan hall6Wood')return ['veneer',0xeac896,.48,1.75,.72];

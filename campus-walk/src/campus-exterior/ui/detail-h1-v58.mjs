@@ -107,34 +107,215 @@ function galleryScreen(floor,{box,group}){
  ]);
 }
 
-// V14 55–58 s. The machine faces the tables, with a basin and two metal
-// shelves against the deep charcoal recess. Stay inside the existing counter.
-function lounge({box,part,sign}){
- const steel=0xa8a9a5,coal=0x222429;
- box(coal,53.687,53.706,-26.53,-20.526,.141,2.863);
- box(0x393a3c,53.706,53.716,-26.21,-21.657,.935,1.995);
- for(const y of [1.34,1.67])box(steel,53.977,53.988,-26.217,-21.681,y,y+.035);
- box(steel,53.757,54.442,-22.856,-22.051,.935,.951);
- box(0x1c2225,53.831,54.411,-22.822,-22.085,.951,.953);
- box(steel,53.773,53.805,-22.465,-22.433,.951,1.206);
- box(steel,53.773,54.023,-22.465,-22.433,1.2,1.231);
- box(steel,53.994,54.023,-22.465,-22.433,1.134,1.2);
- for(const z of [-23.16,-23.89,-24.62,-25.35]){
+// I181328, I162117–140 and V14 49–53 s. The opening belongs to
+// the gallery wall. Its ceiling, counter and return all meet the same pier.
+function blueCube(floor,{box,part,sign}){
+ const blue=0x85929f,steel=0x737f8c;
+ const g=id=>floor.getObjectByName('geometry_'+id);
+ box(blue,53.32,63.766,-16.69,-12.06,3.277,3.55);
+ box(steel,58.644,59.142,-16.255,-15.462,.031,3.282);
+ box(steel,55.79,58.65,-16.254,-15.65,.031,.446);
+ box(0x46515d,55.78,58.65,-16.258,-16.254,.043,.064);
+ box(0xf4e9d4,55.775,58.651,-16.265,-15.649,.45,.482);
+ box(blue,53.32,53.875,-16.242,-14.903,.03,3.279);
+ box(blue,53.32,53.875,-13.73,-12.195,.03,3.279);
+ box(blue,53.32,53.884,-14.914,-13.683,1.819,3.279);
+ box(blue,53.32,53.884,-14.914,-13.683,.03,.49);
+ box(blue,53.32,53.44,-14.915,-13.683,.485,1.823);
+ box(steel,53.294,53.882,-16.27,-16.235,.029,3.28);
+ box(0x9db3d4,53.368,53.827,-16.364,-16.26,1.457,1.892);
+ sign(53.598,1.678,-16.366,north,.451,.427,'↑ 입시지원팀\n↑ 입시상담실\n← 웰컴갤러리',navy,0xe6efff);
+ box(blue,60.285,63.706,-12.819,-12.26,1.818,3.279);
+ box(blue,60.285,63.706,-12.819,-12.26,.03,.488);
+ for(const [x,X] of [[60.288,60.412],[61.668,61.842],[63.108,63.694]])
+  box(blue,x,X,-12.819,-12.26,.484,1.823);
+ box(blue,59.173,60.29,-12.274,-12.10,.031,3.278);
+ box(blue,53.874,54.21,-12.278,-12.14,.031,3.278);
+ // A narrow clearance along the relief keeps its original print visible.
+ for(let id=163;id<=168;id++)g(id).position.z-=.014;
+ box(0xbabec2,55.795,59.19,-12.044,-11.996,.145,3.278);
+ box(steel,55.781,55.802,-12.035,-11.354,.03,3.277);
+ box(0x75858f,54.337,54.354,-12.12,-10.56,.034,3.275);
+ sign(54.357,1.372,-11.477,east,.72,.229,'← 입시지원팀\n← 원서접수처',ink);
+ for(const x of [54.468,55.99,57.55,59.17,60.434,61.888,63.234]){
+  for(const z of [-13.175,-15.082]){
+   part(new CircleGeometry(.055,10),ink,x,3.274,z).rotation.x=east;
+   part(new CircleGeometry(.042,10),0xffefd2,x,3.271,z).rotation.x=east;
+  }
+ }
+ // Set a flush luminous front and polished metal lid in the cut-out.
+ for(const id of [214,215,216])g(id).removeFromParent();
+ box(0x7b89bf,54.985,55.791,-16.267,-15.454,.035,1.014);
+ box(0xa39686,54.981,55.797,-16.275,-15.448,1.014,1.037);
+ box(0x596478,54.988,55.789,-16.271,-16.266,.032,.049);
+ const marks=[[.232,.517,.035,.105],[.236,.303,.018,.173],[.406,.568,.032,.109],[.385,.399,.049,.109],[.547,.747,.064,.097],[.622,.657,.023,.089],[.603,.47,.022,.067]];
+ const face=new PlaneGeometry(.806,.966,18,22);
+ part(face,0x7b89bf,55.388,.531,-16.27).rotation.y=north;
+ const {position:p,color:c}=face.attributes;
+ for(let i=0;i<p.count;i++){
+  let h=0;
+  for(const [x,y] of marks)h+=Math.exp(-192*((p.getX(i)+.403-x)**2+(p.getY(i)+.531-y)**2));
+  c.setXYZ(i,.188-.113*h,.25-.037*h,.48+.88*h);
+ }
+ for(const [u,y,w,h] of marks)box(0x389cff,55.791-u-w/2,55.791-u+w/2,-16.275,-16.27,y-h/2,y+h/2);
+ for(const z of [-15.65,-15.77,-15.92])box(0xece3cd,55.144,55.556,z,z+.008,1.037,1.039);
+ // Dark image panels along the base of the chronological display.
+ for(const id of [169,170])g(id).removeFromParent();
+ for(let i=0;i<9;i++){
+  const x=58.874-.35*i;
+  box(0x3c383f,x-.144,x+.144,-12.057,-12.056,.565,.768);
+  for(let j=0;j<3;j++){
+   const y=.59+.051*j;
+   box(j===1?0xb0acad:0x757480,x-.134,x+.134,-12.059,-12.057,y,y+.024);
+  }
+  const u=x+(i%2?.086:-.086);
+  box(0xddd9cf,u-.058,u+.058,-12.061,-12.059,.564,.77);
+  box(ink,u-.047,u+.047,-12.062,-12.061,.626,.763);
+ }
+}
+
+// One indexed strip per course. Keep the open upper bond and the
+// tightly stacked lower rows on both walls without rendering hidden faces.
+function loungeBrick({part},x,z,angle,width,rows){
+ for(let row=0;row<rows;row++){
+  const pitch=row<9?.186:.268,cols=Math.ceil(width/pitch)+1;
+  const strip=new PlaneGeometry(1,.081,cols*2-1,1);
+  part(strip,0xddcfbb,x,.085+row*.088,z).rotation.y=angle;
+  const {position:p,color:c}=strip.attributes,indices=[];
+  for(let i=0;i<cols;i++){
+   const u=(i-(row%2)*.5)*pitch,lo=Math.max(0,u),hi=Math.min(width,u+.18);
+   if(hi<=lo)continue;
+   const a=2*i,b=a+2*cols;
+   indices.push(a,b,a+1,b,b+1,a+1);
+   const tint=.83+.145*Math.sin(i*23+row*7);
+   for(const j of [a,b]){
+    p.setX(j,lo);p.setX(j+1,hi);
+    const shade=tint*(j===a?.93:1.07);
+    for(const k of [j,j+1])c.setXYZ(k,.762*shade,.695*shade,.575*shade);
+   }
+  }
+  strip.setIndex(indices);
+ }
+}
+
+// I162151. Retain the two charcoal frames, with the terrace and avenue
+// represented by bands of foliage and a converging blue path.
+function loungePrints({part}){
+ for(const [i,z] of [-25.7,-23.99].entries()){
+  const panel=new PlaneGeometry(1.498,1.08,28,18);
+  part(panel,0x87c3c6,64.991,1.96,z).rotation.y=west;
+  const {uv,color}=panel.attributes;
+  for(let k=0;k<uv.count;k++){
+   const x=uv.getX(k),y=uv.getY(k),t=.84+.146*Math.sin(391*x+621*y);
+   const road=y<.53&&Math.abs(x-.45)<.86*(.56-y);
+   const rgb=road?(i?[.12,.5,.84]:[.51,.75,.39]):
+    y>.81?[.65,.85,.94]:y>.58?[.53*t,.81,.23]:
+    y>.48?[.86,.39,.38]:i?[.28,.52,.74]:[.24,.44,.27];
+   color.setXYZ(k,rgb[0]*t,rgb[1]*t,rgb[2]*t);
+  }
+ }
+}
+
+// V14 55–58 s and I162145/151. The brick return, recessed machine
+// and bar are on the left as you enter. Continue the glass to the black pier.
+function lounge(floor,{box,part,sign}){
+ const steel=0xa8a9a5,coal=0x222429,black=0x191b20;
+ const g=id=>floor.getObjectByName('geometry_'+id);
+ const pane=g(23),glass=pane.geometry,position=glass.attributes.position;
+ for(let i=0;i<position.count;i++)if(position.getX(i)+pane.position.x<60)position.setX(i,position.getX(i)-1.11);
+ glass.computeBoundingBox();glass.computeBoundingSphere();
+ box(coal,57.732,58.139,-20.206,-19.739,.03,3.546);
+ box(coal,58.1,59.08,-20.015,-19.94,.03,.106);
+ box(coal,58.1,59.08,-20.015,-19.94,2.889,3.548);
+ box(coal,53.632,56.019,-20.055,-19.653,.03,3.531);
+ box(0x333436,53.692,55.937,-19.651,-19.639,.176,2.856);
+ for(let i=0;i<10;i++){
+  const x=53.7+i*.224;
+  box(0x252729,x,x+.217,-19.639,-19.631,.175,2.854);
+ }
+ box(coal,53.69,54.137,-20.516,-20.012,.03,3.386);
+ box(coal,53.68,53.722,-21.669,-20.478,.03,3.492);
+ box(0x373738,53.722,53.752,-21.52,-20.596,.042,2.21);
+ box(steel,53.752,53.817,-20.712,-20.681,.819,1.104);
+ loungeBrick({part},56.017,-20.06,north,2.324,33);
+ loungeBrick({part},65.14,-27.788,west,7.814,38);
+ loungePrints({part});
+ for(const [i,c] of [0xcf475f,0x97cace,0xe9dc46,0x63bfcb].entries()){
+  const x=55.793-i*.426;
+  box(ink,x-.197,x+.197,-20.165,-20.092,1.319,1.852);
+  box(c,x-.19,x+.19,-20.173,-20.165,1.326,1.845);
+  for(let a=0;a<3;a++){
+   const disc=part(new CircleGeometry(.114-.018*a,14),[0xdf738a,0x4c555e,0xb3d1bf,0xeda74e][(a+i)%4],x+.026*(a-1),1.593-.049*(a-1),-20.175-a*.002);
+   disc.rotation.y=north;
+  }
+  box(paper,x-.128,x+.104,-20.183,-20.181,1.539,1.554).rotation.z=i*.65-.95;
+ }
+ box(coal,54.126,54.63,-20.466,-20.16,.031,.089);
+ box(0xd58874,54.152,54.61,-20.319,-20.298,.089,1.799);
+ sign(54.38,1.496,-20.324,north,.456,.583,'아이스크림\n메뉴 안내',ink,0xf0e6d8);
+ for(let i=0;i<6;i++){
+  const x=54.272+.212*(i%2),y=.36+.284*Math.floor(i/2);
+  box(paper,x-.063,x+.063,-20.326,-20.318,y-.077,y+.077);
+  box([0x995937,0xe6af58,0x944a4d][i%3],x-.05,x+.05,-20.33,-20.327,y-.042,y+.057);
+ }
+ // Keep the same chairs and table, now parallel with the service counter.
+ // Legs share the frame batch with the surrounding window and door frames.
+ for(const id of [14,52,57]){
+  const geom=g(id).geometry,{position:p,normal:n}=geom.attributes;
+  const {x,z}=g(id).position;
+  for(let i=0;i<p.count;i++){
+   const u=x+p.getX(i),v=z+p.getZ(i);
+   if(id===14&&(u<54.8||v> -20.3||p.getY(i)>.79))continue;
+   if(u<54.71){
+    if(v> -21.56)p.setZ(i,p.getZ(i)-1.03);
+    else if(v> -22.3)p.setZ(i,p.getZ(i)-1);
+   }else if(u<=57.24&&v> -22.5){
+    p.setXYZ(i,55.926+v+21.55-x,p.getY(i),-23.8-u+56.13-z);
+    n.setXYZ(i,n.getZ(i),n.getY(i),-n.getX(i));
+   }
+  }
+  geom.computeBoundingBox();geom.computeBoundingSphere();
+ }
+ for(const id of [53,54,55,56,66,67,68,69,70,71,227,241,242,243,244,245,246])g(id).removeFromParent();
+ // Expose the open courses between the pale stretchers on the end wall.
+ box(0x353439,65.17,65.26,-27.798,-19.91,.03,3.465);
+ box(coal,53.692,54.883,-27.638,-26.243,.034,2.863);
+ box(coal,53.692,54.883,-26.244,-26.17,.927,2.863);
+ box(coal,53.687,53.706,-26.53,-21.576,.141,2.863);
+ box(0x393a3c,53.706,53.716,-26.21,-22.671,.935,1.995);
+ for(const y of [1.34,1.67])box(steel,53.977,53.988,-26.217,-22.681,y,y+.035);
+ box(black,54.568,54.635,-26.24,-22.647,.036,.931);
+ box(0x43454a,54.579,54.652,-26.258,-22.633,.929,.943);
+ box(steel,53.757,54.442,-23.646,-22.841,.935,.951);
+ box(black,53.831,54.411,-23.612,-22.875,.951,.953);
+ box(steel,53.773,53.805,-23.255,-23.223,.951,1.206);
+ box(steel,53.773,54.023,-23.255,-23.223,1.2,1.231);
+ box(steel,53.994,54.023,-23.255,-23.223,1.134,1.2);
+ box(0xd3a64d,54.356,54.421,-23.913,-23.843,.945,1.111);
+ box(paper,54.379,54.398,-23.89,-23.873,1.11,1.162);
+ box(paper,54.377,54.427,-23.892,-23.87,1.161,1.174);
+ for(const z of [-24.32,-25.05,-25.78]){
   box(0x16191a,53.716,53.732,z-.083,z+.083,1.055,1.134);
   for(const d of [-.04,.04])part(new CircleGeometry(.026,8),0x5d6163,53.733,1.095,z+d).rotation.y=east;
  }
- box(0x16181b,54.505,54.517,-21.456,-20.646,.159,1.865);
- box(0xb9d7ef,54.517,54.524,-21.444,-20.977,1.023,1.732);
- sign(54.525,1.658,-21.211,east,.465,.139,'COFFEE',paper,navy);
- for(let i=0;i<3;i++){
-  const z=-21.415+i*.143;
-  box(paper,54.524,54.528,z,z+.122,1.23,1.488);
-  box([0x9b584b,0xc59562,0x593c32][i],54.528,54.532,z+.02,z+.099,1.283,1.422);
+ box(black,53.687,54.449,-22.473,-21.679,.032,.142);
+ box(0x14151a,54.505,54.517,-22.486,-21.676,.159,1.865);
+ box(0x30353d,54.517,54.538,-22.421,-21.732,.718,1.814);
+ box(0x0e0f12,54.538,54.554,-22.177,-21.763,.841,1.662);
+ sign(54.557,1.721,-22.005,east,.447,.067,'아이스크림',paper);
+ box(0xb0d8f9,54.553,54.557,-22.157,-21.781,.89,1.62);
+ sign(54.558,1.471,-21.969,east,.319,.17,'메뉴 선택',ink,paper);
+ for(let i=0;i<5;i++){
+  const h=1.333-i*.072;
+  box(i%2?0x9dc2d0:0x7d99b1,54.558,54.563,-22.12,-21.823,h,h+.018);
  }
- box(0x222427,54.517,54.535,-20.914,-20.696,1.159,1.504);
- box(0xeab856,54.535,54.539,-20.894,-20.716,1.354,1.481);
- box(steel,54.518,54.625,-21.445,-20.721,.914,.935);
- box(0x393837,54.524,54.529,-21.392,-20.851,.392,.871);
+ box(0xefbe63,54.541,54.559,-22.399,-22.21,1.335,1.497);
+ box(0x131720,54.541,54.592,-22.381,-22.213,1.107,1.302);
+ box(0x527aee,54.592,54.6,-22.358,-22.24,1.216,1.268);
+ box(0x07090a,54.539,54.55,-22.179,-21.915,.626,.856);
+ box(steel,54.55,54.6,-22.182,-21.912,.621,.644);
+ box(black,54.518,54.524,-22.415,-21.742,.24,.613);
+ for(let i=0;i<3;i++)box(ink,54.524,54.53,-22.35,-21.807,.177+.019*i,.185+.019*i);
 }
 
 // V27 16 s and V01 25 s. Both steel doors rest open towards the corridor.
@@ -273,7 +454,6 @@ function gallery(model){
  // V14. The front of 103 continues along the right of the desk.
  // The existing lounge tables start further east, beyond this window.
  box(0x292a2b,48.51,53.6,-19.71,-19.65,2.76,3.55);
- sign(50.2,3.042,-19.641,0,2.03,.2,'103    웰컴라운지',paper);
  for(let i=0;i<4;i++){
   const x=48.52+i*1.67;
   box(ink,x,x+.047,-19.71,-19.646,.03,2.78);
@@ -315,7 +495,8 @@ function gallery(model){
   sign(x+.084,1.526,-12.397,north,.297,.108,'DMU',0xffedce);
   sign(x-.158,1.526,-12.397,north,.178,.059,'THE BEGINNING OF\nTHE FUTURE',0xffedce);
  }
- lounge(kit);
+ blueCube(floor,kit);
+ lounge(floor,kit);
  stairLobby(floor,kit);
  // Tile counts from V14, I162151 and I162159, measured against door spans.
  tileGrid(38.59,48.19,-18.47,-8.14,.032,.8,.8,0xc3bcb4,.005);
@@ -352,30 +533,20 @@ function gallery(model){
  sign(54.999,1.005,-14.968,west,.46,1.068,'원\n서\n접\n수\n처',navy);
  sign(54.999,.363,-14.968,west,.544,.081,'대학본부(1호관) 1층 102호',0xa4424a);
  sign(54.999,.229,-14.968,west,.55,.091,'동양미래대학교',navy);
- box(0x9baac1,53.3,53.81,-15.55,-15.46,1.444,1.915);
- // V14 49–53 s. Blue display on the approach face, with the two slim
- // metallic support rods on the back of the admissions banner.
- box(0x418ce0,54.723,54.732,-16.008,-15.292,.179,.865);
- for(const [z,y,r] of [[-15.87,.68,.099],[-15.726,.45,.173],[-15.46,.655,.153],[-15.464,.302,.118]]){
-  const glow=kit.part(new CircleGeometry(r,12),0x418ce0,54.722,y,z);
-  glow.geometry.attributes.color.setXYZ(0,.07,.91,1);
-  glow.rotation.y=west;
- }
  for(const side of [-1,1]){
   const z=-14.969+side*.139;
   box(0xadaea5,55.046,55.059,z-.008,z+.008,1.254,1.91).rotation.x=side*.415;
  }
- sign(53.572,1.678,-15.558,north,.458,.447,'↑ 입시지원팀\n↑ 입시상담실\n← 웰컴갤러리',navy,0xe6efff);
  // Office numbers are from the registered rooms, not the small video lettering.
  sign(55.726,1.73,-11.657,west,.329,.068,'102',paper,navy);
  sign(55.726,1.634,-11.657,west,.329,.124,'입시지원팀',ink,paper);
- sign(54.931,3.078,-19.664,0,1.643,.193,'103    웰컴라운지',paper);
+ sign(56.838,3.078,-19.664,0,1.643,.193,'103    웰컴라운지',paper);
  // Food restrictions appear on the lounge pier and the table cards.
- box(paper,53.58,53.588,-19.246,-18.971,1.33,1.695);
- sign(53.591,1.645,-19.109,east,.249,.053,'음식물 섭취 제한',0x863d3a);
- box(0x70a595,53.588,53.591,-19.104,-18.998,1.437,1.591);
- box(0xd49a83,53.588,53.591,-19.222,-19.116,1.437,1.591);
- sign(53.595,1.519,-19.17,east,.094,.108,'⊘',0x9f3035);
+ box(paper,58.139,58.152,-20.13,-19.86,1.33,1.695);
+ sign(58.153,1.645,-19.995,east,.249,.053,'음식물 섭취 제한',0x863d3a);
+ box(0x70a595,58.152,58.155,-19.983,-19.877,1.437,1.591);
+ box(0xd49a83,58.152,58.155,-20.102,-19.996,1.437,1.591);
+ sign(58.156,1.519,-20.05,east,.094,.108,'⊘',0x9f3035);
 
  // I162151: small folded notices on the long tables in the Welcome Lounge.
  for(const [x,z,y] of [[59.13,-23.85,.775],[63.42,-24.45,.8]]){
@@ -465,20 +636,15 @@ function exhibition(model,{box,sign}){
  const relief=floor.getObjectByName('geometry_107');
  const {geometry}=trimVolumes(relief,[[72.58,72.68,14.5,15.3,-21,-19.3]]);
  if(geometry)relief.geometry=geometry;
- // Keep the same footprints on the relief and the tabletop. Unreadable
- // labels and the precise heights of the miniature buildings are inferred.
  const blocks=[
   [-.43,.21,.38,.18,0],[-.39,.006,.42,.083,0],[-.133,.125,.092,.36,0],
   [.18,.175,.48,.089,.19],[.471,.222,.196,.098,.19],[.558,.087,.091,.259,-.38],
   [.29,-.06,.427,.139,.22],[.008,-.132,.084,.174,-.45],[-.298,-.206,.23,.086,-.44],
   [.22,-.267,.365,.082,-.103],[.519,-.193,.187,.103,.638]
  ];
- box(0x82928e,70.798,71.662,-23.323,-22.077,14.382,14.385);
- for(const [i,[u,v,w,h,a]] of blocks.entries()){
+ for(const [u,v,w,h,a] of blocks){
   const z=-20.15+u,y=14.998+v;
   box(0xe8e5da,72.622,72.676,z-w/2,z+w/2,y-h/2,y+h/2).rotation.x=-a;
-  const X=71.23+.76*v,Z=-22.7+.85*u;
-  box(i%3?0xb4bab2:0x9da6a4,X-h*.38,X+h*.38,Z-w*.425,Z+w*.425,14.385,14.392+(i%4)*.005).rotation.y=a;
  }
  sign(72.667,15.448,-20.553,west,.529,.064,'CAMPUS MAP',ink);
  sign(72.666,14.205,-20.12,west,.975,.07,'동양미래대학교   캠퍼스 안내',ink);

@@ -10,7 +10,7 @@ export const centreStops=[
  {id:'h1-4',floor:'1h-4f',x:70.37,y:13.5151,z:-31.3,yaw:-Math.PI/2,width:1.30,height:2.13,depth:2,glass:false},
  {id:'lib-1',floor:'lib-1f',x:29.93,y:0.03,z:-16.2,yaw:0,width:1.30,height:2.13,depth:2.1,glass:false,callSide:1},
  {id:'lib-4',floor:'lib-4f',x:23.43,y:13.03754,z:-18.283,yaw:0,width:1.30,height:2.13,depth:2.1,glass:false,callSide:1},
- {id:'h4-1',floor:'4h-1f',x:-56.5,y:12.75,z:-87.67,yaw:Math.PI/2,width:1.30,height:2.13,depth:1.72,glass:true,frame:false,callSide:1},
+ {id:'h4-1',floor:'4h-1f',x:-56.5,y:12.75,z:-87.67,yaw:Math.PI/2,width:1.30,height:2.13,depth:1.72,glass:true,frame:false,callSide:0},
  {id:'h4-6',floor:'4h-6f',x:-56.6,y:30.45,z:-86.72,yaw:Math.PI/2,width:1.30,height:2.13,depth:1.64,glass:true,frame:false,callSide:0},
  {id:'h1-1b',floor:'1h-1f',x:76.97,y:0.03,z:-34.9,yaw:-Math.PI/2,width:1.30,height:2.13,depth:2.1,glass:false},
  {id:'h1-4b',floor:'1h-4f',x:70.37,y:13.5151,z:-34.5,yaw:-Math.PI/2,width:1.30,height:2.13,depth:2,glass:false},
@@ -52,13 +52,46 @@ export function fitCentreLifts(model){
    remove('overhead_88');
    for(const k of ['geometry_54_3','geometry_55_3','overhead_50'])
     cut(k,[-1.25,1.1,2.28,3.32,-1.94,.018]);
+   for(const k of ['geometry_54_3','geometry_55_3'])cut(k,[-.54,.58,3.1,3.2,.017,.10]);
    cut('geometry_56_3',[-1.01,1.01,.38,3.24,-2.06,-1.78]);
    const returns=model.getObjectByName('Exterior fittings · 4H lift front return');
    cut(returns,[-1.01,1.01,.37,2.34,-2.06,-1.99]);
    glaze(returns,.16);
    glaze(box(node('geometry_91_3').material,-1.01,1.01,-2.033,-2.018,.38,2.34),.16);
+   cut('geometry_48_3',[-1.1,1.1,1.49,2.34,.001,.04]);
+   lowerLanding(model);
   }else fitClubLanding(model);
  }
+}
+
+// V05 00:02–04. The call station and the blue number are both on the
+// left wall. Keep the reveal fixed to the lobby as the glass car moves.
+function lowerLanding(model){
+ const {box,sign,finish}=details(model,'4h-1f',[-56.5,12.75,-87.67,-90]);
+ const wall=0xe8e5da,metal=0x939693,edge=0x575c5c,navy=0x1b4072;
+ box(wall,-1.24,-.677,.001,.048,0,3.185);
+ box(wall,.677,1.41,.001,.048,0,3.185);
+ box(wall,-.677,.677,-.01,.048,2.48,3.185);
+ box(wall,-1.24,-1.156,-1.95,.001,0,3.18);
+ box(wall,1.14,1.41,-1.86,.001,0,3.18);
+ box(edge,-.51,.51,.601,.736,3.128,3.18);
+ box(0xfffaeb,-.49,.49,.614,.723,3.122,3.128);
+ for(const u of [-.663,.663]){
+  box(metal,u-.014,u+.014,-.026,.057,0,2.48);
+  box(edge,u-.005,u+.005,.057,.061,0,2.48);
+ }
+ box(metal,-.65,.65,-.022,.046,2.13,2.48);
+ box(edge,-.677,.677,.046,.058,2.463,2.48);
+ box(edge,-.185,.185,.046,.081,2.226,2.341);
+ sign(0,2.284,.082,0,.354,.102,'▲  1',0xf2efe8,0x20212a);
+ sign(-.882,1.84,.052,0,.22,.31,'1',navy);
+ box(edge,-.943,-.821,.048,.063,.928,1.223);
+ box(0xb2b6b3,-.938,-.826,.063,.071,.934,1.218);
+ sign(-.882,1.165,.072,0,.061,.063,'♿',0xffffff,navy);
+ sign(-.882,1.061,.072,0,.071,.077,'▲',0xeeeeeb,edge);
+ box(edge,-.909,-.855,.071,.079,.96,1.001);
+ box(metal,-.903,-.861,.079,.081,.966,.996);
+ finish();
 }
 
 // P04, V04 00:45–47. The two measured landings are offset by 95 cm.
@@ -103,7 +136,7 @@ function glassShaft(model,cut){
    box(dark,-58.405,-58.393,z-.011,z+.011,h-.011,h+.011);
   // Intermediate landing doors viewed from the moving car.
   const z=-87.67+(i+1)*.19;
-  box(0x6a7070,-56.425,-56.36,-88.96,-85.59,y-1.08,y+2.46);
+  box(0x6a7070,-56.425,-56.36,-88.96,-85.59,i?y-1.08:15.93,y+2.46);
   for(const side of [-1,1]){
    const u=z+side*.33;
    box(0xa6a7a0,-56.46,-56.425,u-.325,u+.325,y+.012,y+2.14);

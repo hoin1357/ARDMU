@@ -7,34 +7,40 @@ import {createWashroom} from './washroom-v60.mjs';
 
 // Measured jambs from V27 (Hall 1), V14 (library) and V09/V12 (Hall 8).
 // Beyond the visible returns the user's floor sketch is a fit, not a survey.
-// +Z faces the existing approach. The two Hall 1 bays share a centre wall.
+// +Z faces the approach. Hall 1 turns left/right inside the two recesses
+// to look straight at the sinks along the shared centre wall.
 const rooms=[];
 function pair(wing,floor,title,origin,angle,depth,doors){
  const [x,y,z,bearing=0]=origin;
  const base=new Matrix4().makeRotationY(-bearing*Math.PI/180).setPosition(x,y,z);
  for(const [i,[u,v,width]] of doors.entries()){
   const id='wc-'+wing+(i?'-f':'-m'),label=title+' · '+(i?'여자':'남자')+' 화장실 (추정)';
-  const pose=base.clone().multiply(new Matrix4().makeRotationY(-angle).setPosition(u,0,v));
-  const matrix=pose.clone().scale(new Vector3(width,1,depth));
+  const side=wing==='h1',dir=Math.sign(width);
+  const doorYaw=side?i*Math.PI:angle;
+  const pose=base.clone().multiply(new Matrix4().makeRotationY(-doorYaw).setPosition(u,0,v));
+  const matrix=pose.clone();
+  if(side)matrix.multiply(new Matrix4().makeRotationY(-dir*Math.PI/2).setPosition(-dir*.81,0,Math.abs(width)));
+  matrix.scale(new Vector3(width,1,depth));
   const point=(a,d,h=0)=>new Vector3(a,h,d).applyMatrix4(pose).toArray();
-  rooms.push({wing,floor,id,label,pose,matrix,point,y,male:i===0,
-   yaw:bearing*Math.PI/180+angle,width,depth,passage:wing==='h8'?2.57:0});
+  rooms.push({wing,floor,id,label,pose,matrix,point,y,male:i===0,hinge:side?-dir:dir,
+   yaw:bearing*Math.PI/180+doorYaw,width,depth,passage:wing==='h8'?2.57:0});
  }
 }
-pair('h1','1h-1f','1호관 1층',[0,.03,0],Math.PI/2,.77,[[78.58,-20.845,.78],[78.58,-26.10,-.78]]);
+pair('h1','1h-1f','1호관 1층',[0,.03,0],0,1.03,[[77.81,-21.65,.77],[77.81,-25.30,-.77]]);
 pair('lib','lib-1f','도서관 1층',[0,.03,0],0,1,[[10.46,-18.39,.82],[13.78,-18.39,.82]]);
 pair('hall','inside8f1','8호관 1층 강당',h8,0,1,[[-7.10,-38.26,1],[-11.48,-38.26,1]]);
 pair('h8','inside8f1','8호관 1층 계단',h8,Math.PI/2,.9,[[13.40,.46,1],[13.40,4.46,1]]);
 
 // Use a separate 5 cm walk grid for the narrow stall doors. The original
 // corridor layers still drive the approaches, lifts and existing door swings.
-function walkGrid({matrix,depth,width,passage,male,label}){
+function walkGrid({matrix,depth,width,passage,male,label,wing}){
+ const side=wing==='h1';
  const step=.05,w=79,h=129+Math.ceil(passage/step),xPad=.24/Math.abs(width),zPad=.24/depth;
  let raw='';
  for(let j=0;j<h;j++)for(let i=0;i<w;i++){
   const x=i*step-3.3,z=j*step-6.4;
-  const entry=Math.abs(x*width)<.21&&z>=-.6;
-  const basins=x>=-2.68+xPad&&x<=.56-xPad&&z>=-1.53+zPad&&z<=-.04-zPad&&
+  const entry=side?Math.abs(z*depth+.81)<.21&&x>=-1.6&&x<=-1:Math.abs(x*width)<.21&&z>=-.6;
+  const basins=x>=-2.68+xPad&&x<=(side?-1:.56)-xPad&&z>=-1.53+zPad&&z<=-.04-zPad&&
    !(x>=-1.37-xPad&&x<=-1.14+xPad&&z<-1.37+zPad);
   const aisle=x>=(male?-2.83:-3.26)+xPad&&x<=-1.17-xPad&&z<=-.04-zPad&&z>=-6.36+zPad&&
    !(x<-2.68+xPad&&z>-1.59-zPad)&&!(x>-1.37-xPad&&z>-1.68-zPad&&z<-1.37+zPad);
@@ -48,8 +54,8 @@ export function registerWashrooms(data){
  grid(data,'lib-1f',[0,.03,0],[[8.04,14.02,-17.96,-17.24,true],[11.96,14,-17.41,-16.4,true]]);
  nav.washrooms=[];
  for(const r of rooms){
-  const {floor,id,label,point,matrix,y,yaw,width,passage,wing}=r;
-  const leaf=wing==='h1'||wing==='h8',w=leaf?.433:.465,dir=Math.sign(width);
+  const {floor,id,label,point,matrix,y,yaw,width,passage,wing,hinge:dir}=r;
+  const leaf=wing==='h1'||wing==='h8',w=leaf?.433:.465;
   nav.floors[id]=walkGrid(r);
   nav.portals.push(makePortal({id,fromFloor:floor,floor:id,fixedOpen:!leaf,
    jambs:[point(-w,passage),point(w,passage)],outside:point(0,passage+.86),inside:point(0,passage-.39)}));
@@ -57,7 +63,7 @@ export function registerWashrooms(data){
    node:'Door_'+id,hinge:point(w*dir,passage+.14),end:point(-w*dir,passage+.14),top:y+2.13,angle:-dir*Math.PI/2,thickness:.045
   }]});
   const {x,z}=new Vector3(-2.09,0,-.51).applyMatrix4(matrix);
-  nav.washrooms.push([id,y,'floor-review-'+id,label,x,z,yaw+.12*Math.sign(width),-.2]);
+  nav.washrooms.push([id,y,'floor-review-'+id,label,x,z,(wing==='h1'?Math.PI/2:yaw)+.12*Math.sign(width),-.2]);
  }
 }
 
@@ -68,7 +74,6 @@ function cut(mesh,inv,cuts){
 
 export function fitWashrooms(model){
  model.updateMatrixWorld(true);
- const ext=model.getObjectByName('Exterior survey v54');
  const lobby=model.getObjectByName('DMU_FLOOR_inside8f1');
  const corridor=lobby.children.find(o=>o.name==='Survey inside8f1');
  const metal=new MeshStandardMaterial({color:0x696c71,metalness:.38,roughness:.42});
@@ -84,18 +89,13 @@ export function fitWashrooms(model){
   const parent=model.getObjectByName('DMU_FLOOR_'+floor);
   const inv=pose.clone().invert(),d=passage;
   const opening=[-.44,.44,-.01,2.15,d-.16,d+.2];
-  if(wing==='h1'){
-   for(const mesh of ext.children){
-    if(/H1 (upper reveal|lobby skirting)/.test(mesh.name))cut(mesh,inv,[opening]);
-    if(mesh.name.endsWith('H1 side door')&&male)cut(mesh,inv,[[-.53,.53,0,2.22,.124,.27]]);
-   }
-  }else if(wing==='lib'){
+  if(wing==='lib'){
    for(const key of ['geometry_96_6','geometry_98_7'])cut(parent.getObjectByName(key),inv,[opening]);
-  }else{
+  }else if(wing!=='h1'){
    for(const o of corridor.children)if(o.isMesh&&!o.name&&['white','metal','base'].includes(o.material.name))
     cut(o,inv,[o.material.name==='metal'&&d?[-.5,.5,.01,2.16,d-.01,d+.2]:opening]);
   }
-  const room=createWashroom(male,Math.abs(r.width),r.depth);
+  const room=createWashroom(male,Math.abs(r.width),r.depth,wing==='h1');
   room.matrix.copy(parent.matrixWorld).invert().multiply(matrix);
   room.matrixAutoUpdate=false;
   parent.add(room);
@@ -120,8 +120,8 @@ export function fitWashrooms(model){
    };
    add(metal,.852,2.095,.045,0,1.066,.14);
    for(const side of [-1,1]){
-    add(chrome,.047,.154,.036,-.33*Math.sign(r.width),.94,.14+.034*side);
-    add(chrome,.171,.028,.028,-.262*Math.sign(r.width),.94,.14+.06*side);
+    add(chrome,.047,.154,.036,-.33*r.hinge,.94,.14+.034*side);
+    add(chrome,.171,.028,.028,-.262*r.hinge,.94,.14+.06*side);
    }
    sign(0,1.54,d+.165,0,.37,.12,text,0xffffff,color,door);
   }else{

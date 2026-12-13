@@ -72,12 +72,13 @@ function surfaces(){
 }
 
 function build(male){
- const room=new Group(),pieces=new Map();
+ const room=new Group();
+ let pieces=new Map();
  room.name=male?'Men washroom':'Women washroom';
  room.userData.dmuWashroom=true;
  const {stone,oak,ceramic,lamp,paint,clay,steel}=finishes??=surfaces();
  const white=0xfffef9,chrome=0xe1e5e6,dark=0x34393b;
- const lights=[[-2.07,-.79],[-.4,-.79],[-1.92,-2.56],[-1.92,-4.95],[-.45,-3.02],[-.45,-5.30]];
+ const lights=[[-2.07,-.79],[-1.92,-2.56],[-1.92,-4.95],[-.45,-3.02],[-.45,-5.30],[-.4,-.79]];
  function add(g,m,c,x,y,z,angle=0){
   g.rotateY(angle).translate(x,y,z);
   const {position:p,normal:n,uv}=g.attributes,rgb=new Color(c),colors=new Float32Array(p.count*3);
@@ -124,21 +125,44 @@ function build(male){
   const g=new LatheGeometry(profile.map(([r,y])=>new Vector2(r,y)),24);
   add(g.scale(w,1,d),ceramic,c,x,0,z);
  }
- // The shell opens into the transverse washbasin aisle on the right.
- add(new PlaneGeometry(3.90,6.40,32,52).rotateX(-half),stone,white,-1.35,.003,-3.2);
- add(new PlaneGeometry(3.90,6.40,20,32).rotateX(half),paint,0xecebe4,-1.35,2.565,-3.2);
+ // Hall 1 uses the same fixtures but has an L-shaped footprint. Cut the
+ // vestibule out of both horizontal planes so they don't cover the corridor.
+ function slab(x,X,z,Z){
+  const plane=n=>new PlaneGeometry(X-x,Z-z,Math.ceil((X-x)*n),Math.ceil((Z-z)*n));
+  add(plane(8).rotateX(-half),stone,white,(x+X)/2,.003,(z+Z)/2);
+  add(plane(5).rotateX(half),paint,0xecebe4,(x+X)/2,2.565,(z+Z)/2);
+ }
  function wall(x,z,w,h,angle,y=1.285){
   add(new PlaneGeometry(w,h,Math.ceil(w*5),Math.ceil(h*5)),clay,white,x,y,z,angle);
  }
- wall(-3.26,-3.2,6.4,2.57,half);wall(.56,-3.2,6.4,2.57,-half);
- wall(-1.35,-6.36,3.9,2.57,0);wall(-1.93,-.04,2.66,2.57,Math.PI);
- wall(-.02,-.04,1.16,.37,Math.PI,2.385);
- for(const x of [-3.25,.55])box(paint,0x826856,x,.052,-3.2,.016,.10,6.32);
- box(paint,0x826856,-1.35,.052,-6.345,3.8,.10,.022);
- box(paint,0x826856,-1.93,.052,-.05,2.66,.10,.022);
- for(const [x,z] of lights){
-  box(steel,chrome,x,2.543,z,.35,.044,.9);
-  box(lamp,white,x,2.518,z,.311,.01,.856);
+ function shell(sideEntry){
+  const near=sideEntry?-1.53:0;
+  slab(-3.3,.60,-6.40,near);
+  wall(-3.26,-3.2,6.4,2.57,half);
+  wall(.56,(-6.4+near)/2,6.4+near,2.57,-half);
+  wall(-1.35,-6.36,3.9,2.57,0);
+  box(paint,0x826856,-3.25,.052,-3.2,.016,.10,6.32);
+  box(paint,0x826856,.55,.052,(-6.36+near)/2,.016,.10,6.32+near);
+  box(paint,0x826856,-1.35,.052,-6.345,3.8,.10,.022);
+  if(sideEntry){
+   slab(-3.3,-1,-1.53,0);
+   wall(-2.13,-.04,2.26,2.57,Math.PI);
+   wall(-.215,-1.52,1.57,2.57,0);
+   // The two tiled returns terminate at the door jambs (0.88 m clear).
+   wall(-1.01,-.18,.36,2.57,-half);
+   wall(-1.01,-1.37,.34,2.57,-half);
+   wall(-1.01,-.78,.86,.38,-half,2.38);
+   box(paint,0x826856,-2.13,.052,-.05,2.26,.10,.022);
+  }else{
+   wall(-1.93,-.04,2.66,2.57,Math.PI);
+   wall(-.02,-.04,1.16,.37,Math.PI,2.385);
+   box(paint,0x826856,-1.93,.052,-.05,2.66,.10,.022);
+  }
+  for(const [x,z] of lights){
+   if(sideEntry&&x>-1&&z>-1.53)continue;
+   box(paint,chrome,x,2.543,z,.35,.044,.9);
+   box(lamp,white,x,2.518,z,.311,.01,.856);
+  }
  }
  for(const z of [-1.76,-5.99]){
   box(paint,white,-2.01,2.55,z,.36,.023,.30);
@@ -230,16 +254,28 @@ function build(male){
  box(steel,dark,-1.268,.932,-1.519,.15,.019,.22);
  box(paint,0x596064,-1.363,1.183,-1.519,.008,.048,.123);
  box(paint,0x65b3c8,-1.37,1.183,-1.519,.008,.014,.049);
- for(const [m,parts] of pieces){
-  const mesh=new Mesh(mergeGeometries(parts),m);
-  mesh.name=m.name;room.add(mesh);
+ // Share every tap, bowl and cubicle between the two plans. Only the
+ // envelope and its finishes differ; keep one batch per material.
+ const fixtures=pieces;
+ for(const material of [ceramic,oak,steel]){
+  const mesh=new Mesh(mergeGeometries(fixtures.get(material)),material);
+  mesh.name=material.name;room.add(mesh);fixtures.delete(material);
  }
- return room;
+ return [false,true].map(sideEntry=>{
+  const variant=room.clone();
+  pieces=new Map();
+  shell(sideEntry);
+  for(const [m,parts] of pieces){
+   const mesh=new Mesh(mergeGeometries(parts.concat(fixtures.get(m)||[])),m);
+   mesh.name=m.name;variant.add(mesh);
+  }
+  return variant;
+ });
 }
 
-export function createWashroom(male,width=1,depth=1){
+export function createWashroom(male,width=1,depth=1,sideEntry=false){
  if(!templates.has(male))templates.set(male,build(male));
- const room=templates.get(male).clone();
+ const room=templates.get(male)[Number(sideEntry)].clone();
  // The bays differ in width and depth. Keep the floor tiles square in metres.
  if(width!==1||depth!==1)for(const mesh of room.children){
   const floor=mesh.material===finishes.stone;

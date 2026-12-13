@@ -1,4 +1,5 @@
 import {Mesh,RingGeometry} from 'three';
+import {details} from './detail-kit-v58.mjs';
 import {grid} from './survey-fit-v49.mjs';
 
 // V14 46–49 s: keep the information booth on the staircase and pull back
@@ -11,8 +12,27 @@ const bays=[[-21.53,-20.16],[-27.175,-25.42]];
 export function fitH1Lobby(model,{box,cut,group}){
  const hall=model.getObjectByName('DMU_FLOOR_1h-1f');
  const part=id=>hall.getObjectByName('geometry_'+id);
+ const {sign,finish}=details(model,'1h-1f');
  cut(part(16),[48.18,0,-16.72,48.38,3.5,corner]);
  box('H1 hall return',part(16).material,48.23,48.35,.03,3.50,corner-.015,corner);
+
+ // V25, 4–6 s. Only the high transom is glazed. Reuse the existing
+ // handles, rebates and astragal on the solid classroom leaves.
+ cut(part(20),[71.675,0,-17.04,73.483,2.21,-16.96]);
+ for(const side of [-1,1]){
+  const x=72.58+side*.45,pull=72.58+side*.118,hinge=x+side*.289;
+  box('H1 classroom door',0x66666c,x-.447,x+.447,.042,2.206,-17.022,-16.978);
+  box('H1 classroom closer',0x94918b,hinge-.106,hinge+.106,2.069,2.147,-17.086,-17.021);
+  box('H1 closer arm',0x52535a,hinge-.02,hinge+.02,2.147,2.221,-17.074,-17.05);
+  box('H1 steel pull',0x94918b,pull-.014,pull+.014,.921,1.229,-17.09,-17.065);
+  for(const h of [.93,1.202])box('H1 steel fixing',0x94918b,pull-.014,pull+.014,h,h+.018,-17.068,-17.019);
+ }
+ box('H1 extinguisher label',0xf9f8f5,73.166,73.294,.181,.302,-17.559,-17.523);
+ sign(73.23,.246,-17.56,Math.PI,.103,.047,'소화기',0x973f39);
+ // Match the high white ceiling right up to the black corridor soffit.
+ const ceiling=hall.getObjectByName('overhead_11').material;
+ hall.attach(box('H1 lift ceiling',ceiling,73.63,76.83,3.55,3.636,-19.70,-19.10));
+ hall.attach(box('H1 lift reveal',ceiling,73.63,73.73,3.55,3.636,-19.10,-17.04));
 
  // Remove the old flat timber door pair, jambs and projecting wall pier.
  const wall=part(18).material,skirt=part(19).material;
@@ -25,26 +45,6 @@ export function fitH1Lobby(model,{box,cut,group}){
  const number=0xf9f8f5;
  box('H1 floor number',number,face-.043,face,2.16,2.66,-23.49,-23.40);
  box('H1 floor number cap',number,face-.042,face,2.535,2.626,-23.575,-23.453).rotation.x=-.45;
- // Coordinates local to each closed leaf. The side leaves face into
- // the separate vestibules, the rear leaf faces the corridor.
- function door(z,side){
-  const piece=(color,u,U,y,Y,d,D)=>{
-   if(!side)return box('H1 rear door',color,back-D,back-d,y,Y,z+u,z+U);
-   return box('H1 side door',color,77.69+u,77.69+U,y,Y,
-    z+(side>0?d:-D),z+(side>0?D:-d));
-  };
-  const frame=0x52535a,steel=0x9c9a94;
-  piece(frame,-.52,.52,.034,2.235,0,.042);
-  piece(0x66666c,-.466,.466,.05,2.179,.042,.054);
-  if(side){
-   piece(steel,-.385,-.357,.795,1.18,.11,.135);
-   for(const y of [.795,1.155])piece(steel,-.384,-.359,y,y+.025,.053,.12);
-  }else{
-   piece(steel,.351,.398,.745,.96,.054,.082);
-   piece(steel,.225,.389,.89,.92,.082,.128);
-   piece(steel,.234,.405,.055,.362,.054,.058);
-  }
- }
  function plaque(z,female){
   box('H1 restroom sign',0x34363f,face-.024,face,1.39,1.635,z-.108,z+.108);
   const mark=(u,U,y,Y)=>box('H1 sign mark',0xf2f2ef,face-.03,face-.024,y,Y,z+u,z+U);
@@ -58,26 +58,41 @@ export function fitH1Lobby(model,{box,cut,group}){
   wheel.rotation.y=-Math.PI/2;wheel.position.set(face-.031,1.47,z+.018);group.add(wheel);
  }
  for(const [i,[z,Z]] of bays.entries()){
-  partition(face+.12,back,z-.12,z);
-  partition(face+.12,back,Z,Z+.12);
+  // Each vestibule turns towards the shared centre wall. Leave a real
+  // opening for the moving leaf, including its skirting and the recess.
+  const edge=i?Z:z-.12;
+  partition(face+.12,77.37,edge,edge+.12);
+  partition(78.25,back,edge,edge+.12);
+  box('H1 lobby lintel',wall,77.37,78.25,2.19,3.55,edge,edge+.12);
+  if(i)partition(face+.12,back,z-.12,z);
+  else partition(face+.12,back,Z,Z+.12);
   partition(back,back+.12,z-.12,Z+.12);
   box('H1 lobby floor',part(10).material,face,back,.01,.032,z,Z);
   box('H1 lobby ceiling',wall,face,back,3.51,3.55,z,Z);
-  door(i?Z:z,i?-1:1);
-  if(!i)door((z+Z)/2,0);
   plaque(i?Z+.25:z-.25,i);
-  for(const x of [76.15,77.88]){
+  for(const x of [76.15,77.81]){
    const w=i?Z-.4:z+.38;
    box('H1 tactile tile',0xd9a034,x-.26,x+.26,.03,.038,w-.145,w+.145);
   }
  }
+ // V27 7 s. The small service door at the back remains closed. The
+ // restroom signs and usable doors are on the sides of the two bays.
+ box('H1 service jamb',0x52535a,78.39,back,.034,2.235,-21.416,-20.386);
+ box('H1 service leaf',0x66666c,78.378,78.39,.05,2.178,-21.363,-20.439);
+ box('H1 service pull',0x94918b,78.32,78.378,.887,.920,-20.74,-20.532);
+ box('H1 service lock',0x94918b,78.355,78.378,.804,1.101,-20.616,-20.531);
+ box('H1 service kick plate',0x94918b,78.372,78.378,.058,.373,-20.659,-20.46);
+ sign(78.374,1.61,-20.901,-Math.PI/2,.15,.06,'관리용',number,0x414448);
+
  // V27 12.5 s: low sorting bins tucked behind the stair-side pier.
  box('H1 bin plinth',skirt,77.14,78.28,.03,.09,-27.13,-26.79);
  for(let i=0;i<3;i++){
   const x=77.12+i*.403;
   box('H1 sorting bin',0x94918b,x,x+.39,.09,.72,-27.15,-26.77);
+  sign(x+.195,.646,-26.766,0,.24,.085,['종이류','플라스틱','일반 쓰레기'][i],0x404447,number);
   box('H1 bin opening',0x393936,x+.048,x+.34,.72,.727,-27.1,-26.82);
  }
+ finish();
 }
 
 export function fitH1LobbyWalk(data){

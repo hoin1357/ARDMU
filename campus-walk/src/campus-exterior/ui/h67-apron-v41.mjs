@@ -1,6 +1,5 @@
-// The Hall 6 lower approach and the route survey overlap on the same paved apron.
-// Keep BOTH existing collision/surface registries: transfer only at this flush,
-// body-clear shared edge, not anywhere the specialized route grazes old terrain.
+// The rear lane and the field stairs each meet the route survey at a
+// shared landing. Only allow a change where the ground agrees.
 export function createH67ApronV41(exterior, data) {
   const line=data?.route?.network?.[0], a=line?.p?.[0], b=line?.p?.[1];
   if(!a || !b || Math.abs(line.w-.89)>.001 || Math.hypot(a[0]+71.47135,a[2]+117.95279)>.03 ||
@@ -13,10 +12,17 @@ export function createH67ApronV41(exterior, data) {
   const sy=exterior.sample({r:'base',y:a[1]},x,z);
   const start=Number.isFinite(sy)?{x,y:sy,z,yaw:Math.atan2(aheadX-x,z-aheadZ),pitch:-.035,r:'base',key:startKey}:null;
   function transfer(s,x,z){
-    if(s.r!=='base'&&s.r!=='route'||x < -78||x > -71||z < -121||z > -117||
-       Math.abs(s.y-a[1])>.23||Math.hypot(x-s.x,z-s.z)>.10001)return null;
-    const [t,u]=local(x,z), [st,su]=local(s.x,s.z);
+    if(s.r!=='base'&&s.r!=='route'||Math.hypot(x-s.x,z-s.z)>.10001)return null;
     const enter=s.r==='base',v=enter?'route':'base';
+    // V13, 00:16–00:28. The route used to end in mid-paving here.
+    if(x>=-158.3&&x<=-156.42&&z>=-140.25&&z<=-136.28&&s.y>16.27&&s.y<16.96){
+      if(exterior.near(x,z)!==enter)return null;
+      const y=exterior.sample({r:v,y:s.y},x,z);
+      if(!Number.isFinite(y)||Math.abs(y-s.y)>.09)return null;
+      return {...s,r:v,x,y,z};
+    }
+    if(x < -78||x > -71||z < -121||z > -117||Math.abs(s.y-a[1])>.23)return null;
+    const [t,u]=local(x,z), [st,su]=local(s.x,s.z);
     if(!((enter&&su>=edge-1e-7&&u<=edge+1e-7&&u<su)||
          (!enter&&su<=edge+1e-7&&u>=edge-1e-7&&u>su)))return null;
     // 2.10 m CAD-tested apron strip (not a measured doorway); inset by the avatar radius.

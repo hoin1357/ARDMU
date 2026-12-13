@@ -18,6 +18,8 @@ export const roomMasks=[
  shell('inside8f2','132_132_120',span(1029,1040)),
  shell('inside8f4','120_132_132',[62,63,66,67]),
  // The outside fascia used to protrude into the fourth-floor corridor.
+ // The curved shell at 15.818 m also crossed the lounge below its lights.
+ shell('1h-4f','192_192_192',span(204,214)),
  shell('1h-4f','132_120_108',[...span(414,425),576,577,578,579]),
  shell('1h-4f','192_168_156',[...span(2940,3023),...span(3168,3251)]),
  shell('1h-4f','204_168_156',[...span(180,191),...span(204,227)]),
@@ -47,8 +49,8 @@ export function restoreFloorFinishes(model,software){
   const floor=model.getObjectByName('DMU_FLOOR_'+id)?.getObjectByName(name);
   if(floor?.material?.name!=='Plan tile'||floor.material.map||!floor.geometry.attributes.uv)continue;
   const mat=floor.material.clone();
-  mat.roughness=terrazzo?.48:.29;
-  if(software)mat.color.setHex(terrazzo?0x857971:0xaca8a4);
+  mat.roughness=terrazzo?1:.29;
+  if(software)mat.color.setHex(terrazzo?0x57473e:0xaca8a4);
   else{
    mat.color.setHex(terrazzo?0xc6b4a8:0xd8d3ce);
    mat.map=floorMap(terrazzo);

@@ -1,3 +1,5 @@
+import {CylinderGeometry,Mesh,MeshStandardMaterial,PlaneGeometry,SphereGeometry} from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {details} from './detail-kit-v58.mjs';
 
 const paper=0xf3f1e9,metal=0xa5a7a5,navy=0x1e3567,ink=0x24292f;
@@ -137,7 +139,88 @@ function plaza(model){
  finish();
 }
 
+// P46–47. The court planting narrows towards the blue playing surface.
+// The posts follow the back of the surveyed bed, clear of the stair route.
+function courtGarden(model){
+ const origin=[-69.623,0,-104.911,12.787];
+ const {box,part,group,finish}=details(model,null,origin);
+ // Continue the metal lining of the stair flank over the exposed end wall.
+ box(0x454b4c,-90.35,-90.286,1.38,8.979,12.71,16.132);
+ for(let i=0;i<6;i++){
+  const z=1.39+1.264*i;
+  for(let j=0;j<3;j++){
+   const y=12.979+1.05*j;
+   box((i+j)%3?0x828789:0x808687,-90.371,-90.344,z,z+1.256,y,y+1.042);
+  }
+ }
+ box(0x4b5051,-90.366,-90.343,1.38,8.98,12.74,12.97);
+ box(0x72787a,-90.37,-90.05,8.963,9.007,12.74,16.127);
+ const shrubs=[];
+ const fence=model.getObjectByName('DMU_H6_SPORT_FIELD_WOVEN_NET');
+ const edge=[[-102.43,13.55,-.06],[-101.78,13.29,1.74],[-100.74,13.1,4.64],
+  [-100.19,12.99,7.93],[-99.82,12.94,10.64],[-99.46,12.88,13.31]];
+ const panels=[];
+ for(const [i,[x,y,z]] of edge.entries()){
+  box(0x5a625f,x-.029,x+.029,z-.029,z+.029,y-.12,y+1.94);
+  if(!i)continue;
+  const [u,h,v]=edge[i-1],length=Math.hypot(x-u,z-v);
+  for(const [rise,r,color] of [[-.13,.081,0x88877d],[.12,.072,0xa29f94],[1.07,.016,0x555e5e],[1.84,.026,0x828a89]]){
+   const rail=box(color,-r,r,-length/2,length/2,rise-(rise<0?.23:r),rise+(rise<0?.23:r));
+   rail.geometry.rotateY(Math.atan2(x-u,z-v));
+   const p=rail.geometry.attributes.position;
+   for(let j=0;j<p.count;j++)p.setY(j,p.getY(j)+p.getZ(j)*(y-h)/(z-v));
+   rail.position.set((u+x)/2,(h+y)/2+rise,(v+z)/2);
+  }
+  if(!fence)continue;
+  const g=new PlaneGeometry(1,1),{position:p,uv}=g.attributes;
+  for(let j=0;j<4;j++){
+   const t=j%2,a=j<2?1.84:.15;
+   p.setXYZ(j,t?x:u,(t?y:h)+a,t?z:v);
+   uv.setXY(j,t*length/.57,a/.285);
+  }
+  panels.push(g);
+ }
+ if(panels.length){
+  const net=new Mesh(mergeGeometries(panels),fence.material);
+  net.name='Court garden · woven fence';
+  group.add(net);
+ }
+ let seed=377;
+ const next=()=>(seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296;
+ function crown(x,z,y,r,h){
+  // Same 54-vertex proxy as the upper stair garden. The vegetation pass
+  // replaces each crown with sprays from the common atlas.
+  shrubs.push(new SphereGeometry(1,8,5).scale(r,h,r).translate(x,y,z));
+ }
+ for(const [x,z,y,r] of [[-100.31,2.31,13.16,.58],[-99.98,3.52,13.14,.43],[-99.99,4.48,13.07,.58],
+  [-99.16,7.06,12.99,.44],[-99.31,9.87,12.94,.51],[-98.95,11.36,12.91,.41]]){
+  part(new CylinderGeometry(.042,.068,.65,7),0x514337,x,y+.23,z);
+  crown(x,z,y+.57,r,r*1.16);
+  crown(x+.27,z-.15,y+.31,.31,.29);
+ }
+ for(let i=0;i<37;i++){
+  const z=1.05+next()*11.9;
+  crown(-96.86-.017*z+.2*next(),z,13.012-.011*z,.08+next()*.14,.085+next()*.158);
+ }
+ const hedge=new Mesh(mergeGeometries(shrubs),new MeshStandardMaterial({color:0x454f39,roughness:.98}));
+ hedge.name='H7 planting';
+ group.add(hedge);
+ // Two gathered leaf sacks by the second tree.
+ for(const [x,z,color] of [[-98.12,8.48,0xaa4b34],[-98.61,8.34,0xc1a13e]]){
+  const g=new CylinderGeometry(1,1,.78,11,6),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const k=p.getY(i)/.78+.5,r=[.18,.24,.25,.225,.202,.051,.095][Math.round(k*6)]*(.91+.15*next());
+   p.setXYZ(i,r*p.getX(i)+k*k*.08,p.getY(i),p.getZ(i)*r*.89);
+  }
+  g.computeVertexNormals();
+  part(g,color,x,13.315,z);
+  part(new CylinderGeometry(.063,.063,.028,8),0x554334,x+.055,13.574,z);
+ }
+ finish();
+}
+
 export function detailGrounds(model,{block}){
+ courtGarden(model);
  studio(model);fifth(model);notices(model);plaza(model);
  // P65, on the door glass itself, so the decals swing with the leaves.
  const porch=details(model,'inside8f2',[-99.85,0,-31.10,13]);

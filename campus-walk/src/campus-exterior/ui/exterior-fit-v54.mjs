@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createTools} from './exterior-tools-v54.mjs';
 import {fitHall1} from './exterior-h1-v54.mjs';
 import {fitH1Lobby} from './h1-lobby-v56.mjs';
+import {fitH1Fourth} from './h1-fourth.mjs';
 import {fitH1Entrance} from './h1-entrance-v56.mjs';
 import {fitHall2} from './exterior-h2-v54.mjs';
 import {fitHall3} from './exterior-h3-v54.mjs';
@@ -84,6 +85,7 @@ export function fitExterior(model,webgl){
  batch(tools.group);
  model.updateMatrixWorld(true);
  detailH1(model);
+ fitH1Fourth(model);
  detailH34(model);
  detailH6(model);
  detailH8(model);

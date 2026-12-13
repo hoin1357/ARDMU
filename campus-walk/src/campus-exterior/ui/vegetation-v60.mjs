@@ -211,8 +211,8 @@ export function finishVegetation(model){
    // One detail-1 dodecahedron per lobe, merged by colour.
    for(let i=0;i<a.count;i+=432)envelope(o,i,432,o.material.color.getHex(),false);
    g.setDrawRange(0,0);
-  }else if(o.name==='H8 west planting'){
-   // These four field trees and the shrubs below the stair share one mesh.
+  }else if(o.name==='H8 west planting'||o.name==='H4 field planting'){
+   // The planting envelopes at opposite ends of the field are one per crown.
    envelope(o,0,a.count,0x566c37,false);
    o.visible=false;
   }else if(o.name.endsWith('H7 planting')&&h7Leaves.has(o.material.color.getHex())&&a.count%54===0){
@@ -220,13 +220,16 @@ export function finishVegetation(model){
     box.makeEmpty();
     for(let j=i;j<i+54;j++)box.expandByPoint(p.fromBufferAttribute(a,j).applyMatrix4(o.matrixWorld));
     box.getCenter(center);box.getSize(span).multiplyScalar(.49);
-    cluster(center,span,o.material.color.getHex(),false,.39,63);
+    // A continuous clipped face on the tall bank; use smaller sprays
+    // on the groundcover. Both share the existing canopy atlas.
+    const width=Math.max(span.x,span.z);
+    cluster(center,span,o.material.color.getHex(),false,.24+width*.6,width>.5?58:36);
    }
    g.setDrawRange(0,0);
   }else if(id==='36_36_48'){
    roughen(o,bark,true);
    o.material.color.setHex(0x827568);
-  }else if(id==='72_60_60'||id==='84_72_72'||/h7_v42_bench_tree_bark|Edge tree trunk$|H8 trunk$/.test(o.name))roughen(o,bark,true);
+  }else if(id==='72_60_60'||id==='84_72_72'||/h7_v42_(bench|court)_tree_bark|Edge tree trunk$|H8 trunk$/.test(o.name))roughen(o,bark,true);
   else if(hedges.has(id)||/(?:Library|Plaza|Field|Terrace) hedge$|H2 planter shrub$/.test(o.name)){
    roughen(o,foliage,false);
   }
@@ -239,10 +242,10 @@ export function finishVegetation(model){
   if(id==='72_60_48'){
    // P41. Autumn leaves at the actual twig ends above the long bench.
    const ix=g.index.array;
-   for(let i=0;i<ix.length;i+=42){
+   for(let i=2;i<ix.length;i+=42){
     p.fromBufferAttribute(a,ix[i]).applyMatrix4(o.matrixWorld);
-    if(p.x< -145.5||p.x> -137.4||p.z< -160||p.z> -151||p.y<26.6)continue;
-    cluster(p.clone(),span.set(.4,.24,.38),r()<.38?0xdda242:0xab6832,false,.44,5);
+    if(p.x< -146||p.x> -135.5||p.z< -161.9||p.z> -151||p.y<26.25)continue;
+    cluster(p.clone(),span.set(.34,.22,.32),r()<.46?0xd8a34e:0xba7835,false,.356,4);
    }
   }
   if(['60_72_48','72_84_60','72_96_60'].includes(id)){

@@ -54,7 +54,7 @@ export function fitHall7(model,{box,cut,group,surface,block}){
   box('H7 stair side panel',0x81898a,u-.881,u+.881,12.73,32.63,v-.018,v+.018,angle);
  }
 
- shutter(skin,{cut,group,surface});
+ shutter(skin,{cut,group,surface,box});
  garden(skin,{box,cut,group,block,surface});
  serviceYard(model,block);
  courtApproach(group);
@@ -249,52 +249,167 @@ function frontage(box,block){
  wall.geometry.computeVertexNormals();
 }
 
-// 16:12:01 / 16:12:05. The brick apron extends to the narrow concrete
-// strip at the shutter. All three old planes crossed at the bend.
-function shutter(skin,{cut,group,surface}){
+// V13 00:25 and V19 00:04. The original loose pavers overlapped
+// the basket-weave finish. Continue the lane material up to the drain.
+function shutter(skin,{cut,group,surface,box}){
  const left=-156.67,front=-140.14,strip=-144.78,rear=-146.58;
  const patch=[left,16.53,rear,-145.42,17.54,front];
- for(const id of ['156_156_132','120_96_72','v25brick_120_96_72','v25brick_108_96_84','v25brick_120_96_84','v25brick_132_96_84'])cut(skin(id),patch);
+ for(const id of ['156_156_132','120_96_72'])cut(skin(id),patch);
+ for(const id of ['120_96_72','108_96_84','120_96_84','132_96_84'])
+  cut(skin('v25brick_'+id),[-161.05,16.26,rear,-135.07,17.56,-131.01]);
  cut(skin('144_144_144'),[-152.15,16.78,-142.43,-144.84,17.91,-140.37]);
  cut(skin('168_168_156'),[-152.18,16.875,-141.008,-152.01,16.96,-140.51]);
  const edge=z=>-145.42+Math.min(0,z+140.94)*.115;
  const level=(x,z)=>{
-  const lane=16.955+(x+150.74)*(x< -150.74 ? .041 : .10);
+  const lane=16.94+(x+150.7165)*(x< -150.7165 ? .0487 : .1003);
   return lane+(17.35-lane)*Math.max(0,Math.min(1,(z-front)/(-145.86-front)));
  };
- const pos=[],rgb=[],palette=[0x766055,0x836154,0x715a50,0x805e51,0x786353,0xa49e92,0x60554a].map(c=>new Color(c));
- function tile(x,X,z,Z,c,offset=0){
-  const corners=[[x,z],[Math.min(X,edge(z)),z],[Math.min(X,edge(Z)),Z],[x,Z]];
-  for(const i of [0,1,2,0,2,3]){
-   const [u,v]=corners[i];
-   pos.push(u,level(u,v)+offset,v);rgb.push(...palette[c].toArray());
+ function paving(name,id,z0,z1,rows){
+  const pos=[],step=(z1-z0)/rows;
+  // Follow the change of crossfall halfway along the apron.
+  function row(z){return [left,-154,-152,-150.7165,-149,-147,edge(z)].map(x=>[x,level(x,z),z]);}
+  let prev=row(z0);
+  for(let j=1;j<=rows;j++){
+   const next=row(z0+j*step);
+   for(let k=1;k<next.length;k++)pos.push(...prev[k-1],...prev[k],...next[k],...prev[k-1],...next[k],...next[k-1]);
+   prev=next;
   }
+  const g=new BufferGeometry();
+  g.setAttribute('position',new Float32BufferAttribute(pos,3));g.computeVertexNormals();
+  const mesh=new Mesh(g,skin(id).material);mesh.name=name;group.add(mesh);
  }
- const rows=39,step=(front-strip)/rows;
- for(let j=0;j<rows;j++){
-  const z=front-j*step,Z=z-step;
-  for(let i=0;i<47;i++){
-   const x=left+i*.24;
-   if(x>=edge(Z)-.01)break;
-   tile(x,x+.24,z,Z,6,-.005);
-   tile(x+.003,x+.237,z-.003,Z+.003,(i*7+j*3+i*j)%5);
-  }
- }
- for(const z of [strip,-145.86])tile(left,-145.4,z,z===strip?-145.86:rear,5);
- const g=new BufferGeometry();
- g.setAttribute('position',new Float32BufferAttribute(pos,3));
- g.setAttribute('color',new Float32BufferAttribute(rgb,3));
- g.computeVertexNormals();
- const paving=new Mesh(g,new MeshStandardMaterial({vertexColors:true,roughness:.94}));
- paving.name='H7 shutter apron';group.add(paving);
+ paving('H7 shutter apron','120_96_72',front,strip,6);
+ paving('H7 shutter sill','168_168_156',strip,rear,2);
  surface(left+.3,-145.68,-145.36,-137.75,16.32,17.79,(x,z)=>x<edge(z)-.28?level(x,z):undefined);
  surface(-152,-150.78,-137.76,-136.61,16.42,17.51,x=>level(x,front));
+ uphill(skin,group,surface,box);
+}
+
+// V13 00:32–00:50 and V20. Each row follows the two measured edges
+// [wall x/y/z, bed x/y/z]. The old separate groove strips left short
+// gaps in the bend. A single continuous surface now supports the walk.
+function uphill(skin,group,surface,box){
+ const concrete=skin('168_168_156'),grooves=skin('120_120_108');
+ // Locate only the two runs of faces in these campus-wide batches.
+ // Earlier facade crops can change the start index in either batch.
+ function range(mesh,count,x,y,z){
+  const g=mesh.geometry,idx=g.index?.array,p=new Vector3();
+  if(!idx)return;
+  const at=i=>p.fromBufferAttribute(g.attributes.position,idx[i]).applyMatrix4(mesh.matrixWorld);
+  for(let i=0;i+count*3<=idx.length;i+=3){
+   at(i);
+   if(Math.abs(p.x-x)>.006||Math.abs(p.y-y)>.006||Math.abs(p.z-z)>.006)continue;
+   const end=i+count*3;
+   at(end-1);
+   if(Math.abs(p.x+140.55)<.02&&Math.abs(p.z+157.64)<.02&&Math.abs(p.y-21.56)<.02)
+    return ()=>{
+     const rest=new idx.constructor(idx.length-end+i);
+     rest.set(idx.subarray(0,i));rest.set(idx.subarray(end),i);
+     g.setIndex(new g.index.constructor(rest,1));
+    };
+  }
+ }
+ const a=range(concrete,4616,-145.384,17.504,-140.905);
+ const b=range(grooves,9294,-145.37,17.496,-140.905);
+ if(!a||!b)return;
+ a();b();
+ const sections=[
+  [-145.50,17.47,-140.91,-145.3,17.47,-137.96],
+  [-144.27,17.80,-140.99,-143.36,17.80,-138.08],
+  [-143.05,18.12,-141.06,-141.44,18.12,-138.21],
+  [-141.58,18.52,-141.16,-139.1,18.52,-138.34],
+  [-139.22,18.52,-141.3,-135.35,18.52,-138.58],
+  [-139.33,18.58,-141.59,-136.23,18.71,-141.59],
+  [-139.58,18.70,-143.2,-136.53,18.74,-143.2],
+  [-139.71,18.88,-144.8,-136.74,18.84,-144.8],
+  [-139.92,19.12,-147.2,-136.93,18.97,-147.2],
+  [-140.09,19.26,-148.8,-137.22,19.10,-148.8],
+  [-139.65,19.49,-150.3,-137.51,19.39,-150.3],
+  [-140.72,19.91,-151.2,-137.77,19.66,-151.2],
+  [-142.02,20.30,-152.4,-137.98,19.98,-152.4],
+  [-142.65,20.46,-153.1,-137.82,20.38,-153.1],
+  [-141.79,20.86,-154.4,-137.09,20.76,-154.4],
+  [-140.78,21.31,-156.4,-136.31,21.24,-156.4],
+  [-140.58,21.56,-157.65,-136.29,21.47,-157.65],
+ ];
+ const pos=[],uv=[],indices=[],faces=[];
+ let distance=0;
+ function face(i,j,k){
+  indices.push(i,j,k);
+  const x=pos[3*i],y=pos[3*i+1],z=pos[3*i+2];
+  const dx=pos[3*j]-x,dy=pos[3*j+1]-y,dz=pos[3*j+2]-z;
+  const X=pos[3*k]-x,Y=pos[3*k+1]-y,Z=pos[3*k+2]-z,det=dx*Z-dz*X;
+  faces.push((u,v)=>{
+   const m=((u-x)*Z-(v-z)*X)/det,n=((v-z)*dx-(u-x)*dz)/det;
+   if(m>=-1e-5&&n>=-1e-5&&m+n<=1.00001)return y+m*dy+n*Y;
+  });
+ }
+ for(let i=0;i<sections.length;i++){
+  const p=sections[i],prev=sections[i-1],j=2*i;
+  if(prev)distance+=.5*Math.hypot(p[0]+p[3]-prev[0]-prev[3],p[2]+p[5]-prev[2]-prev[5]);
+  pos.push(...p);
+  uv.push(0,distance/1.68,1,distance/1.68);
+  if(i){face(j-2,j-1,j);face(j,j-1,j+1);}
+  // V13 00:28. The low stone curb follows the retaining wall uphill.
+  if(i){
+   const [x,y,z]=prev,[X,Y,Z]=p,h=.5*Math.hypot(X-x,Z-z);
+   const u=(x+X)/2,v=(z+Z)/2;
+   const kerb=box('H7 ramp curb',0x827b70,u-.102,u+.102,y-.21,y+.129,v-h-.014,v+h+.014,Math.atan2(X-x,Z-z));
+   const attr=kerb.geometry.attributes.position;
+   for(let k=0;k<attr.count;k++)if(attr.getZ(k)>0)attr.setY(k,attr.getY(k)+Y-y);
+   kerb.geometry.computeVertexNormals();
+  }
+ }
+ box('H7 ramp joint',0xb7b0a4,-145.526,-145.37,17.41,17.49,-140.94,-137.94,.068);
+ const g=new BufferGeometry();
+ g.setAttribute('position',new Float32BufferAttribute(pos,3));
+ g.setAttribute('uv',new Float32BufferAttribute(uv,2));
+ g.setIndex(indices);g.computeVertexNormals();
+ // V20 00:05. Narrow parallel cuts border the transverse grooves.
+ const data=new Uint8Array(256*256*4);let seed=37;
+ for(let v=0;v<256;v++)for(let u=0;u<256;u++){
+  const i=(u+v*256)*4;
+  const grain=((seed=Math.imul(seed,1664525)+1013904223>>>0)>>>24)-128;
+  const edge=Math.min(u,255-u),groove=edge<20?edge%8:v%32;
+  const t=151+grain*.31+(groove<2?-73:groove===2?24:0)-Math.max(0,15-edge)*2.2;
+  data[i]=t;data[i+1]=t*.946;data[i+2]=t*.87;data[i+3]=255;
+ }
+ const map=new DataTexture(data,256,256);
+ map.wrapS=map.wrapT=RepeatWrapping;map.colorSpace=SRGBColorSpace;
+ map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;
+ map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
+ const ramp=new Mesh(g,new MeshStandardMaterial({map,roughness:.98}));
+ ramp.name='H7 grooved ramp';group.add(ramp);
+ surface(-145.51,-135.34,-157.66,-137.95,17.12,21.76,(x,z)=>{
+  for(const height of faces){
+   const y=height(x,z);
+   if(y!==undefined)return y;
+  }
+ });
 }
 
 // P39–44 and V13 33–53 s. The grooved lane ends against a curving
 // rock border. Beyond it the planting rises to the masonry boundary.
 function garden(skin,{box,cut,group,block,surface}){
  const globe=new SphereGeometry(1,8,5),mats=new Map();
+ // P40, V13. Low, broken granite shoulders, partly buried in the bank.
+ // Keep the same vertex at each side of the sphere's UV seam.
+ const granite=new MeshStandardMaterial({vertexColors:true,roughness:.97});
+ function stone(x,y,z,w,h,d,t){
+  const g=globe.clone(),p=g.attributes.position;
+  const tones=[],tone=new Color([0x9e978c,0x938e85,0xb1aca2,0x817f79][Math.floor(t*13)%4]);
+  for(let i=0;i<p.count;i++){
+   const a=p.getX(i),b=p.getY(i),c=p.getZ(i);
+   const s=Math.sin(3*a+4*c+4*b+t*7),k=1+.09*s+.051*Math.cos(4*a-2*c+t);
+   p.setXYZ(i,(a+.14*b)*k,(.83*b+.082*s+.11*a)*k,(c+.12*a)*k);
+   const light=.65+.21*b+.19*s;
+   tones.push(tone.r*light,tone.g*light,tone.b*light);
+  }
+  g.setAttribute('color',new Float32BufferAttribute(tones,3));
+  g.computeVertexNormals();
+  const rock=new Mesh(g,granite);rock.name='H7 granite border';
+  rock.position.set(x,y,z);rock.scale.set(w,h,d);rock.rotation.y=.45*Math.sin(t*7);group.add(rock);
+ }
  function plant(x,y,z,w,h,d,color){
   if(!mats.has(color))mats.set(color,new MeshStandardMaterial({color,roughness:.98}));
   const m=new Mesh(globe,mats.get(color));m.name='H7 planting';
@@ -306,7 +421,7 @@ function garden(skin,{box,cut,group,block,surface}){
  for(let i=0;i<27;i++){
   const z=-169.67-i*.449,x=-146.19+.0278*(z+169.67);
   const y=21.61+.20*Math.min(1,Math.max(0,(5-Math.abs(z+176))/3));
-  plant(x,y+.037,z,.21,.18+.081*Math.sin(i*5),.236,[0x958979,0x837970,0xa49b8b][i%3]);
+  stone(x,y+.037,z,.21,.18+.081*Math.sin(i*5),.236,i);
   plant(x-.37,y+.122,z+.1,.352,.206+.064*Math.sin(i*4),.362,hedge[i%5]);
  }
  block(-147.56,-146.09,-181.62,-169.62,21.51,22.08);
@@ -316,33 +431,41 @@ function garden(skin,{box,cut,group,block,surface}){
  }
  // [distance north, ramp edge, ramp level, inside wall, soil level].
  const bank=[
-  [142.91,-136.39,18.74,-134.25,19.18],[144,-136.7,18.81,-134.02,19.43],
-  [146,-136.9,18.92,-133.3,19.65],[147.5,-137.02,18.99,-132.6,20.14],
-  [149,-137.28,19.15,-132.35,20.57],[150.5,-137.65,19.49,-132.1,20.92],
-  [151.94,-137.94,19.88,-131.84,21.12],[152.55,-137.96,20.11,-131.72,21.17],
-  [153.1,-137.85,20.4,-131.64,21.2],[154.6,-137.02,20.82,-131.4,21.28],
-  [156.5,-136.31,21.29,-131.08,21.36],[157.23,-136.28,21.44,-130.97,21.41]
+  [142.91,-136.49,18.74,-134.25,19.18],[143.2,-136.57,18.74,-134.15,19.27],
+  [144.8,-136.78,18.84,-133.75,19.52],[147.2,-136.97,18.97,-132.76,20.06],
+  [148.8,-137.26,19.1,-132.38,20.51],[150.3,-137.55,19.39,-132.13,20.88],
+  [151.2,-137.81,19.66,-131.97,21.03],[152.4,-138.02,19.98,-131.75,21.15],
+  [153.1,-137.86,20.38,-131.64,21.2],[154.4,-137.13,20.76,-131.44,21.27],
+  [156.4,-136.35,21.24,-131.1,21.36],[157.64,-136.33,21.47,-130.91,21.41]
  ];
- const soil=[];
+ const soil=[],fractions=[0,.045,.14,.29,.43,.57,.71,.86,1];
  const point=([s,x,y,X,Y],f)=>{
   const crest=.32*Math.max(0,1-Math.abs(149.91-s)/2.68);
   return [x+(X-x)*f,y+(Y-y)*f+.13+(.18+crest)*Math.sin(Math.PI*Math.sqrt(f)),-s];
  };
  for(let j=1;j<bank.length;j++){
   const a=bank[j-1],b=bank[j],n=Math.ceil((b[0]-a[0])/.51);
-  for(let i=0;i<7;i++){
-   const p=point(a,i/7),q=point(b,i/7),r=point(a,(i+1)/7),t=point(b,(i+1)/7);
+  const left=point(a,0),right=point(b,0),lo=[a[1],a[2]-.09,-a[0]],hi=[b[1],b[2]-.09,-b[0]];
+  soil.push(...left,...right,...hi,...left,...hi,...lo);
+  // Follow the sharp rise behind the stones. A coarse first span cut
+  // below the original concrete shoulder at the steepest corner.
+  for(let i=1;i<fractions.length;i++){
+   const p=point(a,fractions[i-1]),q=point(b,fractions[i-1]),r=point(a,fractions[i]),t=point(b,fractions[i]);
    soil.push(...p,...r,...t,...p,...t,...q);
   }
   for(let k=0;k<n;k++){
    const p=a.map((v,i)=>v+(b[i]-v)*(k+.5)/n);
    const [s,x,y]=p;
-   plant(x+.16,y+.09,-s,.26,.19+.075*Math.sin(s*5),.32,[0x958979,0x837970,0xa49b8b][(j+k)%3]);
-   const [u,v]=point(p,.22);
-   if(k%2===0)plant(u,v+.14,-s,.57,s<148 ? .37 : .72,.66,hedge[(j+k)%5]);
-   if(k===1||k===3){
-    const [m,h]=point(p,.75);
-    plant(m,h+.2,-s,.74,.56,.82,hedge[(j+2*k)%5]);
+   stone(x+.14+.059*Math.sin(s*3),y+.09,-s,.25+.041*Math.cos(s*7),.225+.095*Math.sin(s*5),.29+.044*Math.sin(s*3),s);
+   const [u,v]=point(p,.19+.036*Math.cos(s*2));
+   if(k%2===0)plant(u,v+.21,-s,.56,s<148 ? .45 : .64+.22*Math.sin(s),.66,hedge[(j+k)%5]);
+   if(k%2===1||n===1){
+    const [m,h]=point(p,.68+.091*Math.sin(s*4));
+    plant(m,h+.27,-s,.84,.67+.18*Math.sin(s),.81,hedge[(j+2*k)%5]);
+   }
+   if(j>2&&k===0){
+    const [m,h]=point(p,.419+.06*Math.cos(s));
+    plant(m,h+.19,-s,.73,.48+.18*Math.cos(s*7),.83,hedge[(j+1)%5]);
    }
   }
  }

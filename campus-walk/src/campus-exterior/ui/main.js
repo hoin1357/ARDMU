@@ -96,25 +96,38 @@ const domeBounds=new Box3(),domePoint=new Vector3();
 for(const p of roofLayout.dome||[])if(validVec(p))domeBounds.expandByPoint(domePoint.fromArray(p));
 if(!domeBounds.isEmpty())domeBounds.min.y=Math.min(0,domeBounds.min.y);
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
-// Never remove doors, wall batches or walking geometry. Hide small interior
-// fittings only from the renderer when looking across the campus or from above.
-function floorDetail(node){
+// Fixed walls, counters and ceilings are often long, thin batches. Their
+// bounding spheres extend across other floors. Test their actual extents
+// before submitting them, without changing the walk or flight collision mesh.
+function fixedParts(node,inside){
  const parts=[];
  node.traverse(o=>{
-  if(!o.isMesh||o.layers.mask!==1||o.material.transparent)return;
+  if(!o.isMesh||o.layers.mask!==1||o.isInstancedMesh||!o.frustumCulled)return;
+  for(let p=o.parent;p&&p!==node;p=p.parent)if(p.userData.dmuLiftCar)return;
   const g=o.geometry;
-  if(!g.boundingSphere)g.computeBoundingSphere();
-  const sphere=g.boundingSphere.clone().applyMatrix4(o.matrixWorld);
-  if(sphere.radius>=9)return;
-  const reach=(smallGPU?24:32)+sphere.radius*5;
-  parts.push({layers:o.layers,center:sphere.center,limit:reach*reach});
+  if(!g.boundingBox)g.computeBoundingBox();
+  const bounds=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+  let reach=Infinity;
+  if(inside&&!o.material.transparent){
+   if(!g.boundingSphere)g.computeBoundingSphere();
+   const radius=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
+   if(radius<9)reach=(smallGPU?18:25)+radius*4;
+  }
+  parts.push({layers:o.layers,bounds,reach});
  });
  return parts;
 }
+function cull(parts){
+ for(const {layers,bounds,reach} of parts){
+  layers.mask=drawFrustum.intersectsBox(bounds)&&(reach===Infinity||bounds.distanceToPoint(cam.position)<reach)?1:0;
+ }
+}
+let shellParts;
 let exteriorFit,streetBus;
 function renderWorld(){
  if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ if(shellParts&&!canvasFallback)cull(shellParts);
  const travelZone=v.dataset.walkZone;
  const zone=!structure&&cam.userData.walk&&travelZone==='flight'?flightInterior(cam.position):travelZone;
  if(!canvasFallback)streetBus?.update(cam,drawFrustum,cam.userData.walk?v.dataset.walkPosition:null,cam.userData.walk?zone:null);
@@ -123,7 +136,7 @@ function renderWorld(){
   node.visible=drawFrustum.intersectsBox(box)&&(!(hall1Room==='atrium'||hall1Room==='lounge')||node.userData.dmuFloor!=='1h-4f');
   if(!node.visible||!parts||canvasFallback)continue;
   if(box.distanceToPoint(cam.position)>(smallGPU?85:115)){node.visible=false;continue;}
-  for(const {layers,center,limit} of parts)layers.mask=center.distanceToSquared(cam.position)<limit?1:0;
+  cull(parts);
  }
  lightRoom(!!(cam.userData.walk&&zone?.startsWith('floor:')));
  v.dataset.h3OutsideWindowClear=String(h23Photo?.update(cam.userData.walk,zone)??false);
@@ -515,8 +528,9 @@ async function showStructure(){
  // Exterior and fitted floor transforms are fixed. DoorRig updates only the
  // moving pivot/children; Three no longer walks thousands of static matrices.
  scene.updateMatrixWorld(true);scene.matrixWorldAutoUpdate=false;
+ if(!canvasFallback)shellParts=fixedParts(model.getObjectByName('DMU_EXTERIOR'),false);
  model.traverse(o=>{if(o.userData.dmuFloor||o.name.startsWith('DMU_FLOOR_'))floorBoxes.push({
-  node:o,box:new Box3().setFromObject(o).expandByScalar(2.5),parts:canvasFallback?null:floorDetail(o)
+  node:o,box:new Box3().setFromObject(o).expandByScalar(2.5),parts:canvasFallback?null:fixedParts(o,true)
  });});
  const place=q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1));
  const startWalking=q.get('mode')==='walk'||(!q.has('mode')&&!place);

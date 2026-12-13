@@ -1,6 +1,7 @@
 import {details} from './detail-kit-v58.mjs';
 import {lobbyPosts,lawnPosts} from './library-gates-v64.mjs';
-import {BoxGeometry,CylinderGeometry,TorusGeometry,Vector3} from 'three';
+import {BoxGeometry,CylinderGeometry,Mesh,MeshStandardMaterial,PlaneGeometry,TorusGeometry,Vector3} from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ivory=0xe6e0d2, ink=0x22272b, red=0xbc3345, blue=0x374970, metal=0x959c9f;
 const half=Math.PI/2;
@@ -480,7 +481,7 @@ function libraryPrints(box,sign){
 
 // V29 00:01–06. The stair bay has a printed opaque pane between the
 // handrail and the tiled pier. All characters use the room's sign atlas.
-function stairLanding(box,sign){
+function stairLanding(floor,group,box,sign){
  const back=Math.PI;
  box(0xaac6c9,26.956,29.34,-10.508,-10.492,.083,3.045);
  box(ink,26.944,29.358,-10.531,-10.489,.005,.085);
@@ -514,6 +515,68 @@ function stairLanding(box,sign){
  face(0x465e82,16.83,.51,1.111,.064);
  face(0x56869d,16.81,.39,.712,.055);
  for(let i=0;i<3;i++)face(i===1?0x599aa4:0x8a9aaa,16.666+i*.16,.135,.918,.146);
+
+ // V29 00:06–08. A shared first tread, then every two 165 mm
+ // risers form one deep timber seat on the inner half of each flight.
+ const boards=[],old=floor.getObjectByName('geometry_45_7');
+ const oak=old.material.clone();oak.color.setHex(0xd4a16a);
+ old.removeFromParent();
+ for(const [start,dir,z,Z,edge,base] of [
+  [26.94,-1,-12.803,-10.693,-11.77,0],[17.72,1,-15.043,-12.933,-13.965,0],
+  [21.14,-1,-12.803,-10.693,-11.77,1.98],[23.52,1,-15.043,-12.933,-13.965,1.98]
+ ]){
+  const board=(i,count,a,b,h,depth)=>{
+   const g=new BoxGeometry(.28*count+.006,depth,b-a)
+    .translate(start+dir*(.28*(i+count/2)-.003),base+h-depth/2,(a+b)/2);
+   // Cut the underside flush with the inclined soffit seen from below.
+   const p=g.attributes.position;
+   for(let k=0;k<p.count;k++){
+    const underside=base-.304+dir*(p.getX(k)-start)*1.98/3.08;
+    if(p.getY(k)<underside)p.setY(k,underside);
+   }
+   g.computeVertexNormals();
+   boards.push(g);
+  };
+  const lo=dir<0?edge:z,hi=dir<0?Z:edge;
+  for(let i=0;i<11;i++){
+   const y=(i+1)*.165,x=start+dir*.28*i;
+   if(!base||!i)board(i,1,i?lo:z,i?hi:Z,y+(i?.006:.001),i?.17:.166);
+   if(i%2){
+    const a=dir<0?z:edge,b=dir<0?edge:Z;
+    board(i,2,a,b,y+.171,.34);
+    box(0xe2bc8b,x-.009,x+.009,a,b,base+y+.147,base+y+.171);
+   }
+   if(!base){
+    if(i)box(0xa4a19a,x-.02,x+.02,lo+.04,hi-.04,y+.006,y+.009);
+    else{
+     // Continue the existing tactile strip across the wider first step.
+     const u=x+dir*.031;
+     box(0xd4a02f,u-.021,u+.021,z+.07,dir<0?-11.882:Z-.07,y+.006,y+.009);
+    }
+   }
+  }
+ }
+ const stairs=new Mesh(mergeGeometries(boards),oak);
+ stairs.name='Library · oak steps and stepped seating';
+ group.add(stairs);
+ // V29 00:07.5. The two lower runs share a tiled landing.
+ clearBay(floor,['28_11','33_9'],p=>p.y<13.01&&p.z> -15.05&&p.z< -10.69&&
+  ((p.x>21.11&&p.x<21.25)||(p.x>23.41&&p.x<23.55)));
+ box(0x92847c,21.23,23.43,-15.043,-10.693,-2.185,-1.98);
+ for(const [x,z] of [[21.23,-11.748],[23.43,-13.988]])box(0xce9431,x-.016,x+.016,z-.98,z+.98,-1.98,-1.977);
+ for(const x of [19.1,21.2,23.4,25.5]){
+  box(ink,x-.06,x+.06,-15.05,-10.68,6.282,6.413);
+  for(const z of [-14.19,-11.55])box(0xffedc9,x-.05,x+.05,z-.044,z+.044,6.26,6.283);
+ }
+ for(const x of [17.65,26.98]){
+  box(0x956336,x-.046,x+.046,-13.07,-12.65,.91,.954);
+  box(ink,x-.021,x+.021,-12.902,-12.852,0,.922);
+ }
+ for(const x of [22.77,23.81,24.85,25.89,26.93])
+  box(ink,x-.017,x+.017,-15.043,-15.003,0,1.116);
+ box(0x987451,25.53,26.95,-15.144,-15.044,0,1.115);
+ for(let i=0;i<5;i++)box(ink,22.77,26.95,-15.043,-15.003,.181+i*.227,.209+i*.227);
+ box(0x946445,22.747,26.985,-15.057,-14.99,1.115,1.154);
 }
 
 // V15 00:19–21 / V30 00:11–16. The two screens are built into a
@@ -562,21 +625,8 @@ function clearBay(floor,ids,within,name=id=>'geometry_'+id){
 // I20261203_182405, _182419 and V15 00:49. The wooden compartments
 // behind the grey seats support the lamps. Leave the cross aisle between
 // the two shorter banks in the same place as the existing walk surface.
-function readingBenches(box,part){
+function readingBenches(box,part,pad){
  const frame=0x524f4d,oak=0xb68a61,edge=0xa57754,linen=0x999390;
- // One bevel per edge, sharing the room's vertex-colour material.
- function pad(c,x,y,z,w,h,d,r){
-  const g=new BoxGeometry(2,2,2,3,3,3),pos=g.attributes.position,norm=g.attributes.normal;
-  const corner=new Vector3(),normal=new Vector3();
-  for(let i=0;i<pos.count;i++){
-   corner.fromBufferAttribute(pos,i);
-   normal.set(Math.round(corner.x),Math.round(corner.y),Math.round(corner.z)).normalize();
-   const u=Math.sign(corner.x)*(w/2-r),v=Math.sign(corner.y)*(h/2-r),s=Math.sign(corner.z)*(d/2-r);
-   pos.setXYZ(i,u+r*normal.x,v+r*normal.y,s+r*normal.z);
-   norm.setXYZ(i,normal.x,normal.y,normal.z);
-  }
-  return part(g,c,x,y,z);
- }
  function lamp(x,z){
   part(new CylinderGeometry(.086,.097,.024,16),metal,x,.824,z);
   part(new CylinderGeometry(.01,.01,.275,8),metal,x,.968,z);
@@ -657,8 +707,21 @@ function readingBenches(box,part){
 }
 
 // V15 00:06–13, V30 00:14–16. Replace the block stools and table bases.
-function lounge(model,box,sign,part){
+function lounge(model,box,sign,part,group){
  const floor=model.getObjectByName('DMU_FLOOR_lib-4f'),p=new Vector3();
+ // One bevel per edge, sharing the room's vertex-colour material.
+ function pad(c,x,y,z,w,h,d,r){
+  const g=new BoxGeometry(2,2,2,3,3,3),pos=g.attributes.position,norm=g.attributes.normal;
+  const corner=new Vector3(),normal=new Vector3();
+  for(let i=0;i<pos.count;i++){
+   corner.fromBufferAttribute(pos,i);
+   normal.set(Math.round(corner.x),Math.round(corner.y),Math.round(corner.z)).normalize();
+   const u=Math.sign(corner.x)*(w/2-r),v=Math.sign(corner.y)*(h/2-r),s=Math.sign(corner.z)*(d/2-r);
+   pos.setXYZ(i,u+r*normal.x,v+r*normal.y,s+r*normal.z);
+   norm.setXYZ(i,normal.x,normal.y,normal.z);
+  }
+  return part(g,c,x,y,z);
+ }
  const byDesk=p=>p.x>10.11&&p.x<15.63&&p.z> -16.82&&p.z< -13.46&&p.y>13.02&&p.y<14.19;
  const within=p=>p.x>18.8&&p.x<25&&p.z> -6.45&&p.z< -4.13&&p.y>13.04&&p.y<13.8;
  const windowBay=p=>p.x>8.60&&p.x<14.86&&p.z> -1.465&&p.z< -.927&&p.y>13.037&&p.y<14.60;
@@ -667,7 +730,7 @@ function lounge(model,box,sign,part){
  clearBay(floor,['84_7','90_8','109_6','275_5','276_4','277_5'],byDesk);
  clearBay(floor,['68_7','80_8','81_7','82_7','70_8'],within);
  clearBay(floor,['31_10'],p=>byDesk(p)||within(p));
- readingBenches(box,part);
+ readingBenches(box,part,pad);
  // Retain the six round tabletops, lowering them to match the seat pads.
  const tops=floor.getObjectByName('geometry_79_8'),inv=tops.matrixWorld.clone().invert();
  const g=tops.geometry.clone(),positions=g.attributes.position;
@@ -732,20 +795,138 @@ function lounge(model,box,sign,part){
     z+d*.043-.004,z+d*.043+.004,.812,.844);
   }
  }
- // V15 00:31–34. Contrasting bolsters on the cafe's black settees.
- for(const [x,z,col] of [[26.42,-26.751,0x9c4145],[28.197,-26.726,0xbab1a1],
-  [29.4,-22.697,0xcbb9a4],[30.98,-22.696,0xbab1a1],[31.99,-24.87,0xab9181]]){
-  box(col,x-.258,x+.258,z-.122,z+.122,.469,.846).rotation.x=z< -26?-.31:.31;
+ cafe(floor,group,box,part,pad,sign);
+}
+
+// V15 00:24–34. From the library gates the short end of the case is
+// visible first. The three rows of jackets face the side aisle.
+function cafe(floor,group,box,part,pad,sign){
+ // Two separate bookshelf exports occupied the wall niches. Keep the
+ // tall display, the cafe script and the books outside the recesses.
+ clearBay(floor,['71_8','72_8','73_8','74_8','75_7','76_8','77_7','79_8'],p=>p.z< -20.46);
+ clearBay(floor,['31_10','70_8','82_7','83_7','90_8','93_8','94_8','95_8','96_7','97_8'],
+  p=>p.x>22.58&&p.x<35.45&&p.z> -27.35&&p.z< -21.66&&p.y<14.32);
+ clearBay(floor,['20_11','170_7'],p=>p.x>28.8&&p.x<32.42&&p.z> -22.27&&p.z< -21.68);
+ const books=['152_7','153_7','154_7','155_7','156_7','157_6','158_7','159_7',
+  '160_7','161_7','162_7','164_6','165_6','166_6','167_7'];
+ clearBay(floor,books,p=>p.x>28.8&&p.x<32.42&&p.z> -22.27&&p.z< -21.68);
+ box(0x43484a,22.35,36.31,-27.71,-27.652,1.222,1.272);
+ const tile=(x,X,z,Z)=>new PlaneGeometry(X-x,Z-z).rotateX(-half).translate((x+X)/2,.004,(z+Z)/2);
+ const marble=new Mesh(mergeGeometries([tile(22.06,36.8,-27.71,-21.45),tile(24.9,36.8,-21.45,-19.16)]),
+  new MeshStandardMaterial({name:'Plan marble',color:0xece6dd,roughness:.26}));
+ marble.name='Library · cafe porcelain';group.add(marble);
+
+ const cream=0xeee9df,soft=0x28262a,bordeaux=0x913242;
+ for(const [x,z,Z] of [[22.27,-25.2,-23.2],[36.44,-24.52,-22.16]]){
+  box(0xdad6d0,x-.233,x+.233,z,Z,.183,.386);
+  pad(0x85776e,x,.434,(z+Z)/2,.472,.092,Z-z,.035);
+ }
+ const colors=[0xa84943,0xe3d8c8,0x99956b,0x244971,0xeddfcb,0x74586d,0xd2d3cb];
+ // Stacks wrap the settee. Each cover leans against the sloping back.
+ function shelf(start,back,count,across){
+  const width=.5*count;
+  const panel=(c,u,U,v,V,y,Y)=>across?
+   box(c,start+u,start+U,back-V,back-v,y,Y):box(c,back+v,back+V,start+u,start+U,y,Y);
+  panel(0xd6cfc1,0,width,.002,.031,.02,1.173);
+  for(let j=0;j<=3;j++){
+   const y=.022+j*.369;
+   panel(cream,0,width,0,.409,y,y+.033);
+  }
+  for(let i=0;i<=count;i++){
+   const u=i*.5;
+   panel(cream,u-.014,u+.014,0,.412,.015,1.217);
+   if(i===count)break;
+   for(let j=0;j<3;j++){
+    const y=.055+j*.369,k=i+count*j;
+    const lean=o=>{if(across)o.rotation.x=.37;else o.rotation.z=.37;};
+    lean(panel(0xd4cdbf,u+.015,u+.485,.185,.211,y-.007,y+.37));
+    if(k===3||k===12)continue;
+    const mid=u+.24+.042*Math.sin(k*4),h=.242+.017*(k%4);
+    lean(panel(colors[k%7],mid-.097,mid+.097,.219,.249,y,y+h));
+    const top=y+h/2;
+    const print=k%3===0?cream:ink;
+    lean(panel(print,mid-.054,mid+.054,.248,.252,top-.012,top+.008));
+    lean(panel(print,mid-.042,mid+.042,.239,.243,top+.019,top+.024));
+    lean(panel(k%2?0xc59346:0x875140,mid-.041,mid+.041,.261,.265,top-.046,top-.03));
+    lean(panel(cream,mid-.084,mid-.038,.289,.293,top-.118,top-.09));
+   }
+  }
+ }
+ shelf(-24.485,31.19,6,false);
+ shelf(28.26,-24.485,6,true);
+ sign(31.44,1.097,-21.467,0,.162,.12,'01',0x701f26);
+ function sofa(x,z,n,w,turn=false){
+  const cushion=(c,u,v,h,a,b,t,r)=>turn?pad(c,x-v,h,z+u,b,t,a,r):pad(c,x+u,h,z+v,a,t,b,r);
+  for(const u of [.055,w-.055])for(const v of [.08,.793]){
+   const X=turn?x-v:x+u,Z=turn?z+u:z+v;
+   box(metal,X-.017,X+.017,Z-.017,Z+.017,.006,.131);
+  }
+  cushion(0x222025,w/2,.431,.219,w,.86,.212,.025);
+  cushion(soft,w/2,.113,.66,w,.199,.726,.04);
+  for(let i=0;i<n;i++)cushion(i%2?soft:0x2e2b30,(i+.5)*w/n,.535,.387,w/n-.008,.686,.145,.046);
+ }
+ sofa(28.4,-24.468,2,1.91);
+ sofa(31.17,-24.468,3,2.946,true);
+ sofa(25.04,-27.321,3,2.49);
+ sofa(27.853,-27.321,3,2.539);
+ sofa(31.56,-27.321,4,3.56);
+ for(const [x,z,c,a] of [[25.45,-26.942,bordeaux,-.24],[27.05,-26.87,0xc5baa5,.28],
+  [29.96,-26.946,0x928175,-.25],[32.02,-26.852,bordeaux,.33],[34.61,-26.89,0xaba39b,-.35],
+  [28.78,-24.036,0xb59e86,-.5]]){
+  pad(c,x,.707,z,.556,.453,.204,.085).rotation.set(-.37,.14,a);
+ }
+ pad(0xa99b87,30.08,.564,-24.028,.635,.188,.425,.09).rotation.y=.24;
+ pad(0xac9d94,30.79,.704,-22.03,.203,.469,.541,.087).rotation.set(.27,.14,-.44);
+ for(const [x,z] of [[24.796,-26.84],[30.365,-26.211],[31.75,-26.166],[28.4,-23.229],[35.335,-26.717]]){
+  part(new CylinderGeometry(.229,.22,.398,16),x===28.4?soft:bordeaux,x,.206,z);
+  part(new CylinderGeometry(.217,.229,.034,16),x===28.4?soft:bordeaux,x,.421,z);
+ }
+ for(const [x,z] of [[26.33,-25.94],[29.05,-25.94],[33.19,-25.94],[29.35,-23.194],
+  [23.352,-24.18],[35.369,-23.392]]){
+  part(new CylinderGeometry(.389,.382,.035,18),cream,x,.515,z);
+  for(let j=0;j<3;j++){
+   const a=j*Math.PI*2/3;
+   part(new CylinderGeometry(.012,.015,.51,6,1,true),x===23.352||x===35.369?metal:cream,
+    x+.235*Math.sin(a),.253,z+.235*Math.cos(a)).rotation.set(-.193*Math.cos(a),0,.193*Math.sin(a));
+  }
+ }
+ // Bucket chairs at each wall niche, and a low grey chair in the corner.
+ for(const [x,z,c,dir] of [[23.24,-23.22,red,-1],[23.24,-25.192,0xe9d99d,1],
+  [35.372,-22.461,red,-1],[35.372,-24.348,0xe9d99d,1],[29.279,-22.344,0x848184,-1]]){
+  const grey=x===29.279;
+  pad(c,x,.427,z,.625,.127,.545,.058);
+  // Fold the outer shell back over its rounded rim to form the lining.
+  const shell=new CylinderGeometry(1,1,1,14,3,true,-1.38,2.76);
+  const rim=shell.attributes.position;
+  for(let i=0;i<rim.count;i++){
+   const u=rim.getX(i),v=rim.getZ(i),inner=rim.getY(i)>0,top=Math.abs(rim.getY(i))<.4;
+   const r=(top?(grey?.367:.414):.286)-(inner?.031:0);
+   rim.setXYZ(i,r*u,top?(grey?.797:.976)-(grey?.135:.327)*u*u:.424,r*v*.91);
+  }
+  shell.computeVertexNormals();
+  part(shell,c,x,0,z-dir*.018).rotation.y=dir<0?0:Math.PI;
+  if(grey){
+   for(const u of [-.19,.19])for(const v of [-.18,.18])
+    part(new CylinderGeometry(.011,.009,.383,6,1,true),metal,x+u,.19,z+v).rotation.set(-v,0,u);
+  }else{
+   part(new CylinderGeometry(.024,.026,.359,8),metal,x,.19,z);
+   for(const a of [-.78,.78])box(0x676767,x-.303,x+.303,z-.022,z+.022,.011,.038).rotation.y=a;
+  }
+ }
+ for(const [x,z] of [[27.699,-26.88],[35.409,-26.966]]){
+  part(new CylinderGeometry(.157,.156,.522,14),ink,x,.267,z);
+  part(new CylinderGeometry(.011,.011,.286,6),metal,x,.666,z);
+  part(new CylinderGeometry(.102,.188,.21,14),0xffefd7,x,.846,z);
  }
 }
 
 function readingRoom(model){
- const {box,sign,tileGrid,part,finish}=details(model,'lib-4f',[0,13.03754,0]);
+ const {box,sign,tileGrid,part,finish,group}=details(model,'lib-4f',[0,13.03754,0]);
  studyWindows(model,'lib-4f','34_9',['12_11','14_11','16_9','18_11'],'x',32.93);
  libraryPrints(box,sign);
- stairLanding(box,sign);
+ stairLanding(model.getObjectByName('DMU_FLOOR_lib-4f'),group,box,sign);
  searchCounter(box,sign,tileGrid);
- lounge(model,box,sign,part);
+ lounge(model,box,sign,part,group);
  // V15 00:16–23. Preserve the original STUDY ROOM 1–4 lettering.
  // Room 4 has the red outline graphic; the others have whiteboards.
  for(const z of [-12.943,-9.923,-6.893,-3.883]){
@@ -780,7 +961,8 @@ function readingRoom(model){
  }
  tileGrid(30.03,36.82,-13,-.85,.002,.6,.6,0xbdbbb5);
  tileGrid(15.48,22.02,-27.72,-18.24,.002,.6,.6,0xc1beb8);
- tileGrid(24.84,36.79,-27.72,-18.24,.002,.6,.6,0xc7c4bd);
+ tileGrid(22.07,36.79,-27.72,-21.45,.007,.6,.6,0xb7b1ab);
+ tileGrid(25.07,36.79,-21.45,-18.24,.007,.6,.6,0xb7b1ab);
  tileGrid(16.03,36.79,-18.24,-15.95,.002,.6,.6,0xb9b8b4);
  tileGrid(27.03,36.79,-15.95,-13,.002,.6,.6,0xb9b8b4);
  tileGrid(25.43,30.03,-10.44,-.85,.002,.6,.6,0xbdbbb5);

@@ -185,6 +185,18 @@ function wheel(){
  return geometry();
 }
 
+// P24. Bake the same shell and wheel colours into the fixed court batch.
+// There is no route, animation, or instance update for parked vehicles.
+export function parkedCar(suv,color){
+ const [body,trim]=shell(suv),tint=new Color(color),paint=body.attributes.color;
+ for(let i=0;i<paint.count;i++)
+  paint.setXYZ(i,paint.getX(i)*tint.r,paint.getY(i)*tint.g,paint.getZ(i)*tint.b);
+ const parts=[body,trim],rim=wheel();
+ for(const s of sides)for(const x of [-axle,axle])
+  parts.push(rim.clone().rotateY(s<0?Math.PI:0).translate(x,radius,.799*s));
+ return parts;
+}
+
 // One instance buffer per batch, shared by both directions. The route
 // supplies only cars in view, so no per-frame bounding sphere rebuild.
 export function createCars(scene,capacity){

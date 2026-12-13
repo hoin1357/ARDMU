@@ -14,7 +14,7 @@ export function viewParams(u,cam,size,zone){
  u.upView.value.set(0,1,0).transformDirection(cam.matrixWorldInverse);
  u.rangeLog.value=Math.log2(cam.far+1);
  u.inRoom.value=zone.startsWith('floor:')?1:0;
- const floors={'floor:1h-4f':.16,'floor:3h-1f':.14,'floor:4h-1f':.095,'floor:4h-6f':.07,
+ const floors={'floor:1h-4f':.16,'floor:3h-1f':.14,'floor:4h-1f':.095,
   'floor:6h-1f':.065,'floor:inside8f1':.14,'floor:lib-4f':.12,'floor:lib-1f':.105,'floor:1h-1f':.085};
  u.polish.value=floors[zone]||0;
 }

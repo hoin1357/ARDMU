@@ -35,6 +35,12 @@ export function fitHall6(model,tools){
   o.userData.dmuViewVisibility=outer.userData.dmuViewVisibility=true;
   o.parent.add(outer);pairs.push([o,outer]);
  }
+ // P46. The old sloping base rose through the tree bed between the court
+ // and the stair retaining wall. The separate topsoil mesh spans this cut.
+ const base=model.getObjectByName('exterior_168_168_156@1');
+ const grade=trimVolumes({geometry:base.geometry,matrixWorld:local.clone().multiply(base.matrixWorld)},
+  [[-101.93,-96.54,.11,1.93,-3.68,3.45]]);
+ if(grade.geometry)base.geometry=grade.geometry;
  const metal=0xc3c6c1;
  // P49, 161120. The recessed entrance interrupts the grating. Keep
  // both pairs and their full swing clear between the flanking rails.

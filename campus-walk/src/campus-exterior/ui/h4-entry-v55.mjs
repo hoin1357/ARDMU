@@ -1,4 +1,5 @@
-import {BufferGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,Vector3} from 'three';
+import {BufferGeometry,CylinderGeometry,DodecahedronGeometry,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,SphereGeometry,Vector3} from 'three';
+import {details} from './detail-kit-v58.mjs';
 import {makePortal} from './walk-world.js';
 
 // P01, V05 42–44 s. In the exterior export both pairs were baked into
@@ -41,6 +42,7 @@ export function registerHall4Doors(data){
 
 export function fitHall4Doors(model,tools){
  fitField(model,tools);
+ fieldBed(model,tools);
  const {group,box,cut}=tools;
  const shell=model.getObjectByName('DMU_EXTERIOR');
  const opening=[-46.41,12.93,-54.49,-46.19,15.34,-50.94];
@@ -71,6 +73,34 @@ export function fitHall4Doors(model,tools){
    }
   }
  }
+}
+
+// P55–57. Layered clipped evergreens behind the bench, along the hall
+// side of the hedge. Leave the two pale stripes and sloping apron free.
+function fieldBed(model,tools){
+ const {box,part,finish}=details(model,null),rim=0xaaa498;
+ tools.block(-70.26,-68.74,-68.48,-61.64,12.1,12.72);
+ tools.box('Field bed',0x69513a,-70.25,-68.75,12.34,12.424,-68.47,-61.65);
+ for(const x of [-70.28,-68.78])box(rim,x,x+.06,-68.51,-61.61,12.345,12.453);
+ for(const z of [-68.51,-61.67])box(rim,-70.22,-68.78,z,z+.06,12.345,12.453);
+ const crown=new DodecahedronGeometry(),leaf=new MeshStandardMaterial({color:0x566c37,flatShading:true});
+ for(const [x,z,h] of [[-69.35,-67.47,2.62],[-69.29,-64.85,3.21],[-69.28,-62.54,2.32]]){
+  part(new CylinderGeometry(.049,.105,h,7),0x514237,x,12.41+h/2,z);
+  for(let i=0;i<4;i++){
+   const tree=new Mesh(crown,leaf),w=.96-.16*i;
+   tree.name='H4 field planting';
+   tree.scale.set(w,.24+h*.04,w*1.12);
+   tree.position.set(x+.074*Math.cos(i*4),12.41+h*(.36+.225*i),z+.15*Math.sin(i*4));
+   tools.group.add(tree);
+  }
+ }
+ // Orange grit sacks against the low wall, out of the path of both leaves.
+ for(let i=0;i<3;i++){
+  const bag=new SphereGeometry(.28,9,6).scale(1.21,.49,.77);
+  const x=-69.24+.43*(i%2)+.18*(i>>1);
+  part(bag,i===1?0xb35c31:0xca713d,x,level(x,-57.524)+.115+.17*(i>>1),-57.524).rotateY(i*.31);
+ }
+ finish();
 }
 
 // V05 38–39 s and P57. The hall descends nine steps to the field. Its

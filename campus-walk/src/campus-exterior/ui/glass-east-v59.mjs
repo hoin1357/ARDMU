@@ -1,4 +1,4 @@
-import {Box3,BoxGeometry,BufferGeometry,Vector3,Mesh,MeshStandardMaterial} from 'three';
+import {Box3,BoxGeometry,BufferGeometry,PlaneGeometry,Vector3,Mesh,MeshStandardMaterial} from 'three';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 import {details} from './detail-kit-v58.mjs';
 import {glaze} from './glass-v59.mjs';
@@ -43,7 +43,8 @@ function pane(group,x,X,y,Y,z,Z,alpha=.16){
 // One exported mesh contains façade windows from many buildings and floors.
 // Recover only the surveyed first-floor rectangles and keep the existing frames.
 function firstFloorWindows(model,shell){
- const front=[],rear=[],east=[],west=[];
+ const rear=[],east=[],west=[];
+ const panels=new Map();
  const p=new Vector3(),bounds=new Box3();
  for(const name of ['exterior_108_132_144@1','v41 indoor visibility · exterior_108_132_144@1 · 4h-1f']){
   const mesh=shell.getObjectByName(name);
@@ -57,14 +58,17 @@ function firstFloorWindows(model,shell){
    const {x,y,z}=bounds.min,{x:X,y:Y,z:Z}=bounds.max;
    let cuts;
    if(y>13.2&&Y<15&&Y-y>.3){
-    if(X-x>1&&x>-41&&X<60&&z>-68.08&&Z<-68.05)cuts=front;
+    // V17 00:15. Opaque green infill above the short opening lights.
+    // Keep the low sashes and their frames in the original exterior.
+    if(X-x>1&&x>-41&&X<60&&z>-68.08&&Z<-68.05&&Y-y>1){
+     panels.set(x,[x,X,y,Y,z]);continue;
+    }
     if(X-x>1&&x>-34&&X<6&&z>-89.81&&Z<-89.78)cuts=rear;
     if(Z-z>.8&&z>-86&&Z<-29&&x>-46.36&&X<-46.06)cuts=east;
     if(Z-z>.8&&z>-83&&Z<-59&&x>-66.33&&X<-66.3)cuts=west;
    }
    if(!cuts){keep.push(...face);continue;}
    panes.push(...face);
-   if(cuts===front&&Y-y>1)cuts.push([x,X,y,Y,-68.21,-67.66]);
    if(cuts===rear)cuts.push([x,X,y,Y,-89.82,-88.68]);
    if(cuts===east)cuts.push([-47.22,-46.04,y,Y,z,Z]);
    if(cuts===west)cuts.push([-67.04,-66.07,y,Y,z,Z]);
@@ -78,11 +82,33 @@ function firstFloorWindows(model,shell){
   g.setIndex(keep);
   mesh.parent.add(glaze(glass,.24));
  }
+ const cladding=details(model,null),sashes=details(model,null);
+ for(const [x,X,y,Y,z] of panels.values()){
+  const g=new PlaneGeometry(X-x,Y-y,1,3);
+  cladding.part(g,0x769292,(x+X)/2,(y+Y)/2,z);
+  // Shade the reveal under the terracotta fascia without extra lights.
+  const c=g.attributes.color;
+  for(let i=0;i<4;i++){
+   const f=i<2?.45:.87;
+   c.setXYZ(i,c.getX(i)*f,c.getY(i)*f,c.getZ(i)*f);
+  }
+ }
+ // The three bays flanking the doors have inset, narrower vents
+ // (V17 00:15). Leave the original aluminium profiles in place.
+ for(const start of [-2.776,14.304,23.68]){
+  for(const offset of [0,2.084,3.952,6.036]){
+   const width=offset<3?1.21:1.18,x=start+offset+width/2;
+   cladding.part(new PlaneGeometry(width,.43),0x1e3334,x,13.55,-67.941);
+   sashes.part(new PlaneGeometry(width-.024,.405),0xffffff,x,13.55,-67.938);
+   cladding.box(0x818885,x-.056,x+.056,-67.942,-67.909,13.34,13.361);
+  }
+ }
+ sashes.finish();
+ glaze(sashes.group.children[0],.22);
+ cladding.finish();
  const unique=cuts=>[...new Map(cuts.map(c=>[c.join(),c])).values()];
- const f=unique(front),r=unique(rear),e=unique(east),w=unique(west);
+ const r=unique(rear),e=unique(east),w=unique(west);
  const h3=model.getObjectByName('DMU_FLOOR_3h-1f'),h4=model.getObjectByName('DMU_FLOOR_4h-1f');
- shellCut(shell,['216_216_216','204_204_192','48_72_72'],f);
- cut(h3.getObjectByName('H3 두 실내 벽 · 원본 실내 시야'),f);
  shellCut(shell,['168_168_168','180_180_180','108_108_108','204_204_192'],[...r,[5.9,8.49,13.88,15.53,-89.3,-89.18]]);
  cut(geometry(h3,'33_1'),r);
  shellCut(shell,['168_168_168','180_180_180','108_108_108'],e);
@@ -129,7 +155,8 @@ function hall3(model,shell){
  for(const x of [14.26,16.52]){
   for(const z of [-74.11,-72.08,-70.05,-81.37,-83.45])workbench(box,x,13,z,true);
  }
- for(const x of [-39.1,-32.1,-26,-21.72,-19.2,-15.6,-12,-7.52,-4.8,-1.2,2.4,19.2,22.8,26,29.6,33.2,38.4,42,45,49.3,52.9,56.5]){
+ // Only the offices with corridor glazing still expose these desks.
+ for(const x of [19.2,22.8,26,29.6]){
   for(const z of [-70.48,-72.62])workbench(box,x,13,z);
  }
  for(const x of [-30.6,-25.4,-20.7,-17.8,-14.7,-11.7,-2.4,1.32,3.65]){

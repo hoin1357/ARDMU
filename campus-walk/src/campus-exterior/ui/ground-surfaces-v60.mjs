@@ -19,7 +19,7 @@ add(turf,'72_84_72 84_96_60');
 add(lawn,'120_132_60');
 add(court,'84_108_132 108_132_156');
 add(stone,'180_168_156 108_96_72');
-add(soil,'180_168_132 96_96_72');
+add(soil,'180_168_132 96_96_72 132_108_72');
 add(terrain,'168_168_156');
 add(yard,'168_144_108 132_120_96 108_96_96 84_84_72 120_108_84 108_96_84');
 add(h7bed,'120_96_84');
@@ -28,6 +28,7 @@ function surface(mesh){
  const n=mesh.name.replace('Exterior fittings · ','');
  if(mesh.userData.dmuPlazaPavers||n==='Tree surround')return plaza;
  if(n==='H23 photo pave')return alley;
+ if(n==='H7 court paving')return stone;
  if(n==='H3 east walk')return basket;
  if(/^(Field paving|4H graded field paving|H8 pavement infill)$/.test(n))return path;
  if(/^(Library landing|Library access ramp|H8 second landing|H1 paving|5H stone apron|Ground floor reveal|Hall 4 · field-side stone approach and landing)$/.test(n))return landing;
@@ -90,7 +91,9 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
  bool west=p.x< -60.0;
  bool hall5=false;
  bool seventh=p.x< -125.0 && p.z< -137.0 && p.y>18.0;
- if(p.y>(seventh?22.6:17.1))return;
+ // The lower end of the shutter ramp crosses the 17.1 m landing datum.
+ bool ramp=kind==${basket}&&p.x< -135.&&p.z< -135.;
+ if(p.y>((seventh||ramp)?22.6:17.1))return;
  if((kind==${terrain}||kind==${asphalt}) && p.x< -38.&&p.x> -62.&&p.z< -90.&&p.z> -100.){
   // V23. Follow the grade of the existing approach all the way to
   // the stone apron. The red courses run perpendicular to Hall 5.
@@ -131,6 +134,12 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   paint=mix(paint,vec3(.305,.296,.272),.68);
  // The pitch, fence, paving and western staircase share a ~13° bearing.
  if(west && !seventh && !hall5)q=mat2(.9748,-.222,.222,.9748)*(q+vec2(77.08,82.36));
+ // P59. The old triangular turf patch projected through the paved walk.
+ // Follow the actual stepped kerb around the planted strip at the bend.
+ if((kind==${soil}||kind==${stone})&&q.x> -76.&&q.x< -13.&&q.y>42.22&&q.y<50.65&&p.y>12.29&&p.y<12.54){
+  float kerb=45.79-.265*clamp(5.-floor((q.x+63.22)/1.97),0.,5.);
+  if(q.x< -63.2||q.x> -13.96||q.y>kerb||q.y<43.17){kind=${path};paint=vec3(.226,.223,.211);}
+ }
  vec4 chip=texture2D(groundGrain,q/.92);
  vec4 grit=texture2D(groundGrain,q*.245);
  float stain=(texture2D(groundGrain,q*.019).g-.5)*.34
@@ -159,6 +168,17 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   rough=.96;bump*=1.55;
  }else if(kind==${asphalt}||kind==${soil}||kind==${stone}||kind==${stairs}){
   float rock=smoothstep(.77,.99,grit.r)*smoothstep(.42,.75,chip.r);
+  if(kind==${soil}){
+   // Broken turf and maple litter between the rocks, not bare pavers.
+   vec4 mulch=texture2D(groundGrain,q.yx*.17);
+   float moss=smoothstep(-.09,.16,stain+.28*(mulch.b-.5));
+   vec3 earth=mix(vec3(.138,.081,.035),vec3(.087,.111,.032),moss);
+   // P42, V20. The pale compacted court is separate from the beds.
+   if(seventh&&p.z< -161.&&paint.r>.34)earth=vec3(.411,.296,.173);
+   float leaf=max(grit.a,mulch.a);
+   paint=mix(mix(paint,earth,.84),vec3(.52,.29,.076),leaf*fade);
+   grain+=.47*(grit.b-.5);
+  }
   // P11–13. Pale exposed aggregate and the darker strip along the kerb.
   if(kind==${asphalt}&&p.x> -42.01&&p.x<60.&&p.z< -89.86&&p.z> -96.&&p.y>12.61&&p.y<12.71){
    float edge=smoothstep(.02,.61,p.z+94.78+.34*stain);
@@ -210,11 +230,13 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   }
   float varied=kind==${court}?.065:weave?.49:field?.32:.21;
   paint*=max(.37,1.+grain*.64+stain*.85+(rnd-.5)*varied*fade);
-  paint*=1.-gap*.68-wear*.12;
+  // Catch the light on the small bevel just inside each mortar joint.
+  float lip=max(0.,1.-abs(d-joint-.0025)/(.0025+aa))*(1.-gap)*fade;
+  paint*=1.-gap*.68-wear*.12+lip*.12/(1.+145.*aa);
   rough=clamp(.67+stain+gap*.30+(rnd-.5)*.16*fade,.39,1.);
   bump-=sign(uv)*step(edge,edge.yx)*(wear-gap)*.28;
  }
- if(kind==${path}||kind==${basket}||kind==${asphalt}){
+ if(kind==${path}||kind==${basket}||kind==${asphalt}||kind==${stone}){
   float leaves=texture2D(groundGrain,q*.29).a*smoothstep(-.05,.17,stain);
   paint=mix(paint,vec3(.69,.39,.058),leaves*fade);
  }

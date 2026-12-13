@@ -52,7 +52,13 @@ export function fitH1EntranceWalk(data){
   [38.32,48.35,-8.39,-6.8],[42.09,43.49,-8.97,-8.15,true],
   [38.59,39.88,-14.08,-12.44,true],
   [38.26,38.90,-16.23,-14.10],[38.26,38.90,-12.42,-10.85],
-  [47.8,53.95,-18.54,-15.82,true]
+  [47.8,53.95,-18.54,-15.82,true],
+  // Gallery alcove, admissions passage and the opening between the brick and glass.
+  [53.06,54.13,-16.518,-12.16],[54.14,54.714,-16.51,-12.39,true],
+  [54.719,59.377,-16.542,-15.278],[54.718,55.48,-15.28,-14.398],
+  [53.66,57.426,-22.518,-19.33,true],[53.66,56.266,-20.456,-19.526],
+  [53.66,54.916,-22.549,-20.451],[55.102,56.78,-25.12,-22.46],
+  [57.47,59.376,-20.46,-19.504]
  ]);
  grid(data,'lib-1f',origin,[
   [38.3,44,-25.85,-9.5],[34.03,34.44,-13.65,-10.97,true],[34.1,38.29,-15.85,-11.29,true],
@@ -62,13 +68,13 @@ export function fitH1EntranceWalk(data){
 
 // Move only the west bay of each material batch. Work in world space
 // because the merged lettering and the survey meshes use different origins.
-function moveBay(o,inside,clearance=0){
+function moveBay(o,inside){
  const g=o.geometry,a=g.attributes.position,p=new Vector3(),inv=o.matrixWorld.clone().invert();
  let changed=false;
  for(let i=0;i<a.count;i++){
   p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);
   if(!inside(p))continue;
-  p.x+=clearance-shift;p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);changed=true;
+  p.x-=shift;p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);changed=true;
  }
  if(changed){a.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();}
 }
@@ -86,8 +92,11 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
  hall.traverse(o=>{
   if(!o.isMesh)return;
   // The notice case on the east face has to clear the wall finish.
-  const board=o.material.name.startsWith('photo-d');
-  moveBay(o,p=>p.x<=(o.name==='geometry_21'?53.6:53.391),board ? .035:0);
+  if(/^geometry_(18[7-9]|19\d|20[01])$/.test(o.name)){
+   o.position.x+=.556;
+   return;
+  }
+  moveBay(o,p=>p.x<=(o.name==='geometry_21'?53.6:53.391));
  });
  const opening=[38.6,.008,-11.12,45.8,5.4,-6.93];
  for(const mesh of model.getObjectByName('DMU_EXTERIOR').children)

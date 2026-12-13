@@ -2,7 +2,8 @@ import {BoxGeometry,Group,Matrix4,Mesh,RingGeometry,Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {makePortal} from './walk-world.js';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
-import {fitStudy,studyWalk} from './library-study-v55.mjs';
+import {fitStudy,studyWalk,cafeWalk} from './library-study-v55.mjs';
+import {fitH1FourthWalk} from './h1-fourth.mjs';
 import {fitH3Links,walkH3Links} from './h3-links-v59.mjs';
 
 // Survey coordinates in metres. Local +x runs along the entrance, +z out.
@@ -419,6 +420,7 @@ export function fitSurveyWalk(data,sharedEntry=true){
  libraryWalk(data);
  if(!sharedEntry)libraryLinkWalk(data); // structure.glb has no movable Hall 1 pair
  plazaWalk(data);
+ if(!sharedEntry)fitH1FourthWalk(data);
  groundHallWalk(data,sharedEntry);
  grid(data,'lib-1f',ground,studyWalk);
  if(!sharedEntry)walkH3Links(data);
@@ -619,6 +621,7 @@ function libraryLinkWalk(data){
  grid(data,'lib-4f',lib,[[36.22,36.51,-18.81,-18.37,()=>step]]);
 }
 function libraryWalk(data){
+ grid(data,'lib-4f',lib,cafeWalk);
  grid(data,'lib-4f',lib,[
   [34.42,36.32,-17.55,-15.59,true],[34.36,36.44,-17.46,-15.96],
   [20.15,21.69,-22.54,-20.4,true],[20.46,21.83,-22.63,-20.56],

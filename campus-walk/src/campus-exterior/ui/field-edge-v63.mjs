@@ -175,9 +175,11 @@ function hall6Corner({box,sign},part){
 // Keep the view from the far corner open above the rail.
 function boundary(box,surface,ox,oz,theta,part){
  const c=Math.cos(theta),s=Math.sin(theta);
- const path=[[-93.44,25.16,12.69],[-92.04,33.1,12.59],[-86.20,36.92,12.53],
-  [-78.76,41.12,12.45],[-70.60,44.27,12.42],[-62.60,46.64,12.42],
-  [-54.63,49.18,12.42],[-46.45,50.31,12.43],[-38.03,50.21,12.41],
+ // First point is the end of courtGuard in the H8 stair frame. The
+ // previous 8 m return cut through the basketball court's circulation.
+ const path=[[-92.062,33.127,12.59],[-86.58,36.41,12.53],[-78.89,40.81,12.45],
+  [-73.35,44.02,12.4],[-69.68,45.46,12.42],[-62.61,47.47,12.42],
+  [-53.78,49.99,12.42],[-52.02,50.49,12.42],[-46.45,50.38,12.43],[-38.03,50.21,12.41],
   [-29.29,50.03,12.4],[-20.41,50.03,12.4],[-13,50.05,12.4]];
  const segments=[];
  for(let i=1;i<path.length;i++){
@@ -189,7 +191,7 @@ function boundary(box,surface,ox,oz,theta,part){
    box(color,u-w,u+w,v-width/2,v+width/2,h,H).rotateY(angle);
   }
   // Below the H8 shop windows only the parapet is exposed.
-  rail(0x928c7e,-.035,L+.035,.285,X>-54?11.96:-1.16,high+.118);
+  rail(0x928c7e,-.035,L+.035,.285,11.96,high+.118);
   rail(0xbfb8aa,-.051,L+.051,.327,high+.118,high+.17);
   // R26–27. The white pickets above the shops replace the timber
   // screen here and follow the same bend as the coping.
@@ -216,6 +218,30 @@ function boundary(box,surface,ox,oz,theta,part){
     rail(h===1.16?zinc:iron,-.034,L+.034,.052,high+h,high+h+.05);
   }
  }
+ // Follow the lower surveyed return independently of the coping:
+ // the foot of the wall is offset at the service lane. Recessed seams,
+ // a shaded plinth and drip edge break up the blank retaining face.
+ const foot=[[-108.32,19.98,4.91],[-103.56,25.76,2.94],[-99.57,29.12,2.17],
+  [-96.29,31.2,1.76],[-92.56,33.42,1.54],[-86.37,37.1,.48],[-80.21,40.77,-.48],
+  [-73.35,44.06,-.92],[-69.68,45.51,-1],[-62.61,47.52,-1.12],[-53.78,50.04,-1.31],[-52.02,50.54,-1.41]];
+ for(let i=1;i<foot.length;i++){
+  const [x,z]=foot[i-1],[X,Z,low]=foot[i],a=-Math.atan2(Z-z,X-x),L=Math.hypot(X-x,Z-z);
+  const n=Math.ceil(L/2.7),top=i<4?12.53:12.37;
+  function panel(color,u,U,d,D,y,Y){
+   const mid=(u+U)*.5,w=(U-u)*.5,h=(D-d)*.5;
+   const p=x+Math.cos(a)*mid+Math.sin(a)*(D+d)*.5,q=z-Math.sin(a)*mid+Math.cos(a)*(D+d)*.5;
+   return box(color,p-w,p+w,q-h,q+h,y,Y).rotateY(a);
+  }
+  panel(0x6f6e63,-.026,L+.026,-.17,.031,low,top);
+  for(let j=0;j<n;j++){
+   const panelMesh=panel([0xaaa99e,0xb0aca2,0xaba99e][(i*2+j)%3],j*L/n+.017,(j+1)*L/n-.017,.022,.061,low,top-.083);
+   const {position,color}=panelMesh.geometry.attributes;
+   for(let k=0;k<position.count;k++)if(position.getY(k)<0)
+    color.setXYZ(k,color.getX(k)*.56,color.getY(k)*.56,color.getZ(k)*.53);
+  }
+  panel(0x89887e,-.033,L+.033,-.21,.099,top-.15,top-.075);
+  for(let y=3.4;y<top;y+=3.15)if(y>low)panel(0x807e74,.012,L-.012,.06,.071,y,y+.026);
+ }
  // Keep the walk trace on the pavement behind the net. Only reject
  // attempts to step through the handrail, not the H8 stair or road below.
  surface(-176,-98,-82,-32,11.87,13.18,(x,z)=>{
@@ -228,7 +254,7 @@ function boundary(box,surface,ox,oz,theta,part){
 
  // End the long planting strip before the court narrows and the path
  // bends. Shallow returns and joints separate it from the stone footway.
- const crown=new SphereGeometry(1,8,4);
+ const crown=new SphereGeometry(1,7,4);
  for(let i=0;i<25;i++){
   const u=-63.2+i*1.97,v=45.8-(i<5?(5-i)*.265:0);
   const h=12.475-i*.001;
@@ -236,12 +262,12 @@ function boundary(box,surface,ox,oz,theta,part){
   if(i<5)box(0xaba79a,u+1.954,u+2.05,v-.095,v+.295,12.35,h);
   part('bed',0x847860,u,u+1.969,12.311,h-.045,43.19,v-.093);
   if(i%6!==4){
-   for(let j=0;j<4;j++){
-    const left=u+.12+j*.446,mid=v-.73+.084*Math.sin(i*j+6);
-    const top=h+.29+.087*Math.cos(i*7+j);
-    const leaf=part('hedge',[0x576934,0x66763f,0x778344][(i+j)%3],left,left+.52,h-.064,top,mid-.34,mid+.319);
+   for(let j=0;j<5;j++){
+    const left=u+.044+j*.372,mid=v-.76+.22*Math.sin(i*5+j*4);
+    const top=h+.39+.12*Math.cos(i*7+j);
+    const leaf=part('hedge',[0x56613b,0x636939,0x697541][(i+j)%3],left,left+.52,h-.064,top,mid-.34,mid+.319);
     leaf.geometry=crown;
-    leaf.scale.set(.311,(top-h)*.706,.357);
+    leaf.scale.set(.371,(top-h)*.709,.425);
     leaf.rotateY(.33*Math.sin(j*5+i));
    }
   }

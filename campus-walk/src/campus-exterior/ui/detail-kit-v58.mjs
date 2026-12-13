@@ -1,7 +1,7 @@
 import {BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
-// The two cases face local +X. Share the original print and its aspect ratio.
+// The cases face local +X. Reuse the same print on the club door.
 const posterSheet=new PlaneGeometry(.65,.65*1280/1019).rotateY(Math.PI/2);
 let posterMaterial;
 export function levelUpPoster(group,x,y,z){
@@ -15,6 +15,7 @@ export function levelUpPoster(group,x,y,z){
  print.userData.dmuLettering=true;
  print.position.set(x,y,z);
  group.add(print);
+ return print;
 }
 
 // V14, V09 and P16/P72/P75. One 1024px sheet for three halls. Coordinates

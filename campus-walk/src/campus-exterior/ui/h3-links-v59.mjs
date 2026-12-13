@@ -46,6 +46,15 @@ export function fitH3Links(model){
  for(const z of [-79.025,-77.175])box(metal,62.49,62.612,z-.03,z+.03,12.812,15.03);
  box(metal,62.49,62.612,-79.04,-77.16,14.993,15.048);
 
+ // P20–22. The inner doorway opens beside the cleanroom stair. Its
+ // original 12 treads, landing and handrails are behind a corridor wall.
+ for(const n of ['33_1','34_2','36_1'])
+  cut('geometry_'+n,[55.03,59.43,12.98,15.66,-78.56,-78.39]);
+ for(const x of [55.03,59.43])
+  box(wall,x-.0275,x+.0275,-83.88,-78.409,13,16.18);
+ box(wall,55.03,59.43,-83.908,-83.853,13,16.18);
+ box(wall,55.03,59.43,-78.54,-78.42,15.64,15.66);
+
  // The glass, stiles and both handles on a leaf share one world-space
  // hinge. Both west pairs use the same frame and glass.
  for(const [id,,x,y,z,,first] of pairs){
@@ -69,6 +78,23 @@ function signs(model){
  const {box,sign,tileGrid,finish}=details(model,floor);
  const white=0xe5e4de,ink=0x303033,wine=0x7a3944;
  tileGrid(59.83,62.29,-79.16,-76.15,13.002);
+ // Match the dark risers, contrasting edges and timber handrail of P17
+ // to the east flight's surveyed 3.76 m run and 1.98 m rise.
+ for(let i=0;i<12;i++){
+  const z=-79.12-i*3.76/12,y=13.165+i*.165;
+  box(0x373639,55.06,59.40,z,z+.004,y-.165,y-.023);
+  box(0x79726a,55.06,59.40,z,z+.013,y-.023,y);
+  if(i===0||i===11)box(0xe3ae33,55.10,59.36,z-.078,z-.018,y+.004,y+.008);
+ }
+ const length=Math.hypot(3.76,1.98);
+ box(0xb67840,59.342,59.401,-81-length/2,-81+length/2,14.94,14.986).rotation.x=Math.atan2(1.98,3.76);
+ box(0xb67840,59.342,59.401,-83.827,-82.87,15.93,15.976);
+ box(0xb67840,59.342,59.401,-79.13,-78.80,13.95,13.996);
+ box(0x3e4040,60.51,62.24,-78.94,-77.20,13.003,13.013);
+ for(const [x,z,d] of [[62.42,-78.1,-east],[55.06,-77.28,-east],[55.20,-77.28,east]]){
+  box(0x939999,x-.025,x+.025,z-.187,z+.187,15.215,15.405);
+  sign(x+Math.sign(d)*.027,15.31,z,d,.346,.156,'비상구',0xffffff,0x226856);
+ }
  // V03 00:05.6, 00:09.6 and P15. The entrance pier separates the
  // headers over the main stair and the information board.
  box(white,5.09,8.15,-78.458,-78.386,15.627,15.973);
@@ -134,6 +160,8 @@ export function walkH3Links(data){
  grid(data,floor,[.24,12.53,-.39],[
   [-41.16,-38.9,-77.92,-76.65,true],
   [54.70,55.60,-78.06,-76.50,true],
+  // Open only the two blocked rows before the surveyed stair heights.
+  [55.31,59.15,-78.70,-78.19,true],
   [59.55,60.3,-77.89,-76.67,true],
   [60.22,62.38,-78.84,-76.46,true]
  ]);

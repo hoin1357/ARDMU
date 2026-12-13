@@ -1,5 +1,7 @@
-import {CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshStandardMaterial, Vector3} from 'three';
+import {CylinderGeometry, DodecahedronGeometry, DoubleSide, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshStandardMaterial, Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {parkedCar} from './seoul-cars.mjs';
+import {details} from './detail-kit-v58.mjs';
 
 // P23–25, P90–91 and R24. The exterior is batched by material. Work on
 // the original vertices so neither the landing nor the booth is duplicated.
@@ -324,4 +326,168 @@ export function fitHall2(model,{box,block,group,cut,surface}){
   const shrub=new Mesh(crown,leaves);shrub.name='H2 planter shrub';
   shrub.position.set(x,y,z);shrub.scale.set(r,.78*r,.93*r);group.add(shrub);
  }
+
+ // P23–24. Two vehicles point towards the trees. Retire the block car
+ // from its four original batches, not the fence and the bicycle stands.
+ for(const id of ['48_48_48','168_180_180','72_96_96','144_60_72'])
+  cut(part(id),[83.35,10.05,-73.01,85.36,11.74,-68.52]);
+ const fixed=details(model,null),panel=fixed.box,{sign}=fixed,east=Math.PI/2;
+ const cars=[];
+ for(const [x,y,z,suv,paint] of [[81.02,10.127,-71.43,true,0x343640],[84.35,10.078,-70.91,false,0x262933]]){
+  for(const g of parkedCar(suv,paint))
+   cars.push(g.rotateY(-east).translate(x,y,z));
+  const h=y+.46+(suv?.075:0);
+  for(const d of [-1,1])
+   sign(x,h,z+d*2.412,d<0?Math.PI:0,.514,.113,suv?'157가 2672':'136나 0453',0x1b2532,0xe2e3de);
+  block(x-.94,x+.94,z-2.35,z+2.35,y-.45,y+1.65);
+ }
+ const parked=new Mesh(mergeGeometries(cars),new MeshStandardMaterial({vertexColors:true,side:DoubleSide,metalness:.25,roughness:.285}));
+ parked.name='H2 parked cars';group.add(parked);
+
+ // Keep the nosings parallel to the surveyed treads, including the
+ // slight skew of the main entrance against the lines of the court.
+ for(const [z,y] of [[-82.274,10.35],[-82.59,10.51],[-82.902,10.67],[-83.218,10.838],[-83.534,11]]){
+  panel(0x6f6c63,91.202,95.214,z-.066,z-.026,y-.002,y+.004).rotation.y=-.007;
+  for(let x=92.157;x<95;x+=1.036)
+   panel(0x8c877f,x,x+.006,z-.29,z-.033,y-.005,y+.002);
+ }
+ for(let i=0;i<3;i++){
+  const x=91.407+i*1.78;
+  panel(0x494b4d,x-.164,x+.164,-83.867,-83.642,13.795,13.832);
+  panel(0xfef6cf,x-.121,x+.121,-83.842,-83.666,13.79,13.796);
+ }
+
+ // Match the soil and court at the inside of the curved kerb. The two
+ // original triangulations shared the same edge well outside the bed.
+ for(const id of ['96_96_72','168_144_108'])reshape(id,v=>{
+  if(v.x<93.9||v.x>95.13||v.y<8.6||v.y>9.13)return;
+  if(Math.abs(v.z+61.496)<.01)v.set(93.12,8.753,-61.468);
+  if(Math.abs(v.z+61.54)<.01)v.set(93.29,8.746,-61.49);
+  if(Math.abs(v.z+63)<.01)v.set(93.22,8.965,-63);
+  if(Math.abs(v.z+64.64)<.01)v.set(93.05,9.159,-64.48);
+ });
+ // Extend only the underside of each coping stone to meet the sloping
+ // footway. Twenty vertices per block, followed by the four end vertices.
+ reshape('240_204_192',(v,i)=>{
+  if(i>=160&&i<584&&(i%20>=12||i>=582))v.y-=.37;
+ });
+
+ // R24. The stone is set into a dense bed with a slightly inclined face.
+ const face=.327;
+ sign(92.05,10.74,-60.971,face,1.427,.227,'동 양 미 래 대 학 교',0x413730);
+ sign(92.05,10.451,-60.971,face,1.297,.127,'DONGYANG MIRAE UNIVERSITY',0x51473e);
+ const shrubs=[];
+ function shrub(x,y,z,w,h,d){
+  shrubs.push(crown.clone().scale(w,h,d).translate(x,y,z));
+ }
+ for(let i=0;i<20;i++){
+  const x=83.9+i*.455;
+  shrub(x,10.3-(x-84)*.085,-61.21+.125*Math.sin(i*2),.68,.59+.115*Math.sin(i),.69);
+ }
+ for(let i=0;i<13;i++){
+  const z=-61.94-.51*i,x=92.66-.19*i;
+  shrub(x,9.886+.055*i,z,.63+.11*Math.sin(i*1.3),.52+.06*Math.cos(i),.69);
+ }
+ for(const [x,y,z] of [[87.35,9.88,-63.45],[84.97,10.04,-64.11]]){
+  panel(0x514738,x-.064,x+.064,z-.073,z+.073,y-.12,y+1.89);
+  shrub(x,y+.218,z,.83,.444,.87);
+  for(let i=0;i<3;i++){
+   const a=i*2+x;
+   shrub(x+.47*Math.sin(a),y+.96+i*.36,z+.44*Math.cos(a),.9-.12*i,.4,.79-.095*i);
+  }
+ }
+
+ // R24. Recess the triangulated embankment behind a continuous granite
+ // return. Keep the curved kerb, red footway and 1H plaza above it.
+ reshape('156_156_156',v=>{
+  if(v.x>67.69&&v.x<93.81&&v.z>=-38.31&&v.z< -36.91&&v.y>6.5&&v.y<12.93){
+   if(v.z< -37.1)v.y=6.28;
+   else if(v.x>87.9)v.y=Math.min(v.y,12.72);
+  }
+ });
+ const cladding=part('192_168_156').material,shade=0x76625c;
+ box('H1 ramp return',cladding,67.68,93.807,6.028,12.925,-38.316,-36.934);
+ box('H1 ramp coping',cladding,67.692,93.83,12.842,12.933,-38.41,-36.93);
+ for(let i=0;i<=20;i++){
+  const x=67.83+1.29*i;
+  panel(shade,x,x+.013,-38.322,-38.314,6.31,12.843);
+ }
+ for(let y=6.575;y<12.8;y+=.785){
+  panel(shade,67.685,93.815,-38.323,-38.314,y,y+.013);
+  panel(shade,93.803,93.815,-38.322,-36.94,y,y+.013);
+ }
+ block(67.688,93.807,-38.316,-36.93,6,12.66);
+ // Deep portal trim, two-lane fascia and the joints in the facing above.
+ box('H1 parking fascia',cladding,67.704,67.788,10.614,12.934,-46.648,-38.275);
+ box('H1 parking return',cladding,67.704,67.788,8.634,10.614,-39.701,-38.275);
+ for(let i=1;i<9;i++){
+  const z=-46.218+.942*i;
+  panel(shade,67.783,67.794,z,z+.014,z>-39.68?9.14:10.62,12.934);
+ }
+ for(let i=-2;i<4;i++)
+  panel(shade,67.783,67.794,i<=0?-39.682:-46.63,-38.303,10.614+i*.58,10.629+i*.58);
+ panel(0x1f2840,67.706,67.904,-46.19,-39.665,9.824,10.622);
+ for(const z of [-39.73,-46.125]){
+  panel(0x615855,67.71,68.12,z-.089,z+.089,7.44,9.83);
+  for(let i=0;i<5;i++)
+   panel(0xe3ad50,68.118,68.131,z-.086,z+.086,7.61+i*.24,7.726+i*.24);
+ }
+ panel(0x2d3032,67.725,68.11,-46.123,-39.756,9.748,9.825);
+ panel(0x141b21,67.69,67.741,-46.02,-39.85,7.52,9.742);
+ for(const z of [-42.985,-45.87,-40.017])
+  panel(0x313940,67.736,67.758,z-.057,z+.057,7.512,9.762);
+ for(const z of [-41.424,-44.477]){
+  panel(0xc7c4ac,67.906,68.006,z-.62,z+.62,9.732,9.748);
+  sign(67.916,10.202,z,east,2.25,.441,z< -43?'Ⓟ   주차   ↑':'↓   출차   Ⓟ',0xeff1f2);
+ }
+ // Follow the actual crest of each parapet. The grade is not linear,
+ // so a constant-height cap would float at the curved vehicle entrance.
+ const retaining=part('132_132_132'),positions=retaining.geometry.attributes.position;
+ for(const side of [-1,1]){
+  const crest=new Map();
+  for(let i=0;i<positions.count;i++){
+   p.fromBufferAttribute(positions,i).applyMatrix4(retaining.matrixWorld);
+   if(p.x<67.69||p.x>90.01||p.y<6||p.y>11.1||Math.abs(p.z-(side<0?-46.23:-39.65))>.09)continue;
+   if(!crest.has(p.x)||p.y>crest.get(p.x).y)crest.set(p.x,p.clone());
+  }
+  const row=[...crest.values()].sort((a,b)=>a.x-b.x);
+  for(let i=1;i<row.length;i++){
+   const a=row[i-1],b=row[i],x=a.x,X=b.x,z=a.z+side*.119;
+   slab('H1 garage lining',cladding,x,X,a.z-side*.006-.018,a.z-side*.006+.018,a.y-5.9,u=>a.y+(b.y-a.y)*(u-x)/(X-x),0,b.z-a.z);
+   slab('H1 parking coping',cladding,x,X,z-.168,z+.168,.089,u=>a.y+.075+(b.y-a.y)*(u-x)/(X-x),0,b.z-a.z);
+   const bottom=7.591-.032*(x-68);
+   if(a.y<bottom+.22)continue;
+   const at=a.z-side*.026;
+   panel(shade,x-.008,x+.008,at-.006,at+.006,bottom-.16,a.y);
+   if(i%3===0&&a.y>bottom+.43){
+    panel(0x686663,x-.104,x+.104,at-.027,at+.027,bottom+.204,bottom+.382);
+    panel(0xd8d2bc,x-.069,x+.069,at-.03,at+.03,bottom+.243,bottom+.328);
+   }
+  }
+ }
+ // The guard kiosk's existing rounded glazing is a 24-sided ellipse.
+ for(let k=0;k<12;k++){
+  const a=k*Math.PI/6;
+  const x=90.32+1.064*Math.cos(a),z=-47.64+.849*Math.sin(a);
+  panel(0xb8b6af,x-.023,x+.023,z-.023,z+.023,8.593,9.639);
+ }
+ const roof=fixed.part(new CylinderGeometry(.31,1.238,.315,24),0x604e49,90.32,10.139,-47.64);
+ roof.scale.z=.806;
+ for(const y of [8.357,9.58,9.893]){
+  const band=fixed.part(new CylinderGeometry(1.121,1.121,.061,24),0xb0afaa,90.32,y,-47.64);
+  band.scale.z=.81;
+ }
+ const kiosk=.76;
+ panel(0x424647,90.787,91.354,-46.99,-46.895,8.406,9.564).rotation.y=kiosk;
+ sign(91.11,9.438,-46.902,kiosk,.507,.155,'주차장 이용안내',0xffffff,0x20365a);
+ sign(91.11,8.905,-46.902,kiosk,.507,.888,'차단기 앞\n일시 정지\n\n서행 운전\n\n보행자 주의',0x394555,0xd3d9d9);
+ // Carry the low evergreen hedge down the slope and around the booth.
+ for(let i=0;i<37;i++){
+  const x=68.1+i*.55,y=12.63-Math.min(16,x-68)*.146-Math.max(0,x-84)*.111;
+  shrub(x,y,-47.32+.152*Math.cos(i),.78,.533+.089*Math.sin(2*i),.758);
+  shrub(x,y-.11,-48.576+.124*Math.sin(i),.852,.54+.13*Math.cos(i),.741);
+ }
+ const planting=new Mesh(mergeGeometries(shrubs),leaves);
+ planting.name='H2 planter shrub';group.add(planting);
+ fixed.finish();
 }

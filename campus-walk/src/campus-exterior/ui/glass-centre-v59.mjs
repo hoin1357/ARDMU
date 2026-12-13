@@ -82,9 +82,11 @@ export function glassCentre(model){
  const wings=[[45.85,47.38,.12,2.57,-7.10,-6.90],[51.44,51.81,.12,2.57,-7.10,-6.90]];
  const landing=[37.55,42.91,13.785,15.8,-27.22,-27.09];
  const library=[36.85,43.5,.039,2.97,-11.10,-10.86];
- trim(shell('192_192_192'),...wings,[53.87,60.99,.92,2.56,-27.89,-27.76],landing,library);
- trim(shell('108_132_144'),...wings,landing,library);
- trim(shell('72_84_84'),...wings);
+ // V15 00:32. From the cafe seats the whole south window overlooks the lawn.
+ const cafe=[22.35,36.31,13.946,15.58,-27.89,-27.68];
+ trim(shell('192_192_192'),...wings,[53.87,60.99,.92,2.56,-27.89,-27.76],landing,library,cafe);
+ trim(shell('108_132_144'),...wings,landing,library,cafe);
+ trim(shell('72_84_84'),...wings,cafe);
  trim(shell('84_108_108'),[14.65,33.11,.92,2.56,1.26,1.355]);
  centreFittings(model);
 }
