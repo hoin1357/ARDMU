@@ -42,9 +42,10 @@ void elevation(inout vec3 hit, vec3 p, vec3 r, vec4 span, float height){
  float den=dot(n,r.xz);
  if(abs(den)<.001)return;
  float t=dot(n,span.xy-p.xz)/den;
+ if(t<=1.4||t>=hit.x)return;
  vec3 q=p+r*t;
  float a=dot(q.xz-span.xy,axis)/dot(axis,axis);
- if(t>1.4&&t<hit.x&&q.y<height&&q.y>0.&&a>0.&&a<1.)
+ if(q.y<height&&q.y>0.&&a>0.&&a<1.)
   hit=vec3(t,a*length(axis),height-q.y);
 }
 vec3 reflectedCampus(vec3 p,vec3 r,vec3 sky){
@@ -88,7 +89,8 @@ const finish=`
   reflected.y+=(rnd.x-.5)*.008+(uv.y-.5)*.006;
   // Louvres and ceiling are offset from the window, not painted on the glass.
   float blindY=xy.y+.1*slope.y;
-  float shade=smoothstep(-pixel,pixel,blindY-(rnd.y*1.45-.15)*size.y);
+  float hem=blindY-(rnd.y*1.45-.15)*size.y;
+  float shade=smoothstep(-pixel,pixel,hem);
   float slat=sin(blindY*152.)*.055*(1.-smoothstep(.012,.048,pixel));
   float depth=(size.y-xy.y+.21)/max(.01,slope.y);
   vec2 grid=abs(fract(vec2((centre+xy.x-size.x*.5+slope.x*depth)/2.8,depth/2.3))-.5);
@@ -100,6 +102,18 @@ const finish=`
   room+=vec3(.40,.45,.40)*lamp*step(.55,rnd.x);
   vec3 blind=vec3(.105,.17,.16)*(.62+.53*rnd.x+slat+.73*h2);
   room=mix(room,blind,shade);
+  // P23, P26–29. The reveal shifts with the observer. Keep the existing
+  // glass at the front and place the jamb, sill and blind rail behind it.
+  if(p.x> -168.&&p.x<116.&&p.z> -193.&&p.z<0.&&(p.z< -20.||p.x> -3.)&&(p.z> -122.||p.x< -67.)){
+   vec2 inset=xy+.092*slope;
+   vec2 sides=min(inset,size-inset);
+   float revealDepth=min(sides.x,sides.y);
+   float inner=smoothstep(-pixel,pixel,revealDepth);
+   float rail=1.-smoothstep(.009,.018+pixel,abs(hem));
+   room*=vec3(.89,.84,.89)*(1.-.39*rail*min(1.,.036/pixel));
+   vec3 lining=mix(vec3(.018,.026,.026),vec3(.115,.138,.139),step(inset.y,0.));
+   room=mix(lining,room,inner);
+  }
   room=mix(room,vec3(.023,.029,.039),spandrel*.96);
   float reveal=smoothstep(.0,.18,edge.x)*smoothstep(.0,.24,size.y-xy.y);
   room*=.48+.52*reveal;

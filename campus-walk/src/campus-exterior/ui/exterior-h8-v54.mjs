@@ -72,8 +72,8 @@ export function fitHall8(model,{box,cut,group,block,surface}){
  // P61 and P68. Extend the existing high canopy to the edge of the
  // third-floor balcony. Put its steel posts on the two railing lines.
  const steel=0x7f8991;
- part('porch canopy',0xa8a8a8,-3.77,-.315,16.02,16.676,.258,3.72);
- part('porch canopy',0xa8a8a8,-.315,1.81,16.016,16.678,1.495,3.72);
+ part('porch canopy',0xa8a8a8,-3.77,-.26,16.02,16.676,.254,3.72);
+ part('porch canopy',0xa8a8a8,-.26,1.81,16.016,16.678,1.495,3.72);
  for(const [x,z] of [[-3.09,.65],[1.54,1.848]]){
   for(const w of [z-.13,z+.11])part('canopy flange',steel,x-.114,x+.114,7.86,16.025,w,w+.02);
   part('canopy post',steel,x-.012,x+.012,7.86,16.025,z-.11,z+.11);
@@ -83,11 +83,12 @@ export function fitHall8(model,{box,cut,group,block,surface}){
  post.name='H8 turn column';post.position.set(cx,7.78,cz);group.add(post);
  // Form ties on the exposed concrete and the landing joints are the
  // repeating scale references in P63 and V12 41–43 s.
- const mark=new CircleGeometry(.016,8),ink=new MeshStandardMaterial({color:0x77796f});
+ const fittings=details(model,null,[x0,0,z0,13]);
+ fittings.group.name='H8 west landings';
+ const mark=new CircleGeometry(.016,8);
  function tie(x,y,z,side=false){
-  const [a,b]=h8StairWorld(x,-z),face=new Mesh(mark,ink);
-  face.name='H8 form tie';face.position.set(a,y,b);
-  face.rotation.y=yaw-(side?Math.PI/2:0);group.add(face);
+  const face=fittings.part(mark.clone(),0x77796f,x,y,z);
+  if(side)face.rotation.y=-Math.PI/2;
  }
  for(let y=3.71;y<10.29;y+=.48){
   for(let x=1.93;x<7.63;x+=.60)tie(x,y,.078);
@@ -103,8 +104,7 @@ export function fitHall8(model,{box,cut,group,block,surface}){
  // The old wall is present in both the masonry and concrete batches.
  for(const id of ['108_108_96','132_132_120'])
   crop(shell.getObjectByName('exterior_'+id+'@1'),[1.63,3.22,4.32,8.25,7.32,4.67]);
- const fittings=details(model,null,[x0,0,z0,13]);
- fittings.group.name='H8 west landings';
+ fieldElevation(fittings.box,tie);
  condenserBay(part,fittings);
  landingSigns(model,fittings,part);
  fittings.finish();
@@ -195,6 +195,63 @@ export function fitHall8(model,{box,cut,group,block,surface}){
   shrub(x,y+.22,-5.61,2.05,1.12,1.63);
   const [a,b]=h8StairWorld(x,5.61);
   block(a-.1,a+.1,b-.1,b+.1,12,13);
+ }
+}
+
+// P61, P67–68. Folded aluminium fins project beyond the dark gaskets.
+// The service wing and entrance roof are skewed relative to the stair.
+function fieldElevation(box,tie){
+ const shadow=0x50595c,zinc=0xb4b9b8,edge=0x848e91;
+ for(const [y,Y] of [[3.65,6.69],[7.89,10.55]]){
+  box(shadow,-23.66,-1.81,-4.79,-4.55,Y-.065,Y+.01);
+  box(edge,-23.66,-1.81,-4.76,-4.48,y-.066,y+.014);
+  box(zinc,-23.66,-1.81,-4.51,-4.465,y-.079,y-.043);
+  for(let i=0;i<=18;i++){
+   const x=-23.625+i*1.2105,z=-4.529-i*.0018;
+   box(0x626d72,x-.047,x+.047,z-.195,z+.064,y+.015,Y-.03);
+   box(zinc,x-.034,x+.034,z+.058,z+.082,y+.02,Y-.036);
+  }
+ }
+ for(const y of [2.88,3.37,6.97,7.51]){
+  for(let x=-23.05;x<-3.4;x+=1.21)tie(x,y,y<3.4?-4.69:-4.675);
+ }
+ box(shadow,-23.45,-2.45,-4.96,-4.71,2.604,2.656);
+ for(const x of [-18.19,-11.93,-4.44])
+  box(0x91928b,x-.25,x+.25,-5.02,-4.67,-.735,-.572);
+ // Continuous drip and flashed parapet across the change of grid.
+ function run(x,z,X,Z,y,Y,depth,color){
+  const mid=(x+X)/2,r=Math.hypot(X-x,Z-z)/2;
+  box(color,mid-r,mid+r,(z+Z-depth)/2,(z+Z+depth)/2,y,Y).rotation.y=Math.atan2(z-Z,X-x);
+ }
+ for(const [y,Y] of [[2.972,3.884],[6.924,7.956],[10.572,11.204]]){
+  run(-41.18,-4.22,-24.03,-4.59,y-.035,y+.004,.095,shadow);
+  run(-41.18,-4.25,-24.03,-4.62,Y-.04,Y+.025,.21,zinc);
+ }
+ run(-41.18,-4.5,-24.03,-4.87,12.135,12.207,.31,edge);
+ box(edge,-24.03,-2.57,-5.02,-4.61,12.14,12.207);
+ // P58 and P68. Panelled soffit, narrow drip reveal and folded coping
+ // around the high stair canopy and adjoining field-side entrance.
+ for(const [x,z,X,Z] of [[-3.77,-4.85,-3.77,3.72],[-3.77,3.72,1.81,3.72],
+  [1.81,3.72,1.81,1.54],[1.81,1.54,16.79,1.275],[16.79,1.275,16.47,-9.44],
+  [16.47,-9.44,-.59,-9.146],[-.59,-9.146,-.47,-4.855],[-.47,-4.855,-3.77,-4.855]]){
+  run(x,z,X,Z,16.001,16.063,.075,shadow);
+  run(x,z,X,Z,16.63,16.72,.132,edge);
+  const count=Math.round(Math.hypot(X-x,Z-z)/1.42);
+  for(let i=1;i<count;i++){
+   const a=x+(X-x)*i/count,b=z+(Z-z)*i/count;
+   box(0x757e82,a-.012,a+.012,b-.012,b+.012,16.063,16.631);
+  }
+ }
+ box(0x686e73,-3.75,-.29,-4.84,3.7,15.989,16.023);
+ box(0x686e73,-.29,1.79,1.52,3.7,15.989,16.023);
+ for(let i=1;i<6;i++){
+  const z=3.72-i*1.43;
+  box(shadow,-3.75,i===1?1.79:-.29,z-.008,z+.008,15.983,15.99);
+ }
+ for(const x of [-2.38,-.98,.42])box(shadow,x-.008,x+.008,x>0?1.53:-4.84,3.7,15.982,15.99);
+ for(const [x,z] of [[-3.09,.65],[1.54,1.848]]){
+  box(edge,x-.185,x+.185,z-.187,z+.187,7.88,7.944);
+  box(edge,x-.173,x+.173,z-.178,z+.178,15.89,16.012);
  }
 }
 

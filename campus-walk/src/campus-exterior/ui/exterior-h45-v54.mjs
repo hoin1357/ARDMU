@@ -20,20 +20,47 @@ function liftCorner(model,{cut,box}){
  box('4H lift side bar',metal,-58.565,-58.525,14.07,14.11,-89.30,-86.415);
 }
 
+// Plaza side. The entry and stair bays interrupt the regular window grid.
+function plazaFront(exterior,{box}){
+ const metal=exterior.getObjectByName('exterior_192_192_180@1').material;
+ const rows=[[13.224,14.824],[16.424,18.056],[19.912,21.632],[23.576,25.336],[27.112,28.88]];
+ rows.forEach(([y,top],floor)=>{
+  for(let i=0;i<10;i++){
+   if((!floor&&i>=3&&i<=6)||(floor===1&&(i===5||i===6)))continue;
+   const z=-31-i*3.77;
+   box('4H folded sill',metal,-46.41,-46.203,y-.042,y+.018,z-1.385,z+1.385);
+   box('4H recessed header',0x405354,-46.394,-46.302,top-.045,top-.012,z-1.344,z+1.344);
+  }
+ });
+ // P01 shows suspended fins below the soffit. Leave the downlights clear.
+ const lights=[-49.86,-51.196,-53.564,-53.788];
+ for(let i=0;i<47;i++){
+  const z=-49.02-.158*i;
+  if(lights.some(light=>Math.abs(z-light)<.079))continue;
+  box('4H canopy fin',metal,-46.217,-43.49,15.368,15.489,z-.012,z+.012);
+ }
+}
+
 // V31 1:46 front-on and P08 from the side. The fascia ends over the
 // two piers. Keep the recessed lights fixed and centre the raised type
 // separately so narrowing the overhang doesn't squeeze the lettering.
-function entranceCanopy(exterior,angle){
+function alignBrickFront(exterior,angle){
  const frame=new Matrix4().makeRotationY(-angle).setPosition(-41.32,12.827,-94.51);
  const inverse=frame.clone().invert(),p=new Vector3();
- for(const id of ['132_144_144','108_108_96','84_96_96','96_96_96','228_228_216']){
+ for(const id of ['132_144_144','108_108_96','84_96_96','96_96_96','228_228_216','168_180_180']){
   const o=exterior.getObjectByName('exterior_'+id+'@1');
   const local=inverse.clone().multiply(o.matrixWorld),world=local.clone().invert();
   const pos=o.geometry.attributes.position;
   for(let i=0;i<pos.count;i++){
    p.fromBufferAttribute(pos,i).applyMatrix4(local);
-   if(p.x< -3.54||p.x>3.52||p.z<-.20||p.z>1.49||p.y<2.99||p.y>3.52)continue;
-   if(id==='228_228_216'){
+   if(id==='168_180_180'){
+    // V23 shows the vents below the fixed glazing. Lower just the two
+    // rows of existing transoms, leaving the surrounding frames intact.
+    if(p.x< -19.4||p.x> -2.31||p.z<-.115||p.z>-.099)continue;
+    if(Math.abs(p.y-6.039)>.032&&Math.abs(p.y-9.975)>.032)continue;
+    p.y-=.77;
+   }else if(p.x< -3.54||p.x>3.52||p.z<-.20||p.z>1.49||p.y<2.99||p.y>3.52)continue;
+   else if(id==='228_228_216'){
     if(p.z<1.46)continue;
     p.x=p.x*1.34-.33;
     p.y=3.365+(p.y-3.287)*1.34;
@@ -50,12 +77,26 @@ function entranceCanopy(exterior,angle){
 // P08 and V23. Survey axes run along the diagonal brick front and outward.
 function brickEntry(exterior,{box,cut,block,surface}){
  const angle=Math.atan2(5.64,24.984),c=Math.cos(angle),s=Math.sin(angle);
- entranceCanopy(exterior,angle);
+ alignBrickFront(exterior,angle);
  const material=exterior.getObjectByName('Hall 5 · observed red-brown brick faces')?.material;
  function part(name,color,x,X,y,Y,z,Z){
   const u=(x+X)/2,v=(z+Z)/2,dx=-41.32+(c-1)*u-s*v,dz=-94.51+s*u+(c-1)*v;
   return box(name,color,x+dx,X+dx,y,Y,z+dz,Z+dz,-angle);
  }
+ const aluminum=exterior.getObjectByName('exterior_168_180_180@1').material;
+ const bays=[[-19.382,-18.029],[-17.078,-15.723],[-14.698,-13.346],[-12.205,-10.714],
+  [-9.491,-7.999],[-6.753,-5.251],[-3.832,-2.339]];
+ for(const [x,X] of bays){
+  const mid=(x+X)/2;
+  for(const [y,rail,head] of [[17.626,18.068,19.478],[21.578,22.004,23.406]]){
+   part('5H sliding vent stile',aluminum,mid-.025,mid+.025,y-.008,rail+.028,-.123,-.076);
+   part('5H sill flashing',aluminum,x-.086,X+.086,y-.10,y-.05,-.169,-.015);
+   part('5H lintel reveal',0x405354,x-.069,X+.069,head-.054,head,-.154,-.063);
+  }
+ }
+ // Fold the upper edge over the existing horizontal panel joint.
+ part('5H fascia cap',aluminum,-3.12,2.43,16.515,16.557,-.16,1.469);
+ part('5H fascia return',0x405354,2.397,2.417,16.164,16.187,-.157,1.448);
  // Use the same brick pitch on the returns and the central window pier.
  for(const [a,b,top,depth] of [[-3.05,-2.22,15.84,.39],[1.61,2.35,15.84,.39],[-11.92,-10.86,15.46,.062]]){
   const pier=part('5H brick return',material??0x885444,a,b,12.68,top,-.18,depth);
@@ -87,5 +128,6 @@ export function fitHall45(model,tools){
  const exterior=model.getObjectByName('DMU_EXTERIOR');
  fitHall4Doors(model,tools);
  liftCorner(model,tools);
+ plazaFront(exterior,tools);
  brickEntry(exterior,tools);
 }

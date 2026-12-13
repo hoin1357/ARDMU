@@ -92,23 +92,32 @@ void shadeWall(inout vec3 tint,inout vec3 viewNormal,inout float rough,inout flo
  bool granite=k==1||ramp;
  bool coated=k==4||k==5||k==7||k==9||(k==8&&hall3)||(k==3&&hall5);
  bool stone=k==3&&!hall8&&!hall5;
- // P08, P13 and P29: a finer exposed aggregate, occasional dark mica,
- // pale quartz and narrow rain trails. Different scales avoid repeated stains.
- vec4 fine=texture2D(masonryGrain,uv*1.64)-.5;
- vec4 grains=texture2D(masonryGrain,mat2(.42,.25,-.25,.42)*uv)-.5;
- vec4 flecks=texture2D(masonryGrain,mat2(.054,-.029,.029,.054)*uv)-.5;
- vec4 wash=texture2D(masonryGrain,uv*vec2(.114,.0033))-.5;
- float streak=max(0.,wash.r+.5*wash.g-.07);
- float patina=flecks.b*.11+flecks.r*.065-streak*(hall8?.27:.14);
+ // Brushed aluminium jambs keep a satin finish. Their narrow faces
+ // need neither stone relief nor the four wall texture lookups.
+ if(k==6){rough=.38;metal=.55;return;}
+ // P08, P13, P23, P29. Read the fine aggregate only while it resolves.
+ // Slow changes in firing colour, runoff and mineral patches remain at
+ // street distance. Offset the vertical wash to break up repeated bands.
+ vec4 clouds=texture2D(masonryGrain,mat2(.003,.0017,-.0017,.003)*uv)-.5;
+ vec4 flecks=texture2D(masonryGrain,mat2(.036,-.019,.019,.036)*uv)-.5;
+ vec4 wash=texture2D(masonryGrain,uv*vec2(.032,.0017)+clouds.rg*.002)-.5;
+ vec4 fine=vec4(0.),grains=vec4(0.);
+ if(pixel<.033){
+  grains=texture2D(masonryGrain,mat2(.42,.25,-.25,.42)*uv)-.5;
+  if(pixel<.011)fine=texture2D(masonryGrain,uv*1.64)-.5;
+ }
+ float streak=max(0.,wash.r+.37*wash.g-.086);
+ float patina=clouds.g*.11+flecks.b*.12+flecks.r*.055-streak*(hall8?.32:.17);
  float grain=.55*fine.r+.35*grains.r+.1*flecks.g;
  vec2 slope=vec2(0.);
- rough=granite?.59:brick?.81:coated?.44:k==6?.39:.78;
- metal=k==6?.56:coated?.20:.015;
+ rough=granite?.57:brick?.82:coated?.43:.78;
+ metal=coated?.20:.015;
  if(granite||stone){
-  tint*=1.+patina+.58*grain+.30*smoothstep(.22,.4,grains.g)-.49*smoothstep(.23,.44,grains.b);
+  if(granite)tint*=vec3(1.015,1.047,1.045);
+  tint*=1.+patina+.58*grain+.36*smoothstep(.22,.4,grains.g)-.54*smoothstep(.23,.44,grains.b);
   tint+=vec3(.028,.008,-.021)*grains.r;
- }else if(k==6||coated){
-  tint*=1.+.57*patina+.058*fine.r-.077*streak;
+ }else if(coated){
+  tint*=1.+.68*patina+.058*fine.r-.095*streak;
  }else{
   tint*=1.+patina+.30*grain-.22*smoothstep(.29,.46,grains.b);
  }
@@ -121,16 +130,19 @@ void shadeWall(inout vec3 tint,inout vec3 viewNormal,inout float rough,inout flo
   if(brick)course.x+=.5*mod(floor(course.y),2.);
   vec2 side=fract(course)-.5;
   vec2 edge=(.5-abs(side))*pitch;
-  float halfWidth=brick?.0046:ramp?.014:.0041;
-  vec2 seam=clamp((halfWidth+.5*footprint-edge)/footprint,0.,1.)*min(vec2(1.),2.*halfWidth/footprint);
-  float nearFace=1.-smoothstep(.16,.60,max(footprint.x/pitch.x,footprint.y/pitch.y));
+  float halfWidth=brick?.005:ramp?.014:.0041;
+  // Exact subpixel coverage of a straight joint. Applying a second
+  // width fade made the mortar disappear a few metres from the wall.
+  vec2 seam=clamp((halfWidth+.5*footprint-edge)/footprint,vec2(0.),min(vec2(1.),2.*halfWidth/footprint));
+  float nearFace=1.-smoothstep(.24,.81,max(footprint.x/pitch.x,footprint.y/pitch.y));
   float joint=max(seam.x,seam.y)*nearFace;
   vec2 variation=textureLod(masonryGrain,(floor(course)+.5)/256.,0.).rg-.5;
-  tint*=1.+variation.x*(brick?.44:.087)*nearFace;
+  tint*=1.+variation.x*(brick?.56:.12)*nearFace;
   if(brick){
-   tint*=vec3(1.,.94,.90)+vec3(.19,.065,-.063)*variation.y*nearFace;
-   tint*=1.-.26*smoothstep(.30,.48,variation.y)*nearFace;
-   tint=mix(tint,vec3(.38,.329,.27)*(1.+.22*grain),joint*.92);
+   // P08/P23 show brown fired clay with a pale sand-cement bed.
+   tint*=vec3(.78,.89,.87)+vec3(.25,.081,-.073)*variation.y*nearFace;
+   tint*=1.-.33*smoothstep(.27,.48,variation.y)*nearFace;
+   tint=mix(tint,vec3(.34,.305,.264)*(1.+.24*grain),mix(.143,joint,nearFace)*.91);
   }else tint*=1.-joint*(stone?.47:.65);
   // Fine relief fades to a filtered line before it falls below a pixel.
   vec2 bevel=1.-smoothstep(vec2(.0002),vec2(.0045),abs(edge-halfWidth));
@@ -158,7 +170,7 @@ void shadeWall(inout vec3 tint,inout vec3 viewNormal,inout float rough,inout flo
   tint*=1.-wet*(.23+wash.r*.13);
   rough-=wet*.125;
  }
- slope+=(fine.gb+.48*grains.gb)*(granite?.24:brick?.21:coated||k==6?.024:.13);
+ slope+=(fine.gb+.48*grains.gb)*(granite?.24:brick?.21:coated?.024:.13);
  viewNormal=normalize(viewNormal+mat3(viewMatrix)*(tangent*slope.x+vec3(0.,slope.y,0.)));
  rough=clamp(rough+.13*grains.b+.09*flecks.r,.23,.98);
 }

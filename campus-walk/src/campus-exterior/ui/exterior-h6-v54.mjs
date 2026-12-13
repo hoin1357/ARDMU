@@ -1,7 +1,51 @@
-import {Matrix4,Mesh} from 'three';
+import {BoxGeometry,Color,InstancedMesh,Matrix4,Mesh,MeshStandardMaterial} from 'three';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 import {fitH6Entrance} from './h6-entry-v57.mjs';
 import {fitRearLane} from './rear-lane-v66.mjs';
+
+// 16:11:20. The sun blades sit on projecting brackets. Give each bank a
+// folded edge and a shadowed underside, leaving the spaces between slats.
+function windowProfiles(model,local){
+ const parts=[];
+ function box(color,x,X,z,Z,y,Y){
+  parts.push([color,(x+X)/2,(y+Y)/2,(z+Z)/2,X-x,Y-y,Z-z]);
+ }
+ for(let i=0;i<15;i++){
+  const u=-89.13+6.012*i;
+  for(let j=0;j<5;j++){
+   const y=3.524+j*3.832;
+   box(0x686d6e,u,u+4.64,10.626,10.716,y-.066,y+.036);
+   box(0xb9b8af,u,u+4.64,10.665,10.734,y+.033,y+.061);
+   for(const a of [u+.064,u+2.32,u+4.576])
+    box(0x858989,a-.028,a+.028,10.13,10.73,y-.124,y-.044);
+   if(i!==2||j!==0){
+    box(0x485053,u+.04,u+4.6,10.067,10.24,y-3.37,y-3.307);
+    box(0x929b9d,u+.04,u+4.6,10.22,10.26,y-3.34,y-3.295);
+   }
+  }
+ }
+ // P33. The rear projecting fins have bright folded edges. The stair
+ // cores interrupt the regular rhythm at each end of the long wall.
+ for(const center of [-85.874,-80.024,-62.261,-56.341,-50.489,-44.643,-38.798,-32.944,-26.95,-9.332,-3.411]){
+  const step=center===-62.261||center===-9.332?1.207:1.17;
+  for(const u of [center-step,center,center+step]){
+   const v=-8.12+.00364*u;
+   for(let j=0;j<5;j++)
+    box(0x858b8c,u-.087,u+.087,v-.036,v+.042,.177+3.76*j,3.546+3.76*j);
+  }
+ }
+ const mesh=new InstancedMesh(new BoxGeometry(),new MeshStandardMaterial({roughness:.54,metalness:.18}),parts.length);
+ const matrix=new Matrix4(),tint=new Color();
+ parts.forEach(([color,x,y,z,w,h,d],i)=>{
+  mesh.setMatrixAt(i,matrix.makeScale(w,h,d).setPosition(x,y,z));
+  mesh.setColorAt(i,tint.setHex(color));
+ });
+ mesh.name='H6 aluminium window profiles';
+ mesh.matrix.copy(local).multiply(model.matrixWorld).invert();
+ mesh.matrixAutoUpdate=false;
+ mesh.receiveShadow=true;
+ model.add(mesh);
+}
 
 // Same local frame as the 6h-1f doors in survey-fit-v49. The rear lightwell
 // runs along -Z and the basketball court is on the +Z side.
@@ -11,6 +55,7 @@ export function fitHall6(model,tools){
  const floor=model.getObjectByName('DMU_FLOOR_6h-1f');
  const yaw=-12.787*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw);
  const local=new Matrix4().makeRotationY(-yaw).multiply(new Matrix4().makeTranslation(69.623,-12.73,104.911));
+ windowProfiles(model,local);
  const world=(u,v)=>[-69.623+c*u+s*v,-104.911-s*u+c*v];
  const pairs=[];
  function panel(name,color,u,U,h,H,v,V){

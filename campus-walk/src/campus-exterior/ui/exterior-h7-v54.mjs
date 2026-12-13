@@ -210,6 +210,29 @@ function frontage(box,block){
   box(color,x+d,x+D,z,Z,y,Y).rotation.y=.0278;
  }
  const steel=0x555459,trim=0x3a383b;
+ // P41, P44. Recessed frames in the patched render, a lighter lintel
+ // over the grilled brick-storey windows and a deeper third-floor rail.
+ const windows=[[26.012,27.516,1.646],[29.604,31.756,1.752],
+                [33.78,35.156,1.646],[37.516,38.9,1.646]];
+ for(let i=0;i<8;i++){
+  const z=-183.916+4.498*i;
+  for(const [y,Y,r] of windows){
+   if(i===0&&y===26.012)continue; // Shutter transom below.
+   for(const edge of [z-r,z+r])
+    part(0x646865,edge-.034,edge+.034,.035,.143,y,Y);
+   part(0x464d4c,z-r-.04,z+r+.04,.04,.15,Y-.048,Y+.018);
+   part(0x989c96,z-r-.06,z+r+.06,.045,.195,y-.046,y+.025);
+   part(0x6e716b,z-r-.045,z+r+.045,.04,.169,y-.087,y-.045);
+   if(y===26.012)part(0xd4cebf,z-r-.09,z+r+.09,.028,.153,Y+.015,Y+.188);
+  }
+  for(const edge of [z-1.7,z+1.7])
+   part(0x474e50,edge-.034,edge+.034,.127,.232,29.685,30.473);
+  for(const y of [29.78,30.12,30.444])
+   part(0x394549,z-1.755,z+1.755,.157,.237,y-.026,y+.026);
+  part(0x929896,z-1.755,z+1.755,.168,.241,30.467,30.486);
+ }
+ part(0x8d837a,-186.16,-150.2,.018,.139,28.905,28.965);
+ part(0xc8bfb0,-186.16,-150.2,.021,.158,28.96,29.02);
  part(0x25272c,-185.82,-182.03,.03,.21,21.58,27.54);
  part(steel,-185.6,-182.25,.208,.24,21.8,25.12);
  for(let i=1;i<8;i++){

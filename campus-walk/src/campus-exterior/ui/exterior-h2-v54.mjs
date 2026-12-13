@@ -3,6 +3,46 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {parkedCar} from './seoul-cars.mjs';
 import {details} from './detail-kit-v58.mjs';
 
+// P23 / P90. Work along each face's own baseline. The wing on the
+// right of the court is skewed, and its short stair windows only occur
+// in the upper course. Give the flat sashes a recess and a projecting sill.
+function courtyardWindows(panel){
+ function wing(x,z,X,Z,divisions,bays){
+  const length=Math.hypot(X-x,Z-z),dx=(X-x)/length,dz=(Z-z)/length;
+  const yaw=-Math.atan2(dz,dx),side=dz>dx;
+  function strip(color,u,U,y,Y,back,front){
+   const c=(u+U)/2,d=(back+front)/2,w=(U-u)/2,h=(front-back)/2;
+   const a=x+c*dx-d*dz,b=z+c*dz+d*dx;
+   panel(color,a-w,a+w,b-h,b+h,y,Y).rotation.y=yaw;
+  }
+  // Aluminium pressure caps and the folded flashing under the curtain wall.
+  for(const y of [20.902,25.998])strip(0xb5bab7,-.053,length+.053,y,y+.08,-.055,.11);
+  strip(0x444947,-.045,length+.045,20.824,20.902,-.13,.076);
+  for(const u of [0,length])strip(0xa9b1b1,u-.042,u+.042,20.982,25.998,-.19,.09);
+  for(let i=1;i<divisions;i++){
+   const u=length*i/divisions;
+   strip(0xa9b1b1,u-.028,u+.028,20.982,25.998,-.02,.077);
+  }
+  // The masonry glazing is set back from the upper aluminium grid.
+  const d=-.143;
+  for(const [start,end,upperOnly] of bays){
+   const u=side?(start-z)/dz:(start-x)/dx,U=side?(end-z)/dz:(end-x)/dx;
+   for(const y of [11.834,15.37,side?18.962:18.906]){
+    if(y<18&&(upperOnly||U-u<1.1))continue;
+    const Y=y+(y>18?1.8:side?1.856:1.92);
+    strip(0x434746,u-.056,U+.056,Y-.008,Y+.054,d-.04,d+.08);
+    for(const a of [u-.055,U-.004])strip(0x535957,a,a+.059,y,Y,d-.043,d+.069);
+    strip(0x92928b,u-.101,U+.101,y-.066,y+.008,d-.046,d+.17);
+   }
+  }
+ }
+ wing(67.43,-84.32,96.278,-84.12,27,[[67.896,70.056,true],[70.984,73.376],[74.248,76.64],
+  [77.512,79.784],[80.6,82.936],[83.92,86.192],[87.008,89.4],[90.272,92.664],[93.656,95.808]]);
+ wing(97.822,-83.24,104.502,-49.664,31,[[-83.74,-82.916],[-82.028,-81.252],[-80.364,-79.548],
+  [-78.716,-77.892],[-77.06,-76.292],[-75.228,-72.956],[-71.95,-69.64],[-68.724,-66.364],
+  [-65.476,-63.116],[-62.2,-59.804],[-59.008,-56.584],[-55.668,-53.364],[-52.476,-50.172]]);
+}
+
 // P23–25, P90–91 and R24. The exterior is batched by material. Work on
 // the original vertices so neither the landing nor the booth is duplicated.
 export function fitHall2(model,{box,block,group,cut,surface}){
@@ -332,6 +372,7 @@ export function fitHall2(model,{box,block,group,cut,surface}){
  for(const id of ['48_48_48','168_180_180','72_96_96','144_60_72'])
   cut(part(id),[83.35,10.05,-73.01,85.36,11.74,-68.52]);
  const fixed=details(model,null),panel=fixed.box,{sign}=fixed,east=Math.PI/2;
+ courtyardWindows(panel);
  const cars=[];
  for(const [x,y,z,suv,paint] of [[81.02,10.127,-71.43,true,0x343640],[84.35,10.078,-70.91,false,0x262933]]){
   for(const g of parkedCar(suv,paint))

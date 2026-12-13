@@ -12,7 +12,7 @@ import {roomMasks,restoreEntranceGlass,restoreFloorFinishes} from './interior-ph
 import {bindCampusEntries} from './campus-entries-v48.mjs';
 import {fitCampusJoins} from './campus-joins-v48.mjs';
 import {fitSurvey} from './survey-fit-v49.mjs';
-import {fitExterior} from './exterior-fit-v54.mjs';
+import {batchPaint,fitExterior} from './exterior-fit-v54.mjs';
 import {restoreHall6Rear} from './hall6-rear-v40.mjs';
 import {restorePlazaModel} from './hq4-plaza-v40.mjs';
 import {restoreH3OperableGlass} from './h3-operable-glass-v43.mjs';
@@ -96,6 +96,30 @@ const domeBounds=new Box3(),domePoint=new Vector3();
 for(const p of roofLayout.dome||[])if(validVec(p))domeBounds.expandByPoint(domePoint.fromArray(p));
 if(!domeBounds.isEmpty())domeBounds.min.y=Math.min(0,domeBounds.min.y);
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
+// Survey faces are packed in construction order. Trim only uninterrupted
+// runs beyond the frustum, keeping a single indexed draw per material.
+// Restore the full range for reflections, shadows and picking.
+function clipExteriorRuns(o,g){
+ if(!g.index||o.material.transparent||Array.isArray(o.material)||
+    Object.hasOwn(o,'onBeforeRender')||Object.hasOwn(o,'onAfterRender'))return;
+ const {start,count}=g.drawRange,end=Math.min(start+count,g.index.count);
+ if(end-start<6000)return;
+ const step=128*3,boxes=[],p=new Vector3(),positions=g.attributes.position;
+ for(let k=start;k<end;k+=step){
+  const b=new Box3(),stop=Math.min(end,k+step);
+  for(let i=k;i<stop;i++)b.expandByPoint(p.fromBufferAttribute(positions,g.index.getX(i)));
+  boxes.push(b.applyMatrix4(o.matrixWorld));
+ }
+ o.onBeforeRender=(_renderer,_scene,camera)=>{
+  if(camera!==cam)return;
+  let first=0,last=boxes.length;
+  while(first<last&&!drawFrustum.intersectsBox(boxes[first]))first++;
+  while(first<last&&!drawFrustum.intersectsBox(boxes[last-1]))last--;
+  const begin=Math.min(end,start+first*step);
+  g.setDrawRange(begin,Math.min(end,start+last*step)-begin);
+ };
+ o.onAfterRender=()=>g.setDrawRange(start,count);
+}
 // Fixed walls, counters and ceilings are often long, thin batches. Their
 // bounding spheres extend across other floors. Test their actual extents
 // before submitting them, without changing the walk or flight collision mesh.
@@ -107,11 +131,12 @@ function fixedParts(node,inside){
   const g=o.geometry;
   if(!g.boundingBox)g.computeBoundingBox();
   const bounds=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
+  if(!inside)clipExteriorRuns(o,g);
   let reach=Infinity;
   if(inside&&!o.material.transparent){
    if(!g.boundingSphere)g.computeBoundingSphere();
    const radius=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
-   if(radius<9)reach=(smallGPU?18:25)+radius*4;
+   if(radius<18)reach=(smallGPU?18:25)+radius*2;
   }
   parts.push({layers:o.layers,bounds,reach});
  });
@@ -514,6 +539,7 @@ async function showStructure(){
   const neighborhood=finishNeighborhood(model);
   finishVegetation(model);
   finishGround(model);
+  batchPaint(model);
   finishInteriors(model);
   finishRoomLights(model);
   const setOutdoor=eveningLights(model);
@@ -528,7 +554,10 @@ async function showStructure(){
  // Exterior and fitted floor transforms are fixed. DoorRig updates only the
  // moving pivot/children; Three no longer walks thousands of static matrices.
  scene.updateMatrixWorld(true);scene.matrixWorldAutoUpdate=false;
- if(!canvasFallback)shellParts=fixedParts(model.getObjectByName('DMU_EXTERIOR'),false);
+ if(!canvasFallback)shellParts=[
+  ...fixedParts(model.getObjectByName('DMU_EXTERIOR'),false),
+  ...fixedParts(model.getObjectByName('Exterior survey v54'),false)
+ ];
  model.traverse(o=>{if(o.userData.dmuFloor||o.name.startsWith('DMU_FLOOR_'))floorBoxes.push({
   node:o,box:new Box3().setFromObject(o).expandByScalar(2.5),parts:canvasFallback?null:fixedParts(o,true)
  });});

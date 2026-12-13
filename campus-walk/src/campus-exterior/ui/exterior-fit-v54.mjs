@@ -1,8 +1,9 @@
-import {Mesh} from 'three';
+import {Mesh,MeshStandardMaterial,Uint16BufferAttribute} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createTools} from './exterior-tools-v54.mjs';
 import {fitHall1} from './exterior-h1-v54.mjs';
 import {fitH1Lobby} from './h1-lobby-v56.mjs';
+import {finishCampusRoofs} from './campus-roofs-v78.mjs';
 import {fitH1Fourth} from './h1-fourth.mjs';
 import {fitH1Entrance} from './h1-entrance-v56.mjs';
 import {fitHall2} from './exterior-h2-v54.mjs';
@@ -35,6 +36,45 @@ import {glassOther} from './glass-other-v59.mjs';
 import {fitCentreLifts} from './lift-centre-v59.mjs';
 import {fitWestLifts} from './lift-west-v59.mjs';
 import {fitCuPier} from './h8-pier-v59.mjs';
+
+// Once the named wall cuts, vegetation and material passes have run, the
+// remaining plain painted fittings can share a draw per neighbourhood.
+// Keep the metre-space transforms and the collision index built at bindModel.
+export function batchPaint(model){
+ const group=model.getObjectByName('Exterior survey v54');
+ const paint=new MeshStandardMaterial({roughness:.9,vertexColors:true});
+ const tiles=new Map();
+ for(const o of group.children){
+  if(!o.isMesh||o.isInstancedMesh||o.children.length||!o.visible||o.layers.mask!==1||
+     o.renderOrder||Object.keys(o.userData).length)continue;
+  const g=o.geometry,m=o.material;
+  if(!g.index||!g.attributes.normal||!g.attributes.uv||g.attributes.color||g.drawRange.count!==Infinity||
+     !m.isMeshStandardMaterial||m.roughness!==.9||m.metalness||m.transparent||m.side!==paint.side||
+     m.map||m.normalMap||m.bumpMap||m.emissive.getHex()||m.onBeforeCompile!==paint.onBeforeCompile)continue;
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  const {x,z}=g.boundingSphere.center.clone().applyMatrix4(o.matrix);
+  const key=Math.floor(x/48)+','+Math.floor(z/48);
+  if(!tiles.has(key))tiles.set(key,[]);
+  tiles.get(key).push(o);
+ }
+ for(const [key,items] of tiles){
+  if(items.length<2)continue;
+  const batch=mergeGeometries(items.map(o=>{
+   const g=o.geometry.clone().applyMatrix4(o.matrix);
+   // Linear RGB, 16 bits to preserve dark metals. Plain paint needs no UVs.
+   g.deleteAttribute('uv');
+   const {r,g:green,b}=o.material.color;
+   const rgb=new Uint16BufferAttribute(g.attributes.position.count*3,3,true);
+   for(let i=0;i<rgb.count;i++)rgb.setXYZ(i,r,green,b);
+   g.setAttribute('color',rgb);
+   return g;
+  }));
+  if(!batch)continue;
+  const mesh=new Mesh(batch,paint);
+  mesh.name='Exterior paint · '+key;
+  group.remove(...items);group.add(mesh);
+ }
+}
 
 // Batch fixed fittings only. Existing moving leaves and visibility-controlled
 // floor panels must retain their original transform and visibility flags.
@@ -86,6 +126,7 @@ export function fitExterior(model,webgl){
  model.updateMatrixWorld(true);
  detailH1(model);
  fitH1Fourth(model);
+ finishCampusRoofs(model);
  detailH34(model);
  detailH6(model);
  detailH8(model);

@@ -165,8 +165,57 @@ function fitApproach(model,library,{box,block,cut}){
  block(14.06,36.85,8.42,8.61,-.23,1.6);
 }
 
+// R01/R12/R33/R36 and P27/P29. The library and the two H1 wings have
+// different floor pitches. Follow the existing window and louvre levels.
+function streetElevations(model,{box,group}){
+ const graphite=model.getObjectByName('exterior_72_84_84@1').material;
+ const alloy=model.getObjectByName('exterior_168_180_180@1').material;
+ // Continuous lower reveal, projecting drip sill and folded leading edge
+ // of the sun screen. The plaza side faces -Z.
+ function bay(x,X,z,sill,edge,head){
+  const d=edge<z?-1:1;
+  const s=z+d*.055;
+  box('Recess below glazing',graphite,x,X,sill-.113,sill-.018,s-.071,s+.071);
+  box('Folded sill',alloy,x-.015,X+.015,sill-.04,sill+.008,s-.123,s+.123);
+  if(head){
+   box('Shade fascia',graphite,x-.025,X+.025,head-.072,head+.038,edge-.032,edge+.032);
+   box('Shade cap',alloy,x-.03,X+.03,head+.038,head+.061,edge-.042,edge+.042);
+  }
+ }
+ for(const [sill,head] of [[4.848,7.604],[9.168,11.924],[13.496,16.316],[17.92,20.732],[22.336,25.148]]){
+  bay(7.37,36.578,1.01,sill,1.79,head);
+  if(sill<13)continue;
+  for(const [frame,edge,end] of [[37.018,37.84,.612],[-.654,-1.43,-21.772]]){
+   const start=sill<14&&frame>0?-10.076:-27.524;
+   box('Library return fascia',graphite,edge-.032,edge+.032,head-.072,head+.038,start,end);
+   box('Library return sill',alloy,frame-.155,frame+.155,sill-.04,sill+.008,start,end);
+  }
+ }
+ for(const [sill,head] of [[4.16,6.964],[8.52,11.18],[12.76,15.668],[17.424,22.444]])
+  bay(44.946,75.506,-6.886,sill,-6.17,head);
+ for(const [x,sill,head] of [[83.538,5.472,7.692],[83.538,9.944,12.164],[83.538,14.496,16.836],
+  [75.154,19.208,21.548],[62.874,23.92,26.26],[62.874,28.632,30.972],[62.874,33.352,35.684],[62.874,38.064,40.404]])
+  bay(x,93.482,-19.014,sill,-18.29,head);
+ for(const [sill,head] of [[14.32,0],[18.216,20.86],[22.12,24.756],[26.024,28.652],[29.92,32.556],[33.824,36.46],[37.728,40.364]]){
+  bay(78.45,93.298,-37.182,sill,-37.87,head);
+  for(const [x,X] of [[65.306,67.698],[71.13,73.21],[75.794,76.754]])bay(x,X,-37.182,sill,-37.87,0);
+ }
+ // The two round plaza corner sections are already in the shell.
+ const post=new CylinderGeometry(.168,.168,1,12);
+ for(const [x,z,base,top] of [[93.84,-36.98,12.92,41.81],[93.84,-19.1,3.24,41.81],
+  [75.78,-7.025,3.97,24.68],[44.65,-7.02,3.4,24.68],[36.85,.87,3.545,26.77],
+  [7.17,.87,3.29,26.77],[-.50,-27.81,12.96,26.77],[36.85,-27.81,12.96,26.77]]){
+  const corner=new Mesh(post,graphite);
+  corner.name='Rounded curtain wall corner';corner.scale.y=top-base;
+  corner.position.set(x,(base+top)/2,z);group.add(corner);
+ }
+ for(const [x,z,top] of [[37.01,.87,26.77],[44.49,-7.02,24.68]])
+  box('Entrance stone return',alloy,x-.085,x+.085,3.38,top,z-.42,z+.035);
+}
+
 export function fitHall1(model,tools){
  const {box,cut,block}=tools;
+ streetElevations(model,tools);
  // R01, V02. The old library plan extends over the outdoor tactile path.
  // Stop at the side facade and leave the registered door frame at z=-10.98.
  const library=model.getObjectByName('DMU_FLOOR_lib-1f');

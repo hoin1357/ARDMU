@@ -3,6 +3,34 @@ import {diffuse} from './plaza-paving-photo-v42.mjs';
 import {details} from './detail-kit-v58.mjs';
 import {glaze} from './glass-v59.mjs';
 
+// The terracotta bands stop at the piers, with a narrow folded sill
+// above and a recessed dark return below. Keep the stair bay clear.
+function facadeTrim(model){
+ const {box,finish}=details(model,null);
+ for(const [x,X] of [[-41.026,-32.258],[-31.65,-22.882],[-22.274,-13.506],[-12.898,-4.138],
+  [-3.53,5.238],[13.558,22.326],[22.934,31.702],[32.31,41.078],[41.686,50.454],[51.062,59.822]]){
+  for(const [y,Y] of [[15.04,16.184],[17.952,19.24],[20.96,22.312],[23.944,25.272]]){
+   box(0xb4b5ab,x,X,-67.951,-67.761,Y-.04,Y+.014);
+   box(0x624c42,x,X,-67.943,-67.826,y-.041,y+.007);
+  }
+ }
+ // P13. The two rear office runs and the stair lights are staggered in
+ // height. Leave the projecting lower cladding and its windows intact.
+ function pair(x,X,y,h){
+  const m=(x+X)/2;
+  box(0xa9afae,x-.092,X+.092,-89.461,-89.276,y-.061,y+.015);
+  box(0x525c5f,x-.05,X+.05,-89.378,-89.277,y+h-.014,y+h+.049);
+  box(0x8d989b,m-.029,m+.029,-89.383,-89.302,y+.015,y+h-.014);
+  box(0x788689,x,X,-89.361,-89.299,y+.272,y+.31);
+ }
+ for(const X of [25.744,30.472,35.104,39.744,44.384,48.928,53.472,57.928])
+  for(const y of [17.634,21.178,24.818])pair(X-2.032,X,y,1.128);
+ for(const X of [-37.528,-33.256,-28.616,-24.072,-19.528,-14.896,-10.168,-5.528,-.984,3.656])
+  pair(X-2.032,X,25.362,1.128);
+ for(const X of [9.128,12.76])for(const y of [16.41,19.778,23.226,27.226])pair(X-2.612,X,y,1.032);
+ finish();
+}
+
 // V31 00:01–00:18. The long office fronts continue past the four panes
 // by the lobby. Stop each reveal at the existing door or cross-wall.
 function officeWindows(model,hall,cut){
@@ -40,6 +68,7 @@ export function fitHall3(model,{box,cut,block,surface}){
  const outside=rgb=>shell.getObjectByName('exterior_'+rgb+'@1');
  const hall=model.getObjectByName('DMU_FLOOR_3h-1f');
  officeWindows(model,hall,cut);
+ facadeTrim(model);
  // P15 and V03 00:21. The west cases protruded through the three
  // black wall joints. Keep other rooms' cases in the same source meshes.
  for(const id of ['73_2','74_2','254','255','256','257','258'])
