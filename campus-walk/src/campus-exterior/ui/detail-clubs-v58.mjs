@@ -2,13 +2,16 @@ import {grid} from './survey-fit-v49.mjs';
 import {details,levelUpPoster} from './detail-kit-v58.mjs';
 import {glaze} from './glass-v59.mjs';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
-import {BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Matrix4,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
+import {BoxGeometry,BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const doors=[-35.02,-39.02,-43.02,-47.02,-52.02,-57.02,-61.22,-65.42,-69.62,-74.02];
 
 // The central mint door faces the two leaves of the emergency stair.
 // The grid is registered 70 cm west and 2 cm north of the floor export.
-const clubZ=-52.02,leafName='Door_h4_ccc',tableX=-53.07,tableZ=-50.84;
+const clubZ=-52.02,leafName='Door_h4_ccc',tableX=-52.83;
+const lockerX=-52.53,shelfX=-53.88,storageZ=-54.945;
 export function registerClubRoom(data){
  const floor='4h-6f',f=data.worldNav.floors[floor];
  grid(data,floor,[-f.matrix[12],f.base,-f.matrix[14]],[
@@ -20,9 +23,10 @@ export function registerClubRoom(data){
  }]});
  f.walkBlocks??=[];
  for(const [id,bounds] of [
-  ['table',[tableX-.91,tableZ-.88,tableX+.91,tableZ+.88]],
-  ['cabinet',[-51.24,-53.72,-50.8,-52.74]],
-  ['shelf',[-54.6,-54.94,-52.18,-54.57]]
+  ['table',[tableX-1.2,clubZ-.4,tableX+1.2,clubZ+.4]],
+  ...[-1,1].map(s=>['chairs-'+s,[tableX-1.118,clubZ+s*.62-.236,tableX+1.118,clubZ+s*.62+.236]]),
+  ['lockers',[lockerX,storageZ,lockerX+1.64,storageZ+.464]],
+  ['shelf',[shelfX,storageZ,shelfX+1.28,storageZ+.35]]
  ])f.walkBlocks.push({id:'ccc-'+id,bounds,low:30.35,high:30.57,radius:.22});
 }
 
@@ -53,36 +57,70 @@ function clubDoor(model,floor){
  group.name=leafName;
 }
 
-// Through the printed glass the footage only resolves the storage and
-// table silhouettes. Keep the central aisle clear of the inward door swing.
-function meetingRoom(box,sign){
- const wood=0xb69a79,edge=0x78664f,ink=0x314344;
- box(wood,-54.6,-52.18,-54.94,-54.89,30.47,31.52);
- for(const y of [30.49,30.99,31.49])box(wood,-54.6,-52.18,-54.93,-54.57,y,y+.035);
- for(let i=0;i<5;i++){
-  const x=-54.6+i*.596;
-  box(wood,x,x+.032,-54.93,-54.58,30.48,31.52);
-  if(i===4)break;
-  for(let j=0;j<5+(i%2)*2;j++){
-   const u=x+.055+j*.054,y=i%2?30.525:31.025;
-   box([0x9d5447,ink,0xbdb09b,0x526778][(i+j)%4],u,u+.051,-54.888,-54.641,y,y+.28+(j%3)*.025);
-   box(0xe6e2d5,u+.005,u+.044,-54.641,-54.638,y+.046,y+.088);
+// Facing the right-hand wall, the three prints run from +X to -X.
+// The 1552 x 656 atlas has an 8 px bleed around each unframed sheet.
+function eventPosters(group,box){
+ const map=new TextureLoader().load('ccc-posters.webp');
+ map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const faces=[],height=.88,y=32.06,z=-49.088;
+ let x=-51.28;
+ for(const [u,w] of [[8,480],[504,512],[1032,512]]){
+  const width=height*w/640;
+  const face=new PlaneGeometry(width,height).rotateY(Math.PI).translate(x-width/2,y,z);
+  const uv=face.attributes.uv;
+  for(let j=0;j<uv.count;j++)uv.setXY(j,(u+uv.getX(j)*w)/1552,(8+uv.getY(j)*640)/656);
+  faces.push(face);
+  box(0xe3dfd6,x-width,x,z+.001,z+.009,y-height/2,y+height/2);
+  x-=width+.096;
+ }
+ const art=new Mesh(mergeGeometries(faces),new MeshBasicMaterial({map}));
+ art.name='CCC · 여름수련회 · RE:CHILL · 금식수련회';
+ art.userData.dmuLettering=true;
+ group.add(art);
+}
+
+function meetingRoom(group,box,sign){
+ const white=0xf7f7f4,edge=0xd9dcd9,metal=0x888e90,ink=0x48505a,z=storageZ;
+ // The 16 square doors sit proud of a recessed plinth and thin reveal.
+ const x=lockerX;
+ box(edge,x+.035,x+1.605,z+.01,z+.4,30.45,30.53);
+ box(0x929898,x,x+1.64,z,z+.438,30.53,32.17);
+ box(white,x,x+1.64,z,z+.462,32.17,32.191);
+ box(white,x-.018,x,z,z+.456,30.53,32.19);
+ box(white,x+1.64,x+1.658,z,z+.456,30.53,32.19);
+ for(let row=0;row<4;row++)for(let col=0;col<4;col++){
+  const a=x+col*.41+.003,b=30.533+row*.41;
+  box(white,a,a+.404,z+.437,z+.464,b,b+.404);
+  box(ink,a+.338,a+.38,z+.464,z+.47,b+.167,b+.237);
+  box(metal,a+.346,a+.372,z+.47,z+.477,b+.203,b+.23);
+  for(let k=0;k<3;k++){
+   const y=b+.052+k*.013;
+   box(metal,a+.045,a+.159,z+.464,z+.466,y,y+.005);
   }
  }
- box(edge,-54.22,-52.56,-54.949,-54.905,31.75,32.67);
- box(0xb48d65,-54.19,-52.59,-54.905,-54.894,31.78,32.64);
- for(let i=0;i<4;i++){
-  const x=-54.10+i*.37,y=32.02+(i%2)*.065;
-  box([0xece8dc,0xd4dfdf,0xf3eecd,0xeee8e2][i],x,x+.296,-54.891,-54.885,y,y+.413);
-  box(0x98443c,x+.14,x+.156,-54.885,-54.878,y+.382,y+.399);
-  for(let j=0;j<5;j++)box(j?0xada8a1:ink,x+.032,x+.215+(j%2)*.045,-54.885,-54.882,y+.31-j*.047,y+.325-j*.047);
+ // Two columns, four open tiers. Leave most of each cubby visible.
+ const l=shelfX;
+ box(edge,l,l+1.28,z,z+.016,30.512,32.138);
+ box(edge,l+.024,l+1.256,z,z+.31,30.45,30.51);
+ for(let k=0;k<=4;k++){
+  const y=30.51+k*.4;
+  box(white,l,l+1.28,z,z+.35,y,y+.028);
  }
- sign(-50.853,32.13,-51.53,-Math.PI/2,.71,.285,'CCC',0x384e64);
- box(0x575d5e,-50.90,-50.816,-52.39,-50.69,31.465,31.492);
- for(let i=0;i<3;i++)box([ink,0x944d46,0x576ea2][i],-50.88,-50.853,-51.66+i*.2,-51.5+i*.2,31.494,31.519);
- box(ink,tableX-.28,tableX+.06,tableZ-.42,tableZ+.04,31.207,31.238);
- box(0xf1ebe1,tableX-.269,tableX+.048,tableZ-.408,tableZ+.028,31.238,31.241);
- box(ink,tableX-.252,tableX-.239,tableZ-.29,tableZ-.121,31.242,31.251);
+ for(const a of [l,l+.627,l+1.254])box(white,a,a+.026,z,z+.35,30.538,32.11);
+ for(const [col,row,count] of [[0,0,4],[1,1,6],[0,2,5],[1,3,3]]){
+  for(let i=0;i<count;i++){
+   const a=l+.037+col*.627+i*.049,b=30.538+row*.4;
+   box([0x6c8799,ink,0xb56f5a,0xbab4a0][(row+i)%4],a,a+.046,z+.045,z+.31,b,b+.266+(i%3)*.018);
+   box(0xf1ece3,a+.007,a+.039,z+.31,z+.312,b+.05,b+.096);
+  }
+ }
+ // Existing rear whiteboard, clear of the lockers and chair aisles.
+ box(metal,-50.836,-50.794,clubZ-.87,clubZ+.87,31.45,32.57);
+ box(0xeae9df,-50.841,-50.836,clubZ-.84,clubZ+.84,31.48,32.54);
+ sign(-50.846,32.12,clubZ,-Math.PI/2,.64,.25,'CCC',0x384e64);
+ box(0x575d5e,-50.9,-50.816,clubZ-.85,clubZ+.85,31.465,31.492);
+ for(let i=0;i<3;i++)box([ink,0x944d46,0x576ea2][i],-50.886,-50.853,clubZ-.29+i*.2,clubZ-.13+i*.2,31.492,31.517);
+ eventPosters(group,box);
 }
 
 function trim(mesh,cuts){
@@ -132,28 +170,51 @@ function glazing(floor,group,box){
  // but the exported slabs ran across the openings between the two skins.
  const cuts=doors.filter(z=>z!==clubZ).map(z=>[-58.24,-58.16,30.66,32.457,z-.305,z+.003]);
  trim(node('37_4'),cuts);
- // Facing CCC from the corridor, the solid left wall ends at the next
- // room partition. Remove only this bay's pane and intermediate mullion.
- const leftEnd=clubZ-3;
- trim(node('30_4'),[[-55.62,-55.58,30.52,33.42,leftEnd,clubZ-.49]]);
- cuts.push([-55.65,-55.55,30.44,33.51,leftEnd+.02,clubZ-.54]);
- trim(node('25_4'),cuts);
- const mint=0xa7bfa7,edge=0x789487;
- box(0x777770,-55.675,-55.545,leftEnd,clubZ-.54,30.451,30.563);
- const panes=[[-58.183,-56.54,-55.03],[-58.183,-58.41,-57.50]];
- let end=-33.11;
- for(const z of doors){
-  panes.push([-55.617,z+.89,end]);
-  end=z===clubZ?leftEnd:z-.82;
+ // The partition centres differ from the door midpoints. Facing a room
+ // from the corridor, the right window runs toward +Z on the mint row
+ // and toward -Z on the white row. The bay opposite CCC is the stair.
+ const ends=[-33.02,-37.02,-41.02,-45.02,-49.02,-55.02,-59.02,-63.22,-67.52,-71.82,-76.52];
+ const mint=0xa7bfa7,edge=0x789487,frame=0x515855;
+ const panes=[],westCuts=[],eastCuts=[],pos=[],idx=[];
+ for(const [i,z] of doors.entries()){
+  const lower=ends[i+1],upper=ends[i];
+  panes.push([-55.617,z+.89,upper-.06]);
+  eastCuts.push([-55.62,-55.58,30.52,33.42,lower,z-.49]);
+  cuts.push([-55.65,-55.55,30.44,33.51,lower+.02,z-.54]);
+  box(mint,-55.664,-55.55,lower,z-.48,30.45,33.5);
+  box(0x777770,-55.675,-55.545,lower,z-.54,30.451,30.563);
   box(mint,-55.664,-55.56,z-.48,z+.48,32.69,33.49);
-  for(const [a,b] of [[end,z-.48],[z+.48,z+.89]]){
-   if(a===leftEnd)box(mint,-55.664,-55.55,a,b,30.45,33.5);
-   else box(mint,-55.664,-55.56,a,b,30.51,33.49);
-   const side=a<z?a:b;
-   box(edge,-55.662,-55.554,side-.012,side+.012,30.51,33.49);
+  box(mint,-55.664,-55.56,z+.48,z+.89,30.51,33.49);
+  box(edge,-55.662,-55.554,z+.878,z+.902,30.51,33.49);
+  box(frame,-55.65,-55.55,upper-.078,upper,30.525,33.41);
+  if(z===clubZ)continue;
+  if(z===-57.02){
+   // This white door already has two glazed returns. Close the left one.
+   box(0xedeae3,-58.26,-58.14,z+.475,upper,30.45,33.5);
+   box(0x777770,-58.271,-58.129,z+.52,upper,30.451,30.563);
+   panes.push([-58.183,-58.40,-57.52]);
+   continue;
   }
+  // Keep the recessed fire cabinet on a solid pier.
+  const a=z===-65.42?-66.59:lower+.09,b=z-.54;
+  westCuts.push([-58.28,-58.12,30.45,33.5,a,b]);
+  for(const u of [a,b])box(frame,-58.263,-58.137,u-.023,u+.023,30.45,33.5);
+  box(frame,-58.26,-58.14,a,b,30.45,30.563);
+  box(frame,-58.26,-58.14,a,b,33.41,33.5);
+  const k=pos.length/3;
+  pos.push(-58.2,30.54,a,-58.2,33.42,a,-58.2,33.42,b,-58.2,30.54,b);
+  idx.push(k,k+1,k+2,k,k+2,k+3);
+  panes.push([-58.183,a+.023,b-.023]);
  }
- panes.push([-55.617,-76.415,end]);
+ trim(node('25_4'),cuts);
+ trim(node('30_4'),eastCuts);
+ for(const id of ['27_3','28_4'])trim(node(id),westCuts);
+ // Preserve the shared skylight glass indices used by the lift fit.
+ const geo=new BufferGeometry();
+ geo.setAttribute('position',new Float32BufferAttribute(pos,3));
+ geo.setIndex(idx);geo.computeVertexNormals();
+ const glass=new Mesh(geo,node('29_3').material);
+ glass.name='West club windows';glass.userData.dmuGlass=true;group.add(glass);
  privacyPrint(group,panes);
 }
 
@@ -259,39 +320,53 @@ function terraceDoor(model,box){
  box(stone,-57.944,-55.856,-32.93,-30.78,32.73,32.82);
 }
 
-// V04 only shows parts of the desks and cabinets through the printed glass.
-// Keep the estimated furniture within the existing bay partitions.
-function clubFurniture(box){
- const steel=0x525859,ivory=0xe0ded3;
- function table(x,z,i,small){
-  const wood=[0x9d7455,0xc1a88a,0xc8b698][i%3];
-  box(wood,x-.52,x+.52,z-.88,z+.88,31.153,31.206);
-  for(const s of [-1,1]){
-   for(const q of [-1,1]){
-    const a=x+.451*s,b=z+.806*q;
-    box(steel,a-.023,a+.023,b-.023,b+.023,30.45,31.153);
+// Combine one pair of tables and eight chairs once. Sharing this mesh's
+// geometry lets the renderer cull each room independently of its neighbours.
+function seating(){
+ const parts=[];
+ function piece(x,y,z,w,h,d,r=0,tilt=0){
+  const g=r?new RoundedBoxGeometry(w,h,d,1,r):new BoxGeometry(w,h,d).toNonIndexed();
+  parts.push(g.rotateX(tilt).translate(x,y,z));
+ }
+ for(const end of [-1,1]){
+  const x=end*.6;
+  piece(x,.733,0,1.195,.038,.8,.009);
+  for(const side of [-1,1]){
+   piece(x,.677,side*.332,1.071,.072,.03);
+   piece(x+side*.533,.677,0,.032,.074,.646);
+   for(const foot of [-1,1]){
+    piece(x+foot*.531,.358,side*.328,.043,.712,.043);
+    piece(x+foot*.531,.009,side*.328,.048,.018,.048);
    }
-   for(const dz of small?[0]:[-.46,.46]){
-    const a=x+(.68+(dz>0&&i%2 ? .08 : 0))*s,b=z+dz;
-    const shell=[0x52575d,0x465968,0x70625a][i%3];
-    box(shell,a-.206,a+.206,b-.217,b+.217,30.872,30.92);
-    box(shell,a+s*.195-.026,a+s*.195+.026,b-.214,b+.214,30.92,31.291);
-    for(const q of [-1,1]){
-     const edge=b+q*.174;
-     box(steel,a-.17,a+.17,edge-.014,edge+.014,30.45,30.474);
-     box(steel,a-.167,a-.14,edge-.014,edge+.014,30.474,30.873);
-     box(steel,a+.14,a+.167,edge-.014,edge+.014,30.474,30.873);
+   for(const offset of [-.3,.3]){
+    const u=x+offset;
+    piece(u,.438,side*.62,.436,.042,.427,.02);
+    piece(u,.731,side*.833,.427,.263,.034,.016,side*.115);
+    for(const leg of [-1,1]){
+     const v=u+leg*.171;
+     piece(v,.015,side*.62,.025,.03,.394);
+     piece(v,.22,side*.443,.025,.407,.025);
+     piece(v,.34,side*.803,.025,.64,.025,0,side*.043);
     }
    }
   }
-  if(i%3!==1)box(ivory,x-.257,x+.04,z+.22,z+.43,31.207,31.219).rotation.y=.18;
  }
+ const mesh=new Mesh(mergeGeometries(parts),new MeshStandardMaterial({color:0xf9f9f6,roughness:.96}));
+ mesh.name='Fittings 4h-6f · matte white desks and chairs';
+ return mesh;
+}
+
+function clubFurniture(group,box){
+ const steel=0x525859,ivory=0xe0ded3,set=seating();
  for(const [i,z] of doors.entries())for(const side of [1,-1]){
   const west=side<0,back=west?-63.10:-50.80;
-  if(west&&z===-52.02)continue; // Central stairwell
-  if(z===clubZ)table(tableX,tableZ,i,false);
-  else table(west?-60.47:-53.61+(i%3)*.24,z+(i%2?-.21:.15),i,west);
+  if(west&&z===clubZ)continue; // Central stairwell
+  const desks=set.clone();
+  desks.position.set(z===clubZ?tableX:west?-60.75:-53.10,30.45,z);
+  group.add(desks);
   const u=back-side*.22,v=z+(i%2?1.22:-1.21);
+  for(const q of [-1,1])box(0xfff9e4,u-side*2.67-.65,u-side*2.67+.65,z+.88*q-.053,z+.88*q+.053,33.449,33.47);
+  if(z===clubZ)continue; // Separate storage and rear board in meetingRoom()
   box(0xb9b5a8,u-.21,u+.21,v-.483,v+.483,30.45,32.24);
   for(const s of [-1,1]){
    const h=u-side*.216,k=v+s*.236;
@@ -301,7 +376,6 @@ function clubFurniture(box){
   const a=back-side*.018,b=z+(i%2?-.49:.49);
   box(0x838987,a-.016,a+.016,b-1,b+1,31.45,32.57);
   box(i%3?0xb6c5c9:0xeae9df,a-side*.018-.003,a-side*.018+.003,b-.966,b+.966,31.476,32.545);
-  for(const q of [-1,1])box(0xfff9e4,u-side*2.67-.65,u-side*2.67+.65,z+.88*q-.053,z+.88*q+.053,33.449,33.47);
  }
  // V04 00:01. Taped parcel against the skirting beyond the CCC door.
  box(0xb2906d,-55.99,-55.68,-43.97,-43.56,30.451,30.682);
@@ -317,15 +391,15 @@ export function detailClubs(model){
  clubBridge(floor,group,box);
  liftLanding(model,floor,box);
  terraceDoor(model,box);
- clubFurniture(box);
+ clubFurniture(group,box);
  clubDoor(model,floor);
- meetingRoom(box,sign);
+ meetingRoom(group,box,sign);
  const left=-Math.PI/2,right=-left,steel=0x8d928f,white=0xeeeae0,dark=0x373639;
  // The three blank plates shared one frame and one face batch. The west
  // frame crossed the door. Move it into the blank wall bay beside it.
  for(const id of ['65_4','66_4'])floor.getObjectByName('geometry_'+id).removeFromParent();
- box(0xaaa69c,-58.14,-58.119,-46.19,-43.79,31.29,32.52);
- box(0xe2dfd4,-58.119,-58.113,-46.17,-43.81,31.31,32.50);
+ box(0xaaa69c,-58.14,-58.119,-46.16,-45.15,31.29,32.52);
+ box(0xe2dfd4,-58.119,-58.113,-46.14,-45.17,31.31,32.50);
  box(steel,-55.699,-55.662,clubZ-1.09,clubZ-.66,31.76,31.997);
  sign(-55.702,31.88,clubZ-.875,left,.424,.232,'601 ~ 611  →\n←  612 ~ 624',0x464645,white);
  // V04 00:12–13. Red header notice on the mint pier, next to the
@@ -363,8 +437,8 @@ export function detailClubs(model){
   }
  }
  for(const z of doors){
-  if(z===-52.02)continue;
-  const mid=z+(z===-69.62 ? .68 : -.68);
+  if(z===clubZ)continue;
+  const mid=z+.68;
   box(steel,-58.141,-58.114,mid-.094,mid+.094,31.78,31.91);
  }
 
