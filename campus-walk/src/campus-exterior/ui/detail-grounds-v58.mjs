@@ -144,6 +144,22 @@ function plaza(model){
 function courtGarden(model){
  const origin=[-69.623,0,-104.911,12.787];
  const {box,part,group,finish}=details(model,null,origin);
+ // Follow the exposed edge of the Hall 6 paving down to the court.
+ // The short return at the drain keeps the gutter clear of the wall.
+ const lip=[[-83.0412,12.6843,19.7694],[-81.0151,13.0711,19.7602],
+  [-80.8892,13.0975,19.7587],[-80.5927,13.1766,19.7545],
+  [-80.5994,13.203,20.1617],[-79.8938,13.3876,20.1728],[-78.7229,13.7216,20.1685]];
+ for(let i=1;i<lip.length;i++){
+  const [x,y,z]=lip[i-1],[X,Y,Z]=lip[i];
+  for(const [drop,depth,color] of [[0,.065,0x979792],[.065,.083,0x585855],[.083,null,0xaaa79d]]){
+   const g=new PlaneGeometry(),p=g.attributes.position;
+   p.setXYZ(0,x,y-drop,z);p.setXYZ(1,X,Y-drop,Z);
+   p.setXYZ(2,x,depth===null?12.3:y-depth,z);
+   p.setXYZ(3,X,depth===null?12.3:Y-depth,Z);
+   g.computeVertexNormals();
+   part(g,color,0,0,0);
+  }
+ }
  // Continue the metal lining of the stair flank over the exposed end wall.
  box(0x454b4c,-90.35,-90.286,1.38,8.979,12.71,16.132);
  for(let i=0;i<6;i++){
