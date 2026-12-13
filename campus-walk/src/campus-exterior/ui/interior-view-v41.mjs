@@ -6,6 +6,7 @@ import {h8} from './survey-fit-v49.mjs';
 const c8=Math.cos(h8[3]*Math.PI/180),s8=Math.sin(h8[3]*Math.PI/180);
 export function flightInterior({x,y,z}){
  if(y>.03&&y<5.42){
+  if(y<3.02&&x>=36.97&&x<43.63&&z>=-10.83&&z<=-8.14)return 'floor:1h-1f';
   if(x>=43.63&&x<=53.33&&z>=-24.2&&z<=-7.05&&
      (z>=-19.18||y<3.55||x>=46.03&&x<=49.63&&y<4.86))return 'floor:1h-1f';
   if(y<3.55&&(

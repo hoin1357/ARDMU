@@ -53,9 +53,7 @@ export function fitCentreLifts(model){
    for(const k of ['geometry_54_3','geometry_55_3','overhead_50'])
     cut(k,[-1.25,1.1,2.28,3.32,-1.94,.018]);
    cut('geometry_56_3',[-1.01,1.01,.38,3.24,-2.06,-1.78]);
-   // glassCentre has already separated Hall 1's windows. The remaining
-   // faces in that batch wrap the two sides of this glazed lift shaft.
-   const returns=model.getObjectByName('Exterior fittings · H1 library fixed pane');
+   const returns=model.getObjectByName('Exterior fittings · 4H lift front return');
    cut(returns,[-1.01,1.01,.37,2.34,-2.06,-1.99]);
    glaze(returns,.16);
    glaze(box(node('geometry_91_3').material,-1.01,1.01,-2.033,-2.018,.38,2.34),.16);

@@ -83,6 +83,8 @@ export function createReviewWalk(data){
   const s=starts[key];if(!s)return null;
   if(s.key){const p=base.spawn(s.key);return p?{...p,r:'base',key}:null;}
   const p={x:s.p[0],y:s.p[1],z:s.p[2],yaw:s.yaw,pitch:s.pitch,r:s.r,key};
+  // The raised bus island replaces the lower asphalt in the base scan.
+  if(key==='gocheok-bus')return p;
   const y=stepAt(p,p.x,p.z,true);
   if(y!==null)return {...p,y};
   const n=s.r==='base'&&base.nearestGround(p.x,p.z,p.y,2.2);

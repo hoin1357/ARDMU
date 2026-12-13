@@ -45,6 +45,7 @@ import {finishVegetation} from './vegetation-v60.mjs';
 import {finishWindows} from './window-surfaces-v60.mjs';
 import {finishGround} from './ground-surfaces-v60.mjs';
 import {addPlazaWater,plazaWaterWalk} from './plaza-water-v60.mjs';
+import {createBusRoute} from './bus-route.mjs';
 import {finishNeighborhood} from './neighborhood-v60.mjs';
 const $=id=>document.getElementById(id),v=$('viewer'),stage=$('stage'),select=$('building'),layer=$('markers'),q=new URLSearchParams(location.search),clamp=MathUtils.clamp;
 const scene=new Scene();scene.background=new Color(0xe7eeeb);
@@ -110,12 +111,13 @@ function floorDetail(node){
  });
  return parts;
 }
-let exteriorFit;
+let exteriorFit,streetBus;
 function renderWorld(){
  if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  const travelZone=v.dataset.walkZone;
  const zone=!structure&&cam.userData.walk&&travelZone==='flight'?flightInterior(cam.position):travelZone;
+ if(!canvasFallback)streetBus?.update(cam,drawFrustum,cam.userData.walk?v.dataset.walkPosition:null,cam.userData.walk?zone:null);
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,zone,cam.position);
  for(const {node,box,parts} of floorBoxes){
   node.visible=drawFrustum.intersectsBox(box)&&(!(hall1Room==='atrium'||hall1Room==='lounge')||node.userData.dmuFloor!=='1h-4f');
@@ -478,6 +480,7 @@ async function showStructure(){
  exteriorFit=fitExterior(model,!canvasFallback);
  if(!canvasFallback)addPlazaWater(model,scene,renderer,schedule);
  walkControl.registerExterior((s,x,z)=>{
+  if(!canvasFallback&&streetBus?.blocks(x,s.y,z))return null;
   const goal=exteriorFit.pitch?.sample(s,x,z);
   if(goal!==undefined)return goal;
   const water=canvasFallback?undefined:plazaWaterWalk(s,x,z);
@@ -486,6 +489,7 @@ async function showStructure(){
  model.updateMatrixWorld(true);world=new Box3().setFromObject(model);
  if(world.isEmpty()||!world.min.toArray().every(Number.isFinite)||!world.max.toArray().every(Number.isFinite))throw Error('empty scene');
  boxRadius=Math.max(2,world.min.distanceTo(world.max)*.5);scene.add(model);
+ if(!canvasFallback)streetBus=createBusRoute(scene,schedule);
  // One scene, one parse. All geometry, shaders, and walk grids are prepared
  // while the loading overlay is visible, never in a doorway interaction.
  const canWalk=!!(await navReady)&&walkControl.bindModel(model);

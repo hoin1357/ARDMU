@@ -1,4 +1,3 @@
-import {BoxGeometry,Mesh} from 'three';
 import {glaze} from './glass-v59.mjs';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 import {details} from './detail-kit-v58.mjs';
@@ -87,13 +86,5 @@ export function glassCentre(model){
  trim(shell('108_132_144'),...wings,landing,library);
  trim(shell('72_84_84'),...wings);
  trim(shell('84_108_108'),[14.65,33.11,.92,2.56,1.26,1.355]);
- // The two former door openings were batched with Hall 4's lift returns.
- // Restore one continuous pane here without changing the lift material.
- const fixed=model.getObjectByName('Exterior fittings · H1 library fixed pane');
- trim(fixed,library);
- const pane=new Mesh(new BoxGeometry(6.65,2.93,.038),fixed.material);
- pane.name='H1 library ground floor windows';
- pane.position.set(40.175,1.505,-10.98);
- fixed.parent.add(glaze(pane,.14));
  centreFittings(model);
 }

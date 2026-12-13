@@ -1,8 +1,242 @@
-import {DoubleSide,MeshStandardMaterial} from 'three';
+import {BufferGeometry,CanvasTexture,CatmullRomCurve3,CylinderGeometry,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial,SRGBColorSpace,Vector3} from 'three';
 import {details} from './detail-kit-v58.mjs';
+import {fitDomeApproach,walkableQuad} from './gocheok-approach.mjs';
 import {h8StairLocal,h8StairWorld} from './hall8-exterior-stairs-v41.mjs';
 
 const steel=0x454d4e,alloy=0x929a98,paper=0xeeeae0,yellow=0xeab447,navy=0x213957;
+
+// The outer lane follows the measured campus kerb then transitions into
+// the bridge coordinate system at its outer through lane (v = -15.406).
+const outerLane=[
+ [-31,-.646,166],[-28,-.622,151],[-24,-.573,134],[-20,-.525,117],
+ [-15,-0.51,105],[-8,-0.48,89],[0,-0.48,76.54],[8,-0.492,67.35],
+ [16,-0.487,57.54],[24,-0.368,47.98],[32,-0.113,38.58],[38,0.174,31.92],
+ [44,0.358,25.62],[49,0.488,20.33],[54,0.614,16.58],[60,0.737,13.23],
+ [66,0.847,10.24],[73,0.969,6.48],[81.8,1.065,1.88],[90,1.159,-2.6],
+ [97,1.313,-6.19],[106,1.475,-10],[112,1.547,-12.4],[119,1.579,-15.6],
+ [126,1.567,-19.1],[135,1.516,-22.5],[145,1.395,-25.04],[155,1.267,-27.64],
+];
+for(let s=0;s<=180;s+=10)outerLane.push([
+ 171.7137+.9580209*s-.2866983*15.406,
+ 1.16+.17*s/203+.41*Math.sin(s/203*Math.PI),
+ -16.0933-.2866983*s-.9580209*15.406
+]);
+
+const curve=new CatmullRomCurve3(outerLane.map(p=>new Vector3(...p)));
+const end=outerLane.findIndex(p=>p[0]>165),count=outerLane.length-1;
+export const slope=x=>Math.max(0,Math.min(1,(167.29683-x)/46))*Math.min(.015,Math.max(-.005,(x+4)*.00073));
+const offset=(p,a,v)=>new Vector3(p.x-Math.sin(a)*v,p.y-slope(p.x)*v,p.z+Math.cos(a)*v);
+function heading(i){
+ if(i>=end*4)return -.29078;
+ const d=curve.getTangent(Math.max(0,i)/(4*count));
+ return Math.atan2(d.z,d.x);
+}
+function bearing(i,v){
+ const a=heading(i);
+ return a+(heading(i-8)-2*a+heading(i+8))*.25*Math.max(0,v/32.906);
+}
+// The westbound bus runs alongside the median, not in the kerb lane.
+export const busLane=outerLane.map((p,i)=>offset(new Vector3(...p),bearing(i*4,13.152),13.152).toArray());
+
+// R36, looking north from the dome. The baked export included two
+// parked coaches through the middle barrier, and broken zebra stripes.
+// Keep the triangle order of the shared shell for the visibility masks.
+function clearRoad(model){
+ const p=new Vector3();
+ for(const id of ['108_132_144','168_180_180','144_144_132','48_48_48','84_84_72',
+  '204_204_192','24_72_156','72_96_96','72_120_72','84_144_96']){
+  const o=model.getObjectByName('exterior_'+id+'@1'),g=o.geometry,ix=g.index;
+  for(let i=0;i<ix.count;i+=3){
+   let remove=true;
+   for(let j=0;j<3;j++){
+    p.fromBufferAttribute(g.attributes.position,ix.getX(i+j)).applyMatrix4(o.matrixWorld);
+    const {x,y,z}=p,v=z+.462*x;
+    const coach=x>79&&x<106&&v>50.6&&v<55.4&&y>.54&&y<3.72;
+    const rail=id==='168_180_180'&&x>73&&x<106.4&&v>56.5&&v<57.6&&y>.55&&y<1.34;
+    const stripe=id==='204_204_192'&&x>44.6&&x<70.5&&z>17.51&&z<48.74&&y>-.83&&y<.55;
+    if(!coach&&!rail&&!stripe){remove=false;break;}
+   }
+   if(remove)ix.setX(i+1,ix.getX(i)).setX(i+2,ix.getX(i));
+  }
+  ix.needsUpdate=true;
+ }
+ // At the expansion joint the former access road protruded through
+ // the new deck. Lower only its old triangles, not the bridge or water.
+ const bank=model.getObjectByName('안양천 수면 · 제방 · 자전거길과 산책로');
+ if(bank){
+  const a=bank.geometry.attributes.position;
+  for(let i=0;i<a.count;i++){
+   const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+   if(x>149&&x<181&&z> -35&&z< -10&&y>1&&y<1.61)a.setY(i,y-.36);
+  }
+  a.needsUpdate=true;
+ }
+}
+
+// R12 and R36. The steel divider stops short of the crossing, leaving
+// the double yellow line exposed. Posts and reflectors follow the bend.
+function streetHardware(model,rows,positions){
+ const {box,part,finish}=details(model);
+ const centre=i=>new Vector3().fromArray(positions,i*18+9);
+ const tube=(colour,x,y,z,h,r,R=r)=>part(new CylinderGeometry(r,R,h,10),colour,x,y+h/2,z);
+ function rail(a,b,h,w,d,colour){
+  const p=a.clone().lerp(b,.5),v=b.clone().sub(a),l=v.length()/2;
+  const m=box(colour,p.x-l,p.x+l,p.z-d/2,p.z+d/2,p.y+h,p.y+h+w);
+  m.rotation.order='YXZ';m.rotation.y=-Math.atan2(v.z,v.x);
+  m.rotation.z=Math.atan2(v.y,Math.hypot(v.x,v.z));
+ }
+ for(const [first,last] of [[10,46],[61,rows.length-1]])for(let i=first;i<=last;i++){
+  const p=centre(i);
+  if(i>first){
+   const q=centre(i-1);
+   rail(p,q,-.06,.18,.42,0x898783);
+   for(const h of [.39,.79])rail(p,q,h,.096,.108,0x929798);
+  }
+  tube(steel,p.x,p.y+.08,p.z,.84,.052);
+  tube(alloy,p.x,p.y+.88,p.z,.06,.064);
+  if(i%3===1)tube(yellow,p.x,p.y+.62,p.z,.114,.054);
+ }
+ // The domed silver lights sit behind the kerb on the campus side.
+ for(const [x,z,y] of [[62.7,7.63,.82],[91.04,-7.91,1.21],[128.54,-23.16,1.55]]){
+  tube(alloy,x,y-.22,z,8.82,.082,.136);
+  tube(steel,x,y-.24,z,.72,.188);
+  tube(steel,x,y+7.78,z,.33,.112);
+  const p=new Vector3(x,y+7.89,z),q=new Vector3(x+.88,y+8.55,z+1.98);
+  rail(p,q,0,.102,.109,alloy);
+  rail(q,new Vector3(x+1.36,y+8.57,z+3.08),-.078,.17,.45,steel);
+  rail(q,new Vector3(x+1.36,y+8.57,z+3.08),-.105,.028,.383,paper);
+ }
+ finish();
+
+ // Pedestrian signal and two overhead heads, clear of the bus roof.
+ const k=details(model,null,[50.46,.636,14.69,-33]);
+ const post=0x4c5554,ink=0x242729;
+ k.part(new CylinderGeometry(.096,.155,6.9,14),post,0,3.33,0);
+ k.part(new CylinderGeometry(.205,.224,.58,14),ink,0,.204,0);
+ k.box(post,-.075,.075,-.24,12.5,6.06,6.21);
+ k.box(post,-.037,.037,0,5.1,6.37,6.44).rotation.x=.1;
+ for(const v of [3.49,10.87]){
+  k.box(ink,-.111,.112,v-.727,v+.727,5.31,5.87);
+  k.box(steel,-.055,.055,v-.35,v+.35,5.85,6.14);
+  for(let i=0;i<4;i++){
+   const z=v+(i-1.5)*.341;
+   k.part(new CylinderGeometry(.135,.135,.054,12),i===3?0x5dd3a0:0x393637,.131,5.595,z).rotation.z=Math.PI/2;
+   k.box(ink,.113,.32,z-.155,z+.155,5.733,5.769);
+  }
+ }
+ k.box(ink,-.189,.189,.16,.39,1.78,2.62);
+ k.box(post,-.05,.05,.065,.18,1.92,2.51);
+ k.sign(0,2.409,.395,0,.305,.318,'●',0xff5648);
+ k.sign(0,2.007,.395,0,.284,.287,'●',0x414544);
+ k.box(ink,-.196,.196,.39,.585,2.604,2.644);
+ k.box(ink,-.196,.196,.39,.585,2.203,2.24);
+ k.box(0x31638b,-.075,.075,5.42,9,5.11,5.96);
+ k.sign(.082,5.546,7.21,Math.PI/2,3.41,.716,'경인로   Gyeongin-ro',paper);
+ k.finish();
+}
+
+// Paint in lane metres on the asphalt itself. The same continuous grid
+// follows the bend past the shops, the stop and the bridge expansion joint.
+function roadPaint(length,cross,stop){
+ const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ canvas.width=matchMedia('(pointer:coarse)').matches?336:576;
+ canvas.height=Math.min(4096,Math.round(canvas.width*length/35));
+ const white='#d8d6ca',amber='#d1a64d';
+ c.scale(canvas.width/35,canvas.height/length);
+ c.translate(2.094,0);
+ function rect(col,x,z,w,h){c.fillStyle=col;c.fillRect(x,z,w,h);}
+ rect('#5c5b5c',-2.094,0,35,length);
+ // Wheel tracks and occasional strips of renewed asphalt.
+ for(let k=0;k<10;k++){
+  const v=k<5?k*3.288:30.812-(9-k)*3.288;
+  for(const u of [-.92,.92]){
+   const fade=c.createLinearGradient(v+u-.44,0,v+u+.44,0);
+   fade.addColorStop(0,'#39383800');fade.addColorStop(.5,'#38363542');fade.addColorStop(1,'#39383800');
+   rect(fade,v+u-.44,0,.88,length);
+  }
+  for(let j=0;j<4;j++)rect(j%2?'#2d2a2915':'#bab5af11',v-1.24,((k*31+j*67)%length),2.46,1.4+(j*7+k)%10);
+ }
+ for(const u of [-1.715,32.41])rect('#d4cfb9',u,0,.13,length);
+ for(let i=0;i<4;i++)for(const v of [1.644+3.288*i,29.168-3.288*i]){
+  for(let end=length;end>0;end-=11){
+   if(end<cross-4||end>cross+9)rect(white,v-.078,end-4.6,.156,4.6);
+  }
+ }
+ for(const v of [14.9,15.91]){
+  rect(amber,v-.075,0,.15,cross-4.4);rect(amber,v-.075,cross+4.4,.15,length-cross-4.4);
+ }
+ for(let i=0;i<33;i++)rect(white,-1.45+i*1.04,cross-3.24,.5,6.48);
+ rect(white,-1.56,cross+5,16.35,.46);rect(white,16,cross-5.46,16.29,.46);
+ function stencil(v,t,reverse,kind){
+  c.save();c.translate(v,t);if(reverse)c.rotate(Math.PI);
+  c.fillStyle=white;
+  if(kind==='arrow'){
+   c.beginPath();c.moveTo(0,-2.4);c.lineTo(-.67,-.18);c.lineTo(-.13,-.54);c.lineTo(-.13,2.4);
+   c.lineTo(.13,2.4);c.lineTo(.13,-.54);c.lineTo(.67,-.18);c.closePath();c.fill();
+  }else{
+   c.scale(.023,.044);c.textAlign='center';c.textBaseline='middle';c.font='bold 54px "Malgun Gothic",sans-serif';
+   c.fillText(kind,0,0);
+  }
+  c.restore();
+ }
+ for(const side of [-1,1]){
+  for(let k=0;k<5;k++){
+   if(side<0&&k===3)continue;
+   const lane=side<0?3.288*k:30.812-3.288*k;
+   stencil(lane,cross-side*14,side>0,'arrow');
+   stencil(lane,cross-side*68,side>0,'arrow');
+  }
+ }
+ // Broken blue line and red boarding lane at the median shelter.
+ rect('#874947',11.54,cross+5.6,3.19,stop-cross+20);
+ for(let j=-3;j<=5;j++)rect('#4989bb',11.58,stop+j*4.7-1.54,.16,3.08);
+ for(const z of [stop-11,stop+11])rect(white,11.78,z,2.79,.13);
+ for(let j=-3;j<=3;j++)rect(white,11.84,stop+j*3.15-.84,.12,1.68);
+ stencil(13.152,stop-3,false,'버스');stencil(13.152,stop+3,false,'정류장');
+ for(const z of [length-1.4,length-1.04])rect('#323438',-2.094,z,35,.19);
+ const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=8;
+ return map;
+}
+
+function gyeonginRoad(model,tools){
+ const {group}=tools;
+ clearRoad(model);
+ // Width, elevation and centre line agree with the five lanes each way
+ // on the bridge. Smooth the skew of the far kerb around the crossing.
+ const rows=[],point=new Vector3(),pos=[],uv=[],index=[];
+ let length=0,cross,stop;
+ for(let i=0;i<=end*4;i++){
+  const t=i/(4*count),p=curve.getPoint(t);
+  if(i)length+=p.distanceTo(point);
+  point.copy(p);
+  if(i===13*4)cross=length;
+  if(i===18*4)stop=length;
+  rows.push({p,angle:heading(i),length});
+ }
+ const offsets=[-2.094,0,7,15.406,25,32.906];
+ for(let i=0;i<rows.length;i++){
+  const {p,length:s}=rows[i];
+  for(let j=0;j<offsets.length;j++){
+   const v=offsets[j],at=offset(p,bearing(i,v),v);
+   if(v<0)at.y+=Math.max(0,1-Math.abs(p.x-56)/12)*.09;
+   const {x,y,z}=at;
+   if(j===offsets.length-1)rows[i].kerb=new Vector3(x,y,z);
+   pos.push(x,y,z);uv.push((v+2.094)/35,1-s/length);
+   if(i&&j){
+    const k=pos.length/3-1,m=k-offsets.length;
+    index.push(m-1,m,k,k,k-1,m-1);
+   }
+  }
+ }
+ const mesh=new BufferGeometry();
+ mesh.setAttribute('position',new Float32BufferAttribute(pos,3));
+ mesh.setAttribute('uv',new Float32BufferAttribute(uv,2));mesh.setIndex(index);mesh.computeVertexNormals();
+ const road=new Mesh(mesh,new MeshStandardMaterial({map:roadPaint(length,cross,stop),roughness:.89}));
+ road.name='Gyeongin-ro';group.add(road);
+ streetHardware(model,rows,pos);
+ busStop(model,tools,rows);
+ fitDomeApproach(model,rows,tools);
+}
 
 // R36, R38. Leave the storefronts in their surveyed positions. Their
 // thresholds, the red lane and the terrace corner are on different grades.
@@ -90,7 +324,7 @@ function pedestrianGate(model){
   plate.rotation.order='YXZ';plate.rotation.y=a;plate.rotation.z=.013;
  }
  // Continue the existing tactile path to the public sidewalk.
- const run=[[-4.43,.202],[-.996,.321],[2.004,.425],[5.004,.554],[8.09,.666],[9,.699],[9.42,.753],[9.92,.755],[10.8,.746],[13,.761],[14,.716],[15,.695],[17,.633]];
+ const run=[[-3.38,.236],[-.996,.321],[2.004,.425],[5.004,.554],[8.09,.666],[9,.699],[9.42,.753],[9.92,.755],[10.8,.746],[13,.761],[14,.716],[15,.695],[17,.633]];
  for(let i=1;i<run.length;i++){
   const [z,y]=run[i-1],[Z,Y]=run[i];
   strip(box,0xcfa44f,42.024,42.28,z,Z,y,Y);
@@ -103,10 +337,42 @@ function pedestrianGate(model){
  for(const mesh of group.children)if(mesh.userData.dmuLettering)mesh.material.side=DoubleSide;
 }
 
-// R12 and R36 show the waiting shelter along the steel guardrail opposite
-// the buses. Its back is offset from the verge, leaving a continuous path.
-function busStop(model,{box:worldBox,surface}){
- const x=81,z=-2.24,a=-30,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);
+// R36 and Seoul stop 17-007, westbound. The island sits between
+// passenger traffic and the bus lane. Lower its nose at the crossing.
+function boardingIsland(rows,worldBox,surface){
+ const point=(i,v)=>{
+  const a=offset(rows[i].p,bearing(i,v),v);
+  a.y+=i===54?.013:i===55?.073:.163;
+  return a;
+ };
+ const line=(a,b,axis,t)=>a[axis]+t*(b[axis]-a[axis]);
+ for(let i=54;i<83;i++){
+  const A=point(i,8.3),B=point(i+1,8.3),C=point(i,11.46),D=point(i+1,11.46);
+  function plate(name,col,u,U,y,Y){
+   const m=worldBox(name,col,-.5,.5,-.5,.5,-.5,.5),p=m.geometry.attributes.position;
+   for(let j=0;j<p.count;j++){
+    const a=p.getX(j)>0?B:A,b=p.getX(j)>0?D:C,t=((p.getZ(j)>0?U:u)-8.3)/3.16;
+    p.setXYZ(j,line(a,b,'x',t),line(a,b,'y',t)+(p.getY(j)>0?Y:y),line(a,b,'z',t));
+   }
+   m.geometry.computeVertexNormals();
+  }
+  plate('H1 paving',0xa7a49c,8.3,11.46,-.21,0);
+  plate('Platform kerb',0xdad6c6,11.26,11.46,-.18,.008);
+  plate('Platform tactile',0xd3a24c,10.92,11.19,0,.014);
+  if(i>55&&i<82){
+   for(const y of [.46,.935])plate('Platform rail',alloy,8.37,8.438,y,y+.066);
+   plate('Platform rail',steel,8.34,8.46,0,.117);
+   const p=point(i,8.4);
+   worldBox('Platform post',steel,p.x-.055,p.x+.055,p.y,p.y+1.04,p.z-.055,p.z+.055);
+  }
+  // Sample the same four corners as the slab. Leave the lowered end
+  // open to the crossing and keep the raised rail out of the walk lane.
+  walkableQuad(surface,C,A,B,D,i>55&&i<82&&[A,B]);
+ }
+}
+function busStop(model,{box:worldBox,surface},rows){
+ const anchor=offset(rows[72].p,bearing(72,9.57),9.57);
+ const x=anchor.x,z=anchor.z,a=bearing(72,9.57)*180/Math.PI,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);
  const {box,sign,finish}=details(model,null,[x,0,z,a]);
  const glass=new MeshStandardMaterial({color:0x9cbfc1,roughness:.28,opacity:.31,transparent:true,depthWrite:false});
  const panes=(u,U,v,V,y,Y)=>{
@@ -118,7 +384,13 @@ function busStop(model,{box:worldBox,surface}){
  box(0xc0bfad,-4.99,4.99,-.62,1.25,3.59,3.62);
  box(navy,-5.09,5.09,1.315,1.38,3.35,3.82);
  sign(-1.17,3.585,1.395,0,5.3,.392,'동양미래대학.구로성심병원',paper);
- sign(3.69,3.585,1.395,0,1.7,.295,'BUS STOP',paper);
+ sign(3.69,3.585,1.395,0,1.7,.295,'17-007',paper);
+ box(navy,-5.09,5.09,-.78,-.714,3.36,3.82);
+ sign(0,3.58,-.79,Math.PI,7.92,.374,'동양미래대학 · 구로성심병원     17-007',paper);
+ for(const u of [-3.97,-1.98,0,1.98,3.97])box(paper,u-.757,u+.757,.56,.75,3.565,3.592);
+ box(steel,-2.72,-.83,-.13,.089,2.68,3.403);
+ box(0x192b2d,-2.684,-.87,.089,.113,2.735,3.355);
+ sign(-1.77,3.061,.119,0,1.752,.529,'160   600   660   662\n5626    5712    6513',0x93df74);
  for(let i=-5;i<=5;i+=2){
   box(steel,i-.055,i+.055,-.5,-.39,.86,3.62);
   box(steel,i-.043,i+.043,-.53,1.36,3.46,3.59);
@@ -130,7 +402,8 @@ function busStop(model,{box:worldBox,surface}){
    sign(4,3.07,-.33,0,1.71,.25,'버스 노선 안내',paper,navy);
    for(let j=0;j<4;j++){
     const y=2.7-j*.31;
-    box(j%2?0x529062:0x486f9c,3.19,4.81,-.344,-.337,y,y+.038);
+    box(j>1?0x529062:0x486f9c,3.19,4.81,-.344,-.337,y,y+.038);
+    sign(4,y+.134,-.327,0,1.46,.108,['160    600','660    662','5626    5712','6513    6515'][j],navy);
     for(let k=0;k<7;k++)box(steel,3.22+k*.25,3.27+k*.25,-.337,-.332,y-.018,y+.058);
    }
    sign(4,2.415,-.505,Math.PI,1.77,1.8,'BUS\n동양미래대학\n구로성심병원',paper,navy);
@@ -144,13 +417,13 @@ function busStop(model,{box:worldBox,surface}){
   for(let j=0;j<5;j++)box(0x8e6950,u,u+2.9,-.26+j*.094,-.18+j*.094,1.57,1.63);
   for(const i of [u+.14,u+1.45,u+2.76])box(steel,i-.045,i+.045,-.27,.21,.84,1.57);
  }
- surface(75,87,-6,2,.25,2.4,(X,Z)=>{
+ surface(x-5.73,x+5.73,z-3.5,z+3.5,.25,2.4,(X,Z)=>{
   const u=(X-x)*c+(Z-z)*s,v=(Z-z)*c-(X-x)*s;
   if(Math.abs(u)<5.26&&Math.abs(v+.445)<.285)return null;
   if(v>-.46&&v<.43&&((u> -3.72&&u<-.38)||(u>.28&&u<3.62)))return null;
  });
- // The redrawn bench feet stay behind the kerb. Join the lower boarding
- // strip to both ends of the raised path without widening onto asphalt.
+ boardingIsland(rows,worldBox,surface);
+ // Original pavement at the campus-side bicycle rack.
  surface(73.5,90,-7,4,.55,1.6,(X,Z)=>{
   const edge=(78.1-X)*(X<78.1?.54:.583);
   if(Z>=edge&&Z<=edge+1.33)return .95+(X-78.1)*.015;
@@ -218,8 +491,8 @@ function shopLane(model,{surface,box:worldBox}){
 }
 
 export function fitStreetFronts(model,tools){
+ gyeonginRoad(model,tools);
  frontWalk(tools);
  pedestrianGate(model);
- busStop(model,tools);
  shopLane(model,tools);
 }

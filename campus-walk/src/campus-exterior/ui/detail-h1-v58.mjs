@@ -267,6 +267,34 @@ function gallery(model){
  windowGarden(floor,kit);
  galleryScreen(floor,kit);
  atrium(kit);
+ // R01. Directional signs on the entrance transom and on the partition
+ // facing the doors. The glazed return on the right leads to the hall.
+ box(0x233645,39.17,41.17,-8.11,-8.064,2.392,2.855);
+ sign(40.17,2.645,-8.059,0,1.52,.226,'1호관   정문',paper);
+ box(ink,36.966,43.55,-10.831,-10.81,.04,.136);
+ box(ink,36.966,36.987,-10.81,-8.17,.04,.136);
+ for(let i=1;i<8;i++)box(0x797978,36.96+.81*i,36.968+.81*i,-10.83,-10.826,.14,3.01);
+ for(const y of [.77,1.52,2.27])box(0x797978,36.966,43.54,-10.83,-10.826,y,y+.007);
+ box(navy,39.08,41.26,-10.824,-10.77,1.197,1.86);
+ sign(40.17,1.61,-10.766,0,1.85,.221,'1호관 로비  ·  도서관   →',paper);
+ sign(40.17,1.374,-10.766,0,1.76,.095,'HALL 1    /    LIBRARY',0xc4d2e3);
+ tileGrid(36.97,43.63,-10.823,-8.14,.041,.812,.67,0x797578,.006);
+ for(const x of [38.49,40.17,41.87,43.14]){
+  box(ink,x-.083,x+.083,-9.611,-9.445,2.999,3.022);
+  box(0xfff6df,x-.065,x+.065,-9.593,-9.463,2.995,3.0);
+ }
+ // The framed display and slanted directory sit on the left, clear of the door.
+ box(0xb9ac9c,36.76,36.976,-8.13,-3.18,.054,3.49);
+ box(0x425161,36.975,37.052,-6.64,-5.12,.817,2.22);
+ sign(37.058,2.091,-5.88,east,1.32,.137,'동양미래대학교',paper,navy);
+ bulletins(kit.group,[['guide',37.056,1.46,-5.545,east,.546,.922],['event',37.056,1.688,-6.187,east,.613,.402],['bands',37.056,1.224,-6.187,east,.613,.428]]);
+ box(ink,37.261,37.937,-7.544,-7.089,.064,.107);
+ box(0xa6a3a1,37.521,37.677,-7.36,-7.281,.108,1.024);
+ box(navy,37.156,38.042,-7.619,-7.022,.986,1.047).rotation.x=.41;
+ for(let i=0;i<7;i++){
+  const t=i*.069-.218,y=1.049-Math.sin(.41)*t,z=-7.307+Math.cos(.41)*t;
+  box(i?0xb8c7cd:paper,37.239,37.964,z-.012,z+.012,y-.002,y+.002).rotation.x=.41;
+ }
  // I162117: the two wall seats beside the campus map have dark side
  // returns, inset power outlets and small ivory marks below the lights.
  for(const x of [61.04,62.47]){
