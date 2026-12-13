@@ -127,7 +127,7 @@ function fixedParts(node,inside){
  const parts=[];
  node.traverse(o=>{
   if(!o.isMesh||o.layers.mask!==1||o.isInstancedMesh||!o.frustumCulled)return;
-  for(let p=o.parent;p&&p!==node;p=p.parent)if(p.userData.dmuLiftCar)return;
+  for(let p=o.parent;p&&p!==node;p=p.parent)if(p.userData.dmuLiftCar||p.userData.dmuMovingBall)return;
   const g=o.geometry;
   if(!g.boundingBox)g.computeBoundingBox();
   const bounds=g.boundingBox.clone().applyMatrix4(o.matrixWorld);

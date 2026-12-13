@@ -87,7 +87,14 @@ function retainFilteredSatellite(ex,anisotropy){
 export async function applyDomeDetail(model,{anisotropy=4,atlasPixels=null}={}){
  const ex=model.getObjectByName('DMU_EXTERIOR');if(!ex)return{applied:false,reason:'No exterior'};if(ex.userData.dmuDomeV38)return ex.userData.dmuDomeV38;
  ex.updateWorldMatrix(true,true);const d=collect(ex);if(!d)return{applied:false,reason:'Exact registered native dome geometry unavailable; unchanged'};
- const t=texel(atlasPixels||await pixels(),anisotropy);
+ const rgba=atlasPixels?atlasPixels.slice():await pixels();
+ // The new road-facing letters follow the curved shell. Remove the old
+ // low-resolution lettering from the metal strip before mip generation.
+ for(let x=219;x<=290;x++)for(let y=356;y<=400;y++){
+  const i=4*(y*w+x),a=4*(355*w+x),b=4*(401*w+x);
+  for(let j=0;j<3;j++)rgba[i+j]=rgba[a+j]+(rgba[b+j]-rgba[a+j])*(y-355)/46;
+ }
+ const t=texel(rgba,anisotropy);
  const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(d.P,3));g.setAttribute('uv',new Float32BufferAttribute(d.U,2));g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere();
  const mat=new MeshStandardMaterial({color:0xffffff,map:t,roughness:.72,metalness:.05,side:DoubleSide});
  const m=new Mesh(g,mat);m.name='Gocheok shell / public front metal sample and recreated acoustic window + concourse';m.userData.dmuContextWallsInferred=true;m.userData.dmuDomeV38Wall=true;

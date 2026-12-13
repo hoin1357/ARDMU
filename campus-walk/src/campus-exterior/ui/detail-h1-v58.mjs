@@ -448,35 +448,10 @@ function gallery(model){
  windowGarden(floor,kit);
  galleryScreen(floor,kit);
  atrium(kit);
- // The staircase is visible straight through the pair from outside.
- box(0x233645,41.79,43.79,-8.11,-8.064,2.392,2.855);
- sign(42.79,2.645,-8.059,0,1.52,.226,'1호관   정문',paper);
- // V14. The front of 103 continues along the right of the desk.
- // The existing lounge tables start further east, beyond this window.
- box(0x292a2b,48.51,53.6,-19.71,-19.65,2.76,3.55);
- for(let i=0;i<4;i++){
-  const x=48.52+i*1.67;
-  box(ink,x,x+.047,-19.71,-19.646,.03,2.78);
- }
- box(ink,49.01,52.97,-22.46,-22.04,.03,.684);
- box(0x302b26,49.06,52.93,-22.41,-22.09,.68,.704);
- for(let i=0;i<28;i++){
-  const x=49.13+i*.135;
-  box(i%2?0x576f38:0x729049,x-.07,x+.08,-22.24,-22.19,.7,1.03+.16*Math.sin(i)).rotation.z=.55*Math.cos(i);
- }
- for(const x of [49.75,51.52]){
-  box(0xc49979,x-.72,x+.72,-21.32,-20.64,.74,.79);
-  for(const u of [x-.55,x+.55])box(ink,u-.026,u+.026,-21.28,-20.67,.03,.743);
-  for(const u of [x-.36,x+.36]){
-   box(0x464748,u-.203,u+.203,-20.712,-20.29,.434,.473);
-   box(0x424445,u-.216,u+.216,-20.32,-20.26,.461,.883).rotation.x=.12;
-   for(const d of [-.171,.171])for(const z of [-20.67,-20.33])
-    box(ink,u+d-.014,u+d+.014,z-.016,z+.016,.03,.439);
-  }
- }
+ // R01. The campus initials sit on the high glass above the doors.
+ sign(42.79,2.744,-8.116,0,1.274,.417,'dmu',ink);
  // The framed display and slanted directory sit on the left, clear of the door.
- box(0xb9ac9c,36.76,36.976,-8.13,-3.18,.054,3.49);
- box(0x425161,36.975,37.052,-6.64,-5.12,.817,2.22);
+ box(0x425161,36.938,37.052,-6.64,-5.12,.817,2.22);
  sign(37.058,2.091,-5.88,east,1.32,.137,'동양미래대학교',paper,navy);
  bulletins(kit.group,[['guide',37.056,1.46,-5.545,east,.546,.922],['event',37.056,1.688,-6.187,east,.613,.402],['bands',37.056,1.224,-6.187,east,.613,.428]]);
  box(ink,37.261,37.937,-7.544,-7.089,.064,.107);

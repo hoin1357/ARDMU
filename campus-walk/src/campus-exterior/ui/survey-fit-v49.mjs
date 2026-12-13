@@ -622,6 +622,14 @@ function libraryLinkWalk(data){
 }
 function libraryWalk(data){
  grid(data,'lib-4f',lib,cafeWalk);
+ // V15/V30. Keep both passages between the end piers and the search desk.
+ grid(data,'lib-4f',lib,[
+  [14.95,16.33,-9.08,-1.99,true],
+  [14.95,16.3,-10.70,-9.02],[16.26,17.09,-10.73,-10.18],
+  [14.95,16.3,-7.03,-3.97],[14.95,16.3,-1.99,-.78],
+  // Single 24 cm grid row between the tucked chairs and the shelving.
+  [18.36,25.54,-2.23,-2.05,true]
+ ]);
  grid(data,'lib-4f',lib,[
   [34.42,36.32,-17.55,-15.59,true],[34.36,36.44,-17.46,-15.96],
   [20.15,21.69,-22.54,-20.4,true],[20.46,21.83,-22.63,-20.56],

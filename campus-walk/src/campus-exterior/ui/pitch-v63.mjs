@@ -109,6 +109,8 @@ function football(){
  const shadow=new Mesh(new PlaneGeometry(.4,.36),new MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}));
  shadow.userData.dmuLettering=true;shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;
  const body=new Group();body.add(ball,shadow);body.position.x=-11.5;
+ // Use live frustum bounds for both meshes as they roll away from kickoff.
+ body.userData.dmuMovingBall=true;
  return {ball,body};
 }
 

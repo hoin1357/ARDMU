@@ -264,8 +264,7 @@ function driveway(box,sign){
   box(0x9e9b91,x-.043,x+.229,z-.05,z+2.223,y+.03,y+.129).rotateX(-.035);
   box(0x6f7168,x-.035,x+.11,z,z+2.24,y-1.71,y-1.528).rotateX(-.035);
  }
- // Wall-mounted notices, recessed retail bays and a steel fascia at
- // the left-hand corner. Shop identities are not inferred from the map.
+ // Parking-side fence and return at the west café (Roadview 1212986291).
  box(0x494d47,-17.568,-17.357,15.4,16.3,.768,1.194);
  sign(-17.573,.98,15.85,-Math.PI/2,.86,.38,'주차 금지',0xffffff,0x96392e);
  for(const z of [13.38,16.24,19.1,21.96]){
@@ -284,12 +283,6 @@ function driveway(box,sign){
  box(0x787b76,-23.81,-23.362,13.25,23.86,2.986,3.039);
  box(0xada9a1,-23.8,-23.4,13.28,23.79,-.52,-.143);
  for(const v of [20.388,20.539])box(light,-23.65,-23.565,v,v+.029,.58,1.28);
- for(const v of [15.77,22.71]){
-  box(steel,-23.44,-23.421,v-.28,v+.28,-.142,1.23);
-  box(0xdad1b5,-23.42,-23.401,v-.247,v+.247,-.029,1.152);
-  sign(-23.396,.964,v,Math.PI/2,.451,.205,'MENU',0xf2ecd5,0x644b3a);
-  sign(-23.396,.482,v,Math.PI/2,.428,.593,'COFFEE\n아메리카노\n카페라떼\n\nTEA\n레몬차',0x443632);
- }
 }
 
 // The alley floor is a separate survey from the retaining wall. Close

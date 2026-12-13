@@ -250,12 +250,13 @@ export function detailH6(model){
   box(d>0?0x869294:0xb4b4a3,x-.583,x+.583,z-.04,z+.04,2.204,2.552);
   box(0xd8bb95,x-.616,x+.616,z-.061,z+.061,2.164,2.202);
  }
- box(dark,-18.32,-18.277,-1.37,-1.075,2.19,2.52);
- sign(-18.272,2.271,-1.22,right,.25,.066,'WOMEN');
- sign(-18.272,2.394,-1.22,right,.243,.168,'♀ ♿');
- box(dark,-55.414,-55.37,-1.37,-1.075,2.19,2.52);
- sign(-55.363,2.271,-1.22,right,.25,.066,'MEN');
- sign(-55.363,2.394,-1.22,right,.243,.168,'♂ ♿');
+ for(const [x,label,symbol] of [[-18.298,'WOMEN','♀ ♿'],[-55.392,'MEN','♂ ♿']]){
+  box(dark,x-.022,x+.022,-1.37,-1.075,2.19,2.52);
+  for(const d of [-1,1]){
+   sign(x+d*.028,2.271,-1.22,d*right,.25,.066,label);
+   sign(x+d*.028,2.394,-1.22,d*right,.243,.168,symbol);
+  }
+ }
  // V07 00:31–36 and 00:49. The corridor sign spans the ceiling.
  // A small green pictogram sits on either side above the passage.
  box(0x242528,-46.87,-46.73,-1.34,1.34,2.36,2.765);

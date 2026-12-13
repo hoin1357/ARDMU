@@ -159,7 +159,7 @@ function hall3(model,shell){
  for(const x of [19.2,22.8,26,29.6]){
   for(const z of [-70.48,-72.62])workbench(box,x,13,z);
  }
- for(const x of [-30.6,-25.4,-20.7,-17.8,-14.7,-11.7,-2.4,1.32,3.65]){
+ for(const x of [-25.4,-20.7,-17.8,-14.7,-11.7,-2.4,1.32,3.65]){
   for(const z of [-84.87,-86.98])workbench(box,x,13,z);
  }
  finish();

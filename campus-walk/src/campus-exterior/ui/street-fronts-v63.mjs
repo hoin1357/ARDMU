@@ -160,6 +160,17 @@ function roadPaint(length,cross,stop){
    stencil(lane,cross-side*68,side>0,'arrow');
   }
  }
+ // Keep-clear box in front of the 경인로47길 junction, on the approach
+ // west of the zebra stripes. Bake it into the asphalt to avoid flicker.
+ c.save();
+ c.translate(-1.61,cross-19.8);
+ c.strokeStyle=amber;c.lineWidth=.15;
+ c.strokeRect(0,0,9.65,9.56);
+ c.beginPath();c.rect(0,0,9.65,9.56);c.clip();
+ for(let i=-8;i<=8;i+=2){
+  c.beginPath();c.moveTo(i,0);c.lineTo(i+9.56,9.56);c.stroke();
+ }
+ c.restore();
  // Broken blue line and red boarding lane at the median shelter.
  rect('#874947',11.54,cross+5.6,3.19,stop-cross+20);
  for(let j=-3;j<=5;j++)rect('#4989bb',11.58,stop+j*4.7-1.54,.16,3.08);
@@ -287,8 +298,12 @@ function pedestrianGate(model){
  }
  for(const [y,bg,title] of [[5.03,0x264b78,'2027학년도 산업체위탁 과정 운영'],[3.92,0x268073,'2027학년도 수시2차 신입생 모집']]){
   for(const h of [y-.49,y+.49])box(alloy,36.55,44,8.771,8.799,h-.02,h+.02).rotation.y=a;
-  sign(40.275,y+.124,8.785,a,7.29,.732,title,paper,bg);
-  sign(40.275,y-.366,8.785,a,7.29,.248,'동양미래대학교     DONGYANG MIRAE UNIVERSITY',paper,bg);
+  // V02 00:00–00:02. Only the lower banner's small line is legible.
+  if(y>4)sign(40.275,y,8.785,a,7.29,.98,title,paper,bg);
+  else{
+   sign(40.275,y+.124,8.785,a,7.29,.732,title,paper,bg);
+   sign(40.275,y-.366,8.785,a,7.29,.248,'모집기간 : 2026. 11. 11.(수) ~ 2026. 11. 25.(수)',paper,bg);
+  }
  }
  // A stainless threshold follows the gate across the junction where the
  // two original paving grades intersect (the silver strip in V02).
@@ -364,7 +379,8 @@ function busStop(model,{box:worldBox,surface},rows){
  for(const u of [-3.97,-1.98,0,1.98,3.97])box(paper,u-.757,u+.757,.56,.75,3.565,3.592);
  box(steel,-2.72,-.83,-.13,.089,2.68,3.403);
  box(0x192b2d,-2.684,-.87,.089,.113,2.735,3.355);
- sign(-1.77,3.061,.119,0,1.752,.529,'160   600   660   662\n5626    5712    6513',0x93df74);
+ // Roadview 1212732276. Keep the route colours, without inventing
+ // a timetable or filling the rear information panels with advertising.
  for(let i=-5;i<=5;i+=2){
   box(steel,i-.055,i+.055,-.5,-.39,.86,3.62);
   box(steel,i-.043,i+.043,-.53,1.36,3.46,3.59);
@@ -373,14 +389,15 @@ function busStop(model,{box:worldBox,surface},rows){
   if(i===3){
    box(steel,i+.025,i+1.975,-.49,-.36,1.4,3.37);
    box(paper,i+.105,i+1.895,-.355,-.344,1.48,3.25);
-   sign(4,3.07,-.33,0,1.71,.25,'버스 노선 안내',paper,navy);
+   box(navy,3.105,4.895,-.344,-.336,2.99,3.25);
    for(let j=0;j<4;j++){
     const y=2.7-j*.31;
     box(j>1?0x529062:0x486f9c,3.19,4.81,-.344,-.337,y,y+.038);
-    sign(4,y+.134,-.327,0,1.46,.108,['160    600','660    662','5626    5712','6513    6515'][j],navy);
     for(let k=0;k<7;k++)box(steel,3.22+k*.25,3.27+k*.25,-.337,-.332,y-.018,y+.058);
    }
-   sign(4,2.415,-.505,Math.PI,1.77,1.8,'BUS\n동양미래대학\n구로성심병원',paper,navy);
+   box(0xb4c2bd,3.105,4.895,-.508,-.49,1.48,3.25);
+   for(const [j,col] of [0x35699c,0x5d9947,0xaf4140].entries())
+    box(col,3.106,4.894,-.52,-.508,3.03-j*.208,3.23-j*.208);
   }else{
    panes(i+.05,i+1.95,-.48,-.435,1.25,3.47);
    box(alloy,i+.05,i+1.95,-.49,-.425,1.23,1.27);
@@ -449,9 +466,8 @@ function shopLane(model,{surface,box:worldBox}){
  for(const v of [4.15,4.8,6.64,8.47,9.08])box(alloy,mid-.53,mid+.53,v-.024,v+.024,2.29,2.34);
  for(const u of [mid-.29,mid+.29])box(steel,u-.019,u+.019,9.77,9.81,-.315,1.4);
  box(paper,mid-.304,mid+.304,9.768,9.823,.01,1.39);
- sign(mid,1.185,9.842,0,.603,.39,'주차 안내',paper,0xb84239);
- sign(mid,.645,9.842,0,.6,.61,'교내 차량\n서행',navy);
- sign(mid,.166,9.842,0,.6,.28,'동양미래대학교',paper,navy);
+ box(0xb84239,mid-.3,mid+.3,9.823,9.832,.99,1.38);
+ box(navy,mid-.3,mid+.3,9.823,9.832,.02,.3);
  surface(-130,-115,-38,-16,-1.25,.44,(X,Z)=>{
   const [u,d]=h8StairLocal(X,Z),v=-d;
   if(u< -23.2||u> -17.55||v<-.55)return;

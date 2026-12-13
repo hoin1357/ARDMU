@@ -2,34 +2,34 @@ import {BufferGeometry,CanvasTexture,Float32BufferAttribute,Mesh,MeshStandardMat
 import {buildings} from './context-wall-layout.mjs';
 
 // Seoul Photo Archive 06G02104Dc20000 / 06G00808Db60000 (street)
-// and 06G00803Db72000, R38 (roofs). Unreadable shops use trade categories.
-// All lettering, stock, lighting and reflections are drawn in a shared atlas.
+// and 06G00803Db72000, R38 (roofs). Leave unreadable fascias unlettered.
+// The west frontage already carries the surveyed frames in the export.
 const boards=[
  ['IGA mart',0xf7f2ec,'#242056',0x922a63],
- ['피자 · 파스타',0xede9de,'#932429',0x228d90],
- ['즉석떡볶이',0xc53319,'#fff5e2',0x812121],
- ['김 밥',0x201f20,'#efcd8c',0x323035],
- ['분   식',0xffad26,'#3c2423',0xe35422],
- ['COFFEE',0x183031,'#e9e3d2',0x133730],
- ['칼국수',0x852126,'#fae9cf',0x521f22],
- ['공인중개사',0x126890,'#ffffff',0x244372],
- ['복사 · 제본',0xf5ece4,'#224978',0x3074ac],
- ['김치찌개',0x352b27,'#f8e2b7',0xab321c],
- ['헤어살롱',0xefe1ce,'#463933',0x876758],
- ['BAKERY',0x422e26,'#ffefcd',0xb9915d],
- ['문구 · 팬시',0xe4ae37,'#251e27',0x275769],
- ['부동산',0x36447c,'#ffffff',0x274a70],
- ['치킨 & 호프',0xece0cc,'#96291c',0x9a3527],
- ['편 의 점',0xedece3,'#0a5657',0x188873],
- ['약 국',0xece8db,'#bb191a',0x24755b],
- ['한식뷔페',0xb65122,'#fff2d8',0x8d351c],
+ ['',0xede9de,null,0x228d90],
+ ['',0xc53319,null,0x812121],
+ ['',0x201f20,null,0x323035],
+ ['',0xffad26,null,0xe35422],
+ ['',0x183031,null,0x133730],
+ ['',0x852126,null,0x521f22],
+ ['',0x126890,null,0x244372],
+ ['',0xf5ece4,null,0x3074ac],
+ ['',0x352b27,null,0xab321c],
+ ['',0xefe1ce,null,0x876758],
+ ['',0x422e26,null,0xb9915d],
+ ['',0xe4ae37,null,0x275769],
+ ['',0x36447c,null,0x274a70],
+ ['',0xece0cc,null,0x9a3527],
+ ['',0xedece3,null,0x188873],
+ ['',0xece8db,null,0x24755b],
+ ['',0xb65122,null,0x8d351c],
  ['미림빌딩',0x343f4b,'#e2dfd9',0x2f3841],
  ['구로성심병원',0xc7c9cc,'#1d3c51',0xc7c9cc],
- ['응 급 의 료',0xc5261e,'#ffefdf',0xb23121],
- ['화덕피자',0x9b211b,'#fff4e4',0x542523],
- ['T world',0xf7f4e9,'#cc2429',0xf7f4e9],
- ['본 죽',0x1e1f1f,'#eee5d7',0x262523],
- ['맥주뚜껑',0x251d19,'#f3e8c7',0x64261e]
+ ['A TWOSOME PLACE',0x272429,'#f8f4ed',0x8d2c39],
+ ['',0x9b211b,null,0x542523],
+ ['',0xf7f4e9,null,0xf7f4e9],
+ ['',0x1e1f1f,null,0x262523],
+ ['',0x251d19,null,0x64261e]
 ];
 const hex=n=>'#'+n.toString(16).padStart(6,'0');
 
@@ -42,12 +42,18 @@ function makeAtlas(){
   ctx.save();ctx.translate((i%2)*512,Math.floor(i/2)*44);ctx.scale(1,44/52);
   rect(0,0,512,52,hex(bg));rect(0,44,512,8,hex(band));
   rect(0,2,512,1,'#ffffff60');
+  if(!text){
+   for(let j=32;j<512;j+=56){
+    rect(j,3,1,40,'#0000002a');rect(j+1,3,1,40,'#ffffff22');
+   }
+   ctx.restore();return;
+  }
   if(i===0){
    rect(0,9,107,9,hex(band));rect(405,9,107,9,hex(band));
    for(const x of [98,389])rect(x,18,25,9,hex(band));
   }
   ctx.font=(i===0?'italic ':'')+'900 38px "Malgun Gothic",Arial,sans-serif';
-  ctx.translate(256,0);ctx.scale((i===0?248:i===19?452:i===23?183:text.length<4||i===22?247:330)/ctx.measureText(text).width,1);
+  ctx.translate(256,0);ctx.scale((i===0?248:i===19?452:i===20?392:330)/ctx.measureText(text).width,1);
   ctx.fillStyle=ink;ctx.textAlign='center';ctx.lineWidth=.55;ctx.strokeStyle=ink;
   ctx.strokeText(text,0,37);ctx.fillText(text,0,37);ctx.restore();
  });
@@ -170,7 +176,6 @@ export function fitShoppingStreet(ex,edge,night){
  front(430,1,-.57,[5,6],2.32);
  front(328,1,-.6,[7,16,15],2.28);
  const pizza=front(111,4,-.015,[1,2]);
- pizza.sign(pizza.w*.52,5.5,5.07,.76,21);
  pizza.box(pizza.w*.5,8.1,-.37,pizza.w-.41,.12,.76,0x247b7c);
  pizza.box(pizza.w*.5,7.9,-.72,pizza.w-.41,.21,.09,0x289896);
  // The setback blocks and the older shop shell intersect by 15 cm.
@@ -185,7 +190,7 @@ export function fitShoppingStreet(ex,edge,night){
   shops.box(u,3.88,-.137,.038,1.59,.023,0xa9a8a0);
  }
  shops.box(shops.w*.5,6.32,-.064,shops.w+.08,.12,.26,0x75675a);
- // 2018 street view and the business listings for 경인로47길 6.
+ // 2018 street view, 경인로47길 6.
  const corner=front(252,3,-.15,[23,10]);
  const {w,box,face}=corner;
  for(let i=0;i<4;i++)face(w/2,3.1+i*.91,-.049,w,.91,512,528,512,44);
@@ -196,14 +201,19 @@ export function fitShoppingStreet(ex,edge,night){
   box(u,3.5,-.204,.072,1.78,.05,0x963530);
   box(u,4.85,-.21,1.92,.069,.05,0x963530);
  }
- corner.sign(w*.5,5.61,7.26,.95,24);
  front(155,3,-.24,[12,14,11]);
  front(184,9,-.36,[8]);
- wall(-79.87,-2.566,-87.766,-4.366,-.39).shops([3]);
- wall(-87.766,-4.366,-96.638,-6.39,-.39).shops([11]);
- wall(-100.046,-6.986,-108.398,-8.898,-.39).shops([9]);
- wall(-108.398,-8.898,-118.734,-11.25,-.39).shops([15,17]);
- wall(-128.402,-13.118,-137.002,-15.078,-.286).shops([5]);
+ // Roadview 1212986291. Do not duplicate the storefronts in the export
+ // or cover the alley entrances. Restore the missing café display between
+ // the ground-floor jambs and the red coping above the second floor.
+ const cafe=wall(-128.402,-13.118,-137.002,-15.078,-.286);
+ cafe.face(cafe.w/2,.16,-.097,cafe.w-.19,2.41,512,576,512,224);
+ cafe.sign(cafe.w/2,2.59,cafe.w-.07,1.14,20);
+ for(let i=0;i<=6;i++)cafe.box(.11+i*(cafe.w-.22)/6,.13,-.119,.062,2.46,.067,0x262930);
+ cafe.box(cafe.w*.5,.096,-.146,cafe.w,.128,.166,0x373636);
+ cafe.box(cafe.w*.5,5.94,-.191,cafe.w+.059,.175,.247,0x932a39);
+ const side=wall(-125.995,-23.457,-128.402,-13.118,-.286);
+ side.sign(side.w*.5,5.02,side.w-.34,.858,20);
 
  front(219,0,-.53,[7,9,14]);
  front(221,0,-.84,[11]);
@@ -221,7 +231,6 @@ export function fitShoppingStreet(ex,edge,night){
  const medical=wall(-32.936,86.22,-32.936,102.22,28.796);
  medical.sign(7.8,-1.46,12.85,1.61,19);
  const end=wall(-50.728,86.22,-32.936,86.22,28.796);
- end.sign(13.54,-1.63,6.17,1.16,20);
  for(const {box,w} of [medical,end]){
   box(w*.5,.9,.131,w,.124,.24,0x456373);
   for(let i=0;i<8;i++)box((i+.5)*w/8,0,.131,.115,.93,.17,0x456373);

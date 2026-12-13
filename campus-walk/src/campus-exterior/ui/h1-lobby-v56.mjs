@@ -4,7 +4,7 @@ import {grid} from './survey-fit-v49.mjs';
 
 // V14 46–49 s: keep the information booth on the staircase and pull back
 // the opposite wall to the end of the display recess.
-const corner=-15.45,face=76.77,back=78.45;
+const corner=-16.26,face=76.77,back=78.45;
 // V27 6.5 s and 12.5 s. Looking from the notice board, the men's doorway
 // is recessed on the right. The women's entry is beside the column at left.
 const bays=[[-21.53,-20.16],[-27.175,-25.42]];
@@ -14,7 +14,13 @@ export function fitH1Lobby(model,{box,cut,group}){
  const part=id=>hall.getObjectByName('geometry_'+id);
  const {sign,finish}=details(model,'1h-1f');
  cut(part(16),[48.18,0,-16.72,48.38,3.5,corner]);
- box('H1 hall return',part(16).material,48.23,48.35,.03,3.50,corner-.015,corner);
+ // V14 47–50 s. The clear passage goes straight from the desk pier to
+ // Blue Cube and room 103. Both faces are solid up to those openings.
+ cut(part(19),[48.537,.01,-20.51,53.60,.16,-18.59]);
+ box('H1 gallery return',0x85929f,48.23,53.32,.03,3.55,corner,corner+.14);
+ box('H1 gallery toe',0x55595d,48.23,53.32,.031,.136,corner-.01,corner);
+ box('H1 lounge return',part(21).material,48.537,53.703,.03,3.55,-19.77,-19.54);
+ box('H1 lounge toe',0x232528,48.54,53.703,.031,.136,-19.54,-19.528);
 
  // V25, 4–6 s. Only the high transom is glazed. Reuse the existing
  // handles, rebates and astragal on the solid classroom leaves.
@@ -108,7 +114,8 @@ export function fitH1LobbyWalk(data){
  // Keep clearance at the new edges, including the bins in the second bay.
  grid(data,'1h-1f',[0,.03,0],[
   [79.997,83.58,-37.1,-29.64],[81.43,81.998,-30.02,-29.03,true],
-  [47.88,53.73,-17.08,corner-.26,true],[75.9,face-.27,-22.75,-21.3,true],
+  [47.88,53.36,corner-.26,-12.27],[47.88,53.73,-17.08,corner-.26,true],
+  [48.85,53.67,-19.26,-18.47,true],[75.9,face-.27,-22.75,-21.3,true],
   ...bays.map(([lo,hi],k)=>[76.06,back-.34,lo+(k ? .67 : .34),hi-.34,true])
  ]);
  // V01 24–28 s. Open only the landing, not the lower stairwell or the

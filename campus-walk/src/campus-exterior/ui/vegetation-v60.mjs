@@ -1,4 +1,4 @@
-import {Box3,BufferGeometry,CanvasTexture,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial,RepeatWrapping,Sphere,SRGBColorSpace,Vector3} from 'three';
+import {Box3,BufferGeometry,CanvasTexture,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial,RepeatWrapping,Sphere,SRGBColorSpace,Uint8BufferAttribute,Vector3} from 'three';
 
 // P23–25, 41–44, 47 and 88–89. The deciduous branches are already modelled.
 // Use their late autumn palette, leaving gaps through to the trunks and sky.
@@ -131,6 +131,79 @@ function separateRanges(mesh,count,faces){
  }
 }
 
+// The export shrank its foliage envelopes independently of the branches.
+// Find the outer twigs in each angular sector and grow sprays along them.
+// Leave bare leaders below the crowns (including the courtyard trees in P43).
+function dressTwigs(shell,lobes,cluster){
+ const p=new Vector3(),d=new Vector3(),span=new Vector3();
+ const trees=lobes.filter(l=>l.sample&&l.radii.y>.62);
+ // Only woody ranges in the mixed batches. Skip pergola, trellis and street paving.
+ for(const [id,start,end] of [['72_60_60'],['84_72_72'],['247_247_247',0,23750],
+   ['72_60_48',53102,84966],['84_60_48',1752,13973],['84_60_48',14263]]){
+  const tree=shell.getObjectByName('exterior_'+id+'@1');
+  if(!tree)continue;
+  const a=tree.geometry.attributes.position;
+  for(let i=start||0;i<Math.min(a.count,end||a.count);i+=9){
+   p.fromBufferAttribute(a,i).applyMatrix4(tree.matrixWorld);
+   let near,dist=3.75;
+   for(const l of trees){
+    if(Math.abs(l.c.x-p.x)>5||Math.abs(l.c.z-p.z)>5)continue;
+    const k=d.subVectors(p,l.c).divide(l.radii).lengthSq();
+    if(k<dist){dist=k;near=l;}
+   }
+   if(!near||dist<.82)continue;
+   d.subVectors(p,near.c).divide(near.radii);
+   if(d.y< -1.35||d.y<0&&d.x*d.x+d.z*d.z<.32)continue;
+   const sector=Math.round(Math.atan2(d.z,d.x)*2.4)+(d.y>0?20:0);
+   const tips=near.tips??=new Map();
+   if(!tips.has(sector)||tips.get(sector).dist<dist)tips.set(sector,{tip:p.clone(),dist});
+  }
+ }
+ for(const {c,radii,palette,pine,tips} of trees){
+  if(!tips)continue;
+  const size=Math.min(1.02,.23+radii.y*.29);
+  for(const {tip,dist} of tips.values()){
+   span.set(size*.64,size*.52,size*.64);
+   cluster(tip.lerp(c,.07),span,palette,pine,size,dist>1.38?8:4);
+   if(dist>1.57)cluster(tip.lerp(c,.21),span,palette,pine,size*1.18,5);
+  }
+ }
+ // Beside the front gate this entire tree was left without its crown.
+ cluster(p.set(35.15,6.32,15.38),span.set(3.06,2.68,3.2),0x99743d,false,1.1,320);
+}
+
+// P42, P44 and V13 00:52–59. Follow the surveyed canopy surface, including
+// the steep eastern return, instead of planting a level row at its foot.
+function woodedBank(shell,r,cluster){
+ const tree=shell.getObjectByName('exterior_84_108_72@1');
+ if(!tree)return;
+ const g=tree.geometry,a=g.attributes.position;
+ const p=new Vector3(),span=new Vector3();
+ const tones=[0x65553d,0x6e6047,0x865735,0x756743,0x52522f,0x544937,0x81452c];
+ const rgb=new Uint8Array(a.count*3).fill(255),sites=new Set();
+ // The top-facing woodland skin is last in this batch, after the clipped pines.
+ for(let i=19106;i<a.count;i++){
+  p.fromBufferAttribute(a,i).applyMatrix4(tree.matrixWorld);
+  const {x,y,z}=p;
+  if(z> -173||x> -110)continue;
+  const mix=Math.sin(.43*z+.2*x)+.64*Math.sin(x*1.21-.32*z)+.4*Math.cos(z*1.83);
+  rgb[3*i]=113+41*mix;rgb[3*i+1]=64+16*mix;rgb[3*i+2]=44+9*mix;
+  // A height bin keeps the steep flank covered as closely as the crest.
+  const cell=Math.floor(x/3.7)+Math.floor(z/3.7)*100+Math.floor(y/5.7)*10000;
+  if(sites.has(cell)||r()>.13)continue;
+  sites.add(cell);
+  // Taper the fringe at the pergola and the kerb below the ridge.
+  const edge=Math.max(.52,Math.min(1,(y-20)*.22));
+  const pine=r()<.16,size=(1.76+r()*.98)*edge;
+  p.y+=size*(.22+r()*.65);
+  span.set(size,size*(pine?1.52:.96),size*.93);
+  const tone=pine?0x3d4a30:tones[Math.floor(r()*tones.length)];
+  cluster(p,span,tone,pine,size*.96,24);
+ }
+ g.setAttribute('color',new Uint8BufferAttribute(rgb,3,true));
+ tree.material.vertexColors=true;
+}
+
 export function finishVegetation(model){
  const shell=model.getObjectByName('DMU_EXTERIOR');
  if(!shell)return;
@@ -203,6 +276,10 @@ export function finishVegetation(model){
    spray(size*(.77+.46*r()),pine);
   }
  }
+ // A contiguous prefix lets the existing frustum pass skip the forest.
+ const saved=seed;
+ woodedBank(shell,r,cluster);
+ seed=saved;
  model.traverse(o=>{
   if(!o.isMesh||Array.isArray(o.material)||o.material.map||!o.geometry.drawRange.count)return;
   const id=o.name.match(/^exterior_(\d+_\d+_\d+)@1$/)?.[1];
@@ -260,6 +337,9 @@ export function finishVegetation(model){
    }
   }
  });
+ const gardenSeed=seed;
+ dressTwigs(shell,lobes,cluster);
+ seed=gardenSeed;
  // V13 00:52 / P42-44. Mixed autumn woodland follows the hillside,
  // with a low wine-red maple in front, to the left of the pergola.
  for(let i=0;i<16;i++){

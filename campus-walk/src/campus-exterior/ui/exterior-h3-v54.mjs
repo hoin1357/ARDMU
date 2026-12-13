@@ -157,6 +157,20 @@ export function fitHall3(model,{box,cut,block,surface}){
   cut(outside(rgb),[59.81,12.79,-79.19,62.55,15.53,-76.12],
                    [62.53,12.79,-79.025,62.70,15.02,-77.175]);
 
+ // P22–23. The side gallery meets the glazed link at a T. Its dark
+ // panes and narrow transom used to pass through the link's roof.
+ cut(outside('72_96_96'),[63.30,16.38,-87.69,63.41,18.24,-85.075]);
+ cut(outside('168_180_180'),[63.37,17.19,-87.57,63.46,18.25,-85.21]);
+ const cap=0x9da8ad;
+ box('H3 gallery cap',cap,60.42,63.49,18.222,18.315,-88.984,-75.719);
+ box('H3 gallery cap',cap,63.49,64.975,18.119,18.315,-87.69,-85.076);
+ for(let i=1;i<=7;i++){
+  const z=-75.8-i*1.86;
+  box('H3 gallery seam',metal,60.48,63.49,18.315,18.337,z-.014,z+.014);
+ }
+ box('H3 gallery fascia',metal,63.45,63.506,18.134,18.323,-88.984,-87.69);
+ box('H3 gallery fascia',metal,63.45,63.506,18.134,18.323,-85.076,-75.719);
+
  // P22. Leave the path alongside the east door clear of both stair cheeks.
  for(let i=0;i<2;i++){
   const x=63.22-i*.31,y=12.676+i*.136;

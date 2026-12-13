@@ -106,15 +106,30 @@ export function fitDomeApproach(model,rows,tools){
    box(0xeee8d4,lamp.x-.483,lamp.x+.483,lamp.z-.163,lamp.z+.163,lamp.y-.092,lamp.y-.075).rotation.y=-yaw;
   }
  }
- const post=axes[58](1.31),yaw=Math.atan2(kerb(58).x-post.x,kerb(58).z-post.z);
- block(post,.35);
- box(0x27384a,post.x-.464,post.x+.464,post.z-.105,post.z+.105,post.y+.14,post.y+3.77).rotation.y=yaw;
- const at=axes[58](1.195);
- sign(at.x,at.y+3.21,at.z,yaw,.75,.27,'고척돔',0xffffff);
- sign(at.x,at.y+2.92,at.z,yaw,.744,.108,'GOCHEOK SKY DOME',0xa9c4da);
- sign(at.x,at.y+2.21,at.z,yaw,.63,.61,'↑',0xffffff);
- const reverse=axes[58](1.43);
- sign(reverse.x,reverse.y+3.18,reverse.z,yaw+Math.PI,.75,.18,'동양미래대',0xffffff);
- sign(reverse.x,reverse.y+2.21,reverse.z,yaw+Math.PI,.58,.56,'↑',0xffffff);
+ // 06G00808Db60000 and Roadview 1212732276. Place the three lines on
+ // the dome itself. The measured radius at y=25.602 varies across bays.
+ const rim=[[65.242,90.118],[72.082,88.902],[79.042,88.086],[86.05,88.27],[92.986,89.318]];
+ for(const [text,x,y,spacing,h] of [
+  ['GOCHEOK',79.04,27.13,1.54,2.22],
+  ['SKY DOME',79.04,24.17,3.19,5.12],
+  ['고척스카이돔',79.04,20.93,1.83,2.33]
+ ]){
+  for(let j=0;j<text.length;j++){
+   if(text[j]===' ')continue;
+   const X=x+((text.length-1)*.5-j)*spacing;
+   const i=rim.findIndex(([u])=>u>=X),[u,v]=rim[i-1],[U,V]=rim[i];
+   const slope=(V-v)/(U-u),z=v+slope*(X-u)-.37;
+   sign(X,y,z,Math.PI-Math.atan(slope),spacing*1.12,h,text[j],h>3?0xd7c5a1:0xb9b9af);
+  }
+ }
  finish();
+ // Tip the lettering against the sloping skin, including the join at
+ // the top of the lower frame. Keep the lights and rail batch untouched.
+ for(const mesh of group.children)if(mesh.userData.dmuLettering){
+  const p=mesh.geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const dy=25.602-p.getY(i);
+   p.setZ(i,p.getZ(i)+dy*(dy>0?.31:.214));
+  }
+ }
 }

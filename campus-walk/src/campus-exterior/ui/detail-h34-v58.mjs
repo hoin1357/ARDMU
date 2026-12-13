@@ -515,7 +515,7 @@ function hall3Corridor(model,box,sign){
   }
  }
  // Projecting emergency cabinet, marker and low-level wayfinding.
- const x=-30.44;
+ const x=-31.07;
  box(0x777775,x-.339,x+.339,-78.423,-78.384,13.246,14.653);
  box(0xa09d96,x-.313,x+.313,-78.386,-78.378,13.273,14.314);
  box(steel,x-.313,x+.313,-78.386,-78.378,14.327,14.628);

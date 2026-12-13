@@ -1,4 +1,4 @@
-import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial} from 'three';
+import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial} from 'three';
 import {bulletins,details,levelUpPoster} from './detail-kit-v58.mjs';
 import {h8} from './survey-fit-v49.mjs';
 import {westStops} from './lift-west-v59.mjs';
@@ -99,17 +99,30 @@ export function detailH8(model){
   sign(x,y,z-w*.151,-side,w*.572,h,'WAY',paper);
  }
  subway(-3.867,2.478,-.92,1.198,.245);
- for(const z of [-.848,-1.656]){
-  box(ink,-3.96,-3.944,z-.264,z+.264,.219,.942);
-  box(green,-3.96,-3.944,z-.237,z+.237,1.102,1.498);
-  box(ink,-3.96,-3.943,z-.268,z+.268,.938,1.034);
-  subway(-3.94,.985,z,.456,.1);
-  sign(-3.939,.843,z,-side,.469,.109,'랩 컬렉션',paper);
-  for(const [h,col] of [[.393,0xc68c4d],[.442,0x729142],[.488,0xb86547],[.539,0xd6a159]])
-   box(col,-3.944,-3.939,z-.171,z+.171,h,h+.046);
+ // The signs, pull bars and glass swing as one leaf. The original
+ // jambs and fixed adverts stay on the storefront.
+ function leaf(name,keys){
+  const g=new Group();g.name=name;floor.add(g);
+  for(const key of keys)g.attach(floor.getObjectByName('geometry_'+key));
+  return g;
  }
- sign(-3.94,1.338,-1.656,-side,.444,.188,'이달의 베스트메뉴\n잠봉 플러스',paper);
- sign(-3.94,1.338,-.848,-side,.442,.146,'동양미래대점',paper);
+ leaf('Door_h8_cu',['20_6','21_5','22_6']);
+ for(const [i,z] of [-.883,-1.657].entries()){
+  const door=leaf('Door_h8_subway_'+i,i?['16_6','17_6','18_6']:['13_6','14_6','15_6']);
+  const poster=details(model,'inside8f1',h8);
+  const print=(y,w,h,text,fg,bg)=>poster.sign(-3.938,y,z,-side,w,h,text,fg,bg);
+  poster.box(ink,-3.96,-3.944,z-.265,z+.265,.22,.942);
+  poster.box(ink,-3.96,-3.944,z-.268,z+.268,.938,1.034);
+  poster.sign(-3.938,.985,z+.078,-side,.232,.1,'SUB',yellow);
+  poster.sign(-3.938,.985,z-.069,-side,.261,.1,'WAY',paper);
+  print(.834,.46,.106,'랩 컬렉션',paper);
+  for(const [h,col] of [[.393,0xc68c4d],[.442,0x729142],[.488,0xb86547],[.539,0xd6a159]])
+   poster.box(col,-3.944,-3.939,z-.171,z+.171,h,h+.046);
+  poster.box(green,-3.96,-3.944,z-.237,z+.237,1.102,1.498);
+  print(1.338,.444,i?.188:.146,i?'이달의 베스트메뉴\n잠봉 플러스':'동양미래대점',paper);
+  poster.finish();
+  door.add(poster.group);
+ }
  for(const z of [-2.616,-3.806])subway(-3.921,1.053,z,.47,.101);
  sign(-3.919,1.15,-3.785,-side,.55,.08,'SUBWAY SOUP',ink,paper);
  sign(-4.39,1.105,-6.744,-side,.31,.164,'Smoothie\n과일스무디',red,paper);

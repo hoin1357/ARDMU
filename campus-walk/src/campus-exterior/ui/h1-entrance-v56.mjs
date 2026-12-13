@@ -88,7 +88,14 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
  if(atrium)cut(atrium,[38.53,.01,-19.21,53.32,4.96,-19.15]);
  // The entrance occupies the recessed bay. Leave the bank of fixed
  // street windows on the right, including the former second door.
- for(const id of [14,18,19,20])cut(hall.getObjectByName('geometry_'+id),[43.36,.01,-7.25,53.33,3.54,-6.9]);
+ // Clip the old street-facing walls before shifting the atrium. They
+ // otherwise stick through the glazing and project past the canopy.
+ for(const id of [14,16,18,19,20])cut(hall.getObjectByName('geometry_'+id),
+  [43.36,.01,front-.035,53.38,7.24,-6.9],[53.38,.01,-7.16,73.78,3.575,-6.9]);
+ cut(hall.getObjectByName('geometry_16'),[43.36,5.425,-11.05,44,7.24,front]);
+ cut(hall.getObjectByName('overhead_11'),[53.18,3.48,-16.29,53.35,3.58,front]);
+ for(const n of ['overhead_11','Survey 1h-1f 0'])
+  cut(hall.getObjectByName(n),[43.36,.01,front,53.34,5.55,-6.9]);
  hall.traverse(o=>{
   if(!o.isMesh)return;
   // The notice case on the east face has to clear the wall finish.
@@ -98,11 +105,16 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
   }
   moveBay(o,p=>p.x<=(o.name==='geometry_21'?53.6:53.391));
  });
- const opening=[38.6,.008,-11.12,45.8,5.4,-6.93];
+ const opening=[38.6,.008,-11.12,44.69,5.4,-6.93];
  for(const mesh of model.getObjectByName('DMU_EXTERIOR').children)
   if(mesh.userData.dmuViewVisibility&&mesh.name.includes('192_192_192'))cut(mesh,opening,[38.54,.01,-19.17,48.39,5.41,-10.92]);
  for(const id of ['192_168_156','132_120_108','108_132_144','84_84_96','168_180_180','204_168_156','72_84_84','192_156_144','192_192_192','84_108_108','168_168_156'])
-  cut(outside(id),opening,[36.79,.012,-11.35,43.52,3.06,-10.77]);
+  cut(outside(id),opening,[44.685,.014,-11.35,45.81,5.41,front-.09],[36.79,.012,-11.35,43.52,3.06,-10.77]);
+ // The previous doorway clipped this blind diagonally. A single
+ // rectangular light lets the window shader follow the actual frame.
+ const glazing=outside('108_132_144');
+ cut(glazing,[46.51,.843,-7.06,47.401,2.627,-6.94]);
+ box('H1 fixed return · '+glazing.name,glazing.material.clone(),46.52,47.4,.85,2.618,-7.052,-6.948);
  // The old planter cap and the foot of the outer shell crossed the new floor.
  cut(outside('168_168_156'),[38.55,.015,-19.15,48.4,3.55,-11.09]);
  cut(outside('192_192_192'),[44.65,-.01,-19.17,44.73,5.4,-8.14]);
@@ -119,19 +131,21 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
  box('H1 library return',wall,38.49,38.58,.02,4.23,-25.85,-16.25);
  box('H1 west lintel',wall,38.45,38.61,3.04,5.43,-19.19,front);
  box('H1 gallery lip',hall.getObjectByName('geometry_21').material,38.61,38.64,3.024,3.514,-19.06,-14.36);
- box('H1 upper reveal',wall,43.6,53.32,3.54,5.43,-7.23,-7.14);
- box('H1 front wall',wall,36.81,39.82,.02,3.54,front-.12,front);
- box('H1 east reveal',wall,45.76,45.84,.02,3.54,front-.05,-6.99);
- box('H1 lintel',wall,36.81,45.84,3.02,5.42,front-.12,front);
- box('H1 soffit',wall,43.49,45.84,3.54,3.63,front,-7.14);
- box('H1 hallway floor',hall.getObjectByName('geometry_10').material,48.27,53.44,-.07,.029,-19.14,-7.06);
- box('H1 hallway ceiling',wall,48.3,53.44,3.53,3.63,-19.17,-7.06);
- box('H1 lounge end',wall,48.39,53.63,.026,3.55,-23.56,-23.48);
- box('H1 lounge floor',hall.getObjectByName('geometry_13').material,48.38,53.63,-.07,.029,-23.53,-19.14);
- box('H1 lounge ceiling',wall,48.38,53.63,3.54,3.61,-23.53,-19.14);
- box('H1 lounge panel',glass,48.54,53.57,.03,2.86,-19.70,-19.67);
- box('H1 lounge side',wall,48.38,48.53,.03,3.55,-23.54,-18.94);
- box('H1 lounge divider',wall,53.54,53.63,.03,3.55,-23.54,-19.69);
+ // R01 and V14 43 s. Behind the curtain wall the white reveal meets
+ // the street wing. The solid west pier screens the library gates.
+ // Continue the upper stone courses down behind the directory.
+ const granite=outside('192_168_144').material;
+ for(let i=0;i<8;i++){
+  const z=.55-i*1.184;
+  for(let y=3.03;y>.1;y-=.5)
+   box('H1 stone return',granite,36.887,36.963,y-.486,y,Math.max(front,z-1.166),z);
+ }
+ box('H1 west pier',0x343c40,36.85,38.69,.02,5.42,front-.24,front-.085);
+ box('H1 east reveal',wall,44.55,48.35,.024,5.42,front-.14,front-.08);
+ box('H1 corner cladding',outside('192_168_156').material,44.55,44.7,.01,5.43,front-.09,-6.995);
+ box('H1 hallway ceiling',wall,48.3,53.44,3.53,3.63,-19.7,-16.26);
+ // Close the step between the registered doors and the recessed upper windows.
+ box('H1 curtain head',metal,36.94,44.69,5.385,5.548,-11.04,front+.058);
  const pane=glass.clone();pane.opacity=.17;
  for(const id of ['0_10','3_10'])model.getObjectByName('geometry_'+id).material=pane;
  for(const side of ['W','E']){
@@ -144,19 +158,23 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
  }
 
  cut(outside('192_156_144'),[36.84,-.02,-11.04,43.6,.21,-6.78]);
- for(const [x,X] of [[39.82,centre-.97],[centre+.97,45.76]]){
-  box('H1 fixed sidelight',glass,x,X,.06,2.27,front-.017,front+.017);
+ // Five glazed bays under the gridded canopy. Keep the registered
+ // hinge axes opposite the staircase and fixed glass on either side.
+ const ribs=[36.97,38.59,40.205,centre-.97,centre+.97,44.56];
+ for(const [x,X] of [[ribs[0],centre-.97],[centre+.97,ribs.at(-1)]]){
+  box('H1 fixed glass',glass,x,X,.06,2.27,front-.016,front+.016);
   box('H1 sill',metal,x,X,.03,.085,front-.054,front+.054);
-  for(const u of [x,(x+X)/2,X])box('H1 mullion',metal,u-.031,u+.031,.04,3.03,front-.068,front+.068);
  }
- box('H1 transom',glass,39.82,45.76,2.28,3.02,front-.015,front+.015);
- for(const h of [2.24,2.93])box('H1 header',metal,39.82,45.76,h,h+.084,front-.074,front+.074);
+ for(const x of ribs){
+  box('H1 mullion',metal,x-.029,x+.029,.04,5.43,front-.066,front+.066);
+  box('H1 canopy rib',metal,x-.041,x+.041,3.267,3.384,front-.08,front+2.13);
+ }
+ box('H1 transom',glass,ribs[0],ribs.at(-1),2.28,5.4,front-.015,front+.015);
+ for(const h of [2.24,3.08,3.774,5.344])box('H1 header',metal,ribs[0],ribs.at(-1),h,h+.068,front-.074,front+.074);
  box('H1 threshold',metal,centre-.97,centre+.97,.012,.037,front-.095,front+.095);
- for(const x of [36.95,38.03,39.1,40.17,41.24,42.31,43.46,44.6,45.76])
-  box('H1 canopy rib',metal,x-.038,x+.038,3.267,3.365,front-.08,front+2.13);
- box('H1 canopy glass',glass,36.87,45.79,3.365,3.399,front-.08,front+2.13);
- for(const z of [front,front+.70,front+1.4,front+2.13])
-  box('H1 canopy edge',metal,36.85,45.81,3.26,3.38,z-.032,z+.032);
+ box('H1 canopy glass',glass,36.93,44.59,3.385,3.411,front-.08,front+2.13);
+ for(const z of [front,front+.7,front+1.4,front+2.13])
+  box('H1 canopy edge',metal,36.93,44.59,3.26,3.38,z-.032,z+.032);
 
  // Continue the graded paving and the tactile strip to the centre pair.
  const landing=box('H1 paving',0xc4aba0,36.87,45.75,-.21,.03,front,-6.78);

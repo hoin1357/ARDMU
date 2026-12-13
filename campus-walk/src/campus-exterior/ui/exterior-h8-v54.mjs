@@ -105,6 +105,8 @@ export function fitHall8(model,{box,cut,group,block,surface}){
  for(const id of ['108_108_96','132_132_120'])
   crop(shell.getObjectByName('exterior_'+id+'@1'),[1.63,3.22,4.32,8.25,7.32,4.67]);
  fieldElevation(fittings.box,tie);
+ liftApron(fittings,surface);
+ streetPorch(fittings,shell,crop);
  condenserBay(part,fittings);
  landingSigns(model,fittings,part);
  fittings.finish();
@@ -195,6 +197,113 @@ export function fitHall8(model,{box,cut,group,block,surface}){
   shrub(x,y+.22,-5.61,2.05,1.12,1.63);
   const [a,b]=h8StairWorld(x,5.61);
   block(a-.1,a+.1,b-.1,b+.1,12,13);
+ }
+}
+
+// P58, P61 and V12 00:03–00:23. The roof of the third-floor landing
+// stops short of the lift. The adjacent terrain was only a thin diagonal
+// sheet. Join the three edges without capping any of the stair flights.
+function liftApron({box,tileGrid,part},surface){
+ const zinc=0x9da8ae,iron=0x535e62,stone=0xb6afa2;
+ const rear=-3.36,front=12.94,edge=.06,level=12.359;
+ box(stone,rear,front,-4.635,edge,12.215,level);
+ box(0xaca89d,rear,1.61,-8.56,-4.635,12.06,12.408);
+ tileGrid(rear,front,-4.63,edge,level+.002,.84,.6,0x928d83,.006);
+ tileGrid(rear,1.61,-8.56,-4.635,12.41,.84,.6,0x908d85,.006);
+ // The guard turns into the existing post at the top of the last run.
+ // Leave the original stair/portal samplers in charge at each end.
+ const end=11.348;
+ box(iron,rear,end,edge-.124,edge+.01,level,level+.092);
+ for(const y of [level+.19,level+1.047])box(zinc,rear,end,edge-.085,edge-.03,y,y+.045);
+ for(let i=0;i<=108;i++){
+  const x=rear+(end-rear)*i/108,r=i%9?.012:.028;
+  box(zinc,x-r,x+r,edge-.058-r,edge-.058+r,level+.09,level+1.054);
+  if(i%9===0)box(iron,x-.058,x+.058,edge-.114,edge-.002,level+.09,level+.112);
+ }
+ // Stop the low rail at the existing field fence behind the shaft.
+ for(let j=0;j<=4;j++){
+  const z=-4.75+j*1.19;
+  box(zinc,rear-.023,rear+.023,z-.023,z+.023,level,level+1.07);
+ }
+ for(const y of [.24,.53,.82,1.054])box(zinc,rear-.023,rear+.023,-4.78,.02,level+y,level+y+.039);
+ // Panel lines and lower flashing on the rear lift enclosure. The return
+ // is skewed by 1.7 degrees relative to the stair, following the glass.
+ const skin=0x596568;
+ for(const y of [12.47,13.68,14.91,15.96]){
+  box(skin,1.492,6.835,-4.207,-4.152,y,y+.022).rotation.y=.0299;
+  box(skin,1.51,1.555,-7.44,-4.106,y,y+.022).rotation.y=.0299;
+ }
+ for(const x of [1.59,2.89,4.19,5.49,6.79]){
+  const z=-4.106-(x-1.59)*.0299;
+  box(skin,x-.012,x+.012,z-.034,z,12.439,16.012);
+ }
+ for(const z of [-4.125,-5.227,-6.329,-7.43]){
+  const x=1.59+(z+4.115)*.03;
+  box(skin,x-.023,x+.015,z-.012,z+.012,12.408,16.012);
+ }
+ box(iron,6.815,12.868,-4.355,-4.166,level,12.556).rotation.y=.0299;
+ // The two conifer crowns stop above the paving beside the pitch.
+ for(const [x,z] of [[5.35,-9.92],[10.66,-10.06]]){
+  part(new CylinderGeometry(.065,.093,.71,8),0x584533,x,12.702,z);
+  part(new CylinderGeometry(.374,.392,.058,14),0x564c3c,x,12.405,z);
+  part(new CylinderGeometry(.409,.421,.044,14),0x797870,x,12.398,z);
+ }
+ // Dark, panelled underside with recessed lights over the lift flank.
+ box(0x56595a,-.38,12.777,-4.4,1.255,15.968,16.009);
+ for(let i=0;i<9;i++){
+  const x=-.38+i*1.462;
+  box(0x343a3c,x,x+.01,-4.4,1.255,15.963,15.969);
+  if(i%2)part(new CylinderGeometry(.072,.072,.012,10),0xfff5d5,x+.73,15.961,-2.95);
+ }
+ for(const z of [-2.84,-1.41,.02])box(0x343a3c,-.38,12.777,z,z+.012,15.963,15.969);
+ surface(-104,-84,-41,-26,11.81,12.86,(a,b)=>{
+  const [x,v]=h8StairLocal(a,b),z=-v;
+  if(x<rear-.22||x>front||z< -8.56||z>1.43)return;
+  if(x<end+.23&&z>-.24)return null;
+  if(z>-.25||x>12.61)return;
+  if(z< -4.635){
+   if(x>1.3)return;
+   return 12.408;
+  }
+  if(x<rear+.23||x>1.3&&z< -3.89-.03*(x-1.59))return null;
+  return level;
+ });
+}
+
+// P67 and V12 01:16–01:23. The pedestrian strip passes a dark granite
+// recess before the glass door. The old two rails floated across the shop
+// windows, with disconnected ends in the middle of the entrance apron.
+function streetPorch({box,part,tileGrid},shell,crop){
+ for(const id of ['144_144_144','156_156_156','168_168_156'])
+  crop(shell.getObjectByName('exterior_'+id+'@1'),[-9.79,-.798,-4.67,-4.72,.249,-3.64]);
+ const tile=0x797977,sill=0xada99c,seam=0x60605e,trim=0x555c5c,ochre=0xd1a249;
+ box(tile,-11.76,-4.23,-5.915,-3.34,-.81,-.734);
+ box(tile,-8.56,-4.96,-7.22,-5.915,-.81,-.734);
+ tileGrid(-11.76,-4.23,-5.915,-3.34,-.732,.61,.61,seam,.005);
+ tileGrid(-8.56,-4.96,-7.22,-5.915,-.732,.61,.61,seam,.005);
+ box(sill,-11.76,-4.23,-3.34,-3.19,-.79,-.737);
+ box(ochre,-6.897,-6.613,-6.595,-2.99,-.738,-.718);
+ for(let i=0;i<4;i++)box(0xe2b358,-6.862+i*.063,-6.843+i*.063,-6.595,-3.09,-.719,-.712);
+ box(ochre,-7.608,-5.908,-6.872,-6.589,-.734,-.716);
+ box(ochre,-5.66,-5.12,-6.872,-6.589,-.734,-.716);
+ // The glazing is set back from the concrete beam. Continue the dark
+ // ceiling and stainless reveals to the original door, clear of its sweep.
+ box(0x4d5052,-11.693,-4.465,-5.916,-4.76,2.545,2.654);
+ box(0x4d5052,-8.54,-4.987,-7.16,-5.91,2.324,2.393);
+ for(const x of [-8.497,-5.015]){
+  box(trim,x-.046,x+.046,-7.152,-5.889,-.748,2.369);
+  box(0x8a9193,x-.051,x+.051,-5.911,-5.866,-.745,2.37);
+ }
+ for(const x of [-11.21,-10.09,-8.97,-7.85,-6.73,-5.61]){
+  box(0x343a3c,x,x+.012,-5.915,-4.76,2.535,2.547);
+  part(new CylinderGeometry(.061,.061,.016,12),0xfff6d8,x+.28,2.534,-5.342);
+ }
+ for(const x of [-7.99,-6.772,-5.554])
+  part(new CylinderGeometry(.065,.065,.016,12),0xfff6d8,x,2.316,-6.633);
+ // Linear drain along the kerb, split at the tactile crossing.
+ for(const [x,X] of [[-11.78,-6.936],[-6.576,-4.28]]){
+  box(0x333837,x,X,-3.179,-3.107,-.76,-.739);
+  for(const z of [-3.177,-3.148,-3.119])box(0x737772,x,X,z,z+.01,-.739,-.735);
  }
 }
 

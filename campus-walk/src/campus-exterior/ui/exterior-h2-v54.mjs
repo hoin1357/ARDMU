@@ -111,26 +111,67 @@ export function fitHall2(model,{box,block,group,cut,surface}){
  }
  const curb=0xb1afa3,brick=0xb18875;
  // P23, P90–91. The long eave diverged from the top row of windows
- // by more than four metres at the corner. Keep the two outer wings,
- // re-seat the inner L on the actual window lines and close its soffit.
+ // by more than four metres at the corner. Seat the inner L on the
+ // actual window lines and close its soffit.
+ // R37–38. The street-side eave was skewed several metres away from
+ // the piers. Follow the slight fall of the rear window line and keep
+ // the inset between the two runs of white capping.
+ const rear=[
+  [78.864,-93.754,78.864,-95.3],[78.816,-91.578,78.816,-92.98],
+  [67.624,-92.906,67.624,-93.06],[90.368,-92.394,90.368,-95.22],
+  [90.32,-90.314,90.32,-92.90],[107.36,-90.378,107.36,-95.10],
+  [108.032,-88.218,105.04,-92.79],[105.04,-88.858,105.04,-92.79]
+ ];
  reshape('216_216_204',v=>{
   if(v.y<30.19||v.y>30.48)return;
+  for(const [x,z,X,Z] of rear)if(Math.abs(v.x-x)<.01&&Math.abs(v.z-z)<.01){
+   v.set(X,v.y,Z);return;
+  }
   if(Math.abs(v.x-97.232)<.01&&Math.abs(v.z+80.106)<.01)v.set(96.78,v.y,-82.74);
   if(Math.abs(v.x-64.904)<.01&&Math.abs(v.z+83.93)<.01)v.z=-82.966;
   if(Math.abs(v.x-64.696)<.01&&Math.abs(v.z+83.954)<.01)v.z=-82.967;
   if((Math.abs(v.x-98.84)<.01&&Math.abs(v.z+82.186)<.01)||
      (Math.abs(v.x-99.048)<.01&&Math.abs(v.z+82.162)<.01))v.set(99.05,v.y,-85.684);
  });
+ // Bring the matching recess back behind the courtyard corner. One
+ // inverted deck triangle otherwise leaves a diagonal parapet across it.
+ const deck=[[67.512,-92.824,-93.21],[77.984,-91.584,-93.13],
+  [77.936,-89.784,-91.91],[90.368,-88.312,-91.82],
+  [90.416,-90.112,-93.04],[106.992,-88.152,-92.94]];
+ reshape('192_192_180',v=>{
+  if(Math.abs(v.y-30.176)>.01)return;
+  for(const [x,z,Z] of deck)if(Math.abs(v.x-x)<.01&&Math.abs(v.z-z)<.01)v.z=Z;
+ });
  const eave=part('216_216_204').material,lintel=part('132_120_108').material;
+ slab('H2 soffit',eave,64.99,107.36,-95.31,-92.85,.14,()=>30.214,0,.28);
+ slab('H2 soffit',eave,105.04,107.36,-92.79,-56.674,.14,()=>30.214,7.408);
+ slab('H2 rear inset',0x9c9b95,78.818,90.364,-94.85,-91.81,.18,()=>30.245,0,.08);
+ slab('H2 head',lintel,65.09,106.32,-94.72,-94.32,.78,()=>30.108,0,.27);
+ slab('H2 sill',eave,70.27,98.06,-94.818,-94.345,.13,()=>26.038,0,.19);
+ slab('H2 head',lintel,108.94,109.31,-79.94,-64.28,.78,()=>30.108,3.12);
  slab('H2 soffit',eave,64.696,99.05,-85.923,-82.98,.136,()=>30.213,0,.24);
  slab('H2 soffit',eave,96.78,99.05,-82.74,-57.06,.137,()=>30.213,5.104);
  slab('H2 head',lintel,67.35,98.76,-85.132,-84.813,.812,()=>30.114,0,.22);
  slab('H2 head',lintel,98.052,98.373,-84.64,-62.6,.812,()=>30.114,4.383);
+ // Seat both open-terrace crossbeams in the skewed side eaves.
+ reshape('180_180_168',v=>{
+  if(v.y<30.03||v.y>30.25||v.z< -62.01||v.z> -58.67)return;
+  if(v.x>104.56&&v.x<105.23)v.x-=1.36;
+  if(v.x>112.36&&v.x<113.04)v.x+=.3;
+ });
  // Keep the piers aligned with the sashes. The other row doubled
  // their widths and left a lone hanging pier over the west brickwork.
- cut(part('204_192_168'),[65,26,-85,102.38,30,-62.48]);
+ cut(part('204_192_168'),[65,26,-85,102.38,30,-62.48],[103.21,26,-56.54,103.59,30,-56.25]);
  reshape('204_204_192',v=>{
-  if(v.y>29.98&&v.y<30.01&&v.x>67&&v.x<102.38&&v.z> -85&&v.z< -62.48)v.y=30.102;
+  if(v.x<67||v.x>114||v.z< -95||v.z> -54.8)return;
+  // At the open end the terrace is narrower than the eave.
+  if(v.y>=26&&v.y<30.28){
+   if(v.x>102.4&&v.x<102.9&&v.z> -55.4)v.x+=1.61;
+   if(v.x>113.48&&v.z> -58&&v.z< -57.6)v.x-=.34;
+   if(v.x>103.3&&v.x<103.71&&v.z> -60.9&&v.z< -60.45)v.x-=.13;
+  }
+  if(v.y>29.98&&v.y<30.01)v.y=30.102;
+  if(v.y>26.02&&v.y<26.11)v.y=v.z> -62&&v.x>102?25.144:26.023;
  });
  // P25. Replace only the opaque infill between the four original
  // posts. Retain the frame, roof supports and lettering on the glass.

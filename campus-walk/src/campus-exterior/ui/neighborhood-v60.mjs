@@ -96,6 +96,54 @@ export function finishNeighborhood(model){
   }
   return {box,length,c,s};
  }
+ // Roadview 1213080955. The narrow upper lane is already surveyed. Skin
+ // only the two exposed sides of the salmon-coloured house behind H3.
+ // Keep the eaves and the barred windows clear of the existing curb.
+ const house=buildings[275][4][0];
+ for(const side of [1,2]){
+  const [x,z]=house[side],[X,Z]=house[side+1];
+  const {box,length:w}=edge(x*.01,z*.01,X*.01,Z*.01,3.51);
+  box(w/2,-.89,-.037,w,3.82,.086,0xb97964);
+  box(w/2,-.93,-.071,w,.93,.13,0x8b857c);
+  box(w/2,2.89,-.097,w+.16,.21,.264,0x426f60);
+  box(w/2,3.1,-.104,w+.19,.054,.312,0xb3b6a5);
+  const n=side===1?2:4;
+  for(let i=0;i<n;i++){
+   const u=w*(i+.5)/n;
+   box(u,.62,-.095,1.89,1.61,.061,0xe7dfca);
+   box(u,.72,-.134,1.73,1.42,.025,0x455456);
+   box(u,.61,-.155,1.97,.109,.141,0xada99e);
+   box(u,1.68,-.173,1.84,.041,.049,0xd5d3c6);
+   for(let j=-4;j<=4;j++)box(u+j*.175,.72,-.163,.032,1.42,.031,0xd9dcd0);
+  }
+ }
+ // P31/P34 and 1213081015. The chamfered corner across the rear gate
+ // has dark standing seams, not brick. Match the surveyed blue window
+ // arc and close the conspicuous open top above the corner panes.
+ const block=buildings[375][4][0];
+ for(const side of [1,3]){
+  const [x,z]=block[side],[X,Z]=block[side+1];
+  const {box,length:w}=edge(x*.01,z*.01,X*.01,Z*.01,12.13);
+  box(w/2,-.77,-.04,w,10.58,.096,0x525354);
+  box(w/2,9.75,-.11,w+.08,.147,.28,0x919392);
+  const n=Math.ceil(w/.49);
+  for(let i=0;i<=n;i++)box(w*i/n,.01,-.112,.035,9.78,.073,0x3e4244);
+  for(const y of [3.08,5.96,8.38]){
+   const u=w*(side===1?.38:.69);
+   box(u,y,-.112,2.48,1.13,.061,0xc9c6b8);
+   box(u,y+.08,-.161,2.33,.978,.041,0x394448);
+   for(const j of [-.39,.39])box(u+j,y,-.187,.049,1.13,.031,0xaaa9a2);
+  }
+ }
+ const bay=[[-63.81,-126.02],[-63.64,-125.04],[-63.81,-124.48],[-64.34,-124.061],[-65.11,-124.005],[-65.81,-124.273],[-66.52,-124.29]];
+ for(let i=1;i<bay.length;i++){
+  const {box,length:w}=edge(...bay[i-1],...bay[i],12.1);
+  box(w/2,-.48,.114,w+.02,2.99,.28,0x47474a);
+  box(w/2,2.5,.093,w+.023,7.37,.218,i===1||i===bay.length-1?0x494a4c:0x648689);
+  box(0,2.42,-.056,.062,7.5,.089,0x393e41);
+  for(const y of [2.47,5.05,7.47,9.86])box(w/2,y,-.07,w+.038,.083,.104,0x363b3b);
+  box(w/2,9.94,.68,w+.04,.099,1.61,0x818582);
+ }
  const roofs=ex.userData.v36Roofs;
  const eligible=new Set([...(roofs?.sampledRoofIds||[]),...(roofs?.estimatedRoofIds||[])]);
  for(const [id,low,high,,rings] of buildings){

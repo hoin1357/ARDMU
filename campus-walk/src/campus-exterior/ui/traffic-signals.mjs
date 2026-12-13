@@ -71,6 +71,15 @@ export function fitTrafficSignals(model,{block}){
    k.box(0x31638b,-.075,.075,5.42,9,5.11,5.96);
    k.sign(.082,5.546,7.21,Math.PI/2,3.41,.716,'경인로   Gyeongin-ro',0xeeeae0);
   }
+  // Campus kerb at the side-street junction, July 2026 Roadview.
+  if(arm&&angle<0){
+   k.box(post,-.078,.078,.095,2.12,4.68,4.75);
+   k.box(0x265482,-.055,.055,.22,2.11,4.23,4.68);
+   k.sign(.066,4.46,1.165,Math.PI/2,1.69,.31,'경인로47길',0xf5f0df);
+   k.box(0xe6b239,-.052,.052,.16,.99,3.51,3.98);
+   k.box(post,-.04,.04,.08,.21,3.65,3.84);
+   k.sign(.063,3.75,.575,Math.PI/2,.65,.29,'100m',0x262729);
+  }
   k.finish();
  }
  // Each phase draws four traffic lights and four pedestrian indicators.

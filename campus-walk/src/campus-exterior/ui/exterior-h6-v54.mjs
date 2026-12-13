@@ -84,8 +84,18 @@ export function fitHall6(model,tools){
  // and the stair retaining wall. The separate topsoil mesh spans this cut.
  const base=model.getObjectByName('exterior_168_168_156@1');
  const grade=trimVolumes({geometry:base.geometry,matrixWorld:local.clone().multiply(base.matrixWorld)},
-  [[-101.93,-96.54,.11,1.93,-3.68,3.45]]);
+  [[-101.93,-96.54,.11,1.93,-3.68,3.45],
+   // V07 00:15. The outdoor grade protruded through the lift lobby tiles.
+   [-13.92,-10.243,-.05,.16,-8.755,-7.585]]);
  if(grade.geometry)base.geometry=grade.geometry;
+ // The v41 mask already switches the outside wall. Trim the remaining
+ // grating rib, loose mullion end caps and glass edges in the lift bay.
+ for(const color of ['72_84_84','108_132_144','156_180_168']){
+  const o=model.getObjectByName('exterior_'+color+'@1');
+  const {geometry}=trimVolumes({geometry:o.geometry,matrixWorld:local.clone().multiply(o.matrixWorld)},
+   [[-13.92,-10.243,.15,3.36,-9.21,-7.585]]);
+  if(geometry)o.geometry=geometry;
+ }
  const metal=0xc3c6c1;
  // P49, 161120. The recessed entrance interrupts the grating. Keep
  // both pairs and their full swing clear between the flanking rails.

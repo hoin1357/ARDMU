@@ -26,7 +26,7 @@ const roofs=[
  ['192_192_192',13,56,-89,-69,[30.31,32.21],'metal',0xcac9c7],
  ['192_192_180',-67,-46,-87,-25,30.552,'deck',0xccc8b9],
  ['180_192_192',-66,-47,-82,-30,[33.49,35.41],'metal',0xb4c2c6,Math.PI/2],
- ['168_156_132',-66,-59,-57,-50,35.292,'metal',0xc8ba9e],
+ ['168_156_132',-66,-59,-57,-50,35.292,'deck',0xa7a6a1],
  ['132_132_120',-62,-16,-116,-93,24.938,'deck',0xa7a296,.225],
  ['132_132_120',-62,-16,-116,-93,27.674,'deck',0xa69f90,.225],
  ['168_168_168',-45,-19,-111,-103,25.348,'metal',0xb1b7b7,1.796],
@@ -217,15 +217,39 @@ function finishFaces(mesh,spec,{face,band}){
  }
 }
 
+// R37–38. Close the service recess between the Hall 4 stair tower and
+// the three cut edges of the pitched roof. Start above the sixth floor.
+function hall4Return({band,face}){
+ const apron=(x,X,z,Z)=>band(point(x,33.35,Z),point(X,33.35,Z),Z-z,1.02,0xa3aaa9,0x90999a);
+ apron(-65.06,-58.51,-56.79,-56.664);
+ apron(-65.06,-58.51,-50.306,-49.084);
+ apron(-59.823,-58.51,-56.664,-50.306);
+ band(point(-65.06,34.37,-49.086),point(-58.51,34.37,-49.086),.12,.092,0x667378,0xb4bcbc);
+ band(point(-58.51,34.37,-49.206),point(-58.51,34.37,-56.79),.12,.092,0x667378,0xb4bcbc);
+
+ // Round cap on a recessed dark square, visible in both aerial views.
+ const x=-61.51,z=-52;
+ band(point(x-1.48,35.292,z+1.48),point(x+1.48,35.292,z+1.48),2.96,.097,0x434740);
+ const rim=(i,r,y)=>point(x+Math.cos(i*Math.PI/10)*r,y,z+Math.sin(i*Math.PI/10)*r);
+ for(let i=0;i<20;i++){
+  face('trim',0x827359,[rim(i,1.01,35.385),rim(i,1.01,35.95),rim(i+1,1.01,35.95),rim(i+1,1.01,35.385)]);
+  face('trim',0xbcb18b,[rim(i,1.01,35.95),rim(i,.93,36.02),rim(i+1,.93,36.02),rim(i+1,1.01,35.95)]);
+  face('trim',0xd3c59b,[rim(i,.93,36.02),point(x,36.065,z),rim(i+1,.93,36.02)]);
+ }
+}
+
 // Give the existing equipment strips relief. Individual casings and grilles
 // are approximate. All fittings share the flashing batch.
 function equipment({band,face}){
- for(const [x,z,X,Z] of [[-154.35,-121.43,-137.24,-117.71],
-  [-154.87,-119.41,-137.53,-115.52],[-155.27,-117.28,-138.17,-113.45]]){
-  const a=point(x,32.697,z),b=point(X,32.697,Z);
+ // The two wings of Hall 2 have one long run and a shorter pair.
+ for(const [x,z,X,Z,h=32.697,count=10] of [[-154.35,-121.43,-137.24,-117.71],
+  [-154.87,-119.41,-137.53,-115.52],[-155.27,-117.28,-138.17,-113.45],
+  [74,-87.65,94.6,-87.5,30.176,11],[101.74,-79.65,104.62,-66.58,30.176,7],
+  [106.06,-79.65,108.72,-66.58,30.176,7]]){
+  const a=point(x,h,z),b=point(X,h,Z);
   const u=b.clone().sub(a).normalize(),v=point(u.z,0,-u.x);
-  for(let i=0;i<10;i++){
-   const mid=a.clone().lerp(b,(i+.5)/10);
+  for(let i=0;i<count;i++){
+   const mid=a.clone().lerp(b,(i+.5)/count);
    const p=(x,y,z)=>shift(mid,y).addScaledVector(u,x).addScaledVector(v,z);
    band(p(-.71,0,-.52),p(.71,0,-.52),1.04,.16,0x555954);
    band(p(-.66,.16,-.49),p(.66,.16,-.49),.98,.68,0xa7a89e,0xd6d5c8);
@@ -252,6 +276,7 @@ export function finishCampusRoofs(model){
   if(mesh?.geometry?.index)finishFaces(mesh,spec,kit);
  }
  loungeRoof(shell,kit);
+ hall4Return(kit);
  equipment(kit);
  kit.finish();
 }

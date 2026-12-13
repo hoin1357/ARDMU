@@ -96,6 +96,13 @@ export const shadeView=`
   vec3 rgb=texture2D(c,uvC).rgb;
   if(depth<.99999){
    vec3 p=vec3((uvC*2.-1.)*slope,-1.)*(exp2(depth*rangeLog)-1.);
+   // Attenuate subpixel vertical repeats in distant railings and mullions.
+   float footprint=-p.z*2.*pixel.y*slope.y;
+   if(footprint>.015){
+    vec2 dx=vec2(pixel.x,0.);
+    vec3 neighbors=texture2D(c,uvC-dx).rgb+texture2D(c,uvC+dx).rgb;
+    rgb=mix(rgb,.5*neighbors,.45*smoothstep(.015,.058,footprint));
+   }
    vec3 n=cross(edge(vec2(pixel.x,0.),p),edge(vec2(0.,pixel.y),p));
    n*=inversesqrt(max(dot(n,n),1.e-20));
    float occ=obscurance(p,n);

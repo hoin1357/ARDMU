@@ -1,3 +1,4 @@
+import {Matrix4} from 'three';
 import {glaze} from './glass-v59.mjs';
 import {room,h6,h8} from './survey-fit-v49.mjs';
 import {details} from './detail-kit-v58.mjs';
@@ -38,6 +39,142 @@ function hall6Windows(model){
  finish();
 }
 
+// P80, V12 at the west entrance. The long view behind the glass
+// continues to the order counter. Unseen back-of-house depths are estimates.
+function sandwichShop(shop,{box,sign,tileGrid}){
+ const dark=0x262a2b,oak=0xb6824f,stone=0xa9927d;
+ shop.remove('geometry_234_4','overhead_238',
+  ...[209,210,211,212,213,215,218].map(k=>'geometry_'+k+'_5'),'geometry_340_2','geometry_341_2');
+ // Reuse the existing glazed counter, tray inserts and menu artwork.
+ const move=new Matrix4().makeTranslation(-7.25,0,0);
+ shop.part(['geometry_233_5',...[306,307,308,309,310,311,312,313,314,315,316,317]
+  .map(k=>'geometry_'+k+'_'+([311,312].includes(k)?2:3))],move);
+ box(0xdad6c7,-16.76,-7.36,-4.485,-4.355,.01,2.87);
+ box(stone,-16.72,-4,-4.355,.83,-.025,.016);
+ tileGrid(-16.7,-4,-4.35,.83,.017,.85,.2,0x715c4a,.003);
+ box(0x454546,-16.73,-4,-4.4,.85,2.865,2.88);
+ for(let i=1;i<=4;i++)shop.part(['overhead_214'],new Matrix4().makeTranslation(-2.45*i,0,0),true);
+ for(let u=-16.6;u< -4;u+=.815)box(dark,u,u+.035,-4.4,.86,2.815,2.867);
+ box(0xddd8bb,-16.7,-16.18,-4.31,.66,.02,.91);
+ box(0x565353,-16.71,-16.15,-4.31,.66,.91,.97);
+ box(dark,-14.39,-14.33,-3.3,-.29,1.89,2.87);
+ for(const [i,title] of ['SANDWICH','SALAD','SIDES','DRINKS'].entries()){
+  const z=-.795-.67*i;
+  sign(-14.267,2.31,z,Math.PI/2,.61,.1,title,0xffcf48,0x124e39);
+  box(0xe9dec5,-14.275,-14.268,z-.305,z+.305,1.99,2.25);
+  for(let j=0;j<4;j++)box(0x6a6453,-14.268,-14.262,z-.22,z+.22-.02*j,2.03+j*.054,2.044+j*.054);
+ }
+ for(const [i,color] of [0x889555,0xab4a3a,0xe9d690,0x6a914a,0xd89b64,0x6f9341].entries()){
+  const z=-.44-i*.32;
+  box(0xb9bdba,-14.30,-13.91,z-.16,z+.14,.95,.964);
+  box(color,-14.25,-13.95,z-.13,z+.11,.964,.981);
+ }
+ box(dark,-14.23,-13.9,-3.08,-2.67,.952,1.04);
+ box(dark,-14.14,-14.05,-3.06,-2.69,1.02,1.29);
+ box(0x759794,-14.05,-14.04,-3.03,-2.72,1.07,1.26);
+ // The dispenser sits to the right when facing the menu from the entrance.
+ box(dark,-14.62,-13.87,-4.24,-3.36,.02,1.84);
+ box(0x9b9b90,-13.87,-13.82,-4.21,-3.39,.96,1.53);
+ box(0x282a2a,-13.87,-13.69,-4.24,-3.36,1.47,1.85);
+ box(0xa92b22,-13.69,-13.68,-4.21,-3.39,1.65,1.81);
+ box(0x636868,-13.87,-13.6,-4.24,-3.36,.88,.94);
+ for(const [i,c] of [0xc53226,0xb64c28,0xe99a33,0x1f754d,0x205f8c,0x23969c].entries()){
+  const z=-4.19+i*.132;
+  box(c,-13.69,-13.678,z,z+.115,1.49,1.61);
+  box(0x252728,-13.798,-13.738,z+.023,z+.091,1.376,1.48);
+  box(0x454541,-13.826,-13.812,z+.028,z+.086,1.205,1.43);
+ }
+ // A window rail, freestanding two-seat tables and the upholstered wall bench.
+ box(oak,-11.72,-5.03,.16,.75,.948,1);
+ for(const u of [-11.64,-8.45,-5.17])box(dark,u,u+.065,.24,.68,.01,.952);
+ for(let u=-11.2;u< -5;u+=.86)stool(box,u,-.125,.65,dark);
+ box(0x724729,-11.35,-4.61,-4.34,-3.77,.01,.415);
+ box(0x453f3c,-11.36,-4.6,-4.34,-4.23,.41,.972);
+ for(let u=-11.35;u< -4.64;u+=.75)box(0x544d46,u,u+.742,-4.24,-3.75,.411,.49);
+ for(const u of [-6.12,-8.3,-10.48]){
+  for(const z of [-3.59,-2.11]){
+   box(oak,u-.43,u+.43,z-.315,z+.315,.716,.764);
+   box(dark,u-.044,u+.044,z-.044,z+.044,.02,.716);
+   box(dark,u-.24,u+.24,z-.2,z+.2,.017,.046);
+  }
+  for(const d of [-1,1]){
+   const a=u+d*.622;
+   stool(box,a,-2.11,.443,dark);
+   box(dark,a+d*.19-.023,a+d*.19+.023,-2.30,-1.92,.45,.857);
+  }
+ }
+}
+
+function stool(box,x,z,y,c){
+ box(c,x-.195,x+.195,z-.192,z+.192,y-.045,y);
+ for(const u of [x-.166,x+.137])for(const v of [z-.168,z+.14])box(0x38393b,u,u+.029,v,v+.029,.016,y-.04);
+}
+
+// Viewed from the CU entrance, the checkout is on the right. Keep the
+// window-side counter clear of the two-sided island and the cooler aisle.
+function convenienceShop(shop,{box,tileGrid}){
+ const ivory=0xe3e0d6,lime=0x95c83e,dark=0x3a3b3d,glass=0x556475;
+ shop.remove('geometry_53_6','overhead_54','geometry_76_6');
+ // Refit the original stock and shelving against the back wall at full height.
+ const cooler=new Matrix4().makeTranslation(-10.31,0,-12.84)
+  .multiply(new Matrix4().makeScale(.678,1,1))
+  .multiply(new Matrix4().makeTranslation(10.21,0,8.005));
+ shop.part(['56_6','57_6','58_5','62_6','63_6','64_6','65_6','66_6','67_6','68_5','69_6',
+  '78_6','79_6','80_6','81_5','82_5','83_5','84_5','86_5'].map(k=>'geometry_'+k),cooler);
+ for(const [x,X,z,Z] of [[-10.43,-4.575,-9.46,-6.54],[-10.43,-6.33,-12.94,-9.46]]){
+  box(0xc5c8bf,x,X,z,Z,-.045,.014);
+  tileGrid(x,X,z,Z,.016,.6,.6,0x969992,.004);
+  box(ivory,x,X,z,Z,2.591,2.66);
+ }
+ box(ivory,-10.41,-10.29,-12.93,-6.56,0,2.62);
+ box(ivory,-10.4,-6.33,-12.96,-12.84,0,2.62);
+ box(ivory,-6.46,-6.33,-12.93,-9.35,0,2.62);
+ box(ivory,-6.42,-4.58,-9.46,-9.35,0,2.62);
+ box(ivory,-4.63,-4.53,-9.43,-7.71,0,2.62);
+ box(lime,-10.3,-6.47,-12.83,-12.39,1.91,2.04);
+ for(const dz of [1.46,2.92,4.38]){
+  const lamps=new Matrix4().makeTranslation(-3.63,-.012,-dz).multiply(new Matrix4().makeScale(.668,1,1));
+  shop.part(['overhead_55'],lamps,true);
+ }
+ shop.part(['overhead_55'],new Matrix4().makeTranslation(-.17,-.012,0));
+ // Meal counter and stools along the entire left wall.
+ box(0xc8a67f,-10.295,-9.82,-12.14,-6.62,.756,.808);
+ for(let i=0;i<6;i++){
+  const z=-7.152-i*.87;
+  box(0x777973,-10.289,-9.9,z-.352,z-.302,.01,.76);
+  box(0x76726c,-10.286,-10.26,z-.096,z+.096,.895,.967);
+  stool(box,-9.56,z,.481,i%2?lime:0x77538d);
+ }
+ // Left and right shelf faces share one batch with the existing fittings.
+ const colors=[0xc04939,0xaa9150,0x405c38,0x866286,0x51848b,0xf2e9cf,0xd99833];
+ box(0xb1ada3,-8,-7.83,-10.79,-7.83,.03,1.417);
+ for(let j=0;j<4;j++){
+  const y=.138+j*.329;
+  box(ivory,-8.31,-7.51,-10.79,-7.83,y-.035,y);
+  for(const side of [-1,1]){
+   const x=side<0?-8.27:-7.79;
+   for(let k=0;k<16;k++){
+    const z=-10.754+.182*k,h=.154+((j+k*3)%5)*.022;
+    box(colors[(j*5+(k>>1)+(side+1))%7],x,x+.233,z,z+.156,y,y+h);
+    box(0xe2dcc6,x-.003,x+.236,z+.015,z+.141,y+.064,y+.104);
+   }
+  }
+ }
+ // Recess the register behind the service counter, outside the door swing.
+ box(0xeee9dd,-5.83,-5.23,-9.31,-7.74,.018,.914);
+ box(lime,-5.84,-5.222,-9.31,-7.74,.698,.826);
+ box(dark,-5.885,-5.18,-9.35,-7.694,.907,.971);
+ box(dark,-5.66,-5.49,-8.74,-8.58,.968,1.16);
+ box(dark,-5.62,-5.54,-8.91,-8.41,1.079,1.417);
+ box(glass,-5.54,-5.535,-8.88,-8.44,1.104,1.396);
+ box(0x5a716e,-5.628,-5.62,-8.86,-8.46,1.123,1.378);
+ box(0xe5e9d8,-5.633,-5.628,-8.839,-8.48,1.325,1.364);
+ box(0x778087,-5.76,-5.49,-9.19,-9,.966,1.122);
+ box(0xede7d9,-5.684,-5.653,-9.15,-9.04,1.122,1.174);
+ box(0x333a36,-5.802,-5.65,-8.11,-7.903,.97,1.097);
+ box(0x598381,-5.806,-5.802,-8.091,-7.933,1.03,1.083);
+}
+
 function hall8Shops(model){
  const shop=room(model,'inside8f1',h8),{box,sign,tileGrid,finish}=details(model,'inside8f1',h8);
  // V12 00:07–00:23. Both flanks of the upper lift vestibule face
@@ -54,7 +191,10 @@ function hall8Shops(model){
  for(const name of ['exterior_84_108_108@1','exterior_168_168_156@1'])
   shop.cut(model.getObjectByName(name),...cuts);
  shop.cut(model.getObjectByName('H8_1F_preserved_exterior_infill'),[-16.73,-1.82,.012,2.88,-4.5,1.5]);
- shop.cut('geometry_219_5',[-7.04,-4.22,.48,2.42,-.04,.28],[8.78,9.1,.002,3.1,-8.72,-5.46]);
+ // Clear the partitions that used to end both shops just behind the glass.
+ const shops=[[-7.42,-4.22,-.02,2.87,-4.4,.29],[-10.38,-6.41,-.02,2.65,-9.62,-8.2]];
+ shop.cut('geometry_219_5',...shops,[8.78,9.1,.002,3.1,-8.72,-5.46]);
+ shop.cut('geometry_148_5',...shops);
  // V12 01:31–01:33, behind the KB kiosk return. The obsolete wall
  // clipped the right-hand leaf. Finish the vestibule at the next pier.
  box(0x969792,8.06,11,-8.76,-5.46,-.05,.009);
@@ -81,15 +221,7 @@ function hall8Shops(model){
  sign(-10.307,3.914,2.7,0,.651,.37,'WAY',0xffffff);
  sign(-3.972,3.914,2.7,0,.855,.436,'CU',0xffffff);
  sign(-4.597,3.914,2.7,0,.574,.186,'Nice to',0xc6ec32);
- // The windows look into the seating area on the left and the rear of
- // the convenience store on the right. The obscured fitout is estimated.
- for(const x of [-15.96,-13.48,-9.77]){
-  studyTable(box,x,-.43,0x53634e);
-  studyTable(box,x,-2.58,0x53634e);
-  box(0xfff9e4,x+.12,x+1.58,-1.68,-1.35,2.845,2.87);
- }
- box(0x746658,-16.66,-10.51,-4.465,-4.4,.015,1.09);
- for(let x=-16.61;x<-10.56;x+=.29)box(0xaa8a64,x,x+.24,-4.4,-4.375,.09,1.022);
+ // Keep the existing display in the separate west-facing CU window.
  box(0xddddcf,-4.14,-1.92,.27,.58,.03,1.75);
  const goods=[0xc17540,0x78648a,0xf5d974,0x478473,0x9f4951,0xf0e8cd];
  for(let row=0;row<4;row++){
@@ -101,20 +233,8 @@ function hall8Shops(model){
    box(0xeae2c8,x,x+.16,.78,.786,y+.12,y+.16);
   }
  }
- // P80: menu lightboxes and ingredient trays behind the stickers.
- for(const [i,title] of ['SANDWICH','SALAD','SIDES','DRINKS'].entries()){
-  const z=-.795-.67*i;
-  sign(-7.017,2.31,z,Math.PI/2,.61,.1,title,0xffcf48,0x124e39);
-  box(0xe9dec5,-7.025,-7.018,z-.305,z+.305,1.99,2.25);
-  for(let j=0;j<4;j++)box(0x6a6453,-7.018,-7.012,z-.22,z+.22-.02*j,2.03+j*.054,2.044+j*.054);
- }
- for(const [i,color] of [0x889555,0xab4a3a,0xe9d690,0x6a914a,0xd89b64,0x6f9341].entries()){
-  const z=-.44-i*.32;
-  box(0xb9bdba,-7.05,-6.66,z-.16,z+.14,.89,.95);
-  box(color,-7,-6.7,z-.13,z+.11,.95,.975);
- }
- box(0x333436,-6.98,-6.66,-3.08,-2.67,.89,1.02);
- box(0x222326,-6.81,-6.76,-3.06,-2.69,1.02,1.29);
+ sandwichShop(shop,{box,sign,tileGrid});
+ convenienceShop(shop,{box,tileGrid});
  // V09/V12 only show the corridor side. The labelled room bays had no
  // floor or partitions behind their glass. Keep the door recesses clear.
  box(0xc8c6be,6.6,10.73,-22.35,-9.93,-.08,.012);
