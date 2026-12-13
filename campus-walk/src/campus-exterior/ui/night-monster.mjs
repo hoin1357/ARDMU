@@ -20,10 +20,15 @@ function bindFace(head){
  const skin=head.children.find(o=>o.name.startsWith('머리')),mouth=head.getObjectByName('Gape');
  const pupils=head.children.filter(o=>o.name.includes('눈동자'));
  const whites=head.children.filter(o=>o.name.includes('흰자'));
- return (amount,yaw=0,pitch=0,contraction=amount)=>{
+ return (amount,yaw=0,pitch=0,contraction=amount,grabTime=0)=>{
   const t=clamp(amount);
   smile.visible=t<.035;mouth.visible=!smile.visible;
   mouth.morphTargetInfluences[0]=t;
+  for(const jaw of mouth.children){
+   const extension=ease((grabTime-(jaw.name==='Upper'?.94:1.24))/1.15);
+   jaw.visible=extension>0;
+   jaw.morphTargetInfluences[0]=extension;
+  }
   skin.morphTargetInfluences[0]=t;
   for(const white of whites)white.position.y=.429+.038*t;
   for(const pupil of pupils){
@@ -40,6 +45,43 @@ function morphShape(g,position){
  g.morphAttributes.normal=[g.attributes.normal];
  g.morphAttributes.position=[position];
  g.setAttribute('position',original);g.setAttribute('normal',normal);
+}
+
+// Each row is one mesh. Follow the stretched lip curve at every root and
+// unfold the curved tips from inside it without moving the gums.
+function teeth(row,material){
+ const base=[],tips=[],colors=[],indices=[],count=row>0?15:14,sides=10;
+ const rings=[[0,1,0x561b23],[.16,.93,0xb17c67],[.43,.7,0xe7cfab],[.77,.34,0xffefd3],[1,.018,0xf4e7d9]];
+ for(let i=0;i<count;i++){
+  const u=(i-(count-1)/2)*.12;
+  const canine=Math.abs(Math.abs(u)-(row>0?.48:.42))<.03;
+  const length=(1-u*u)*((row>0?.116:.092)+(canine?.055:0)+.018*Math.sin(8*i+row));
+  for(const [j,[t,r,tint]] of rings.entries()){
+   const color=new Color(tint);
+   for(let k=0;k<sides;k++){
+    const a=k*TAU/sides,x=u+.055*r*Math.cos(a),z=.021*r*Math.sin(a);
+    const y=.052+.265*x*x+row*.157*(1-x*x);
+    const lip=.391+.037*row*Math.sqrt(1-x*x)-.153*x*x;
+    base.push(.538*x,y+row*(.014-.008*t),lip-.027+z);
+    tips.push(.538*x+(.009*Math.sin(i*4)-.035*u)*t*t,y+row*(.014-length*t),
+     lip-.024+z+.049*t+.017*Math.sin(t*Math.PI));
+    colors.push(color.r,color.g,color.b);
+    if(j){
+     const v=base.length/3-1,next=v-k+(k+1)%sides;
+     if(row>0)indices.push(v-sides,next-sides,v,v,next-sides,next);
+     else indices.push(v-sides,v,next-sides,v,next,next-sides);
+    }
+   }
+  }
+ }
+ const g=new BufferGeometry();
+ g.setAttribute('position',new Float32BufferAttribute(base,3));
+ g.setAttribute('color',new Float32BufferAttribute(colors,3));
+ g.setIndex(indices);g.computeVertexNormals();
+ morphShape(g,new Float32BufferAttribute(tips,3));
+ const jaw=new Mesh(g,material);
+ jaw.name=row>0?'Upper':'Lower';
+ return jaw;
 }
 
 function openMouth(head){
@@ -98,6 +140,8 @@ function openMouth(head){
  g.addGroup(0,split,0);g.addGroup(split,indices.length-split,1);
  const mouth=new Mesh(g,[new MeshStandardMaterial({vertexColors:true,roughness:.32,side:DoubleSide}),
   new MeshBasicMaterial({vertexColors:true,side:DoubleSide})]);
+ const enamel=new MeshStandardMaterial({vertexColors:true,roughness:.24,emissive:0x33281f});
+ mouth.add(teeth(1,enamel),teeth(-1,enamel));
  mouth.name='Gape';head.add(mouth);
 }
 
@@ -298,6 +342,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
  }
  function hide(){
   mode='hidden';role=null;root.visible=false;
+  root.scale.setScalar(1);
   if(actor&&actor.parent!==root)root.add(actor);
   if(reflection)reflection.group.visible=false;
   pos=target=spawn=path=null;
@@ -379,7 +424,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   if(!pos||mode==='catch')return;
   if(camera){
    const local=new Vector3().copy(pos).sub(camera.position).applyQuaternion(camera.quaternion.clone().invert());
-   catchStart={side:Math.sign(local.x)||1,front:local.z<-.28,angle:turn,arms:arms.map(a=>a.rotation.x)};
+   catchStart={side:Math.sign(local.x)||1,front:local.z<-.28,arms:arms.map(a=>a.rotation.x)};
   }
   change('catch');
  }
@@ -656,7 +701,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   else if(warning)grin=ease((cue-.035)/.645);
   else if(glass)grin=ease((age-.38)/.72);
   else grin=Math.max(0,grin-dt*1.8);
-  face(grin,eyeYaw,eyePitch,warning?ease(cue/.36):grin);
+  face(grin,eyeYaw,eyePitch,warning?ease(cue/.36):grin,grab?age:0);
   for(let i=0;i<2;i++){
    const sign=i?1:-1;
    const lift=weight*Math.max(0,Math.sin(stride)*sign);
@@ -680,19 +725,19 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    reflection.draw(actor,player,clock);
   }
   if(grab&&catchStart){
-   // A front-on catch keeps the actual stance. From behind, enter from the
-   // side of the lens where the last step fell, then close on the throat.
+   // Frame the eyes first, then follow the open mouth into the final bite.
+   // Keep this close-up inside the player's clearance, even against a wall.
    contact.visible=soles[0].visible=soles[1].visible=false;
-   const {side,front}=catchStart,t=ease(age/.43),reach=ease(age/.18);
-   head.rotation.set(-.074*(1-t),look*(1-reach),.038*side*Math.sin(t*Math.PI));
+   const {side,front}=catchStart,reach=ease(age/.68),push=ease(age/2.78),bite=ease((age-2.32)/.51);
+   const fit=Math.min(1,camera.aspect),scale=.17;
+   head.rotation.set(-lean-.084+.16*push,-side*.29*(1-reach),side*(.16-.21*push));
    for(let i=0;i<2;i++)arms[i].rotation.x=catchStart.arms[i]*(1-reach)-1.48*reach;
-   root.rotation.y=catchStart.angle;
-   root.quaternion.slerp(camera.quaternion,front?reach:1);
+   root.scale.setScalar(scale*fit);
+   root.quaternion.copy(camera.quaternion);
    root.position.set(0,0,0);root.updateMatrixWorld(true);
-   const throat=new Vector3(0,.05,.276).applyMatrix4(head.matrixWorld);
-   root.position.set(side*(front?.025:1.34)*(1-reach),-.198*(1-t),-.175-(front?.265:.63)*(1-t))
-    .applyQuaternion(camera.quaternion).add(camera.position).sub(throat);
-   if(front)root.position.lerp(pos,1-reach);
+   const mouth=new Vector3(0,.052,.391).applyMatrix4(head.matrixWorld);
+   root.position.set(side*(front?.16:1.24)*(1-reach)*fit,-(.28-.065*push-.19*bite)*fit,-1.12+.57*push+.265*bite)
+    .multiplyScalar(scale).applyQuaternion(camera.quaternion).add(camera.position).sub(mouth);
   }
   root.updateMatrixWorld(true);
  }

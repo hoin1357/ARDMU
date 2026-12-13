@@ -270,6 +270,11 @@ export function createNightAudio(){
   if(name==='clear'&&elapsed<4||name==='riser'&&elapsed<1.2||name==='glassHit'&&elapsed<.24)return;
   if(name==='gateBeep'&&elapsed<.52||name==='blocked'&&elapsed<.7)return;
   last.set(name,now);
+  if(name==='catch'){
+   voice('catch',volumeByCue.catch,{to:sfx,rate:.67});
+   voice('mouth',volumeByCue.mouth,{to:sfx,delay:.95,rate:.88});
+   return;
+  }
   if(name==='song'||name==='songPA'||name==='songWarp')return schoolSong(name,at);
   if(dialogue.has(name)||name==='call'){
    spokenUntil=now+cues[name][1];

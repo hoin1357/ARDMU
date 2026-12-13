@@ -61,7 +61,7 @@ const clockAt=seconds=>{
 const items=['가방','친구의 일기','학생증','이어폰','손목시계','동그래 소다'];
 const shots={book:'도서관 4층 · 낮은 서가',clock:'잔디광장 · 시계탑 앞 화단',hall:'8호관 1층 · 강당'};
 const photo=k=>`<button data-photo="${k}" class="ng-shot"><img src="./night-${k}.webp?v=8" alt="${shots[k]}">${shots[k]}</button>`;
-const title='<h2><img src="./night-title.png" alt="야, 나 좀 데리러 와"></h2>';
+const title='<h2><img src="./night-title.png?v=12" width="1536" height="864" alt="야, 나 좀 데리러 와"></h2>';
 const levels=['이야기','표준','악몽'];
 const descriptions=[
  '반응할 시간이 길고 더 오래 달릴 수 있습니다. 단서 힌트가 빨리 나타납니다.',

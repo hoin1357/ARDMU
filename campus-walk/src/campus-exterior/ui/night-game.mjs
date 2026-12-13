@@ -1022,8 +1022,8 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    hud.black(ease(elapsed/.39));
    if(elapsed>3.28){mode('over');hand(false);audio.reset();audio.pause(true);}
   }else if(view==='catch'){
-   hud.black(ease((elapsed-.35)/.23));
-   if(elapsed>1.28){monster.hide();mode('caught');audio.reset();audio.pause(true);}
+   hud.black(ease((elapsed-2.72)/.18));
+   if(elapsed>=3){monster.hide();mode('caught');audio.reset();audio.pause(true);}
   }else if(view==='walk'){
    age+=dt;
    if(callTime>=0)elevatorCall(dt);
