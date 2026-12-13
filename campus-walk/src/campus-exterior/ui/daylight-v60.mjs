@@ -13,7 +13,7 @@ function skyDome(renderer,direction,small){
  const tile=new DataTexture(bytes,256,256);
  tile.wrapS=tile.wrapT=RepeatWrapping;tile.minFilter=tile.magFilter=LinearFilter;tile.needsUpdate=true;
  const mat=new ShaderMaterial({
-  uniforms:{sunDir:{value:direction},grain:{value:tile},evening:{value:false}},
+  uniforms:{sunDir:{value:direction},grain:{value:tile},capture:{value:true},evening:{value:false}},
   side:BackSide,depthWrite:false,defines:{OCTAVES:small?5:7},
   vertexShader:`
    varying vec3 ray;
@@ -24,6 +24,7 @@ function skyDome(renderer,direction,small){
   fragmentShader:`
    varying vec3 ray;
    uniform vec3 sunDir;
+   uniform bool capture;
    uniform sampler2D grain;
    uniform bool evening;
    vec4 noiseTile(vec2 p){
@@ -110,12 +111,18 @@ function skyDome(renderer,direction,small){
     float h=max(d.y,0.);
     vec3 haze=evening?vec3(.077,.092,.157):vec3(.79,.868,.933);
     vec3 high=evening?vec3(.002,.005,.019):vec3(.037,.193,.501);
-    vec3 c=mix(haze,high,1.-exp(-(evening?5.1:3.65)*h));
+    bool sunny=!evening&&!capture;
+    if(sunny){
+     haze=vec3(.75,.889,1.);
+     high=vec3(.019,.22,.68);
+    }
+    vec3 c=mix(haze,high,1.-exp(-(evening?5.1:sunny?4.85:3.65)*h));
     if(h>.015){
      vec2 p=vec2(1.48,1.88)*d.xz/(h+.055)+vec2(9.2,5.8);
      float n=cloud(p);
-     float k=smoothstep(.486,.744,n)*smoothstep(.03,.13,h);
-     float rim=smoothstep(.451,.633,n)*(1.-k);
+     float cover=sunny?n-.072:n;
+     float k=smoothstep(.486,.744,cover)*smoothstep(.03,.13,h);
+     float rim=smoothstep(.451,.633,cover)*(1.-k);
      float cirrus=smoothstep(.49,.69,cloud(turn*vec2(.168,.54)*p+8.));
      float s=max(0.,dot(d,sunDir));
      if(evening){
@@ -130,12 +137,12 @@ function skyDome(renderer,direction,small){
       c=mix(c,vapor*(1.4-n*.83),k*.91);
      }else{
       float facing=pow(s,8.);
-      k*=smoothstep(.026,.267,distance(d,sunDir));
+      k*=smoothstep(.026,sunny?.39:.267,distance(d,sunDir));
       c+=vec3(1.,.91,.75)*(.218*facing+.48*pow(s,151.)+7.*pow(s,9200.));
       float edge=clamp((n-cloud(p+sunDir.xz*.13))*2.5,-.3,.3);
       vec3 vapor=mix(vec3(.995,.995,.986),vec3(.43,.528,.679),smoothstep(.603,.862,n));
       vapor+=edge*.43+.17*facing;
-      c=mix(c,vec3(.946,.973,1.),cirrus*.154);
+      c=mix(c,vec3(.946,.973,1.),cirrus*(sunny?.082:.154));
       c=mix(c,vapor,k);
       c+=vec3(1.,.97,.92)*rim*(.085+.19*facing);
      }
@@ -152,7 +159,9 @@ function skyDome(renderer,direction,small){
  sky.add(cube);
  const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
  const target=new WebGLCubeRenderTarget(small?128:256,{type:hdr?HalfFloatType:UnsignedByteType,depthBuffer:false});
+ // Keep the shared reflection probe neutral for interiors and night scenes.
  new CubeCamera(.1,5,target).update(renderer,sky);
+ mat.uniforms.capture.value=false;
  return {cube,texture:target.texture,dispose(){
   cube.removeFromParent();cube.geometry.dispose();mat.dispose();tile.dispose();target.dispose();
  }};
@@ -198,17 +207,17 @@ export function lightCampus(scene,model,renderer,sky,sun,small){
  return {
   update(inside,cam){
    const night=scene.userData.evening,height=Math.max(0,cam.position.y-55);
-   scene.fog.density=(night?.002:.00132)/(1.+height*.0062);
+   scene.fog.density=(night?.002:inside?.00132:.00112)/(1.+height*.0062);
    if(lastRoom===inside&&lastEvening===night)return;
    lastRoom=inside;lastEvening=night;
    env.cube.material.uniforms.evening.value=night;
    scene.fog.color.setHex(night?0x142039:0xcadbe6);
-   sky.intensity=inside?(night?.74:1.03):night?.262:.82;
+   sky.intensity=inside?(night?.74:1.03):night?.262:1.08;
    sky.color.setHex(inside?0xfffbf5:night?0x9bbdff:0xdcecff);
    sky.groundColor.setHex(inside?0xe2dace:night?0x7487a5:0xdbc9b1);
-   sun.intensity=night?.118:inside?1.42:2.42;
-   sun.color.setHex(night?0x89aaff:0xffecd0);
-   scene.environmentIntensity=night?.044:inside?.216:.46;
+   sun.intensity=night?.118:inside?1.42:4.35;
+   sun.color.setHex(night?0x89aaff:inside?0xffecd0:0xffefd6);
+   scene.environmentIntensity=night?.044:inside?.216:.55;
   },
   dispose(){env.dispose();sun.shadow.dispose();scene.environment=null;scene.background=new Color(0xe7eeeb);scene.fog=null;}
  };
