@@ -151,6 +151,72 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
   limb(p,q,.028);limb(q,V(x+.09,23.65+rand()*.38,z+.166),.012);
   if(j%3===0)sprays(q,.23,6);
  }
+ // P42–43. The striped sack is by the ramp, the red ones lean against
+ // each other on the tree grate. Form the gathered neck and the creases
+ // in the existing vertex-coloured mesh, without a new material or atlas.
+ function sack(x,y,z,w,h,lean,angle,cloth,stripe){
+  const rings=[[-.04,.83],[.026,1.06],[.09,1],[.18,1.02],[.29,.97],[.32,1.01],[.43,.975],[.51,.985],[.59,.943],[.62,.987],[.71,.964],[.82,1],[.91,.91],[.966,.68],[1,.2],[1.022,.115],[1.08,.248]];
+  const count=20;
+  let prev;
+  for(const [f,r] of rings){
+   const ring=[];
+   for(let i=0;i<count;i++){
+    const u=i%10;
+    const a=(i+(u===0 ? .32 : u===1 ? -.32 : 0))*Math.PI/10+angle+.11*Math.sin(4*f);
+    const fold=.043*Math.cos(6*a+f)+.059*Math.sin(3*a+f*5);
+    const tuck=f>.81&&i%2===0?-.127:0;
+    const corner=f<.08&&u===8 ? .351 : 0;
+    const k=w*r*(1+corner+tuck+fold+(rand()-.5)*.059);
+    const dy=f<.04?0:h*(.027*Math.sin(a*2+5*f)+.008*Math.sin(a*4+9*f));
+    ring.push(V(x+lean*f+k*Math.cos(a),y+h*f+dy,z+k*.866*Math.sin(a)));
+   }
+   if(prev)for(let i=0;i<count;i++){
+    const j=(i+1)%count;
+    const base=stripe&&i%10===0?stripe:cloth;
+    const color=col(base).clone().multiplyScalar((f<.1 ? .56 : .85)+rand()*.25);
+    const high=color.clone().multiplyScalar(f===.32||f===.62||f===1 ? .67 : 1.08);
+    out.tri(prev[i],ring[i],ring[j],color,high,high);
+    out.tri(prev[i],ring[j],prev[j],color,high,color);
+   }
+   prev=ring;
+  }
+  const knot=V(x+lean,y+h,z);
+  for(let i=0;i<count;i++)out.tri(prev[i],prev[(i+1)%count],knot,cloth,cloth,0x513e2d);
+ }
+ sack(-137.68,21.483,-158.68,.328,.792,-.067,.77,0xd4b949,0xbb743a);
+ sack(-137.68,21.467,-164.42,.24,.739,.121,-.23,0xa25250);
+ sack(-137.32,21.445,-163.69,.219,.614,.051,2.45,0xba5540,0xd79867);
+ sack(-137.55,21.455,-164.9,.25,.582,-.086,2.62,0xac483d,0xd68059);
+ sack(-137.2,21.449,-165.18,.225,.54,-.066,.41,0x9f493b);
+ sack(-137.12,21.447,-164.79,.206,.614,-.034,1.9,0xb75242);
+
+ // Sparse autumn growth above the clipped hedge. Keep the lamp, the
+ // foreground bench and the gaps between stems visible as in P43.
+ const litter=[0x988055,0xb09150,0xd0b567,0xb8905c,0xd0c1a1];
+ function leaf(p,r,tilt){
+  const a=rand()*6.283,u=V(r*Math.cos(a),r*tilt,r*Math.sin(a)),v=V(-u.z*.47,.004,u.x*.47);
+  const l=p.clone().sub(v),m=p.clone().add(v),tone=litter[Math.floor(rand()*5)];
+  out.tri(p.clone().sub(u),l,m,tone);out.tri(p.clone().add(u),m,l,tone);
+ }
+ for(const s of [158.15,162.28,164.76,167.69,171.06]){
+  const root=V(-136.57+(s-147.5)*.171,21.566,-s);
+  for(let j=0;j<13;j++){
+   const a=2.4*j,r=.25+rand()*.341;
+   const tip=root.clone().add(V(Math.cos(a)*r,1.1+.39*rand(),Math.sin(a)*r));
+   const fork=root.clone().lerp(tip,.7).add(V(.068,0,.04));
+   limb(root,fork,.019);limb(fork,tip,.011);
+   const side=tip.clone().add(V(-.22+rand()*.39,.046,.24-rand()*.44));
+   limb(fork,side,.008);
+   for(let k=0;k<4;k++)leaf(fork.clone().lerp(k%2?tip:side,rand()),.038,rand()-.22);
+  }
+ }
+ // Match the small crossfall and the shallow step down at the tree.
+ for(let i=0;i<218;i++){
+  const z=-158.17-rand()*8.18,x=-135.82-rand()*3.39;
+  const y=21.468-(x+136.85)*.016+.031*Math.min(1,Math.max(0,z+161.8));
+  leaf(V(x,y,z),.023+.039*rand(),.17);
+ }
+ for(let i=0;i<15;i++)leaf(V(-135.59+.25*rand(),21.779,-168.67+1.37*rand()),.04,.18);
  const foliage=tufts.finish();
  foliage.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
  foliage.material.alphaMap=new CanvasTexture(needles);

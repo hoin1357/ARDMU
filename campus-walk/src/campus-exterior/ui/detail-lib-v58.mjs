@@ -1,6 +1,6 @@
 import {details} from './detail-kit-v58.mjs';
 import {lobbyPosts,lawnPosts} from './library-gates-v64.mjs';
-import {Vector3} from 'three';
+import {BoxGeometry,CylinderGeometry,TorusGeometry,Vector3} from 'three';
 
 const ivory=0xe6e0d2, ink=0x22272b, red=0xbc3345, blue=0x374970, metal=0x959c9f;
 const half=Math.PI/2;
@@ -530,27 +530,105 @@ function searchCounter(box,sign,tileGrid){
  }
 }
 
-// V15 00:06–13, V30 00:14–16. Replace the block stools and table bases.
-// The beige and red material batches also contain booths and reading chairs.
-function lounge(model,box,sign){
- const floor=model.getObjectByName('DMU_FLOOR_lib-4f'),p=new Vector3();
- const within=()=>p.x>18.8&&p.x<25&&p.z> -6.45&&p.z< -4.13&&p.y>13.04&&p.y<13.8;
- for(const id of ['68_7','80_8','81_7','82_7','31_10','70_8']){
+// Only remove the fittings inside each seating bay. Their materials
+// also occur in the reading rooms, the window bar and the cafe.
+function clearBay(floor,ids,within){
+ const p=new Vector3();
+ for(const id of ids){
   const mesh=floor.getObjectByName('geometry_'+id),g=mesh.geometry,keep=[];
   const at=i=>g.index?g.index.getX(i):i;
   for(let i=0;i<(g.index?.count??g.attributes.position.count);i+=3){
    p.fromBufferAttribute(g.attributes.position,at(i)).applyMatrix4(mesh.matrixWorld);
-   if(!within())keep.push(at(i),at(i+1),at(i+2));
+   if(!within(p))keep.push(at(i),at(i+1),at(i+2));
   }
   if(!keep.length)mesh.visible=false;
   else mesh.geometry=g.clone().setIndex(keep);
  }
+}
+
+// I20261203_182405, _182419 and V15 00:49. The wooden compartments
+// behind the grey seats support the lamps. Leave the cross aisle between
+// the two shorter banks in the same place as the existing walk surface.
+function toktok(box,part){
+ const frame=0x524f4d,oak=0xb68a61,edge=0xa57754,linen=0x999390;
+ // One bevel per edge, sharing the room's vertex-colour material.
+ function pad(c,x,y,z,w,h,d,r){
+  const g=new BoxGeometry(2,2,2,3,3,3),pos=g.attributes.position,norm=g.attributes.normal;
+  const corner=new Vector3(),normal=new Vector3();
+  for(let i=0;i<pos.count;i++){
+   corner.fromBufferAttribute(pos,i);
+   normal.set(Math.round(corner.x),Math.round(corner.y),Math.round(corner.z)).normalize();
+   const u=Math.sign(corner.x)*(w/2-r),v=Math.sign(corner.y)*(h/2-r),s=Math.sign(corner.z)*(d/2-r);
+   pos.setXYZ(i,u+r*normal.x,v+r*normal.y,s+r*normal.z);
+   norm.setXYZ(i,normal.x,normal.y,normal.z);
+  }
+  return part(g,c,x,y,z);
+ }
+ function lamp(x,z){
+  part(new CylinderGeometry(.086,.097,.024,16),metal,x,.824,z);
+  part(new CylinderGeometry(.01,.01,.275,8),metal,x,.968,z);
+  part(new CylinderGeometry(.109,.185,.215,18),0xf4e9d6,x,1.159,z);
+  part(new CylinderGeometry(.178,.18,.009,18),0xddd0b7,x,1.052,z);
+ }
+ function bank(x,X,back,side,count){
+  const w=(X-x)/count,z=back+side*.546,shelf=back+side*.123;
+  box(edge,x,X,shelf-.122,shelf+.122,.103,.135);
+  box(oak,x,X,shelf-.122,shelf+.122,.788,.812);
+  box(edge,x,X,shelf+side*.105-.01,shelf+side*.105+.01,.134,.788);
+  box(oak,x,X,shelf-.121,shelf+.121,.424,.45);
+  for(let i=0;i<=count;i++){
+   const a=x+i*w;
+   if(i===0||i===count)box(0xc9c4bc,a-.015,a+.015,shelf-.132,shelf+.132,.013,.823);
+   else box(edge,a-.011,a+.011,shelf-.122,shelf+.122,.134,.788);
+   for(const offset of [-.239,.239])box(frame,a-.012,a+.012,z+offset-.012,z+offset+.012,.006,.149);
+   if(i===count)break;
+   const mid=a+w/2;
+   box(frame,a,a+w,z-.271,z+.271,.112,.149);
+   pad(i%2?0x928c89:linen,mid,.276,z,w-.013,.262,.585,.039);
+   pad(0xaaa5a0,mid,.437,z,w-.018,.068,.583,.028);
+   if(side>0)pad(linen,mid,.588,z-.219,w-.03,.268,.155,.045).rotation.x=-.096;
+   // Wood faces on the chair side, open shelves facing the aisle.
+   const face=shelf+side*.126;
+   box(i%2?0xb48a64:0xc0976c,a+.007,a+w-.007,face-.007,face+.007,.468,.784);
+  }
+ }
+ bank(10.18,15.55,-16.766,1,6);
+ bank(10.18,11.08,-13.521,-1,1);
+ bank(13.432,15.03,-13.521,-1,2);
+ for(const x of [10.40,12.45,15.325])lamp(x,-16.643);
+ for(const x of [10.36,14.86])lamp(x,-13.644);
+ // Two loose cushions at the bookshelf end and one by the desk.
+ pad(0x807875,10.63,.547,-14.08,.625,.16,.416,.074).rotation.y=-.18;
+ pad(0x928982,10.529,.772,-13.89,.51,.448,.166,.078).rotation.set(-.42,.18,.34);
+ pad(0x8c8381,14.942,.563,-16.196,.448,.185,.382,.077).rotation.y=.26;
+ // The four lime ottomans stay. Use open narrow rods in place of the
+ // two dense wire baskets and merge them into this floor's fittings.
+ for(const x of [12.542,13.118]){
+  const z=-15.143;
+  part(new CylinderGeometry(.266,.266,.024,28),0x3b342f,x,.392,z);
+  part(new TorusGeometry(.25,.009,4,24),ink,x,.009,z).rotation.x=half;
+  for(let i=0;i<24;i++){
+   const a=Math.PI*i/12;
+   part(new CylinderGeometry(.005,.005,.37,5,1,true),0x34302d,x+Math.sin(a)*.25,.196,z+Math.cos(a)*.25);
+  }
+ }
+}
+
+// V15 00:06–13, V30 00:14–16. Replace the block stools and table bases.
+function lounge(model,box,sign,part){
+ const floor=model.getObjectByName('DMU_FLOOR_lib-4f'),p=new Vector3();
+ const byDesk=p=>p.x>10.11&&p.x<15.63&&p.z> -16.82&&p.z< -13.46&&p.y>13.02&&p.y<14.19;
+ const within=p=>p.x>18.8&&p.x<25&&p.z> -6.45&&p.z< -4.13&&p.y>13.04&&p.y<13.8;
+ clearBay(floor,['69_8','84_7','90_8','109_6','275_5','276_4','277_5'],byDesk);
+ clearBay(floor,['68_7','80_8','81_7','82_7','70_8'],within);
+ clearBay(floor,['31_10'],p=>byDesk(p)||within(p));
+ toktok(box,part);
  // Retain the six round tabletops, lowering them to match the seat pads.
  const tops=floor.getObjectByName('geometry_79_8'),inv=tops.matrixWorld.clone().invert();
  const g=tops.geometry.clone(),positions=g.attributes.position;
  for(let i=0;i<positions.count;i++){
   p.fromBufferAttribute(positions,i).applyMatrix4(tops.matrixWorld);
-  if(!within())continue;
+  if(!within(p))continue;
   p.y-=.255;
   p.applyMatrix4(inv);
   positions.setXYZ(i,p.x,p.y,p.z);
@@ -617,12 +695,12 @@ function lounge(model,box,sign){
 }
 
 function readingRoom(model){
- const {box,sign,tileGrid,finish}=details(model,'lib-4f',[0,13.03754,0]);
+ const {box,sign,tileGrid,part,finish}=details(model,'lib-4f',[0,13.03754,0]);
  studyWindows(model,'lib-4f','34_9',['12_11','14_11','16_9','18_11'],'x',32.93);
  libraryPrints(box,sign);
  stairLanding(box,sign);
  searchCounter(box,sign,tileGrid);
- lounge(model,box,sign);
+ lounge(model,box,sign,part);
  // V15 00:16–23. Preserve the original STUDY ROOM 1–4 lettering.
  // Room 4 has the red outline graphic; the others have whiteboards.
  for(const z of [-12.943,-9.923,-6.893,-3.883]){

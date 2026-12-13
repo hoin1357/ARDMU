@@ -138,6 +138,55 @@ function hall3(model,shell){
  finish();
 }
 
+// P86 from the stairs, P57 from the field. The old interior sash was
+// 60 cm behind the outer skin and vanished when viewed from outside.
+function stairWindow(floor,shell,box,group){
+ const z=-52.99,Z=-50.05,sill=15.4,head=16.99;
+ shellCut(shell,['192_192_180','204_192_180','108_132_144'],
+  [[-66.39,-66.19,sill,head,z,Z]]);
+ const rear=id=>floor.getObjectByName('4h-1f rear registration fragment '+id);
+ const old=[[-67.05,-66.235,14.54,17.19,-53.05,-49.96]];
+ for(const id of ['geometry_54_3','geometry_56_3','geometry_58_3','overhead_50'])
+  cut(rear(id),old);
+ geometry(floor,'68_2').removeFromParent(); // Ledge behind the former sash.
+
+ // Open the low boxed-in corner over the landing. Close its ceiling
+ // and side return at the same height as the adjoining stairwell.
+ const corner=[[-66.37,-64.894,15.917,17.091,-53.016,-51.99]];
+ for(const key of ['geometry_56_3','overhead_50']){
+  cut(floor.getObjectByName(key),corner);
+  cut(rear(key),corner);
+ }
+ box(0xe7e5db,-66.235,-64.9,-53.02,-52.06,17.085,17.165);
+ box(0xe7e5db,-66.235,-64.9,-53.06,-52.992,15.93,17.085);
+ box(0xe7e5db,-66.235,-66.205,-53.02,-50.012,head,17.085);
+ box(0xe7e5db,-66.235,-66.116,Z,-50.012,sill,17.085);
+ const frame=0xb9bcb5,edge=0x666e6b,pitch=(Z-z-.06)/4;
+ pane(group,-66.307,-66.299,sill,head,z,Z,.11);
+ box(0xd4d0c4,-66.37,-66.11,z,Z,15.35,sill);
+ for(const y of [sill,15.849,head-.06])
+  box(frame,-66.362,-66.215,z,Z,y,y+.06);
+ for(let i=0;i<=4;i++){
+  const a=z+i*pitch;
+  box(frame,-66.363,-66.214,a,a+.06,sill+.06,head-.06);
+  if(i===4)break;
+  // Short opening lights below the fixed tall panes.
+  for(const y of [15.46,15.81])box(frame,-66.344,-66.193,a+.06,a+pitch,y,y+.039);
+  for(const b of [a+.06,a+pitch-.038])box(frame,-66.344,-66.193,b,b+.038,15.499,15.81);
+  box(edge,-66.193,-66.173,a+pitch/2-.026,a+pitch/2+.086,15.476,15.492);
+ }
+ // Shared writing ledge behind the existing pair of seats.
+ box(0xb39673,-66.225,-66.071,-51.99,-50.05,15.299,15.35);
+ for(const a of [-51.985,-51.04,-50.12])box(0xa58b70,-66.226,-66.104,a,a+.043,14.565,15.299);
+ // Orange infill on the existing guardrail and pale nosings on the
+ // left portion of the flight. Keep the dark right-hand strip clear.
+ box(0xbc5428,-64.881,-64.843,-52.987,-52.054,14.74,15.516);
+ for(let i=0;i<11;i++){
+  const x=-58.939-i*.451,y=12.915+i*.165;
+  box(0xccc7b3,x-.067,x-.017,-52.152,-50.086,y+.004,y+.009);
+ }
+}
+
 function hall4(model,shell){
  const floor=model.getObjectByName('DMU_FLOOR_4h-1f');
  const {box,group,finish}=details(model,'4h-1f');
@@ -145,6 +194,7 @@ function hall4(model,shell){
   glaze(geometry(floor,id),id===492 ? .25 : .13);
  }
  glaze(floor.getObjectByName('4h-1f rear registration fragment geometry_58_3'),.13);
+ stairWindow(floor,shell,box,group);
  // P01/P82. Fixed lights on each side of the two moving pairs and the strip above them.
  const entry=[[-55.48,-54.54,12.97,-46.336],[-50.91,-49.84,12.97,-46.336],[-54.49,-50.94,15.33,-46.327]];
  shellCut(shell,['192_192_180','204_192_180','108_132_144'],entry.map(([z,Z,y])=>[-46.45,-46.30,y,15.49,z,Z]));

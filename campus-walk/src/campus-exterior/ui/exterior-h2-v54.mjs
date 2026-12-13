@@ -1,4 +1,4 @@
-import {DodecahedronGeometry, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshStandardMaterial, Vector3} from 'three';
+import {CylinderGeometry, DodecahedronGeometry, Float32BufferAttribute, IcosahedronGeometry, Mesh, MeshStandardMaterial, Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 // P23–25, P90–91 and R24. The exterior is batched by material. Work on
@@ -82,6 +82,58 @@ export function fitHall2(model,{box,block,group,cut,surface}){
   slab('H2 court paving',color,x,X,z,-68.81,.039,
    (u,v)=>10.107-(u-86.03)*.017-Math.min(.01,(v-z)*.004)+offset);
  }
+ // P91 and P24. The stone strip had no landing and dipped behind the
+ // right stair cheek. Open its upper end at the door, preserve all treads.
+ const head=-83.09,toe=-76.56,left=95.94,right=97.49;
+ const ramp=z=>11-(z-head)*(11-9.882)/(toe-head);
+ const granite=0xbcb8af,edge=0x785242;
+ cut(part('108_84_60'),[95.25,10.1,-84.26,96.12,11.15,-82.19]);
+ cut(part('72_48_48'),[95.24,10.1,-82.222,96.12,11.15,-82.18]);
+ box('H2 stair return',edge,95.28,left,10.12,11.095,head,-82.208);
+ for(const y of [10.412,10.656,10.912])
+  box('H2 stair seam',0x483030,95.279,left,y-.005,y+.005,-82.208,-82.202);
+ box('H2 landing',granite,95.267,right+.086,9.62,11,-84.233,head);
+ slab('H2 ramp',granite,left,right,head,toe,.47,(_,z)=>ramp(z));
+ for(let i=1;i<12;i++){
+  const z=head+(toe-head)*i/12;
+  slab('H2 ramp joint',0x89847d,left+.069,right-.069,z,z+.009,.008,(_,v)=>ramp(v)+.003);
+ }
+ // The second handrail follows the first at elbow height. Short returns
+ // and round feet share one material and are batched with the exterior.
+ const steel=new MeshStandardMaterial({color:0xcdd1ce,metalness:.38,roughness:.31});
+ function pipe(x,z,y,Z,Y,r){
+  const axis=new Vector3(0,Y-y,Z-z);
+  const mesh=new Mesh(new CylinderGeometry(r,r,axis.length(),10),steel);
+  mesh.name='H2 ramp rails';
+  mesh.position.set(x,(Y+y)/2,(Z+z)/2);
+  mesh.quaternion.setFromUnitVectors(new Vector3(0,1,0),axis.normalize());
+  group.add(mesh);
+ }
+ for(const x of [left,right]){
+  slab('H2 ramp kerb',edge,x-.073,x+.073,head,toe,1.42,(_,z)=>ramp(z)+.139);
+  slab('H2 ramp coping',0x957363,x-.079,x+.079,head,toe,.033,(_,z)=>ramp(z)+.162);
+  for(let i=0;i<6;i++){
+   const z=head+.086+i*(toe-head-.286)/5,y=ramp(z);
+   pipe(x,z,y+.156,z,y+.196,.057);
+   pipe(x,z,y+.187,z,y+.898,.021);
+  }
+  for(const h of [.682,.897]){
+   pipe(x,head,ramp(head)+h,toe,ramp(toe)+h,.024);
+   pipe(x,toe,ramp(toe)+h,toe+.18,ramp(toe)+h,.024);
+   if(x===right)pipe(x,-84.164,11+h,head,11+h,.024);
+  }
+  if(x===right){
+   pipe(x,-84.164,11.15,-84.164,11.906,.023);
+   pipe(x,-84.164,11.152,-84.164,11.194,.057);
+  }else pipe(x,head,11.672,head,11.907,.023);
+  pipe(x,toe+.18,ramp(toe)+.668,toe+.18,ramp(toe)+.912,.023);
+  block(x-.075,x+.075,x===right?-84.23:head,toe+.18,9.48,12);
+ }
+ block(95.29,left,head,-82.208,9.65,11.62);
+ surface(left,right,head,toe,9.53,11.24,(_,z)=>ramp(z));
+ surface(94.97,right,-84.094,head,10.62,11.29,()=>11);
+ block(95.3,right,-84.29,-84.209,9.48,12);
+ box('H2 landing kerb',edge,right-.073,right+.073,9.52,11.16,-84.233,head);
  for(let i=1;i<grades.length;i++){
   const [a]=grades[i-1],[b]=grades[i],x=front(a),dx=front(b)-x;
   // Reuse the pink pavement and the tactile inserts by the gate.

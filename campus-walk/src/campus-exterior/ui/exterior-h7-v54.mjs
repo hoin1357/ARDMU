@@ -192,6 +192,11 @@ function serviceYard(model,block){
    sign(x,y+1.503,z+.13,0,.339,.221,'금 연 구 역\n⊘',0xb54336);
   }
  }
+ // P43. A small paper prohibition sign on the far bench. The fine
+ // print cannot be resolved in the photograph.
+ box(0xe8e6dc,-135.306,-135.296,-168.087,-167.913,21.823,22.066).rotation.z=-.164;
+ sign(-135.332,21.947,-168,-Math.PI/2,.114,.124,'⊘',0x884039);
+ for(const y of [21.855,22.032])box(0x605b57,-135.331,-135.328,-168.059,-167.941,y,y+.011);
  finish();
 }
 
@@ -441,6 +446,11 @@ function perimeter(skin,{box,cut,block,surface,plant,hedge}){
  surface(-145.11,-136.14,-176.25,-166.85,21.25,21.76,x=>21.50-(x+140)*.016);
  block(-143.98,-143.49,-176.73,-176.16,21.26,22.1);
  block(-137.55,-137.13,-164.49,-164.07,21.26,22.1);
+ // P42–43. Keep the route from the ramp to the bench and both sides
+ // of the tree open. The sacks and their footprints follow the same grate.
+ block(-137.97,-137.39,-158.93,-158.43,21.24,22.1);
+ block(-137.86,-136.96,-165.29,-164.32,21.24,22.1);
+ block(-137.51,-137.14,-163.84,-163.54,21.24,22.1);
  // Fill the short gap between the turning lane and the iron gate. Keep
  // the gate itself closed and leave the downhill stair landing clear.
  surface(-136.8,-134.21,-142.18,-138.77,18.29,18.94,(x,z)=>{

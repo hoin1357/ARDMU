@@ -30,6 +30,83 @@ function notices({box,sign,group}){
  levelUpPoster(group,70.746,1.628,-25.481);
 }
 
+// I162145/151 and V14 58 s. The planting runs behind the pink cushion,
+// between the mullions. Leave the chair and window-table footprints alone.
+function windowGarden(floor,{box,part}){
+ // This run of individual pots and topiary is separate from the bench.
+ for(let id=59;id<=65;id++)floor.getObjectByName('geometry_'+id).removeFromParent();
+ const coal=0x26272a,edge=0x424342;
+ box(coal,54.901,62.358,-27.752,-27.306,.032,.65);
+ box(edge,54.892,62.367,-27.757,-27.299,.649,.68);
+ box(0x302b24,54.926,62.328,-27.713,-27.346,.68,.688);
+ box(0x292928,54.927,61.396,-27.183,-27.158,.136,.447);
+ for(let i=0;i<8;i++){
+  const x=54.953+i*.806;
+  box(0x1b1c1d,x,x+.796,-27.158,-27.147,.147,.389);
+  box(0x393a3b,x,x+.796,-27.158,-27.142,.387,.409);
+ }
+ box(coal,53.694,62.397,-27.759,-27.198,2.546,3.486);
+ for(const x of [54.78,62.4])box(coal,x-.067,x+.067,-27.753,-27.305,.146,2.562);
+ box(coal,53.694,62.397,-27.745,-27.112,2.541,2.615);
+ for(const x of [55.27,56.71,58.15,59.59,61.03]){
+  const w=x===58.15?.151:.045;
+  box(coal,x-w,x+w,-27.763,-27.652,.688,2.55);
+  for(const d of [-.088,0,.088])
+   part(new CircleGeometry(.031,10),0xfff6d7,x+d,2.538,-27.33).rotation.x=east;
+ }
+ box(coal,57.993,58.307,-27.655,-27.266,.68,2.542);
+ box(paper,58.037,58.263,-27.266,-27.262,1.496,1.672);
+ box(0x943f48,58.064,58.236,-27.262,-27.258,1.605,1.626);
+ // A folded blade shares a centre vein. Vary the curve and tone in two
+ // layers without adding textures or draw calls to the existing batch.
+ const palette=[0x476537,0x668848,0x547c46,0x355531,0x91a85a,0x416540];
+ function crown(x,y,z,h,count,seed){
+  for(let i=0;i<count;i++){
+   const a=seed+i*2.4,c=Math.cos(a),s=Math.sin(a);
+   const length=h*(.75+.24*Math.cos(i*3.1+seed*.4));
+   const blade=new PlaneGeometry(1,1,2,3);
+   const p=blade.attributes.position;
+   part(blade,palette[(i+seed)%palette.length],x,y,z);
+   const rgb=blade.attributes.color;
+   for(let k=0;k<p.count;k++){
+    const row=Math.floor(k/3),u=k%3-1,t=1-row/3;
+    const w=[.003,.073,.055,.003][row]*(.5+h*.6);
+    const bend=Math.sin(t*Math.PI*.81),vein=u===0;
+    p.setXYZ(k,u*w+c*h*t*.68,length*(t+.28*bend)-u*c*w,
+     s*.137*t+(.042+(vein?.024:0))*bend);
+    const shade=(.38+.63*t)*(vein?1.18:.88);
+    rgb.setXYZ(k,rgb.getX(k)*shade,rgb.getY(k)*shade,rgb.getZ(k)*shade);
+   }
+   blade.rotateY(.57*Math.sin(a*2.7));
+   // Curve the ends inward so the tips stay behind the seat and inside the glass.
+   for(let k=0;k<p.count;k++)p.setZ(k,.177*Math.tanh(p.getZ(k)/.177));
+   blade.computeVertexNormals();
+  }
+ }
+ for(let i=0;i<24;i++){
+  const x=55.047+i*.309;
+  if(Math.abs(x-58.15)<.18)continue;
+  const h=.37+.083*Math.sin(18*i);
+  crown(x,.681,-27.505,h,9,i);
+  if(i%3===1){
+   box(0x4b5932,x-.013,x+.013,-27.563,-27.536,.688,.948);
+   crown(x,.941,-27.547,.746+.16*Math.cos(i*3),9,i+33);
+  }
+ }
+}
+
+// I181337 shows a cool, split-format display. Reuse the campus graphics
+// for a representative still, with the existing 1965 relief kept above.
+function galleryScreen(floor,{box,group}){
+ for(const id of [139,140,141,152])floor.getObjectByName('geometry_'+id).removeFromParent();
+ box(0x919797,63.684,63.767,-15.084,-12.996,.146,3.539);
+ box(0x1b222d,63.637,63.677,-14.922,-13.16,1.029,1.778);
+ bulletins(group,[
+  ['flags',63.631,1.404,-14.492,west,.816,.688],
+  ['gifts',63.631,1.404,-13.635,west,.893,.688]
+ ]);
+}
+
 // V14 55–58 s. The machine faces the tables, with a basin and two metal
 // shelves against the deep charcoal recess. Stay inside the existing counter.
 function lounge({box,part,sign}){
@@ -187,6 +264,8 @@ function gallery(model){
  const floor=model.getObjectByName('DMU_FLOOR_1h-1f');
  const kit=details(model,'1h-1f');
  const {box,sign,tileGrid,finish}=kit;
+ windowGarden(floor,kit);
+ galleryScreen(floor,kit);
  atrium(kit);
  // I162117: the two wall seats beside the campus map have dark side
  // returns, inset power outlets and small ivory marks below the lights.
