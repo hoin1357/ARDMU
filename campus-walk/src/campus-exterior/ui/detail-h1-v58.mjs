@@ -224,6 +224,18 @@ function lounge(floor,{box,part,sign}){
  const pane=g(23),glass=pane.geometry,position=glass.attributes.position;
  for(let i=0;i<position.count;i++)if(position.getX(i)+pane.position.x<60)position.setX(i,position.getX(i)-1.11);
  glass.computeBoundingBox();glass.computeBoundingSphere();
+ // Clear the glazing and leave room for the bin beside the window counter.
+ // The bin and its lids share geometry with fittings elsewhere on this floor.
+ for(const id of [49,58,209,210,211]){
+  const {geometry,position:{x}}=g(id),p=geometry.attributes.position;
+  for(let i=0;i<p.count;i++){
+   const end=x+p.getX(i)>64.6;
+   if(id===49||id===58){
+    if(end)p.setXYZ(i,p.getX(i),p.getY(i)-.03,p.getZ(i)-.23);
+   }else p.setXYZ(i,p.getX(i)-(end?.17:0),p.getY(i),p.getZ(i)-.04);
+  }
+  geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ }
  box(coal,57.732,58.139,-20.206,-19.739,.03,3.546);
  box(coal,58.1,59.08,-20.015,-19.94,.03,.106);
  box(coal,58.1,59.08,-20.015,-19.94,2.889,3.548);
@@ -279,6 +291,13 @@ function lounge(floor,{box,part,sign}){
  for(const id of [53,54,55,56,66,67,68,69,70,71,227,241,242,243,244,245,246])g(id).removeFromParent();
  // Expose the open courses between the pale stretchers on the end wall.
  box(0x353439,65.17,65.26,-27.798,-19.91,.03,3.465);
+ // Close the unmodelled service bay between the planter and the brick return.
+ box(coal,62.39,65.28,-27.83,-27.69,.03,3.55);
+ for(let i=0;i<4;i++){
+  const x=62.48+i*.665;
+  box(0x373738,x,x+.657,-27.69,-27.672,.145,2.541);
+ }
+ box(black,62.41,65.15,-27.69,-27.652,.03,.142);
  box(coal,53.692,54.883,-27.638,-26.243,.034,2.863);
  box(coal,53.692,54.883,-26.244,-26.17,.927,2.863);
  box(coal,53.687,53.706,-26.53,-21.576,.141,2.863);

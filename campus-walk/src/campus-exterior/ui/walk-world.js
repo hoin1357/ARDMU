@@ -99,6 +99,14 @@ export function extendWorldWalk(exterior,data,opts={}){
  const floors=new Map(Object.entries(spec.floors||{}).map(([id,f])=>[id,prepareFloor(f)]));
  const banks=normalizeBanks(data.doors||[]),byBank=new Map(banks.map(b=>[b.id,b]));
  const portals=(spec.portals||[]).filter(p=>floors.has(p.to)&&(p.from===OUT||floors.has(p.from))&&(p.fixedOpen||byBank.has(p.id)));
+ // Keep the original order for overlapping thresholds. Each 10 cm sweep
+ // only needs the portals touching its current layer.
+ const entrances=new Map([[OUT,[]]]);
+ for(const id of floors.keys())entrances.set(id,[]);
+ for(const p of portals){
+  entrances.get(p.from).push(p);
+  if(p.to!==p.from)entrances.get(p.to).push(p);
+ }
  const starts={...exterior.starts}, extra=new Map();
  const h67=createH67ApronV41(exterior,data);
  if(h67?.start){starts[h67.startKey]={name:h67.name,r:'base'};extra.set(h67.startKey,h67.start);}
@@ -176,8 +184,8 @@ export function extendWorldWalk(exterior,data,opts={}){
  function probe(s,x,z){
   const active=layer(s.r),dX=x-s.x,dZ=z-s.z;
   if(!Number.isFinite(s.x+s.y+s.z+x+z))return null;
-  for(const p of portals){
-   if(active!==p.from&&active!==p.to)continue;
+  const nearby=entrances.get(active)||[];
+  for(const p of nearby){
    const d=vDepth(p,x,z),sd=vDepth(p,s.x,s.z);
    if(d<p.d0-EPS||d>p.d1+EPS||Math.abs(vLat(p,x,z))>p.half+EPS)continue;
    const y=heightAt(p,d);if(!nearY(y,s.y,.39))continue;
@@ -198,8 +206,7 @@ export function extendWorldWalk(exterior,data,opts={}){
   }
   // A player alongside the opening must have a real, walkable sample; the
   // swept capsule may not sidestep beyond a jamb and then cross the facade.
-  for (const p of portals){
-   if(active!==p.from&&active!==p.to)continue;
+  for (const p of nearby){
    const a=vDepth(p,s.x,s.z),b=vDepth(p,x,z);
    if((a>0&&b>0)||(a<0&&b<0)||Math.abs(a-b)<EPS)continue;
    const t=clamp(-a/(b-a),0,1),lat=Math.abs(vLat(p,s.x+t*dX,s.z+t*dZ));
@@ -212,21 +219,25 @@ export function extendWorldWalk(exterior,data,opts={}){
    const f=floors.get(active);
    if(!nearY(f.sample(x,s.z),s.y,.40)&&!nearY(f.sample(s.x,z),s.y,.40))return null;
   }
-  const q={...s,x,y,z};delete q.portal;
+  const q={...s,x,y,z};if(q.portal)delete q.portal;
   if(deny(s,q))return null;
   return q;
  }
- function advance(s,dx,dz,slide=true){
-  const tries=slide?[[dx,dz],[dx,0],[0,dz]]:[[dx,dz]];
-  for(const [a,b] of tries){
-   const len=Math.hypot(a,b);if(!finite(len)||len>3)return false; if(len<1e-5)continue;
-   let q=s; const n=Math.ceil(len/.10);
-   for(let i=1;i<=n;i++){
-    const v=probe(q,s.x+a*i/n,s.z+b*i/n);if(!v){q=null;break;}q=v;
-   }
-   if(q){if(!q.portal)delete s.portal;Object.assign(s,q);return true;}
+ function sweep(s,a,b,len){
+  if(len<1e-5)return false;
+  let q=s;const n=Math.ceil(len/.10);
+  for(let i=1;i<=n;i++){
+   q=probe(q,s.x+a*i/n,s.z+b*i/n);
+   if(!q)return false;
   }
-  return false;
+  if(!q.portal&&s.portal)delete s.portal;
+  Object.assign(s,q);return true;
+ }
+ function advance(s,dx,dz,slide=true){
+  const len=Math.hypot(dx,dz);
+  if(!finite(len)||len>3)return false;
+  if(sweep(s,dx,dz,len))return true;
+  return slide&&!!dx&&!!dz&&(sweep(s,dx,0,Math.abs(dx))||sweep(s,0,dz,Math.abs(dz)));
  }
  const sample=(s,x,z,spawnArg=false)=>{
   if(!finite(s.x)||!finite(s.z))return baseH(layer(s.r),s.r,s.y,x,z);

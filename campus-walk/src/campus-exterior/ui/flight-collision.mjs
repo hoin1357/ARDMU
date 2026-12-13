@@ -5,17 +5,22 @@ import {Box3,Ray,Vector3} from 'three';
 const run=24*3,skin=.002;
 const half=new Vector3(.15,.83,.15),mid=.86; // feet + .03 through eye + .12
 
-export function createFlightCollision(model){
+export async function createFlightCollision(model,pause){
  const chunks=[],a=new Vector3(),b=new Vector3(),c=new Vector3(),box=new Box3();
  function vertex(out,g,i){
   return out.fromBufferAttribute(g.position,g.index?g.index[i]:i).applyMatrix4(g.matrix);
  }
  model.updateMatrixWorld(true);
+ const meshes=[];
  model.traverse(mesh=>{
   if(!mesh.isMesh||mesh.material.visible===false||mesh.userData.dmuLettering)return;
   // DoorRig sweeps moving leaves in their current pose. Floor groups can be
   // hidden by the camera frustum, so parent visibility is not a collision mask.
   for(let p=mesh;p;p=p.parent)if(p.userData.dmuMovingDoor)return;
+  meshes.push(mesh);
+ });
+ let last=performance.now();
+ for(const mesh of meshes){
   const geom=mesh.geometry,position=geom.attributes.position,index=geom.index?.array;
   const count=index?.length??position.count,ranges=new Float32Array(6*Math.ceil(count/run));
   const g={mesh,position,index,matrix:mesh.matrixWorld,count,ranges,bounds:new Box3()};
@@ -25,7 +30,11 @@ export function createFlightCollision(model){
    box.min.toArray(ranges,k);box.max.toArray(ranges,k+3);g.bounds.union(box);
   }
   chunks.push(g);
- });
+  if(performance.now()-last>32){
+   await pause();
+   last=performance.now();
+  }
+ }
 
  // Narrow-phase callbacks consume a,b,c directly. Recheck the mesh flag for
  // split indoor/outdoor surfaces whose visibility changes between views.

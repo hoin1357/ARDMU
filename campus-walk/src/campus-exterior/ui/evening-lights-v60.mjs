@@ -23,6 +23,11 @@ const spill=/* glsl */`
  if(dmuDusk){
   vec3 p=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
   vec3 pool=texture2D(dmuPool,(p.xz+vec2(176.,192.))/vec2(288.,208.)).rgb;
+  if(dmuGoal>0.){
+   vec2 q=p.xz+vec2(117.86,70.325);
+   vec2 edge=abs(mat2(.974,-.228,.228,.974)*q)-vec2(34.7,20.55);
+   pool.g*=1.+dmuGoal*(1.-smoothstep(0.,2.,max(edge.x,edge.y)));
+  }
   float rise=p.y-pool.b*25.5;
   float facing=dot(normal,viewMatrix[1].xyz);
   float weight=1.-smoothstep(.48,2.58,abs(rise));
@@ -32,7 +37,7 @@ const spill=/* glsl */`
 
 // Depth-tested, camera-facing falloff at the diffuser, including walk mode's
 // logarithmic depth buffer. The billboard never needs an extra render pass.
-function glow(){
+export function glow(){
  return new ShaderMaterial({
   transparent:true,depthWrite:false,blending:AdditiveBlending,
   vertexShader:`
@@ -63,6 +68,7 @@ function glow(){
 
 export function eveningLights(model){
  const {add,map}=pools(),night={value:false},seen=new Set(),print=new Set();
+ const goal=model.userData.fieldLight={value:0};
  function receiver(mesh){
   const m=mesh.material;
   if(!m?.isMeshStandardMaterial||m.transparent||seen.has(m)||mesh.userData.dmuLettering)return;
@@ -71,8 +77,8 @@ export function eveningLights(model){
   m.customProgramCacheKey=()=>key+'-outdoor-dusk60';
   m.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);
-   shader.uniforms.dmuPool={value:map};shader.uniforms.dmuDusk=night;
-   shader.fragmentShader='uniform sampler2D dmuPool;\nuniform bool dmuDusk;\n'+shader.fragmentShader
+   shader.uniforms.dmuPool={value:map};shader.uniforms.dmuDusk=night;shader.uniforms.dmuGoal=goal;
+   shader.fragmentShader='uniform sampler2D dmuPool;\nuniform bool dmuDusk;\nuniform float dmuGoal;\n'+shader.fragmentShader
     .replace('#include <lights_fragment_end>',spill+'\n#include <lights_fragment_end>');
   };
   m.needsUpdate=true;

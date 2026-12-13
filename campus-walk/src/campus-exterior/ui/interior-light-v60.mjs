@@ -1,4 +1,5 @@
 import {Box3,Color,Data3DTexture,DataTexture,LinearFilter,LinearMipmapLinearFilter,RedFormat,RGFormat,Vector3} from 'three';
+import {nightCabin,nightCircuit,nightFalloff,nightFixture} from './night-light.mjs';
 
 // The fitted lamps are batches of disconnected fixtures. Weld the duplicated
 // face corners for the light calculation only, without touching any indices.
@@ -22,13 +23,13 @@ function fixtures(mesh){
   if(!boxes.has(k))boxes.set(k,new Box3());
   boxes.get(k).expandByPoint(v.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld));
  }
- return boxes.values();
+ return {boxes,root};
 }
 
 // Bake once per storey. Short radii distinguish the close pairs at the
 // entrances from broad strip lights. The extra height axis keeps light on the
 // walls and furniture at the correct level and isolates overlapping floors.
-function field(box,small){
+function field(box,small,circuit){
  const size=box.getSize(new Vector3()),origin=box.min;
  const density=small?2.25:3.2;
  const nx=Math.min(252,Math.ceil(size.x*density)),nz=Math.min(252,Math.ceil(size.z*density));
@@ -37,7 +38,20 @@ function field(box,small){
  const bytes=new Uint8Array(nx*nz*ny*4),map=new Data3DTexture(bytes,nx,nz,ny);
  map.minFilter=map.magFilter=LinearFilter;
  map.needsUpdate=true;
- function light(x,y,z,color,power,spread,reach,glow=0){
+ const lamps=[];
+ function light(x,y,z,color,power,spread,reach,glow=0,hue=color,level=.38){
+  lamps.push({x,y,z,color,power,spread,reach,glow,hue,level});
+  paint(x,y,z,color,power,spread,reach,glow);
+ }
+ circuit.refresh.push(on=>{
+  bytes.fill(0);
+  for(const {x,y,z,color,power,spread,reach,glow,hue,level} of lamps){
+   if(on&&!level)continue;
+   paint(x,y,z,on?hue:color,power*(on?level:1),spread,reach,glow);
+  }
+  map.needsUpdate=true;
+ });
+ function paint(x,y,z,color,power,spread,reach,glow){
   const px=x-origin.x,py=y-origin.y,pz=z-origin.z;
   for(let j=0;j<ny;j++){
    const dy=py-(j+.5)*step.y;
@@ -62,7 +76,7 @@ function field(box,small){
    }
   }
  }
- return {light,uniforms:{roomLight:{value:map},roomMin:{value:origin},roomSpan:{value:size}}};
+ return {light,uniforms:{roomLight:{value:map},roomMin:{value:origin},roomSpan:{value:size},afterHours:circuit.enabled,nightTrail:circuit.trail}};
 }
 
 // V01/V28 rings and triangles, P15 twin spots, V04 and V07 strip lights.
@@ -73,7 +87,7 @@ const aisles={
  '3h-1f':[-10,-79,66,12,21,16.14,0,.58,.9],
  '6h-1f':[-155,-128,81,25,15,15.5,0,.38,1.55]
 };
-function reflectedLights(meshes,settings,small){
+function reflectedLights(meshes,settings,small,night=false){
  const [x,z,w,h,resolution,y,y2,strength,bias]=settings;
  const ppm=small?Math.ceil(resolution*.68):resolution;
  const canvas=document.createElement('canvas');
@@ -89,6 +103,7 @@ function reflectedLights(meshes,settings,small){
   ctx.fillStyle=second?'#0f0':'#f00';
   ctx.beginPath();
   for(let i=0;i<(index?.count??p.count);i+=3){
+   if(night&&!mesh.geometry.attributes.nightFlux.getX(index?index.getX(i):i))continue;
    vertex(a,i);vertex(b,i+1);vertex(c,i+2);
    if(Math.abs(a.y-(second?y2:y))>.18||(b.x-a.x)*(c.z-a.z)<=(c.x-a.x)*(b.z-a.z))continue;
    ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.lineTo(c.x,c.z);ctx.closePath();
@@ -113,8 +128,10 @@ function illuminate(m,uniforms,polished){
   shader.vertexShader='varying vec3 roomPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
    '#include <project_vertex>\n roomPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
   shader.fragmentShader=`
+   ${nightFalloff}
    varying vec3 roomPoint;
    uniform highp sampler3D roomLight;
+   uniform bool afterHours;
    uniform vec3 roomMin,roomSpan;
    uniform sampler2D fixtureMask;
    uniform vec4 fixtureBounds,fixtureParams;
@@ -122,6 +139,7 @@ function illuminate(m,uniforms,polished){
    #include <lights_fragment_maps>
    vec3 nRoom=inverseTransformDirection(normal,viewMatrix);
    vec4 localLight=texture(roomLight,((roomPoint-roomMin)/roomSpan).xzy);
+   if(afterHours)localLight*=lampPower(roomPoint);
    irradiance+=localLight.rgb*(2.8+0.65*nRoom.y);
    reflectedLight.indirectDiffuse+=localLight.a*vec3(.023,.06,.19);
    ${polished?`
@@ -131,12 +149,14 @@ function illuminate(m,uniforms,polished){
      vec2 offset=roomPoint.xz-fixtureBounds.xy;
      vec2 uv=(offset+slope*(fixtureParams.x-roomPoint.y))/fixtureBounds.zw;
      float gleam=texture2D(fixtureMask,uv,fixtureParams.w).r;
+     if(afterHours)gleam*=lampPower(roomPoint+vec3(slope.x,1.,slope.y)*(fixtureParams.x-roomPoint.y));
      if(fixtureParams.y>0.){
       uv=(offset+slope*(fixtureParams.y-roomPoint.y))/fixtureBounds.zw;
       gleam+=texture2D(fixtureMask,uv,fixtureParams.w).g;
      }
      float shine=(1.-smoothstep(6.,14.,length(ray)))*fixtureParams.z*(1.-.62*roughnessFactor);
-     reflectedLight.indirectSpecular+=vec3(1.,.94,.84)*gleam*shine;
+     vec3 tint=afterHours?vec3(.51,.77,.96):vec3(1.,.94,.84);
+     reflectedLight.indirectSpecular+=tint*gleam*shine;
     }`:''}
   `);
  };
@@ -151,31 +171,37 @@ function lampColor(id,name){
  return 0xfff7eb;
 }
 
-export function finishRoomLights(model){
+export async function finishRoomLights(model,pause){
  const small=navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
+ const circuit=nightCircuit(model);
  model.updateMatrixWorld(true);
- model.traverse(floor=>{
+ const floors=[];
+ model.traverse(node=>{if(node.userData.dmuFloor)floors.push(node);});
+ let last=performance.now();
+ for(const floor of floors){
   const id=floor.userData.dmuFloor;
-  if(!id)return;
   const lamps=[],surfaces=new Set();
   floor.traverse(mesh=>{
    let m=mesh.material;
    if(!mesh.isMesh||!m.isMeshStandardMaterial||m.transparent||!m.visible||mesh.userData.dmuLettering)return;
    for(let o=mesh;o!==floor;o=o.parent)if(o.userData.dmuWashroom)return;
    if(m.vertexColors){
+    if(mesh.name.startsWith('Lift '))return nightCabin(circuit,mesh);
     if(!mesh.name.startsWith('Fittings '))return;
     m=mesh.material=m.clone(); // Shared by the printed cases across all floors.
    }
    if(emitter.test(m.name))lamps.push(mesh);
    else if(!m.emissive.getHex()&&m.metalness<.55&&m.roughness>.08)surfaces.add(m);
   });
-  if(!lamps.length)return;
-  const {light,uniforms}=field(new Box3().setFromObject(floor),small);
+  if(!lamps.length)continue;
+  const {light,uniforms}=field(new Box3().setFromObject(floor),small,circuit);
   for(const mesh of lamps){
    const m=mesh.material,color=new Color(lampColor(id,m.name));
    m.emissive.copy(color);m.emissiveIntensity=1.55;
    const p=new Vector3(),s=new Vector3();
-   for(const b of fixtures(mesh)){
+   const {boxes,root}=fixtures(mesh);
+   const {flux,hue}=nightFixture(circuit,mesh,boxes,root);
+   for(const [key,b] of boxes){
     b.getCenter(p);b.getSize(s);
     const span=Math.max(s.x,s.z);
     if(span<.02||s.y>.7)continue;
@@ -184,7 +210,7 @@ export function finishRoomLights(model){
     const power=span<.2?.48:span<.65?.67:.78;
     for(let i=0;i<count;i++){
      const d=length*(i/(count-1||1)-.5);
-     light(p.x+(longX?d:0),p.y,p.z+(longX?0:d),color,power,span<.2?.72:1.3,6.5);
+     light(p.x+(longX?d:0),p.y,p.z+(longX?0:d),color,power,span<.2?.72:1.3,6.5,0,hue,flux[key]/255);
     }
    }
   }
@@ -198,8 +224,21 @@ export function finishRoomLights(model){
   }
   if(id==='lib-1f')for(const x of [32,33.5,35])light(x,1.95,-19.3,new Color(0x3a68ff),.86,1.65,2.9,1);
   if(id==='inside8f1')for(let i=-2;i<=2;i++)light(-103.23+i*1.1,2.9,-47.95+i*.25,new Color(0x9e8dff),.76,1.42,5.6,.66);
-  if(aisles[id])Object.assign(uniforms,reflectedLights(lamps,aisles[id],small));
+  if(aisles[id]){
+   Object.assign(uniforms,reflectedLights(lamps,aisles[id],small));
+   const day=uniforms.fixtureMask.value.image.data;
+   let night;
+   circuit.refresh.push(on=>{
+    if(on)night??=reflectedLights(lamps,aisles[id],small,true).fixtureMask.value.image.data;
+    uniforms.fixtureMask.value.image.data=on?night:day;
+    uniforms.fixtureMask.value.needsUpdate=true;
+   });
+  }
   for(const m of surfaces)illuminate(m,uniforms,aisles[id]&&(/^Plan (tile|neutralFloor|hqPolishedFloor)$/.test(m.name)||
    (id==='6h-1f'&&!m.name&&m.map&&m.roughness<.4)));
- });
+  if(performance.now()-last>32){
+   await pause();
+   last=performance.now();
+  }
+ }
 }

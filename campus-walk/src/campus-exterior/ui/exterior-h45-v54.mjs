@@ -20,6 +20,17 @@ function liftCorner(model,{cut,box}){
  box('4H lift side bar',metal,-58.565,-58.525,14.07,14.11,-89.30,-86.415);
 }
 
+// The field-side second-floor panes and their opaque trim share x=-66.312.
+// Cut the twelve lights out of the trim alone, leaving the raised mullions
+// at x=-66.328 and the recessed cladding behind the glass untouched.
+function rearGlazing(exterior,{cut}){
+ const lights=[[-85.892,-83.780],[-82.652,-80.548],[-79.060,-76.956],[-75.548,-73.444],
+  [-72.020,-69.908],[-68.596,-66.492],[-65.044,-62.940],[-61.636,-59.532],
+  [-49.668,-47.564],[-45.828,-43.724],[-41.844,-39.740],[-38.044,-35.940]];
+ cut(exterior.getObjectByName('exterior_192_192_180@1'),
+  ...lights.map(([z,Z])=>[-66.313,16.442,z,-66.311,18.018,Z]));
+}
+
 // Plaza side. The entry and stair bays interrupt the regular window grid.
 function plazaFront(exterior,{box}){
  const metal=exterior.getObjectByName('exterior_192_192_180@1').material;
@@ -128,6 +139,7 @@ export function fitHall45(model,tools){
  const exterior=model.getObjectByName('DMU_EXTERIOR');
  fitHall4Doors(model,tools);
  liftCorner(model,tools);
+ rearGlazing(exterior,tools);
  plazaFront(exterior,tools);
  brickEntry(exterior,tools);
 }

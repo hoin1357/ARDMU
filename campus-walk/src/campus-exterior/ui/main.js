@@ -64,6 +64,7 @@ function lightRoom(inside){
 }
 const structure=q.has('structure'),perspective=new PerspectiveCamera(45,1,.05,1400);
 const smallGPU=navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
+let applyEvening,wasEvening;
 function setupEvening(update){
  const button=$('timeOfDay');
  function apply(evening){
@@ -84,6 +85,7 @@ function setupEvening(update){
   if(walkControl.active())renderer.domElement.focus({preventScroll:true});
  };
  button.hidden=false;
+ applyEvening=apply;
  apply(q.get('time')==='evening');
 }
 let cam=perspective,renderer,orbit,model,world,campusBox,contextBox,bounds=new Map(),spots=new Map(),selected='campus',ready=false,pending=false,tags=true,autoFrame=true,boxRadius=100,canvasFallback=false,resize;
@@ -189,9 +191,15 @@ function airZone(eye){
 function renderWorld(){
  if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
- // Bake the static sun shadow with off-camera casters on the first frame.
- if(shellParts&&!canvasFallback&&!renderer.shadowMap.needsUpdate)cull(shellParts);
  const zone=viewZone(v.dataset.walkZone);
+ lightRoom(!!(cam.userData.walk&&zone?.startsWith('floor:')));
+ // Beyond this depth exponential fog leaves under 0.04% surface contrast.
+ // Only trim static batches, keeping the projection and shadow cameras intact.
+ if(scene.userData.nightGame&&scene.fog?.isFogExp2){
+  drawFrustum.planes[4].constant-=Math.max(0,cam.far-2.8/scene.fog.density);
+ }
+ // Leave all exterior casters on the shadow layer for the first static bake.
+ if(shellParts&&!canvasFallback&&!renderer.shadowMap.needsUpdate)cull(shellParts);
  if(!canvasFallback)streetBus?.update(cam,drawFrustum,cam.userData.walk?v.dataset.walkPosition:null,cam.userData.walk?zone:null);
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,zone,cam.position);
  for(const {node,box,parts} of floorBoxes){
@@ -200,7 +208,6 @@ function renderWorld(){
   if(box.distanceToPoint(cam.position)>(smallGPU?85:115)){node.visible=false;continue;}
   cull(parts);
  }
- lightRoom(!!(cam.userData.walk&&zone?.startsWith('floor:')));
  v.dataset.h3OutsideWindowClear=String(h23Photo?.update(cam.userData.walk,zone)??false);
  v.dataset.h1PlazaFacingOutside=String(h1PlazaFacing?.update(cam.userData.walk,zone)??false);
  const hall1Inside=cam.userData.walk&&(zone==='floor:1h-1f'||zone==='floor:1h-4f'||zone==='floor:lib-1f');
@@ -209,7 +216,7 @@ function renderWorld(){
  exteriorFit?.updateHall6(cam.userData.walk&&zone==='floor:6h-1f');
  v.dataset.hall1AtriumRestored=String(!!hall1Room);v.dataset.hall1ReviewRoom=hall1Room||'';
  v.dataset.hall4RearOutsideFragmentsHidden=String(hall4RearRestore?.update(cam.userData.walk,zone,cam.position)||0);
- const eligible=!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
+ const eligible=!scene.userData.nightGame&&!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
  if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible,cam.userData.walk&&zone||'');v.dataset.doorDraw=used?'cached-color-depth':'scene';}
  else renderer.render(scene,cam,eligible);
 }
@@ -356,6 +363,15 @@ $('all').onclick=$('home').onclick=showFull;$('zoomIn').onclick=()=>zoom(.80);$(
 document.addEventListener('keydown',e=>{const target=e.target;if(!ready||walkControl.active()||e.altKey||e.ctrlKey||e.metaKey||/^(SELECT|INPUT|BUTTON|A|TEXTAREA)$/.test(target?.tagName))return;let hit=true;switch(e.key){case 'ArrowLeft':rotate(.16,0);break;case 'ArrowRight':rotate(-.16,0);break;case 'ArrowUp':rotate(0,-.12);break;case 'ArrowDown':rotate(0,.12);break;case '+':case '=':zoom(.8);break;case '-':case '_':zoom(1.25);break;case 'Home':showFull();break;default:hit=false;}if(hit)e.preventDefault();});
 const donggrae=createDonggraeView(scene);
 const walkControl=setupWalkControls({
+ scene,getRenderer:()=>renderer,
+ setNight(on){
+  if(on)wasEvening=!!scene.userData.evening;
+  scene.userData.nightGame=on;
+  document.body.classList.toggle('night-game',on);
+  applyEvening(on||wasEvening);
+  if(on)lightRoom(false);
+  else if(!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
+ },
  pushBall:(state,dx,dz)=>{if(!canvasFallback)exteriorFit?.pitch?.push(state,dx,dz);},
  viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
  setControls(on){
@@ -373,29 +389,51 @@ const walkControl=setupWalkControls({
  doorMoved(nodes){if(canvasFallback)renderer.updateDoors(nodes);},
  enterOrbit(){autoFrame=true;focus(selected);},
 });
-const progress=$('progress'),msg=$('loading-msg');
-function phase(text){progress.removeAttribute('value');msg.textContent=text;}
-async function readGLB(){
- const response=await fetch(structure?'./structure.glb?v=54i':'./campus.bin?v=unified-v36');if(!response.ok)throw Error('HTTP '+response.status);
- let download=response;
- if(response.body&&typeof TransformStream!=='undefined'){
-  let total=+(response.headers.get('content-length')||0),seen=0,last=0;
-  const meter=new TransformStream({transform(bytes,controller){seen+=bytes.byteLength;const now=performance.now();if(now-last>145||seen===total){last=now;msg.textContent='캠퍼스 통합 모델 읽는 중 · '+(seen/1048576).toFixed(1)+' MB';if(total){progress.max=total;progress.value=Math.min(seen,total);}}controller.enqueue(bytes);}});
-  let stream=response.body.pipeThrough(meter);
-  // Inflate as chunks arrive. Some servers already decode the gzip file.
-  if(!structure&&typeof DecompressionStream!=='undefined'){
-   const [probe,body]=stream.tee(),reader=probe.getReader();
-   const {value}=await reader.read();
-   reader.cancel();
-   stream=value?.[0]===31&&value[1]===139?body.pipeThrough(new DecompressionStream('gzip')):body;
-  }
-  download=new Response(stream);
+const progress=$('progress'),msg=$('loading-msg'),percent=$('percent');
+function updateProgress(value,text){
+ value=Math.round(value);
+ if(value!==progress.value){
+  progress.value=value;
+  percent.textContent=value+'%';
  }
- // A large Response.blob() can fail even after HTTP 200. Keep the download in memory.
- let bytes=await download.arrayBuffer();
+ if(text)msg.textContent=text;
+}
+// Download bytes occupy the first 40%. The rest advances only on completed
+// scene-building steps. Yield between CPU-heavy steps to paint the overlay.
+function pause(){
+ if(window.scheduler?.yield)return window.scheduler.yield();
+ return new Promise(resolve=>setTimeout(resolve,0));
+}
+async function phase(value,text){
+ updateProgress(value,text);
+ if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
+}
+async function reveal(){
+ await phase(96,'첫 화면을 그리고 있어.');
+ renderWorld();labels();
+ updateProgress(99);
+ if(!canvasFallback){
+  // Poll the GPU fence without a blocking finish() on the UI thread.
+  const gl=renderer.getContext(),sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(sync){
+   gl.flush();
+   await pause();
+   while(gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED)await new Promise(r=>setTimeout(r,16));
+   gl.deleteSync(sync);
+  }
+ }
+ await phase(100,'준비 완료!');
+ ready=true;v.dataset.state='ready';$('wait').hidden=true;
+ document.querySelector('header').inert=false;document.querySelector('main').inert=false;
+ if(walkControl.active())renderer.domElement.focus({preventScroll:true});
+}
+async function readGLB(){
+ let bytes=await window.campusDownload;
+ delete window.campusDownload;
+ if(bytes instanceof Error)throw bytes;
  const data=new Uint8Array(bytes);
  if(data[0]===31&&data[1]===139){
-  phase('압축을 풀고 있어.');
+  await phase(40,'압축을 풀고 있어.');
   if(typeof DecompressionStream!=='undefined'){
    bytes=await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   }else{
@@ -439,15 +477,15 @@ async function showStructure(){
   view.eye[1]+=model.position.y;view.target[1]+=model.position.y;
  }
  world=new Box3().setFromObject(model);boxRadius=world.getSize(new Vector3()).length()/2;
- phase('실내와 출입문, 보행 경로를 연결하고 있어.');
+ await phase(72,'실내와 출입문, 보행 경로를 연결하고 있어.');
  await walkControl.preload(model.userData.lobbies);
- scene.add(model);walkControl.bindModel(model);
+ scene.add(model);await walkControl.bindModel(model,pause);
  v.dataset.floorCount=String(floorBoxes.length);
  if(canvasFallback)renderer.prepare(model);
- ready=true;indexBounds(survey);disable(false);
+ indexBounds(survey);disable(false);
  select.insertBefore(walkControl.indoorOptions(),select.querySelector('optgroup'));
  walkControl.enable();
- $('wait').hidden=true;v.dataset.state='ready';v.dataset.mode='orbit';
+ v.dataset.mode='orbit';
  const plan=$('plan'),help=$('orbitHelp'),orbitHelp=help.textContent;
  function changeProjection(top){
   cam=top?new OrthographicCamera(-1,1,1,-1,.1,1000):perspective;
@@ -472,6 +510,7 @@ async function showStructure(){
  selected=unwrapKey(q.get('spot')||q.get('b'));
  changeProjection(q.get('structure')==='plan');
  if(q.get('mode')==='walk')await walkControl.start(q.get('start')||'floor-review-1h-1f');
+ await reveal();
 }
 (async()=>{try{
  if(structure){
@@ -486,13 +525,15 @@ async function showStructure(){
   $('loading-msg').textContent='건물 9동의 외부와 실내를 불러오고 있어.';
   for(const el of document.querySelectorAll('.walkDescription'))el.hidden=true;
  }
+ await pause();
  init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
  const navReady=!structure&&walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
  const opts=!structure&&fetch('./buildings.json?v=unified-v39').then(r=>r.ok?r.json():{}).catch(()=>({}));
- const bytes=await readGLB();phase(structure?'건물과 연결로를 배치하고 있어.':'건물 안팎과 나무를 함께 배치하는 중이야.');
+ const bytes=await readGLB();await phase(42,'건물과 나무를 배치하고 있어.');
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);
  if(structure)return await showStructure();
+ await phase(46,'광장과 운동장을 준비하고 있어.');
  try{const h8Finish=applyHall8StairFinish(model);v.dataset.h8FinishedTreads=String(h8Finish.nTreads);v.dataset.h8TreadBands=String(h8Finish.nGold);}
  catch(e){v.dataset.h8FinishedTreads='0';console.warn('H8 photo finish:',e);}
  try{h23Photo=refineH23PhotoExteriors(model);v.dataset.h23PhotoFaces=String(h23Photo.exteriorFaces);v.dataset.h3PhotoClearFaces=String(h23Photo.indoorShellFaces);v.dataset.h2RoofCorners=String(h23Photo.roofCorners);}
@@ -502,7 +543,7 @@ async function showStructure(){
  try{v.dataset.h3GlassPanes=String(restoreH3OperableGlass(model));}
  catch(e){v.dataset.h3GlassPanes='0';console.warn('H3 plaza door glass:',e);}
  const fieldNet=restoreHall6FieldNet(model);v.dataset.fieldNetPanels=String(fieldNet.restoredPanels||0);
- phase('학교 밖 건물의 표면을 준비하고 있어.');
+ await phase(48,'주변 거리를 준비하고 있어.');
  const surfaces=await applyNeighborhoodSurfaces(model,renderer,canvasFallback).catch(err=>{console.warn('Surrounding surfaces:',err);return{};});
  v.dataset.roofPhotoTriangles=String(surfaces.roof?.photoTriangles||0);
  v.dataset.surroundingRoofs=String(surfaces.roof?.mappedRoofCount||0);
@@ -525,6 +566,7 @@ async function showStructure(){
 
  v.dataset.streetMaterialPanels=String(surfaces.street?.applied||0);
  v.dataset.streetMaterialBuildings=(surfaces.street?.buildings||[]).join(',');
+ await phase(50,'고척돔과 안양천을 배치하고 있어.');
  const dome=await applyDomeDetail(model,{anisotropy:renderer.capabilities?.getMaxAnisotropy?.()||1}).catch(err=>{console.warn('Gocheok Sky Dome:',err);return null;});
  v.dataset.domeDetailed=String(Boolean(dome?.applied));
  v.dataset.domeDetailShellTriangles=String(dome?.shellTriangles||0);
@@ -536,6 +578,7 @@ async function showStructure(){
  v.dataset.anyangcheonReasons=river?.reason||'';
  if(river?.applied){v.dataset.anyangcheonRoadTriangles=String(river.additionalTriangles);v.dataset.anyangcheonArea=String(river.surfaceM2);}
 
+ await phase(52,'건물 안팎을 연결하고 있어.');
  hall1AtriumSkin=applyHall1AtriumRestore(model);
  restoreFloorFinishes(model,canvasFallback);
  v.dataset.entrancePanes=String(restoreEntranceGlass(model));
@@ -551,6 +594,7 @@ async function showStructure(){
  v.dataset.hall8GroundSourceMatched=v.dataset.hall8GroundRestored=String(!!applyHall8GroundRestore(model));
  v.dataset.hall4RearFragments=String(hall4RearRestore?.count||0);
  v.dataset.hall1AtriumSourceMatched=String(!!hall1AtriumSkin);
+ await phase(54);
  const plazaPavers=applyPlazaPavingPhotoV42(model);
  v.dataset.plazaPhotoPaverFaces=String(plazaPavers.faces);
  const h45Photo=applyH45ExteriorPhotoV42(model);
@@ -559,8 +603,10 @@ async function showStructure(){
  v.dataset.plazaEastPaverFaces=String(eastPavers.faces);
  const h67Photo=applyH67PhotoV42(model);v.dataset.h7PhotoBedSegments=String(h67Photo.bedSegments||0);v.dataset.h7PhotoBark=String(h67Photo.barkSourceFaces||0);v.dataset.h7PhotoPierBricks=String(h67Photo.pierBricks||0);
  v.dataset.campusJoinFaces=String(fitCampusJoins(model));
+ await phase(56);
  fitSurvey(model,false);
- exteriorFit=fitExterior(model,!canvasFallback);
+ await phase(57,'계단과 출입구를 정리하고 있어.');
+ exteriorFit=await fitExterior(model,!canvasFallback,fraction=>phase(57+18*fraction));
  if(!canvasFallback)addPlazaWater(model,scene,renderer,schedule);
  walkControl.registerExterior((s,x,z)=>{
   if(!canvasFallback&&streetBus?.blocks(x,s.y,z))return null;
@@ -573,21 +619,23 @@ async function showStructure(){
  if(world.isEmpty()||!world.min.toArray().every(Number.isFinite)||!world.max.toArray().every(Number.isFinite))throw Error('empty scene');
  boxRadius=Math.max(2,world.min.distanceTo(world.max)*.5);scene.add(model);
  if(!canvasFallback)streetBus=createBusRoute(scene,schedule);
- // One scene, one parse. All geometry, shaders, and walk grids are prepared
- // while the loading overlay is visible, never in a doorway interaction.
+ await phase(76,'보행로와 엘리베이터를 연결하고 있어.');
  walkWorld=await navReady;
- const canWalk=!!walkWorld&&walkControl.bindModel(model);
+ const canWalk=!!walkWorld&&await walkControl.bindModel(model,pause);
  if(!canvasFallback){
-  phase('건물 표면과 실내 조명을 준비하고 있어.');
+  await phase(79,'건물 표면과 실내 조명을 준비하고 있어.');
   model.updateMatrixWorld(true);
   finishMasonry(model);
   const windows=finishWindows(model);
   const neighborhood=finishNeighborhood(model);
+  await phase(81);
   finishVegetation(model);
   finishGround(model);
   batchPaint(model);
+  await phase(83);
   finishInteriors(model);
-  finishRoomLights(model);
+  await finishRoomLights(model,pause);
+  await phase(85,'하늘과 햇빛을 준비하고 있어.');
   const setOutdoor=eveningLights(model);
   daylight=lightCampus(scene,model,renderer,sky,sun,smallGPU);
   setupEvening(night=>{
@@ -610,14 +658,22 @@ async function showStructure(){
  const place=q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1));
  const startWalking=q.get('mode')==='walk'||(!q.has('mode')&&!place);
  indexBounds(await opts);focus(unwrapKey(place),false,!startWalking);
+ await phase(87,'출발 위치를 준비하고 있어.');
+ v.dataset.sceneLoads='1';v.dataset.floorCount=String(floorBoxes.length);
+ disable(false);v.dataset.mode='orbit';walkControl.enable(canWalk);
+ if(canWalk&&startWalking)await walkControl.start(q.get('start')||'main');
+ if(q.get('mode')==='night'){
+  if(!canWalk||canvasFallback)return fail('게임을 열 수 없어. WebGL을 지원하는 브라우저에서 다시 시도해 줘.');
+  await phase(88,'게임을 준비하고 있어.');
+  await walkControl.nightTitle();
+  if(!scene.userData.nightGame)return fail('게임 자료를 읽지 못했어. 연결을 확인하고 다시 시도해 줘.');
+  await Promise.allSettled(Array.from(document.querySelectorAll('.ng-heading img'),img=>img.decode()));
+ }
  if(canvasFallback)renderer.prepare(model);
  else{
-  phase('처음 한 번만 실내와 출입문을 준비하고 있어.');
+  await phase(90,'화면에 빛과 그림자를 입히고 있어.');
   doorDraw=makeDoorDrawCache(renderer,smallGPU);
   await doorDraw.compile(scene,cam);
  }
- v.dataset.sceneLoads='1';v.dataset.floorCount=String(floorBoxes.length);
- v.dataset.mode='orbit';walkControl.enable(canWalk);
- if(canWalk&&startWalking)await walkControl.start(q.get('start')||'main');
- ready=true;disable(false);renderWorld();labels();v.dataset.state='ready';$('wait').hidden=true;
+ await reveal();
  }catch(err){console.error('Campus exterior:',err);fail(String(err.message||'').includes('HTTP 404')?'통합 모델 파일을 찾을 수 없어.':'캠퍼스 3D 파일을 읽지 못했어. 연결을 확인하고 다시 시도해줘.');}})();

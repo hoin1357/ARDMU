@@ -100,45 +100,65 @@ function batch(group){
  }
 }
 
-export function fitExterior(model,webgl){
+// Report between geometry passes, weighted by their measured startup cost.
+// Keep cuts and fittings in order; later passes use the earlier geometry.
+export async function fitExterior(model,webgl,report){
  const tools=createTools(model);
  fitHall2(model,tools);
  fitHall1(model,tools);
+ await report(.06);
  fitH1Entrance(model,tools);
  fitH1Lobby(model,tools);
+ await report(.11);
  fitHall3(model,tools);
  fitH3Paving(model,tools);
+ await report(.17);
  fitHall45(model,tools);
  fitH4Furniture(model,tools);
  fitH6Lobby(model);
+ await report(.23);
  const updateHall6=fitHall6(model,tools);
+ await report(.28);
  fitHall7(model,tools);
+ await report(.32);
  fitHall8(model,tools);
  fitH8Stair(model,tools);
  fitH8Atm(model,tools);
  fitH8FieldEdge(model,tools);
+ await report(.37);
  fitStreetEdge(model,tools);
+ await report(.42);
  fitFieldCorner(model,tools);
+ await report(.46);
  const pitch=webgl?fitPitch(model,tools):null;
  fitPlaza(model,tools);
+ await report(.5);
  glassOther(model,tools);
+ await report(.59);
  batch(tools.group);
  model.updateMatrixWorld(true);
+ await report(.68);
  detailH1(model);
  fitH1Fourth(model);
  finishCampusRoofs(model);
  detailH34(model);
+ await report(.74);
  detailH6(model);
  detailH8(model);
  fitCuPier(model);
+ await report(.78);
  detailLib(model);
  detailGrounds(model,tools);
+ await report(.83);
  detailClubs(model);
  model.updateMatrixWorld(true);
  glassCentre(model);
+ await report(.88);
  glassEast(model);
+ await report(.95);
  glassWest(model);
  fitCentreLifts(model);
  fitWestLifts(model);
+ await report(1);
  return {updateHall6,sample:tools.sample,pitch};
 }

@@ -44,8 +44,10 @@ def stage(root, revision):
     shutil.copytree(snap / "dist", dest)
     shutil.copyfile(ROOT / "index.html", root / "index.html")
     (root / "preview").mkdir(exist_ok=True)
-    for name in ("day", "evening", "plaza", "water", "lobby", "library"):
-        shutil.copyfile(ROOT / "preview" / f"{name}.webp", root / "preview" / f"{name}.webp")
+    for name in ("day.webp", "evening.webp", "plaza.webp", "water.webp", "lobby.webp",
+                 "library.webp", "island-day.webp", "island-night.webp", "sky.webp",
+                 "donggrae.webp", "play.woff2", "OFL.txt"):
+        shutil.copyfile(ROOT / "preview" / name, root / "preview" / name)
     info = {"revision": revision, "review": "v34",
             "interior": f"{REVIEW}/dist/", "exterior": f"{REVIEW}/dist/campus/",
             "verified_files": len(manifest)}
@@ -62,6 +64,7 @@ def stage_integrated(root, revision):
         "ccc-level-up.jpg",
         "ccc-posters.webp",
         "context-sources.json", "index.html", "orbit.css", "walk.bin", "donggrae.glb", "structure.glb",
+        "night.css", "night-hand.png", "night-title.png", "night-audio.mp3", "night-book.webp", "night-clock.webp", "night-hall.webp",
     }
     manifest = {}
     for row in (snap / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
@@ -70,19 +73,21 @@ def stage_integrated(root, revision):
             raise ValueError(f"Unexpected integrated runtime entry: {name}")
         manifest[name] = digest
     dist = snap / "dist"
-    if set(manifest) != expected or {p.name for p in dist.iterdir()} != expected - {"campus.bin"}:
+    # A local preview may already have assembled campus.bin. Always publish
+    # the verified Git parts, as in a clean checkout on GitHub Pages.
+    if set(manifest) != expected or {p.name for p in dist.iterdir() if p.name != "campus.bin"} != expected - {"campus.bin"}:
         raise ValueError("Integrated runtime file list does not match")
     for name in expected - {"campus.bin"}:
         source = dist / name
         if source.is_symlink() or not source.is_file() or hashlib.sha256(source.read_bytes()).hexdigest() != manifest[name]:
             raise ValueError(f"Unverified integrated runtime file: {name}")
     output = root / "campus-walk"
-    shutil.copytree(dist, output)
+    shutil.copytree(dist, output, ignore=shutil.ignore_patterns("campus.bin"))
     subprocess.run([sys.executable, str(snap / "tools" / "assemble-campus.py"),
                     "--output", str(output / "campus.bin")], check=True)
     if hashlib.sha256((output / "campus.bin").read_bytes()).hexdigest() != manifest["campus.bin"]:
         raise ValueError("Unified campus GLB did not reconstruct to the exact verified bytes")
-    info = {"revision": revision, "review": "v84",
+    info = {"revision": revision, "review": "v85",
             "campus_walk": "campus-walk/", "previous_interior": f"{REVIEW}/dist/",
             "previous_exterior": f"{REVIEW}/dist/campus/", "verified_files": len(manifest)}
     (root / "pages-review.json").write_text(json.dumps(info, indent=2) + "\n", encoding="utf-8")

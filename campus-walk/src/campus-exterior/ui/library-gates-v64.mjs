@@ -138,6 +138,18 @@ export function createLibraryGates(model,nav,moved){
 
  const lateral=(l,p)=>(l.alongX?p.z:p.x)-l.middle;
  const depth=(l,p)=>l.alongX?l.centre-p.x:p.z-l.centre;
+ // Intersect the actual step with the opening between the two wing pivots.
+ function crossing(a,b){
+  for(const l of lanes){
+   const d=depth(l,a),e=depth(l,b);
+   if(d===e||d*e>0)continue;
+   const t=d/(d-e),y=a.y+(b.y-a.y)*t;
+   if(y<l.y-.75||y>=l.y+.99)continue;
+   if(Math.abs(lateral(l,a)*(1-t)+lateral(l,b)*t)>=l.pivot)continue;
+   return {x:l.alongX?l.centre:l.middle,y:l.y,z:l.alongX?l.middle:l.centre};
+  }
+  return null;
+ }
  function approach(p){
   let active=false;
   for(const l of lanes){
@@ -180,5 +192,5 @@ export function createLibraryGates(model,nav,moved){
  function reset(){
   for(const l of lanes){l.open=false;if(l.t)pose(l,0);}
  }
- return {approach,blocks,step,reset};
+ return {approach,blocks,crossing,step,reset};
 }

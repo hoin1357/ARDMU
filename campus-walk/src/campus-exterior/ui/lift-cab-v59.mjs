@@ -1,10 +1,77 @@
-import {BoxGeometry,CanvasTexture,Group,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
+import {BoxGeometry,CanvasTexture,Group,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,RingGeometry,SRGBColorSpace} from 'three';
 import {details} from './detail-kit-v58.mjs';
 import {glaze} from './glass-v59.mjs';
 
 const steel=0x9b9a94,edge=0x575b5b,light=0xd1d0c9,ink=0x242b30,paper=0xf6f4e8,blue=0x1d4278,red=0xc23d3d;
 const front=Math.PI;
 const pane=new MeshStandardMaterial();
+
+// The daytime floor keys share their geometry and print atlas with the
+// whole panel. Slip a night-only faceplate over them, including both keys.
+let closeMap;
+function closeKey(group,x){
+ if(!closeMap){
+  const print=document.createElement('canvas');print.width=print.height=256;
+  const c=print.getContext('2d');
+  const rim=c.createLinearGradient(0,0,70,256);
+  for(const [p,col] of [[0,'#e0e4e4'],[.48,'#747e85'],[.7,'#333b41'],[1,'#a4abad']])rim.addColorStop(p,col);
+  c.fillStyle=rim;c.fillRect(0,0,256,256);
+  c.fillStyle='#12171c';c.fillRect(9,9,238,238);
+  c.strokeStyle=c.fillStyle='#ffe0a3';c.lineWidth=5;
+  c.shadowBlur=11;c.shadowColor='#ff9d32';c.strokeRect(19,19,218,218);
+  for(const side of [-1,1]){
+   c.beginPath();c.moveTo(128+side*65,56);c.lineTo(128+side*14,94);
+   c.lineTo(128+side*65,132);c.fill();
+  }
+  c.fillRect(124,54,8,80);
+  c.font='bold 54px "Malgun Gothic",sans-serif';c.textAlign='center';c.fillText('닫힘',128,203);
+  closeMap=new CanvasTexture(print);closeMap.colorSpace=SRGBColorSpace;closeMap.anisotropy=4;
+ }
+ const steel=new MeshStandardMaterial({color:0x677078,roughness:.42});
+ const plate=new Mesh(new BoxGeometry(.254,.626,.03),steel);
+ plate.position.set(x,1.088,-.196);group.add(plate);
+ // Angle the face inward so the button is legible near the sill as well.
+ const socket=new Mesh(new BoxGeometry(.228,.23,.092),steel);
+ socket.position.set(x,1.245,-.204);socket.rotation.y=front-.29;group.add(socket);
+ const key=new Mesh(new PlaneGeometry(.226,.228),new MeshBasicMaterial({map:closeMap}));
+ key.position.z=.047;socket.add(key);
+ return key;
+}
+
+// Night-only details sit over the surveyed call button and the existing
+// panel glass. Keep them independent of the campus lettering atlas.
+export function nightIndicators(s){
+ const group=new Group(),six=s.id==='h6-main',w=s.width/2,r=Math.max(1.65,s.width+.56)/2;
+ s.group.add(group);
+ group.button=closeKey(group,-(w+r)/2);
+ const call=new Mesh(new RingGeometry(.029,.033,24),new MeshBasicMaterial({color:0xffb258}));
+ if(six){call.position.set(.89,1.048,.106);call.scale.setScalar(.5);}
+ else call.position.set(w+.185,1.116,.059);
+ call.visible=false;group.call=call;group.add(call);
+ const slit=document.createElement('canvas');slit.width=128;slit.height=8;
+ const pen=slit.getContext('2d'),fade=pen.createLinearGradient(0,0,128,0);
+ for(const [x,a] of [[0,0],[.42,.13],[.486,.26],[.5,.94],[.514,.26],[.58,.13],[1,0]])
+  fade.addColorStop(x,'rgba(255,255,255,'+a+')');
+ pen.fillStyle=fade;pen.fillRect(0,0,128,8);
+ const seam=new Mesh(new PlaneGeometry(.16,s.height-.035),new MeshBasicMaterial({
+  color:six?0xb9ddff:0x98c0ce,map:new CanvasTexture(slit),transparent:true,depthWrite:false
+ }));
+ seam.position.set(0,s.height/2,-.038);group.seam=seam;group.add(seam);
+ const display=document.createElement('canvas');display.width=128;display.height=256;
+ const ctx=display.getContext('2d'),map=new CanvasTexture(display);map.colorSpace=SRGBColorSpace;
+ const led=new Mesh(new PlaneGeometry(.111,.229),new MeshBasicMaterial({map}));
+ led.position.set(-(w+r)/2,1.864,-.185);led.rotation.y=front;led.visible=false;group.add(led);
+ group.level=n=>{
+  led.visible=n!==null;
+  if(!led.visible)return;
+  ctx.fillStyle='#11161b';ctx.fillRect(0,0,128,256);
+  ctx.fillStyle='#ff9a46';ctx.shadowColor='#fe6323';ctx.shadowBlur=9;
+  ctx.textAlign='center';ctx.font='bold 70px sans-serif';ctx.fillText(six||s.id==='h4-6'?'▼':'▲',64,88);
+  ctx.font='bold 106px monospace';ctx.fillText(n,64,209,103);map.needsUpdate=true;
+ };
+ group.updateMatrixWorld(true);
+ return group;
+}
 function glass(group,x,X,z,y,Y){
  const mesh=new Mesh(new BoxGeometry(X-x,Y-y,.016),pane);
  mesh.position.set((x+X)/2,(y+Y)/2,z);

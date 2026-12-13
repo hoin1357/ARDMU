@@ -319,6 +319,12 @@ export function finishVegetation(model){
     cluster(center,span,o.material.color.getHex(),false,.24+width*.6,width>.5?58:36);
    }
    g.setDrawRange(0,0);
+  }else if(id==='247_247_247'&&a.count===23754){
+   // Five pale trunks at the entrance share a batch with the two final
+   // paving triangles. Keep the slab on the original white material.
+   separateRanges(o,2,g.index.count/3-2);
+   roughen(o,bark,true);
+   o.material.color.setHex(0xb1a698);
   }else if(id==='36_36_48'){
    roughen(o,bark,true);
    o.material.color.setHex(0x827568);
@@ -389,6 +395,24 @@ export function finishVegetation(model){
  separateRanges(shell.getObjectByName('exterior_72_60_60@1'),18,9608);
  separateRanges(shell.getObjectByName('exterior_84_72_72@1'),25,6768);
  if(!pos.length)return;
+ const atlas=sprays(r);
+ // The library export has one 202-vertex ellipsoid per terrace shrub.
+ // Keep the street-side row inside the gate wall's inner face (z=8.42).
+ const terrace=model.getObjectByName('lib-1f');
+ for(const id of [82,83,84]){
+  const shrub=terrace?.getObjectByName('geometry_'+id+'_6');
+  const a=shrub?.geometry.attributes.position;
+  if(!a||a.count%202)continue;
+  for(let i=0;i<a.count;i+=202){
+   box.makeEmpty();
+   for(let j=i;j<i+202;j++)box.expandByPoint(p.fromBufferAttribute(a,j).applyMatrix4(shrub.matrixWorld));
+   box.getCenter(center);box.getSize(span).multiplyScalar(.5);
+   const wall=center.z>7;
+   if(wall){center.z=7.9;span.z=.26;}
+   cluster(center,span,shrub.material.color.getHex(),false,wall?.29:.23,wall?235:128);
+  }
+  shrub.geometry.setDrawRange(0,0);
+ }
  const geo=new BufferGeometry();
  for(const [name,data] of Object.entries({position:pos,normal,color,uv}))
   geo.setAttribute(name,new Float32BufferAttribute(data,name==='uv'?2:3));
@@ -401,7 +425,7 @@ export function finishVegetation(model){
   indices.set(tile,cursor);cursor+=tile.length;ends.push(cursor);
  }
  geo.setIndex(new BufferAttribute(indices,1));
- const leaves=new Mesh(geo,new MeshStandardMaterial({map:sprays(r),side:DoubleSide,alphaTest:.36,roughness:.96,vertexColors:true}));
+ const leaves=new Mesh(geo,new MeshStandardMaterial({map:atlas,side:DoubleSide,alphaTest:.36,roughness:.96,vertexColors:true}));
  // Fade edge-on sprays before their silhouettes collapse into long slivers.
  leaves.material.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <alphatest_fragment>',`

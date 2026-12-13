@@ -29,11 +29,20 @@ function contact(l,p,q,t){
  if(Math.min(p.x,q.x)>Math.max(a[0],b[0])+r||Math.max(p.x,q.x)<Math.min(a[0],b[0])-r||Math.min(p.z,q.z)>Math.max(a[2],b[2])+r||Math.max(p.z,q.z)<Math.min(a[2],b[2])-r)return false;
  return segmentDistance(f,g,a,b)<=r*r+1e-9;
 }
-function prepareSwing(d,p){
+function prepareSwing(d,p,away){
  // Choose a direction only at the closed pose. Keep it for both animation
  // and collision until the pair closes again, including mid-swing reversals.
  for(const l of d.leaves)l.angle=l.restAngle;
  if(!p||d.leaves.some(l=>l.slide))return;
+ if(away){
+  // During a chase the walker can reach the jamb mid-swing. Push the
+  // pair away from the approach side even when called from a distance.
+  const l=d.leaves[0],b=pose(l,.5)[1];
+  const side=(x,z)=>(x-l.a[0])*(l.b[2]-l.a[2])-(z-l.a[2])*(l.b[0]-l.a[0]);
+  if(side(b[0],b[2])*side(p.x,p.z)>0)
+   for(const leaf of d.leaves)leaf.angle=-leaf.angle;
+  return;
+ }
  const steps=Math.ceil(d.travel/.055);
  for(let i=1;i<=steps;i++){
   if(!d.leaves.some(l=>contact(l,p,p,i/steps)))continue;
@@ -57,7 +66,19 @@ export function createDoorRig(rows=[],onMove=()=>{}){
  }
  // Adjacent pairs at the Hall 6 court share a post. Leave a small angle
  // between the two middle panels when both swing to the same side.
- const panels=[...map.values()].flatMap(d=>d.leaves);
+ const all=[...map.values()],panels=all.flatMap(d=>d.leaves);
+ // One cell covers most capsule sweeps. Index the full swing, not just the
+ // closed panel. Longer checks and boundary crossings use the full list.
+ const cells=new Map(),cell=6;
+ for(const d of all){
+  const [x,,z]=d.center,r=d.sweep;
+  for(let i=Math.floor((x-r)/cell);i<=Math.floor((x+r)/cell);i++)
+   for(let j=Math.floor((z-r)/cell);j<=Math.floor((z+r)/cell);j++){
+    const key=i*65536+j;
+    if(!cells.has(key))cells.set(key,[]);
+    cells.get(key).push(d);
+   }
+ }
  for(const l of panels){
   if(panels.some(r=>r!==l&&Math.hypot(r.a[0]-l.a[0],r.a[1]-l.a[1],r.a[2]-l.a[2])<.08)){
    l.angle=l.restAngle=clamp(l.angle,-80*Math.PI/180,80*Math.PI/180);
@@ -88,8 +109,12 @@ export function createDoorRig(rows=[],onMove=()=>{}){
   l.obj.matrixWorldNeedsUpdate=true;l.obj.updateMatrixWorld(true);l.obj.userData.dmuDoorFraction=+t.toFixed(4);
  }
  function blocks(p,q){
-  for(const d of map.values()){
-   if(Math.min(p.x,q.x)>d.center[0]+d.sweep||Math.max(p.x,q.x)<d.center[0]-d.sweep||Math.min(p.z,q.z)>d.center[2]+d.sweep||Math.max(p.z,q.z)<d.center[2]-d.sweep)continue;
+  const i=Math.floor(p.x/cell),j=Math.floor(p.z/cell);
+  const nearby=i===Math.floor(q.x/cell)&&j===Math.floor(q.z/cell)?cells.get(i*65536+j):all;
+  if(!nearby)return false;
+  const x0=Math.min(p.x,q.x),x1=Math.max(p.x,q.x),z0=Math.min(p.z,q.z),z1=Math.max(p.z,q.z);
+  for(const d of nearby){
+   if(x0>d.center[0]+d.sweep||x1<d.center[0]-d.sweep||z0>d.center[2]+d.sweep||z1<d.center[2]-d.sweep)continue;
    for(const l of d.leaves)if(contact(l,p,q,d.t))return true;
   }
   return false;
@@ -123,12 +148,12 @@ export function createDoorRig(rows=[],onMove=()=>{}){
   return best;
  }
  function toggle(d){if(!d?.enabled)return false;d.goal=1-d.goal;return true;}
- function tick(dt,p){
+ function tick(dt,p,runningGame=false){
   let changed=false,obstructed=null;const moved=[];
   for(const d of map.values()){
    if(d.t===d.goal)continue;
-   if(d.t===0)prepareSwing(d,p);
-   const next=clamp(d.t+Math.sign(d.goal-d.t)*Math.max(0,Math.min(dt,.10))/.54,0,1);
+   if(d.t===0)prepareSwing(d,p,runningGame);
+   const next=clamp(d.t+Math.sign(d.goal-d.t)*Math.max(0,Math.min(dt,.10))/(runningGame?.4:.54),0,1);
    const n=Math.max(1,Math.ceil(Math.abs(ease(next)-ease(d.t))*d.travel/.055)),from=d.t;
    for(let i=1;i<=n;i++){
     const t=from+(next-from)*i/n;
@@ -142,8 +167,19 @@ export function createDoorRig(rows=[],onMove=()=>{}){
    if(d.t!==from){for(const l of d.leaves){matrix(l,d.t);moved.push(l.obj);}changed=true;}
   }
   if(changed)onMove(moved);
-  return {changed,obstructed,active:[...map.values()].some(d=>d.t!==d.goal)};
+  return {changed,obstructed,active:all.some(d=>d.t!==d.goal)};
  }
  function list(){return [...map.values()];}
- return {list,bind,nearest,toggle,tick,blocks,active:()=>list().some(d=>d.t!==d.goal)};
+ function restore(snapshot){
+  for(const d of map.values()){
+   if(!d.enabled)continue;
+   const old=snapshot?.get(d.id);
+   d.goal=old?.goal??0;
+   d.t=old?.t??0;
+   d.leaves.forEach((l,i)=>{l.angle=old?.angles[i]??l.restAngle;matrix(l,d.t);});
+  }
+  onMove([]);
+ }
+ function snapshot(){return new Map(list().map(d=>[d.id,{t:d.t,goal:d.goal,angles:d.leaves.map(l=>l.angle)}]));}
+ return {list,bind,nearest,toggle,tick,blocks,restore,snapshot,active:()=>all.some(d=>d.t!==d.goal)};
 }

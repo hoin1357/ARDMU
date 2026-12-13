@@ -12,6 +12,7 @@ import {extendWorldWalk} from './walk-world.js';
 import {createFlightCollision} from './flight-collision.mjs';
 import {createDoorRig} from './doors.js';
 import {createLifts} from './lifts-v59.mjs';
+import {createNightGame} from './night-game.mjs';
 import {createLibraryGates} from './library-gates-v64.mjs';
 import {entrances,registerLobbies} from './lobby-walk.mjs';
 import {registerHall4Doors} from './h4-entry-v55.mjs';
@@ -36,7 +37,7 @@ export function registeredWalkData(bytes,sharedEntry=true){
  return data;
 }
 
-export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,setLayout,getStage,getFlightBox,enterOrbit,doorMoved,pushBall,donggrae,hasAvatarGraphics,structure=false}){
+export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,setLayout,getStage,getFlightBox,enterOrbit,doorMoved,pushBall,donggrae,hasAvatarGraphics,structure=false,scene,getRenderer,setNight}){
  const el=id=>document.getElementById(id),button=el('toggleWalk'),select=el('walkStart'),pad=el('walkPad'),tip=el('walkStatus'),doorBtn=el('doorAction'),
        thumb=el('walkThumb'),flightControls=el('flightControls'),flightVertical=el('flightVertical'),flyButton=el('toggleFlight'),avatarButton=el('toggleAvatar'),
        defaultPrompts={main:'main',field:'field',LIB:'library',H6:'h67',H7:'h7','library-terrace':'library','h6-rear':'h67','h6-covered':'h67','h67-steps':'h67','h67-turn':'fork','h67-gate':'fork','transition-floor':'transition','h7-rear':'fork','h7-shelter':'h7','h7-court':'h7','h7-side-door':'h7','h7-front-entry':'h7entry'};
@@ -48,6 +49,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  const avatarFromLink=!structure&&new URL(location.href).searchParams.get('avatar')==='donggrae';
  const held=new Map();
  let lifts=null,nearLift=null,gates=null;
+ let night=null,prior=null,worldModel,sprint=false;
+ let mouseLook=false,requestingLook=false,resumeLook=false;
+ let useUntil=0,eyeOffset=0,startStep=0;
  const liftDoors=el('liftDoors');
  const vector={go:[1,0],back:[-1,0],left:[0,-1],right:[0,1]};
  const coarse=matchMedia('(pointer:coarse)').matches,walkSpeed=2.8,flySpeed=12,verticalSpeed=7;
@@ -56,6 +60,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  const clip=(v,a,b)=>Math.min(b,Math.max(a,v));
  const valid=k=>nav?.starts[k];
  const updateURL=(active,key)=>{
+  if(night||prior)return;
   const u=new URL(location.href);
   if(active){u.searchParams.set('mode','walk');u.searchParams.set('start',key);}
   else {u.searchParams.delete('mode');u.searchParams.delete('start');}
@@ -111,16 +116,22 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   return d;
  }
  function aim(moving=avatarMoving){
-  if(gates?.approach(state)&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
-  const h=state.y+stepOffset+1.57, c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
+  if(gates?.approach(state)&&!night&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
+  const h=state.y+stepOffset+1.57+(night?night.bob+eyeOffset:0), c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
   const d=avatar&&!lifts?.riding?cameraBoom(f,z):0,third=d>=.78;
-  if(third){
+  const eye=night?.eye;
+  if(eye){
+   const c=Math.cos(eye.pitch);
+   camera.position.set(eye.x,eye.y,eye.z);
+   camera.lookAt(eye.x+c*Math.sin(eye.yaw),eye.y+Math.sin(eye.pitch),eye.z-c*Math.cos(eye.yaw));
+  }else if(third){
    const height=flight?1.57-Math.sin(pitch)*d:clip(1.61-Math.sin(pitch)*d,1.08,2.03);
    camera.position.set(state.x-f*d,state.y+stepOffset+height,state.z-z*d);
    camera.lookAt(state.x+f*1.45*c,state.y+stepOffset+1.02+Math.sin(pitch)*1.45,state.z+z*1.45*c);
   }else{
    camera.position.set(state.x,h,state.z);camera.lookAt(state.x+f*c,h+Math.sin(pitch),state.z+z*c);
   }
+  night?.lean();
   // A third-person camera can sit across a doorway from the player.
   camera.userData.walkEye=third?playerEye.set(state.x,h,state.z):null;
   const pose=flight?'jump':moving?'walk':'idle';
@@ -164,7 +175,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   nearLift=mode&&state&&lifts?lifts.near(state,flight):null;
   viewport.dataset.lift=nearLift?.id||'';
   viewport.dataset.liftOpen=nearLift?nearLift.t.toFixed(2):'';
-  liftDoors.hidden=!nearLift||lifts.riding||!lifts.inside(nearLift,state)||!!flight;
+  liftDoors.hidden=!!night||!nearLift||lifts.riding||!lifts.inside(nearLift,state)||!!flight;
   doorBtn.disabled=!!lifts?.riding;
   flyButton.disabled=doorBtn.disabled;
   nearDoor=!nearLift&&mode&&state&&rig?rig.nearest(state,pitch,collision.blockedLine):null;
@@ -191,6 +202,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  function animateDoor(now){
   doorFrame=0;if(!rig)return;
+  if(night){doorClock=0;return;}
   const dt=doorClock?Math.min(.10,Math.max(0,(now-doorClock)*.001)):1/60;doorClock=now;
   const r=rig.tick(dt,mode?state:null);
   const gate=gates?.step(dt);
@@ -211,21 +223,36 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
 
  }
  function interact(command){
+  useUntil=0;
   refreshDoor();
+  if(night&&nearLift&&lifts.inside(nearLift,state)){
+   // Direct taps already passed the button's hit test. For E, the HUD
+   // action and pointer lock, test the crosshair against that same mesh.
+   if(!command&&lifts.targeted(nearLift,state,camera))command='close';
+   if(command!=='close')return;
+  }
+  if(night&&night.interact(nearLift,nearDoor,command)){
+   // An early press while approaching may open the next reachable door.
+   // Never buffer a close, pickup, elevator ride or menu action.
+   if(!command&&!night.locked&&!nearDoor&&!nearLift&&(held.size||stick))useUntil=performance.now()+155;
+   return;
+  }
   if(nearLift){
    const action=lifts.use(nearLift,state,command);
    if(!action)return;
    if(action==='문턱'){activeTip('문에서 한 걸음 떨어진 뒤 닫아줘.');return;}
    if(action==='이동'){
-    clear();flight=null;flightUi();camera.far=380;camera.updateProjectionMatrix();
+    clear();if(night)startLoop();flight=null;flightUi();camera.far=380;camera.updateProjectionMatrix();
     pitch=nearLift.glass?-.20:-.08;avatarAngle=-state.yaw;aim();
    }
-   activeTip(action==='이동'?nearLift.to+' 이동 중':action==='호출'?'안으로 들어가서 E 또는 목적지 버튼을 눌러.':action==='열기'?'엘리베이터 문을 여는 중':'엘리베이터 문을 닫는 중');
+   activeTip(action==='이동'?nearLift.to+' 이동 중':action==='호출'?(night?'문 오른쪽의 닫힘 버튼을 조준하세요':'안으로 들어가서 E 또는 목적지 버튼을 눌러.'):action==='열기'?'엘리베이터 문을 여는 중':'엘리베이터 문을 닫는 중');
    refreshDoor();
    if(!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
    return;
   }
+  if(night&&nearDoor?.goal&&nearDoor.t<.6)return;
   if(!mode||!nearDoor||!rig.toggle(nearDoor))return;
+  night?.door(nearDoor);
   lastDoorAction=nearDoor;lastDoorObstructed=false;activeTip(nearDoor.label+' · '+(nearDoor.goal?'여는 중':'닫는 중'));refreshDoor();
   if(!doorFrame){doorClock=0;doorFrame=requestAnimationFrame(animateDoor);}
  }
@@ -255,8 +282,15 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function advanceWalk(f,d,ds){
   if(lifts?.riding)return false;
   const sn=Math.sin(state.yaw),cs=Math.cos(state.yaw);
-  const {x,y,z}=state,moved=nav.advance(state,(sn*f+cs*d)*ds,(-cs*f+sn*d)*ds);
-  if(moved&&state.y!==y){
+  const {x,y,z}=state,dz=(-cs*f+sn*d)*ds;
+  let dx=(sn*f+cs*d)*ds;
+  // Guide nearly straight approaches through the narrow classroom jamb.
+  if(night&&state.r==='floor:3h-1f'&&Math.abs(z+78.48)<1.22&&
+    Math.abs(x+25.32)<.66&&Math.abs(dz)>Math.abs(dx)&&(z+78.48)*dz<0){
+   dx=clip(-25.32-x,-ds*.87,ds*.87);
+  }
+  const moved=nav.advance(state,dx,dz);
+  if(moved&&!night&&state.y!==y){
    if(Math.abs(state.y-y)>.42)stepOffset=stepVelocity=0;
    else stepOffset=clip(stepOffset+y-state.y,-.36,.36);
   }
@@ -273,7 +307,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   return collision(state,x,y,z,rig);
  }
  function tap(k,ds=.18){
-  if(!mode||!state)return;
+  if(!mode||!state||night?.locked)return;
   if(k==='up'||k==='down'){if(flight&&advanceFlight(0,0,k==='up'?1:-1,.09))aim();return;}
   const [f,d]=vector[k];
   if(flight?advanceFlight(f,d,0,ds/walkSpeed):advanceWalk(f,d,ds))aim();
@@ -281,11 +315,14 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  function loop(t){
   frame=0;
-  if(!mode||(!held.size&&!stick&&(!flight?.auto||flight.resting)&&!stepOffset&&!stepVelocity)){stamp=0;if(mode&&avatarMoving){avatarMoving=false;aim(false);}return;}
+  if(!mode||(!night&&!held.size&&!stick&&(!flight?.auto||flight.resting)&&!stepOffset&&!stepVelocity)){stamp=0;if(mode&&avatarMoving){avatarMoving=false;aim(false);}return;}
   if(!stamp)stamp=t-22;
-  const dt=clip((t-stamp)*.001,0,.115);stamp=t;
-  const [f,d,u]=directions();
-  const ax=state.x,az=state.z;let moved=false;
+  const seconds=Math.max(0,(t-stamp)*.001),dt=Math.min(seconds,.115);stamp=t;
+  night?.clock(seconds);
+  const [f,d,u]=night?.locked?[0,0,0]:directions();
+  const ax=state.x,ay=state.y,az=state.z;let moved=false;
+  // A short push-off softens key presses without adding any release drift.
+  if(night)startStep=f||d?Math.min(1,startStep+dt*14):0;
   if(flight){
    if(flight.auto&&u<=0){
     // Let go to glide down. Looking up while moving must not cancel gravity.
@@ -296,11 +333,31 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    }else if(f||d||u)moved=advanceFlight(f,d,u,dt);
   }else if(f||d){
    // Retain the original collision sampling density after increasing speed.
-   const dist=dt*walkSpeed,n=Math.max(1,Math.ceil(dist/.055));
+   const dist=dt*(night?night.speed(sprint)*(.72+.28*startStep):walkSpeed),n=Math.max(1,Math.ceil(dist/.055));
    for(let i=0;i<n;i++)moved=advanceWalk(f,d,dist/n)||moved;
   }
   const horizontal=Math.hypot(state.x-ax,state.z-az)>.003;
   if(horizontal)avatarAngle=Math.atan2(state.x-ax,state.z-az);
+  if(night){
+   if(!night.frozen){
+    const distance=Math.hypot(state.x-ax,state.z-az);
+    // Smooth only small stair risers. Feet, collisions and lift transfers
+    // always use the real surface height.
+    const settle=Math.exp(-dt*17);
+    eyeOffset=night.locked||Math.abs(ay-state.y)>.42?0:clip((eyeOffset+ay-state.y)*settle,-.16,.16);
+    const r=rig.tick(dt,state,true),car=lifts.step(dt,state);
+    gates.step(dt);
+    if(r.changed||r.obstructed)publishDoors();
+    if(r.obstructed)night.blocked();
+    if(car.arrived)pitch=-.08;
+    refreshDoor();
+    if(useUntil&&performance.now()>=useUntil)useUntil=0;
+    if(useUntil&&nearDoor&&!night.locked&&distance>0&&!nearDoor.goal)interact('door');
+    night.update(dt,distance,sprint,nearLift,nearDoor);
+    aim(false);
+   }
+   frame=requestAnimationFrame(loop);return;
+  }
   if(settleSteps(dt)||moved||avatarMoving){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
   if(t-lastDraw>380&&(!flight||moved)){
    if(flight)activeTip(flightHelp);
@@ -311,9 +368,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  function startLoop(){if(!frame)frame=requestAnimationFrame(loop);}
  function press(source,k){
-  if(!mode)return;
+  if(!mode||night?.locked)return;
   const initial=!held.size&&!stick;held.set(source,k);
-  if(initial){
+  if(initial&&!night){
    if(flight){const [f,d,u]=directions();if(advanceFlight(f,d,u,.028))aim();}
    else{const [f,d]=vector[k];if(advanceWalk(f,d,.052))aim();}
   }
@@ -325,7 +382,20 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const pointer=stick.id;stick=null;delete pad.dataset.active;drawStick(0,0);
   if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer);
  }
- function clear(){stepOffset=stepVelocity=0;held.clear();endStick();drag=null;avatarMoving=false;if(frame)cancelAnimationFrame(frame);frame=0;stamp=0;}
+ function release(){
+  held.clear();endStick();sprint=false;avatarMoving=false;startStep=useUntil=eyeOffset=0;
+  if(drag&&canvasHost.hasPointerCapture(drag.id))canvasHost.releasePointerCapture(drag.id);
+  drag=null;
+  if(!night)return;
+  const view=viewport.dataset.night;
+  if(night.frozen||['catch','fade','intro'].includes(view)){
+   freeMouse(view==='phone'||view==='read');
+  }else if(!night.locked){
+   getStage()?.focus({preventScroll:true});
+   if(resumeLook)toggleMouse();
+  }
+ }
+ function clear(){stepOffset=stepVelocity=0;release();if(frame)cancelAnimationFrame(frame);frame=0;stamp=0;}
  function flightUi(){
   flyButton.setAttribute('aria-pressed',String(!!flight));
   flyButton.textContent=flight?'착지':'비행';
@@ -375,11 +445,14 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function moveStick(e){
   const rx=e.clientX-stick.cx,ry=e.clientY-stick.cy,dist=Math.hypot(rx,ry);
   const thumbDist=Math.min(stick.rad,dist),px=dist?rx/dist:0,py=dist?ry/dist:0;
-  const scale=clip((dist-5)/(stick.rad-5),0,1);
-  stick.f=-py*scale;stick.d=px*scale;drawStick(px*thumbDist,py*thumbDist);startLoop();
+  const dead=night?stick.rad*.19:5,scale=clip((dist-dead)/(stick.rad-dead),0,1);
+  // Let the thumb stray a little either side of straight ahead.
+  const side=night?px*clip((Math.abs(px)-.13)/.24,0,1):px;
+  const speed=night?scale/(Math.hypot(side,py)||1):scale;
+  stick.f=-py*speed;stick.d=side*speed;drawStick(px*thumbDist,py*thumbDist);startLoop();
  }
  pad.addEventListener('pointerdown',e=>{
-  if(!mode||stick||e.button!==0)return;
+  if(!mode||stick||e.button!==0||night?.locked)return;
   e.preventDefault();const r=pad.getBoundingClientRect();
   stick={id:e.pointerId,cx:r.x+r.width*.5,cy:r.y+r.height*.5,rad:Math.min(r.width,r.height)*.30,f:0,d:0};
   pad.setPointerCapture(e.pointerId);pad.dataset.active='';moveStick(e);
@@ -450,7 +523,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    camera.fov=66;camera.near=.024;camera.far=380;camera.updateProjectionMatrix();
    if(!options.some(relocate))throw Error('no available starting points');
    cv?.focus({preventScroll:true});setLayout();
-   if(avatarFromLink&&!avatar&&!initialAvatarTried){initialAvatarTried=true;void changeAvatar(true);}
+   if(avatarFromLink&&!avatar&&!initialAvatarTried){initialAvatarTried=true;await changeAvatar(true);}
    return true;
   }catch(err){
    if(mode)exit();
@@ -489,8 +562,77 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   enter(preferredEntrance(focus)||exteriorFocusStarts[focus]||defaultPrompts[focus]||selected);
  });
  select.addEventListener('change',()=>{if(mode&&!relocate(select.value))select.value=selected;if(mode)getStage()?.focus({preventScroll:true});});
+ function freeMouse(resume=false){
+  resumeLook=resume&&(mouseLook||resumeLook);
+  mouseLook=requestingLook=false;
+  if(document.pointerLockElement===canvasHost)document.exitPointerLock();
+ }
+ function mouseFailed(){
+  if(!requestingLook)return;
+  requestingLook=false;
+  if(night&&!night.locked)night.notice('자유 시점을 켤 수 없습니다. 화면을 드래그해 둘러보세요.',3);
+ }
+ function toggleMouse(){
+  if(mouseLook||requestingLook)return freeMouse();
+  resumeLook=false;
+  getStage()?.focus({preventScroll:true});
+  requestingLook=true;
+  try{canvasHost.requestPointerLock()?.catch(mouseFailed);}
+  catch{mouseFailed();}
+ }
+ document.addEventListener('pointerlockerror',mouseFailed);
+ document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement===canvasHost){
+   if(!night||night.frozen||!requestingLook)return freeMouse();
+   mouseLook=true;requestingLook=false;drag=null;
+  }else if(mouseLook){
+   // Browsers can consume Escape before the page receives a keydown.
+   mouseLook=false;
+   night?.pause();
+  }
+ });
+ function look(dx,dy,locked=false){
+  state.yaw+=dx*(locked?.0025:.005);
+  pitch=clip(pitch-dy*(locked?.0025:.0044),-1.15,1.13);
+  // In free look, the game loop draws the accumulated mouse delta once.
+  if(!locked)aim();
+ }
+ canvasHost.addEventListener('mousemove',e=>{
+  if(mouseLook&&night&&!night.locked)look(e.movementX,e.movementY,true);
+ });
+ canvasHost.addEventListener('mousedown',e=>{
+  if(night?.eye&&mouseLook&&e.button===0){e.preventDefault();interact();return;}
+  if(!night||night.locked)return;
+  if(e.button===2){e.preventDefault();toggleMouse();}
+  else if(mouseLook&&e.button===0){e.preventDefault();interact();}
+ });
+ canvasHost.addEventListener('contextmenu',e=>{if(night)e.preventDefault();});
+ viewport.addEventListener('click',e=>{
+  if(night&&!night.locked&&e.target.closest('[data-do]'))getStage()?.focus({preventScroll:true});
+ });
  document.addEventListener('keydown',e=>{
-  if(!mode||e.altKey||e.ctrlKey||e.metaKey||e.target?.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;
+  if(viewport.dataset.state!=='ready')return;
+  const sneak=night&&e.ctrlKey&&/^((Control|Shift)(Left|Right)|Key[WASDE]|Arrow(Up|Down|Left|Right))$/.test(e.code);
+  if(night&&!e.altKey&&(!e.ctrlKey||sneak)&&!e.metaKey){
+   if(night.key(e))return;
+   if(night.preparingEscape){
+    // Remember held inputs during the scream. Keyup still cancels them.
+    const move=keys.get(e.code.replace(/^Key/,'').toLowerCase());
+    if(move)held.set('k'+e.code,move);
+    if(e.key==='Shift')sprint=true;
+    if(move||e.key==='Shift')e.preventDefault();
+    return;
+   }
+   if(night.locked)return;
+   if(e.code==='KeyF'){e.preventDefault();if(!e.repeat)toggleMouse();return;}
+   if(e.key==='Shift'){
+    e.preventDefault();
+    if(!e.repeat)sprint=true;
+    return;
+   }
+   if(e.code==='Space'){e.preventDefault();return;}
+  }
+  if(!mode||e.altKey||(e.ctrlKey&&!sneak)||e.metaKey||e.target?.isContentEditable||/^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName))return;
   if(e.key==='Escape'){e.preventDefault();exit();return;}
   const key=e.key.toLowerCase();
   if(e.code==='Space'||key===' '){
@@ -511,16 +653,17 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(!k)return;
   e.preventDefault();if(!e.repeat)press('k'+(e.code||key),k);
  });
- document.addEventListener('keyup',e=>held.delete('k'+(e.code||e.key.toLowerCase())));
+ document.addEventListener('keyup',e=>{night?.keyUp(e);if(e.key==='Shift')sprint=false;held.delete('k'+(e.code||e.key.toLowerCase()));});
  canvasHost.addEventListener('pointerdown',e=>{
-   if(!mode||e.button!==0||drag||!state)return;
+   if(!mode||e.button!==0||drag||!state||night?.locked||mouseLook)return;
+   if(night)getStage()?.focus({preventScroll:true});
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0};canvasHost.setPointerCapture(e.pointerId);
  });
  canvasHost.addEventListener('pointermove',e=>{
-  if(!mode||drag?.id!==e.pointerId)return;
+  if(!mode||drag?.id!==e.pointerId||night?.locked)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
   drag.distance+=Math.hypot(dx,dy);
-  state.yaw+=.005*dx;pitch=Math.max(-1.15,Math.min(1.13,pitch-.0044*dy));aim();
+  look(dx,dy);
  });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvasHost.addEventListener(event,e=>{
   if(drag?.id!==e.pointerId)return;
@@ -531,10 +674,60 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(command)interact(command);
   }
  });
- window.addEventListener('blur',clear);
+ function blur(){if(night){freeMouse();release();night.pause();}else clear();}
+ window.addEventListener('blur',blur);
  window.addEventListener('focus',()=>{if(mode&&flight?.auto)startLoop();});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();});
- function bindModel(model){
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)blur();});
+ const gameButton=el('nightGame');
+ function resetWorld(doors){
+  release();lifts.reset();gates?.reset();rig.restore(doors);publishDoors();
+  lastDoorAction=null;doorClock=0;
+ }
+ async function startNight(title=false){
+  if(night||prior||!nav||!hasAvatarGraphics()||lifts.riding)return;
+  prior={mode,state,pitch,selected,flight,avatar,doors:rig.snapshot(),url:location.href,far:camera.far,fov:camera.fov,label:getStage()?.getAttribute('aria-label')};
+  initialAvatarTried=true;
+  if(!mode&&!await enter('entry-hq1-link-1')){prior=null;return;}
+  if(avatar||avatarButton.disabled)void changeAvatar(false);
+  clear();flight=null;flightUi();resetWorld();
+  selected='entry-hq1-link-1';state=nav.spawn(selected);pitch=0;
+  const url=new URL(location.href);
+  url.searchParams.set('mode','night');url.searchParams.delete('avatar');url.searchParams.delete('start');
+  history.replaceState(null,'',url);
+  getStage()?.setAttribute('aria-label','야간 모드. WASD 또는 방향키로 걷기, 드래그로 둘러보기, 우클릭이나 F로 자유 시점 전환, Shift 달리기, Ctrl 또는 C 앉기, E 조사, Tab 휴대폰, Esc 일시 정지.');
+  camera.far=380;camera.updateProjectionMatrix();
+  setNight(true);
+  try{
+   night=createNightGame({scene,model:worldModel,renderer:getRenderer(),viewport,nav,rig,lifts,gates,camera,
+    player:state,blockedLine:collision.blockedLine,release,resetWorld,interact,exit:endNight,
+    getPitch:()=>pitch,setPitch:v=>pitch=v});
+   aim();startLoop();
+   await night.start(title);
+  }catch(err){
+   console.error('Night game:',err);endNight();activeTip('야간 모드를 열지 못했어. 다시 시도해 줘.');
+  }
+ }
+ function endNight(){
+  if(!prior)return;
+  freeMouse();clear();night?.dispose();night=null;
+  const old=prior;prior=null;
+  setNight(false);resetWorld(old.doors);
+  camera.fov=old.fov;camera.far=old.far;camera.updateProjectionMatrix();
+  if(old.mode){
+   state=old.state;pitch=old.pitch;selected=old.selected;select.value=selected;flight=old.flight;
+   flightUi();avatarUi();aim();activeTip(flight?flightHelp:normalHelp);
+   if(old.avatar)void changeAvatar(true);
+  }else exit();
+  if(old.label)getStage()?.setAttribute('aria-label',old.label);else getStage()?.removeAttribute('aria-label');
+  const url=new URL(old.url);
+  if(url.searchParams.get('mode')==='night')url.searchParams.delete('mode');
+  history.replaceState(null,'',url);
+  if(rig.active()&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
+  getStage()?.focus({preventScroll:true});
+ }
+ gameButton.addEventListener('click',()=>startNight());
+ async function bindModel(model,pause){
+  worldModel=model;
   if(!nav||!rig)return false;
   if(!structure)fitWashrooms(model);
   rig.bind(model);
@@ -544,10 +737,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    const blocks=rig.blocks;
    rig.blocks=(a,b)=>blocks(a,b)||lifts.blocks(a,b)||gates?.blocks(a,b);
   }
-  collision=createFlightCollision(model);
+  collision=await createFlightCollision(model,pause);
   publishDoors();viewport.dataset.walkPreloaded='true';return true;
  }
- return {active:()=>mode,indoorOptions,defaultStart:()=>preferredEntrance('all')||'h67',preload:load,registerExterior(fn){sampleExterior=fn;},bindModel,enable(ok=true){button.disabled=!ok;if(!ok){tip.hidden=false;activeTip('보행 자료를 읽지 못했어. 회전 보기는 사용할 수 있어.');}},start:enter,restoreCanvas(){
+ return {active:()=>mode,indoorOptions,defaultStart:()=>preferredEntrance('all')||'h67',preload:load,registerExterior(fn){sampleExterior=fn;},bindModel,enable(ok=true){button.disabled=!ok;gameButton.hidden=structure||!ok||!hasAvatarGraphics();if(!ok){tip.hidden=false;activeTip('보행 자료를 읽지 못했어. 회전 보기는 사용할 수 있어.');}},start:enter,nightTitle:()=>startNight(true),restoreCanvas(){
+   if(night)endNight();gameButton.hidden=true;
    if(!mode)return;
    getStage()?.setAttribute('aria-label','캠퍼스 1인칭. WASD나 방향키로 이동, 스페이스를 누르는 동안 상승, 떼면 천천히 하강, Shift 빠르게 하강, X 착지, E 문 열기, 드래그로 둘러보기.');
    setControls(false);void changeAvatar(false);aim();

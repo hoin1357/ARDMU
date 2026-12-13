@@ -119,16 +119,30 @@ export function fitPitch(model,tools){
  pitch.position.set(ox-s*middle,turf,oz+c*middle);pitch.rotation.y=-yaw;
  tools.group.add(pitch);pitch.updateMatrixWorld(true);fitGoals(model,pitch);
  const {body,ball}=football(),pos=body.position,axis=new Vector3();
+ const start=pos.x;
  pitch.add(body);
- let vx=0,vz=0,last=0;
+ let vx=0,vz=0,last=0,match=null;
  function push(state,dx,dz){
-  if(state.r!=='base'||Math.abs(state.y-turf)>.25)return;
+  if(match?.locked||state.r!=='base'||Math.abs(state.y-turf)>.25)return;
   const x=pos.x-u(state.x,state.z),z=pos.z-v(state.x,state.z),r=Math.hypot(x,z);
   if(r>.48||r<.001)return;
   const toward=((c*dx+s*dz)*x+(c*dz-s*dx)*z)/(r*Math.hypot(dx,dz));
   if(!(toward>.06)||vx*x+vz*z>r*2.5)return;
-  const power=(2.3+3.9*toward)/r;
-  vx=x*power;vz=z*power;last=performance.now();
+  const power=(2.3+3.9*toward)*(match?.running?1.78:1);
+  vx=x*power/r;vz=z*power/r;
+  if(match){
+   // Blend the boot's forward momentum into a direct strike. A glancing
+   // touch still sends the ball off the side of the foot.
+   const follow=power*toward/Math.hypot(dx,dz);
+   vx=(vx+follow*(c*dx+s*dz))/(1+toward);
+   vz=(vz+follow*(c*dz-s*dx))/(1+toward);
+   match.kick();
+  }else last=performance.now();
+ }
+ function spin(dx,dz){
+  axis.set(dz,0,-dx);
+  const distance=axis.length();
+  if(distance)ball.rotateOnWorldAxis(axis.normalize(),distance/radius);
  }
  function step(dt){
   const oldX=pos.x,oldZ=pos.z;
@@ -144,6 +158,7 @@ export function fitPitch(model,tools){
    }else if(depth>0){
     // The ball can enter either goal, but cannot pass through the side nets.
     const inside=Math.abs(oldZ)<half;
+    if(match&&inside&&depth>radius&&(oldX-line)*dir<=radius)match.goal();
     if(inside?offset>-radius:offset<radius){
      pos.z=side*(half+(inside?-radius:radius));vz*=-.32;
     }
@@ -155,19 +170,29 @@ export function fitPitch(model,tools){
     }
    }
   }
-  axis.set(pos.z-oldZ,0,oldX-pos.x);
-  const distance=axis.length();
-  if(distance)ball.rotateOnWorldAxis(axis.normalize(),distance/radius);
+  spin(pos.x-oldX,pos.z-oldZ);
   const drag=Math.max(0,1-1.65*dt/(Math.hypot(vx,vz)||.001));
   vx*=drag;vz*=drag;
  }
- function update(){
+ function advance(dt){
   if(!vx&&!vz)return false;
-  const now=performance.now(),dt=Math.min(.25,(now-last)*.001);last=now;
   const n=Math.ceil(dt*80);
   for(let i=0;i<n;i++)step(dt/n);
   body.updateMatrixWorld(true);
   return !!(vx||vz);
+ }
+ function update(){
+  if(match||!vx&&!vz)return false;
+  const now=performance.now(),dt=Math.min(.25,(now-last)*.001);last=now;
+  return advance(dt);
+ }
+ // The game steps the same pitch on its pause-aware simulation clock.
+ function setMatch(events){
+  match=events;vx=vz=0;
+  function roll(x,z){
+   spin(x-pos.x,z-pos.z);pos.x=x;pos.z=z;body.updateMatrixWorld(true);
+  }
+  return {body,ball,advance,roll,start,stop(){vx=vz=0;},centre:(goals[0][0]+goals[1][0])/2};
  }
  function sample(state,x,z){
   if(Math.abs(state.y-turf)>.25)return;
@@ -180,5 +205,5 @@ export function fitPitch(model,tools){
    if(depth>=-.34&&b<half)return turf;
   }
  }
- return {push,update,sample};
+ return model.userData.pitch={push,update,sample,setMatch};
 }

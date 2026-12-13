@@ -2,6 +2,7 @@ import {
  BackSide,BoxGeometry,Color,CubeCamera,DataTexture,FogExp2,HalfFloatType,LinearFilter,Mesh,PCFShadowMap,
  RepeatWrapping,Scene,ShaderMaterial,UnsignedByteType,Vector3,WebGLCubeRenderTarget
 } from 'three';
+import {midnight} from './night-light.mjs';
 
 // V06 and V17. Two layers of broken cloud with a clearer upper sky.
 // A small, repeatable noise tile supplies detail even when looking straight
@@ -13,7 +14,7 @@ function skyDome(renderer,direction,small){
  const tile=new DataTexture(bytes,256,256);
  tile.wrapS=tile.wrapT=RepeatWrapping;tile.minFilter=tile.magFilter=LinearFilter;tile.needsUpdate=true;
  const mat=new ShaderMaterial({
-  uniforms:{sunDir:{value:direction},grain:{value:tile},capture:{value:true},evening:{value:false}},
+  uniforms:{sunDir:{value:direction},grain:{value:tile},capture:{value:true},evening:{value:false},afterHours:{value:false}},
   side:BackSide,depthWrite:false,defines:{OCTAVES:small?5:7},
   vertexShader:`
    varying vec3 ray;
@@ -26,7 +27,7 @@ function skyDome(renderer,direction,small){
    uniform vec3 sunDir;
    uniform bool capture;
    uniform sampler2D grain;
-   uniform bool evening;
+   uniform bool evening,afterHours;
    vec4 noiseTile(vec2 p){
     vec2 f=fract(p);
     return texture2D(grain,(floor(p)+f*f*(3.-2.*f)+.5)/256.);
@@ -147,7 +148,12 @@ function skyDome(renderer,direction,small){
       c+=vec3(1.,.97,.92)*rim*(.085+.19*facing);
      }
     }
-    gl_FragColor=vec4(horizon(c,d),1.);
+    c=horizon(c,d);
+    if(afterHours){
+     c*=vec3(.43,.58,.65);
+     c=mix(vec3(.007,.018,.037),c,smoothstep(-.015,.18,h));
+    }
+    gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
    }`
  });
@@ -203,9 +209,17 @@ export function lightCampus(scene,model,renderer,sky,sun,small){
   for(const n of o.children)visit(n,inRoom,moving);
  }
  visit(model);
+ const gameLight=midnight(scene,model,sky,sun);
  let lastRoom,lastEvening;
  return {
   update(inside,cam){
+   const active=gameLight.update(inside,cam.position);
+   env.cube.material.uniforms.afterHours.value=active;
+   if(active){
+    env.cube.material.uniforms.evening.value=true;
+    lastRoom=undefined;
+    return;
+   }
    const night=scene.userData.evening,height=Math.max(0,cam.position.y-55);
    scene.fog.density=(night?.002:inside?.00132:.00112)/(1.+height*.0062);
    if(lastRoom===inside&&lastEvening===night)return;
@@ -219,6 +233,6 @@ export function lightCampus(scene,model,renderer,sky,sun,small){
    sun.color.setHex(night?0x89aaff:inside?0xffecd0:0xffefd6);
    scene.environmentIntensity=night?.044:inside?.216:.55;
   },
-  dispose(){env.dispose();sun.shadow.dispose();scene.environment=null;scene.background=new Color(0xe7eeeb);scene.fog=null;}
+  dispose(){gameLight.dispose();env.dispose();sun.shadow.dispose();scene.environment=null;scene.background=new Color(0xe7eeeb);scene.fog=null;}
  };
 }
