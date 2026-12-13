@@ -39,6 +39,10 @@ export function fitHall3(model,{box,cut,block,surface}){
  const outside=rgb=>shell.getObjectByName('exterior_'+rgb+'@1');
  const hall=model.getObjectByName('DMU_FLOOR_3h-1f');
  officeWindows(model,hall,cut);
+ // P15 and V03 00:21. The west cases protruded through the three
+ // black wall joints. Keep other rooms' cases in the same source meshes.
+ for(const id of ['73_2','74_2','254','255','256','257','258'])
+  cut(hall.getObjectByName('geometry_'+id),[-8.74,13.91,-86.5,-4.71,15.24,-79.48]);
  const stone=outside('204_204_192'),glass=outside('108_132_144').material;
  const metal=outside('156_156_144').material,clay=outside('204_156_108');
  const frame=0x717875,pane=0x3c5156;

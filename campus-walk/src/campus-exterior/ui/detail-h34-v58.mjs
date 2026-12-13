@@ -171,36 +171,66 @@ function hall4(model){
   const glass=model.getObjectByName('Door_v35_h4_north_inner_'+suffix);
   glass.material=entrance;glass.userData.dmuGlass=true;
  }
+ // P82 and V05 00:42–44. The five tall bays stand clear of the
+ // floor and the timber wall. Keep the glass, objects and shelf cards
+ // together when fitting the shallower case to the centre of the slats.
+ const X=x=>-51.17+(x+50.7)*.86;
+ const Y=y=>12.90+(y-13.01)*1.21;
+ const Z=z=>-49.11+(z+48.97)*.66;
+ const caseBox=(color,x,u,z,v,y,h)=>box(color,X(x),X(u),Z(z),Z(v),Y(y),Y(h));
+ const p=floor.position.clone();
+ for(let id=407;id<=476;id++){
+  if(id>423&&id<466||id===470)continue;
+  const item=floor.getObjectByName('geometry_'+id);
+  const g=item.geometry,a=g.attributes.position,inv=item.matrixWorld.clone().invert();
+  for(let k=0;k<a.count;k++){
+   p.fromBufferAttribute(a,k).applyMatrix4(item.matrixWorld);
+   p.set(X(p.x),Y(p.y),Z(p.z)).applyMatrix4(inv);
+   a.setXYZ(k,p.x,p.y,p.z);
+  }
+  a.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
+ }
+ // Replace the full-height plinth and four corner pads with a thin
+ // sill supported below each upright, as seen from the entry doors.
+ for(const id of [470,477])floor.getObjectByName('geometry_'+id).removeFromParent();
+ // Continue the wall skirting through the old plinth footprint.
+ box(0x575650,-53.27,-48.13,-49.078,-48.996,12.762,12.796);
+ box(0xdcdcd2,-53.26,-48.14,-49.0925,-48.9855,12.796,13.168);
+ box(0xd9d9d1,X(-53.225),X(-48.175),Z(-49.665),Z(-48.975),12.899,Y(13.06));
+ for(let i=0;i<=5;i++)for(const z of [-49.60,-49.06]){
+  const u=X(-53.18+i*.992),v=Z(z);
+  box(0xa39070,u-.016,u+.016,v-.014,v+.014,12.75,12.90);
+ }
  const wood=0xa57e59;
  const colors=[0x516d89,0xc29c72,0x384757,0xab7155,0x889288];
  for(let i=0;i<5;i++){
   const x=-52.7+i;
-  box(steel,x-.04,x+.04,-49.719,-49.685,13.74,13.79);
+  caseBox(steel,x-.04,x+.04,-49.719,-49.685,13.74,13.79);
   for(const [j,y] of [13.079,13.459,13.849,14.219].entries()){
    const n=i+2*j;
    const u=x+(i%2?.08:-.07);
    const color=colors[n%5];
-   box(0x786251,u-.31,u+.31,-49.554,-49.093,y,y+.024);
+   caseBox(0x786251,u-.31,u+.31,-49.554,-49.093,y,y+.024);
    if(n%3===0){
     // Staggered display blocks and the overhanging lid.
-    box(wood,u-.26,u-.12,-49.49,-49.18,y+.024,y+.23);
-    box(ink,u-.12,u+.18,-49.46,-49.17,y+.024,y+.157);
-    box(color,u-.14,u+.22,-49.51,-49.13,y+.157,y+.183);
-    box(ivory,u-.29,u+.06,-49.5,-49.13,y+.23,y+.249);
+    caseBox(wood,u-.26,u-.12,-49.49,-49.18,y+.024,y+.23);
+    caseBox(ink,u-.12,u+.18,-49.46,-49.17,y+.024,y+.157);
+    caseBox(color,u-.14,u+.22,-49.51,-49.13,y+.157,y+.183);
+    caseBox(ivory,u-.29,u+.06,-49.5,-49.13,y+.23,y+.249);
    }else if(n%3===1){
     for(let k=0;k<3;k++){
      const a=u-.225+.15*k;
-     box(colors[(k+n)%5],a,a+.13,-49.43,-49.19,y+.024,y+.16+.04*k);
-     box(ivory,a-.009,a+.139,-49.45,-49.17,y+.16+.04*k,y+.174+.04*k);
+     caseBox(colors[(k+n)%5],a,a+.13,-49.43,-49.19,y+.024,y+.16+.04*k);
+     caseBox(ivory,a-.009,a+.139,-49.45,-49.17,y+.16+.04*k,y+.174+.04*k);
     }
    }else{
-    box(color,u-.24,u+.27,-49.33,-49.19,y+.024,y+.242);
-    box(0x313d45,u-.16,u+.23,-49.36,-49.33,y+.063,y+.175);
-    box(wood,u-.23,u+.02,-49.51,-49.3,y+.024,y+.076);
-    box(ivory,u-.18,u+.19,-49.385,-49.17,y+.242,y+.264);
+    caseBox(color,u-.24,u+.27,-49.33,-49.19,y+.024,y+.242);
+    caseBox(0x313d45,u-.16,u+.23,-49.36,-49.33,y+.063,y+.175);
+    caseBox(wood,u-.23,u+.02,-49.51,-49.3,y+.024,y+.076);
+    caseBox(ivory,u-.18,u+.19,-49.385,-49.17,y+.242,y+.264);
    }
-   box(ivory,x+.208,x+.384,-49.627,-49.612,y+.008,y+.092).rotation.x=-.34;
-   box(ink,x+.241,x+.344,-49.628,-49.626,y+.058,y+.065);
+   caseBox(ivory,x+.208,x+.384,-49.627,-49.612,y+.008,y+.092).rotation.x=-.34;
+   caseBox(ink,x+.241,x+.344,-49.628,-49.626,y+.058,y+.065);
   }
  }
  // The glass lettering and the notices are on the moving leaves (P01).
@@ -268,7 +298,17 @@ function hall3(model,print){
  const {box,sign,tileGrid,finish,group}=details(model,'3h-1f');
  // P15: the middle board on each side of the rear passage. The outer
  // boards are empty in the photograph. Keep the existing window mat.
- print(group,-8.608,14.531,-82.832,east,.347,.726);
+ for(const [wall,d] of [[-8.81,1],[-4.73,-1]]){
+  for(const [z,w] of [[-81.93,.98],[-83.78,1.13],[-85.78,1.04]]){
+   const x=wall+d*.014;
+   box(0x303237,x-.015,x+.015,z-w/2,z+w/2,13.935,15.22);
+   const u=wall+d*.031;
+   box(0x8a8484,u-.002,u+.002,z-w/2+.023,z+w/2-.023,13.96,15.201);
+   const v=wall+d*.034;
+   box(0x292c30,v-.001,v+.001,z-w/2+.023,z+w/2-.023,15.016,15.2);
+  }
+ }
+ print(group,-8.768,14.476,-83.685,east,.393,.654);
  print(group,-4.772,14.476,-83.875,west,.393,.654);
  for(const x of [-7.227,-6.31])
   sign(x,14.066,-88.747,0,.638,.13,'DONGYANG MIRAE\nUNIVERSITY',ivory);

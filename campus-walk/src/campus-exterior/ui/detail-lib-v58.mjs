@@ -187,6 +187,19 @@ function studyDesks(box){
 }
 
 function terrace(model,box,sign){
+ // V02 00:13–16. Along the study windows the low continuous white
+ // seat has a raised back. Only its ends contain plants.
+ clearBay(model.getObjectByName('DMU_EXTERIOR'),['84_96_72','108_120_84','96_108_84'],
+  p=>p.x>16.8&&p.x<31.8&&p.z>1.53&&p.z<1.9&&p.y>.48&&p.y<.75,
+  id=>'exterior_'+id+'@1');
+ const stone=0xe9e8df;
+ box(stone,16.19,31.85,1.406,2.032,.444,.504);
+ box(stone,16.19,31.85,1.405,1.551,.504,.803);
+ box(0xf2f1eb,16.175,31.865,1.401,1.557,.803,.823);
+ for(const [a,b] of [[14.68,16.18],[31.86,33.052]]){
+  box(stone,a,b,1.922,1.978,.467,.573);
+  for(const x of [a,b])box(stone,x-.011,x+.011,1.402,1.922,.467,.575);
+ }
  // V02 00:15–20. Attach the print to the moving glass, clear of the
  // pulls and the split down the middle. Keep the existing header text.
  for(let i=0;i<2;i++){
@@ -532,10 +545,10 @@ function searchCounter(box,sign,tileGrid){
 
 // Only remove the fittings inside each seating bay. Their materials
 // also occur in the reading rooms, the window bar and the cafe.
-function clearBay(floor,ids,within){
+function clearBay(floor,ids,within,name=id=>'geometry_'+id){
  const p=new Vector3();
  for(const id of ids){
-  const mesh=floor.getObjectByName('geometry_'+id),g=mesh.geometry,keep=[];
+  const mesh=floor.getObjectByName(name(id)),g=mesh.geometry,keep=[];
   const at=i=>g.index?g.index.getX(i):i;
   for(let i=0;i<(g.index?.count??g.attributes.position.count);i+=3){
    p.fromBufferAttribute(g.attributes.position,at(i)).applyMatrix4(mesh.matrixWorld);
@@ -549,7 +562,7 @@ function clearBay(floor,ids,within){
 // I20261203_182405, _182419 and V15 00:49. The wooden compartments
 // behind the grey seats support the lamps. Leave the cross aisle between
 // the two shorter banks in the same place as the existing walk surface.
-function toktok(box,part){
+function readingBenches(box,part){
  const frame=0x524f4d,oak=0xb68a61,edge=0xa57754,linen=0x999390;
  // One bevel per edge, sharing the room's vertex-colour material.
  function pad(c,x,y,z,w,h,d,r){
@@ -570,6 +583,35 @@ function toktok(box,part){
   part(new CylinderGeometry(.109,.185,.215,18),0xf4e9d6,x,1.159,z);
   part(new CylinderGeometry(.178,.18,.009,18),0xddd0b7,x,1.052,z);
  }
+ // V30 00:06–10. Two rows of face-out books either side of a bench,
+ // below the window sill. Keep the footprint inside the old stacks.
+ const covers=[0x474242,0xf0e3ce,0xbba188,0xd5d5c7,0x495266,0x864c40,0x87768a,0xc9bbb2];
+ for(const x of [8.63,12.59]){
+  box(0x735b47,x,x+2.24,-1.078,-1.046,.02,.8);
+  box(oak,x,x+2.24,-1.382,-.943,.758,.812);
+  for(let i=0;i<=4;i++){
+   const u=x+i*.56;
+   box(0x99958c,u-.012,u+.012,-1.415,-.942,.012,.842);
+   if(i===4)break;
+   for(const j of [0,1]){
+    const h=.092+j*.331;
+    box(oak,u+.012,u+.548,-1.416,-1.058,h-(j?.038:.083),h);
+    for(const k of [0,1]){
+     const ix=(i*3+j*2+k+(x>12?3:0))%covers.length;
+     const cx=u+.157+k*.244,bh=.235+.014*(ix%4);
+     box(covers[ix],cx-.098,cx+.098,-1.317,-1.284,h+.003,h+bh).rotation.x=.24;
+     box(ix%2?ink:ivory,cx-.059,cx+.059,-1.309,-1.305,h+bh*.70,h+bh*.76).rotation.x=.24;
+    }
+   }
+  }
+ }
+ for(const x of [14.54,12.86,10.58])lamp(x,-1.16);
+ for(const x of [10.916,11.73,12.544])for(const z of [-1.371,-1.01])
+  box(frame,x-.012,x+.012,z-.012,z+.012,.004,.159);
+ box(frame,10.89,12.57,-1.391,-.987,.123,.155);
+ pad(0x948e89,11.73,.3,-1.198,1.68,.303,.524,.035);
+ pad(0xcbb99f,11.73,.626,-1.006,1.68,.363,.128,.018);
+ box(0x464647,8.33,15.725,-.786,-.704,1.319,1.391);
  function bank(x,X,back,side,count){
   const w=(X-x)/count,z=back+side*.546,shelf=back+side*.123;
   box(edge,x,X,shelf-.122,shelf+.122,.103,.135);
@@ -619,10 +661,13 @@ function lounge(model,box,sign,part){
  const floor=model.getObjectByName('DMU_FLOOR_lib-4f'),p=new Vector3();
  const byDesk=p=>p.x>10.11&&p.x<15.63&&p.z> -16.82&&p.z< -13.46&&p.y>13.02&&p.y<14.19;
  const within=p=>p.x>18.8&&p.x<25&&p.z> -6.45&&p.z< -4.13&&p.y>13.04&&p.y<13.8;
- clearBay(floor,['69_8','84_7','90_8','109_6','275_5','276_4','277_5'],byDesk);
+ const windowBay=p=>p.x>8.60&&p.x<14.86&&p.z> -1.465&&p.z< -.927&&p.y>13.037&&p.y<14.60;
+ clearBay(floor,['69_8'],p=>byDesk(p)||windowBay(p));
+ clearBay(floor,['71_8','72_8','73_8','74_8','75_7','76_8','77_7'],windowBay);
+ clearBay(floor,['84_7','90_8','109_6','275_5','276_4','277_5'],byDesk);
  clearBay(floor,['68_7','80_8','81_7','82_7','70_8'],within);
  clearBay(floor,['31_10'],p=>byDesk(p)||within(p));
- toktok(box,part);
+ readingBenches(box,part);
  // Retain the six round tabletops, lowering them to match the seat pads.
  const tops=floor.getObjectByName('geometry_79_8'),inv=tops.matrixWorld.clone().invert();
  const g=tops.geometry.clone(),positions=g.attributes.position;

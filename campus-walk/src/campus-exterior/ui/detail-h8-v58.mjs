@@ -2,6 +2,7 @@ import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandard
 import {bulletins,details,levelUpPoster} from './detail-kit-v58.mjs';
 import {h8} from './survey-fit-v49.mjs';
 import {westStops} from './lift-west-v59.mjs';
+import {hall8RightCentre,hall8KioskOffset} from './h8-atm-v57.mjs';
 
 export function detailH8(model){
  const {box,sign,tileGrid,finish,group}=details(model,'inside8f1',h8);
@@ -23,20 +24,33 @@ export function detailH8(model){
  const floor=model.getObjectByName('DMU_FLOOR_inside8f1');
  for(const key of ['101_6','104_5','105_6','192_5','193_5','194_5','195_5','196_5','100_5','255_3','256_3'])
   floor.getObjectByName('geometry_'+key).visible=false;
- box(0xbabaae,-2.487,2.027,-8.75,-7.5,2.87,3.99);
- box(ink,-2.487,2.027,-7.5,-7.455,2.87,3.724);
- sign(-.23,3.297,-7.45,0,4.47,.815,'',paper,0x9195e9);
+ // P70. Span both door pairs up to the lower ceiling over the kiosk.
+ // The screen is approximately seven times wider than it is tall.
+ box(0xbabaae,-3.684,2.65,-8.75,-7.5,2.87,3.99);
+ box(ink,-3.684,2.027,-7.5,-7.455,2.87,3.764);
+ const display=(x,y,z,w,h,text,fg,bg)=>sign(-.828+(x+.23)*1.26,3.317+(y-3.297)*1.03,z,0,w*1.26,h*1.03,text,fg,bg);
+ display(-.23,3.297,-7.45,4.47,.815,'',paper,0x9195e9);
  for(const [x,y,w,h,text] of [[-1.492,3.483,1.734,.158,'제18회 대학생 전문대학'],[-1.1,3.228,2.547,.282,'창의설계 경진대회 수상']]){
-  sign(x+.009,y-.009,-7.445,0,w,h,text,0x393885);
-  sign(x,y,-7.442,0,w,h,text,paper);
+  display(x+.009,y-.009,-7.445,w,h,text,0x393885);
+  display(x,y,-7.442,w,h,text,paper);
  }
  for(const [x,title,awards] of [[.57,'전문대학 동영상 부문','대상  생명화학공학과 BIOCHEM\n동상  생명화학공학과\n장려상  바이오융합공학과 단비'],
    [1.381,'전문대학 PPT 부문','동상  바이오융합공학과 A+\n장려상  생명화학공학과 NUKE\n바이오융합공학과 Lavor\n바이오융합공학과 바이오스\n바이오융합공학과 FOOD_ING']]){
-  sign(x,3.243,-7.444,0,.764,.417,awards,ink,0xe5d8ec);
-  sign(x,3.479,-7.438,0,.594,.105,title,paper,0x403c93);
+  display(x,3.243,-7.444,.764,.417,awards,ink,0xe5d8ec);
+  display(x,3.479,-7.438,.594,.105,title,paper,0x403c93);
  }
- sign(1.871,3.522,-7.444,0,.228,.047,'동양미래대학교',blue);
- sign(1.871,3.23,-7.444,0,.18,.216,'★',0xef9c43);
+ display(1.871,3.522,-7.444,.228,.047,'동양미래대학교',blue);
+ display(1.871,3.23,-7.444,.18,.216,'★',0xef9c43);
+ // P78. The wood finish on the hall face wraps the two portals
+ // and continues up between the clerestory windows.
+ const oak=0x986f53;
+ box(oak,-3.785,3.78,-9.517,-9.414,2.704,4.043);
+ box(oak,-.772,hall8RightCentre-1.088,-9.483,-9.408,.092,2.734);
+ box(oak,-3.778,-3.495,-9.483,-9.408,.092,2.734);
+ box(oak,hall8RightCentre+1.627,3.78,-9.483,-9.408,.092,2.734);
+ box(oak,-.348,.349,-9.492,-9.422,4.043,5.79);
+ box(0x427960,hall8RightCentre-.146,hall8RightCentre+.146,-9.276,-9.093,2.54,2.71);
+ sign(hall8RightCentre,2.626,-9.28,front,.244,.108,'EXIT',paper);
  sign(1.249,3.665,-9.601,front,1.737,.444,'G-valley',paper);
  sign(1.111,3.336,-9.601,front,2.182,.211,'2026 제3회 지·산·학 한마당',paper);
  sign(1.322,3.105,-9.601,front,1.793,.144,'BUSINESS CONNECT 2026',paper);
@@ -45,7 +59,7 @@ export function detailH8(model){
   sign(-1.384,3.431,-9-depth,front,size,size,'●',color);
  sign(-3.758,2.829,-17.02,-side,.685,.231,'강  당',ink);
  // V12 1:40–1:45. Each painted band belongs to a moving glass leaf.
- for(const [id,x] of [['left',-1.86],['right',.405]])for(const i of [0,1]){
+ for(const [id,x] of [['left',-1.86],['right',hall8RightCentre]])for(const i of [0,1]){
   const door=floor.getObjectByName('Door_h8-hall-'+id+'_'+i);
   sign(x+(i?.544:-.544),1.39,-9.146,0,.69,.081,'DONGYANG MIRAE',paper,null,door);
   sign(x+(i?.544:-.544),1.333,-9.146,0,.48,.039,'U N I V E R S I T Y',paper,null,door);
@@ -173,9 +187,10 @@ export function detailH8(model){
   panel(steel,.188,1.537,.011,.18,.005);
  }
  // V09 and V12. Portrait kiosk and the recessed KB terminal.
- box(blue,2.589,2.871,-7.001,-6.995,1.289,1.393);
- box(0xe4f2f4,2.589,2.871,-7.001,-6.995,.948,1.045);
- for(const x of [2.604,2.694,2.784])box(blue,x,x+.072,-6.996,-6.992,.97,1.02);
+ const kiosk=2.73+hall8KioskOffset;
+ box(blue,kiosk-.141,kiosk+.141,-7.001,-6.995,1.289,1.393);
+ box(0xe4f2f4,kiosk-.141,kiosk+.141,-7.001,-6.995,.948,1.045);
+ for(const x of [kiosk-.126,kiosk-.036,kiosk+.054])box(blue,x,x+.072,-6.996,-6.992,.97,1.02);
  box(ink,3.904,3.985,-6.898,-6.888,1.256,1.268);
  for(let i=0;i<3;i++)for(let j=0;j<4;j++){
   const x=3.915+i*.022,y=1.186-j*.024;

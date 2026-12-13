@@ -60,8 +60,12 @@ function fifth(model){
  for(let i=0;i<3;i++)box(0xa5bbd4,-2.9,-2.53+.135*(i%2),.461,.463,.898+i*.046,.909+i*.046);
  box(0xb8b3a6,-2.88,-2.41,.392,.431,1.613,1.85);
  sign(-2.645,1.723,.435,0,.437,.127,'동양미래대학교',ink);
- for(const [u,w,n] of [[-19.73,5.77,5],[-12.77,6.74,6]])
-  for(let i=0;i<n;i++)sign(u+w*(i+.5)/n,1.68,-.113,0,.426,.106,'동양미래대학교\nDONGYANG MIRAE',paper);
+ // V23 first pane close-up. Only the film on the left bank is printed.
+ for(let i=0;i<4;i++){
+  const x=-19.73+(i+.5)*7.81/4;
+  sign(x,1.719,-.103,0,.386,.074,'TUTORING',paper);
+  box(paper,x-.19,x+.19,-.106,-.102,1.661,1.673);
+ }
  for(const [i,x] of [-1.61,-.51,.95].entries()){
   const target=i<2?model.getObjectByName('Door_5h-lobby_'+i):undefined;
   sign(x,1.21,-.057,0,.59,.126,'DONGYANG MIRAE\nUNIVERSITY',paper,undefined,target);

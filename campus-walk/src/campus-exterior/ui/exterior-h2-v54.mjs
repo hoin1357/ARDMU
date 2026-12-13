@@ -68,6 +68,41 @@ export function fitHall2(model,{box,block,group,cut,surface}){
   m.geometry.computeVertexNormals();
  }
  const curb=0xb1afa3,brick=0xb18875;
+ // P23, P90–91. The long eave diverged from the top row of windows
+ // by more than four metres at the corner. Keep the two outer wings,
+ // re-seat the inner L on the actual window lines and close its soffit.
+ reshape('216_216_204',v=>{
+  if(v.y<30.19||v.y>30.48)return;
+  if(Math.abs(v.x-97.232)<.01&&Math.abs(v.z+80.106)<.01)v.set(96.78,v.y,-82.74);
+  if(Math.abs(v.x-64.904)<.01&&Math.abs(v.z+83.93)<.01)v.z=-82.966;
+  if(Math.abs(v.x-64.696)<.01&&Math.abs(v.z+83.954)<.01)v.z=-82.967;
+  if((Math.abs(v.x-98.84)<.01&&Math.abs(v.z+82.186)<.01)||
+     (Math.abs(v.x-99.048)<.01&&Math.abs(v.z+82.162)<.01))v.set(99.05,v.y,-85.684);
+ });
+ const eave=part('216_216_204').material,lintel=part('132_120_108').material;
+ slab('H2 soffit',eave,64.696,99.05,-85.923,-82.98,.136,()=>30.213,0,.24);
+ slab('H2 soffit',eave,96.78,99.05,-82.74,-57.06,.137,()=>30.213,5.104);
+ slab('H2 head',lintel,67.35,98.76,-85.132,-84.813,.812,()=>30.114,0,.22);
+ slab('H2 head',lintel,98.052,98.373,-84.64,-62.6,.812,()=>30.114,4.383);
+ // Keep the piers aligned with the sashes. The other row doubled
+ // their widths and left a lone hanging pier over the west brickwork.
+ cut(part('204_192_168'),[65,26,-85,102.38,30,-62.48]);
+ reshape('204_204_192',v=>{
+  if(v.y>29.98&&v.y<30.01&&v.x>67&&v.x<102.38&&v.z> -85&&v.z< -62.48)v.y=30.102;
+ });
+ // P25. Replace only the opaque infill between the four original
+ // posts. Retain the frame, roof supports and lettering on the glass.
+ cut(part('168_180_180'),[73.305,10.14,-68.06,76.488,12.29,-68.03],
+  ...[73.276,76.524].map(x=>[x-.012,10.14,-69.87,x+.012,12.29,-68.068]));
+ cut(part('108_132_144'),[73.08,12.52,-70.1,76.73,12.54,-67.84]);
+ const glass=new MeshStandardMaterial({color:0xb0c5c1,transparent:true,opacity:.18,depthWrite:false});
+ for(const x of [73.276,76.524])
+  box('H2 shelter glass',glass,x-.008,x+.008,10.166,12.27,-69.882,-68.052);
+ box('H2 shelter glass',glass,73.29,76.51,10.166,12.27,-68.054,-68.038);
+ for(let i=0;i<3;i++){
+  const x=73.096+i*1.208;
+  box('H2 shelter glass',glass,x,x+1.2,12.522,12.538,-70.084,-67.852);
+ }
  // P23–24 and P91. The red L and narrow white edges follow the grade
  // of the inset strip in the brick court. Stop before the tree bed.
  const route=[[86.03,10.1036],[87,10.076],[88.48,10.041],[90,9.985],

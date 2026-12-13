@@ -18,7 +18,7 @@ function apron(x,z){
  x-=h6[0];z-=h6[2];
  const u=c*x-s*z,v=s*x+c*z;
  if(v< -1.61||v>7.38||u< -2.95||u>.68)return;
- if(u<face(v)+.21||v< -1.39&&u<.42||v>7.1||v>5.5&&Math.abs(u)<.35)return null;
+ if(u<face(v)+.21||v< -1.39&&u<.42||v>7.1||v>6.79&&u> -1.71&&u<.46)return null;
  return h6[1]+.017;
 }
 
@@ -43,14 +43,42 @@ export function registerH6Entrance(data){
  return (p,x,z)=>{if(p.y>12.22&&p.y<13.24)return apron(x,z);};
 }
 
+// R08, V34 00:03–09. The blue six faces across the entrance, perpendicular
+// to the street plaques. Keep the two parts of the original extrusion.
+function turnSix(ext){
+ const frame=new Matrix4().makeRotationY(angle).setPosition(...h6.slice(0,3));
+ for(const color of ['24_60_144','168_168_168']){
+  const mesh=ext.getObjectByName('exterior_'+color+'@1'),g=mesh.geometry;
+  const local=frame.clone().invert().multiply(mesh.matrixWorld),back=local.clone().invert();
+  const p=new Vector3(),{position,normal}=g.attributes;
+  for(let i=0;i<position.count;i++){
+   p.fromBufferAttribute(position,i).applyMatrix4(local);
+   const {x,y,z}=p;
+   if(x<-.1||x>.12||y<0||y>2.05||z<5.73||z>7.24)continue;
+   // The lower slot is about a tenth of the overall height.
+   const h=y>.45&&y<.55?y+.08:y>.83&&y<.91?y-.14:y;
+   p.set(.224+(z-7.231)*1.14,.058+h*.858,7.154-x*1.37).applyMatrix4(back);
+   position.setXYZ(i,p.x,p.y,p.z);
+   if(normal){
+    p.fromBufferAttribute(normal,i).transformDirection(local);
+    p.set(p.z/1.14,p.y/.858,-p.x/1.37).transformDirection(back);
+    normal.setXYZ(i,p.x,p.y,p.z);
+   }
+  }
+  position.needsUpdate=true;if(normal)normal.needsUpdate=true;
+  g.computeBoundingBox();g.computeBoundingSphere();
+ }
+}
+
 export function fitH6Entrance(model,tools){
  const {node,group,box,cut,part,remove}=room(model,'6h-1f',h6);
  const ext=model.getObjectByName('DMU_EXTERIOR');
+ turnSix(ext);
  // Both the indoor mask and the outdoor batch held static copies of this
  // glass. Keep the upper storeys and the plaques on the flanking piers.
  ext.traverse(o=>{
   if(!o.isMesh||!/exterior_(108_132_144|168_168_156|60_60_60)@1/.test(o.name))return;
-  cut(o,[-2.77,-.33,-.005,3.59,-1.699,7.39]);
+  cut(o,[-2.77,-.33,-.005,7.45,-1.699,7.39]);
  });
  for(const id of ['216_180_72','228_204_72','180_168_168'])
   cut(ext.getObjectByName('exterior_'+id+'@1'),[-2.78,.31,-.01,.05,-1.65,7.39]);
@@ -83,6 +111,13 @@ export function fitH6Entrance(model,tools){
  node('geometry_87_5').material=wall;
  const charcoal=new MeshStandardMaterial({color:0x4b4e50}),stone=new MeshStandardMaterial({color:0x918a80});
  const tactile=node('geometry_114_3').material;
+ // V34 00:14–19. Widen the two narrow half-leaves to the proportions
+ // of the other pairs. This side recess remains outside the walk grid.
+ cut('geometry_87_5',[-3.025,-1.375,-.01,2.24,-2.32,-1.818]);
+ cut('geometry_82_4',[-2.755,-1.645,-.01,2.19,-2.315,-2.13]);
+ part(['geometry_110_4','geometry_111_4'],new Matrix4().makeScale(1.5,1,1).setPosition(1.1,0,0));
+ for(const x of [-3.095,-1.375])box(wall,x,x+.07,-2.148,-1.84,0,2.24);
+ box(wall,-3.025,-1.375,-2.2,-1.84,2.24,2.32);
  node('geometry_111_4').material=glass;
  const frost=new MeshStandardMaterial({color:0x88938c,transparent:true,opacity:.68,depthWrite:false,roughness:.65});
  for(const id of ['206_4','207_4'])node('geometry_'+id).material=frost;
@@ -104,7 +139,17 @@ export function fitH6Entrance(model,tools){
  }
  slab(charcoal,-1.84,7.34,true,-.01,.018);
  slab(stone,-1.63,7.34,false,-.02,.017);
- slab(charcoal,-1.84,7.34,true,3.33,3.4);
+ // V34 00:00–02 and 00:14. The glazed vestibule spans two storeys.
+ // The inner door head sits well below the clerestory and the soffit.
+ slab(charcoal,-1.84,7.34,true,7.424,7.464);
+ box(wall,-4.49,-4.35,-1.84,7.34,3.36,7.44);
+ box(wall,-4.48,face(-1.84),-1.96,-1.84,3.36,7.44);
+ box(wall,-4.48,face(7.34),7.32,7.42,3.36,7.44);
+ box(wall,-4.448,-4.346,-1.84,1.9,2.782,3.36);
+ box(metal,-4.443,-4.337,-1.717,1.717,2.725,2.79);
+ box(metal,-4.35,-4.317,-1.76,1.76,3.93,6.35);
+ box(charcoal,-4.319,-4.31,-1.702,1.702,3.99,6.29);
+ for(const v of [-1.12,0,1.12])box(metal,-4.315,-4.283,v-.02,v+.02,3.99,6.29);
  const line=new MeshStandardMaterial({color:0x686b68});
  for(let v=-1.2;v<7.34;v+=.66){
   box(line,-4.4,face(v),v,v+.01,.018,.020);
@@ -122,16 +167,17 @@ export function fitH6Entrance(model,tools){
   }));
   parent.add(new Mesh(merged,mat));
  }
- combine(group,line);combine(group,tactile);combine(group,wall);
+ combine(group,line);combine(group,tactile);combine(group,wall);combine(group,metal);combine(group,charcoal);
  const facade=new Group();facade.position.x=face(0);facade.rotation.y=-Math.atan(fall);group.add(facade);
  function panel(mat,v,V,y,Y,d,D,parent=facade){
   parent.add(box(mat,d,D,v*scale,V*scale,y,Y));
  }
  for(const [v,V] of [[-1.66,.21],[5.25,7.36]])panel(glass,v,V,.035,2.4,-.01,.01);
- for(const v of [-1.64,.21,1.89,3.57,5.25,7.34])panel(metal,v-.024,v+.024,.01,3.62,-.048,.048);
+ for(const v of [-1.64,.21,1.89,3.57,5.25,7.34])panel(metal,v-.024,v+.024,.01,7.47,-.048,.048);
  panel(metal,-1.65,7.36,2.38,2.45,-.057,.057);
- const transom=glass.clone();transom.opacity=.63;transom.color.setHex(0x54676a);
- panel(transom,-1.65,7.36,2.45,3.62,-.011,.011);
+ for(const y of [3.31,4.94,5.52,7.405])panel(metal,-1.65,7.36,y,y+.055,-.048,.048);
+ const transom=glass.clone();transom.opacity=.45;transom.color.setHex(0x658289);
+ panel(transom,-1.65,7.36,2.45,7.44,-.011,.011);
  combine(facade,metal);
  for(const [id,v] of sets)for(const [i,dir] of [1,-1].entries()){
   const leaf=new Group();leaf.name=leafName(id,i);facade.add(leaf);

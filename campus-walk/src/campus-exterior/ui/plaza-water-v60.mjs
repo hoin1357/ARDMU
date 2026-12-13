@@ -14,6 +14,7 @@ export function plazaWaterWalk(s,x,z){
  if(x< -22.5||x> -5.97||z< -32.1||z> -19.5||s.y<12.57||s.y>13.48)return;
  if(x>left-.19&&x<right+.19&&z>front-.18&&z<back+.18)return null;
  if(seats.some(([u,v])=>Math.abs(x-u)<.46&&Math.abs(z-v)<.46))return null;
+ if(x>=left-.643&&x<=left&&z> -30.453&&z< -19.963)return deck+.042;
  if(x> -14.94&&z> -30.46&&z< -19.96){
   if((Math.abs(x+12.77)<.25||Math.abs(x+8.32)<.25)&&posts.some(t=>Math.abs(t-z)<.25))return null;
   if((Math.abs(x+10.68)<1.11||Math.abs(x+7.43)<1.11)&&tables.some(t=>Math.abs(t-z)<.52))return null;
@@ -78,17 +79,20 @@ function seating(shell,group){
     v.y=12.907;
    }else{
     // The corner seat belongs beside the deck, clear of the channel.
-    if(Math.abs(v.x+14.2)>.26||Math.abs(v.z+30.13)>.26||Math.abs(v.y-13.18)>.24)continue;
-    v.x-=1.65;v.z+=.86;
+    if(Math.abs(v.y-13.18)>.24)continue;
+    if(Math.abs(v.x+14.2)<.26&&Math.abs(v.z+30.13)<.26){
+     v.x-=1.65;v.z+=.86;
+    }else if(!seats.some(([x,z])=>Math.abs(v.x-x)<.26&&Math.abs(v.z-z)<.26))continue;
+    if(v.y>13.39)v.y=13.334;
    }
    v.applyMatrix4(local);p.setXYZ(i,v.x,v.y,v.z);
   }
   p.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();
  }
  // V24 00:04. The scattered cubes have thin projecting metal seat caps.
- mesh(group,mergeGeometries(seats.slice(6).map(([x,z])=>box(x,13.173,z,.495,.467,.495))),
+ mesh(group,mergeGeometries(seats.slice(6).map(([x,z])=>box(x,13.137,z,.495,.395,.495))),
   new MeshStandardMaterial({color:0xb9b8b0,roughness:.83}),'잔디밭 각석');
- mesh(group,mergeGeometries(seats.map(([x,z])=>box(x,13.422,z,.512,.031,.512))),
+ mesh(group,mergeGeometries(seats.map(([x,z])=>box(x,13.343,z,.512,.023,.512))),
   new MeshStandardMaterial({color:0xd6d4d0,metalness:.54,roughness:.29}),'각석 상판');
  deckTables(shell,group);
  const steel=[];
@@ -103,10 +107,18 @@ function seating(shell,group){
  }
  for(let i=0;i<4;i++)for(let j=0;j<3;j++)
   steel.push(box(-12.102+j*1.563,16.351,-28.71+i*2.42,1.553,.017,2.408));
+ // V24 00:14. Folded cladding covers the panel edges on all four sides.
+ for(const x of [-12.923,-8.157])steel.push(box(x,16.31,-25.08,.074,.146,9.76));
+ for(const z of [-29.995,-20.165])steel.push(box(-10.54,16.31,z,4.84,.146,.074));
  steel.push(new CylinderGeometry(.042,.042,.115,12).translate(-6.067,13.61,-30.68));
  mesh(group,mergeGeometries(steel),new MeshStandardMaterial({color:0xdbdeda,metalness:.83,roughness:.19}),'반사 차양과 원기둥');
  const steps=[box(-7.705,13.004,-30.626,3.15,.112,.344),box(-7.705,12.934,-30.923,3.15,.034,.25)];
  mesh(group,mergeGeometries(steps),new MeshStandardMaterial({color:0xb5926e}),'데크 계단');
+ // V24 00:06. Three parallel boards overhang the recessed stone base.
+ const rim=[];
+ for(let i=0;i<3;i++)rim.push(box(left-.108-i*.214,13.192,-25.208,.209,.044,10.49));
+ for(const y of [13.018,13.118])rim.push(box(-15.007,y,-25.208,.136,.096,10.49));
+ mesh(group,mergeGeometries(rim),new MeshStandardMaterial({color:0xb99671,roughness:.79}),'수로 목재 벤치');
 }
 
 function caution(group){

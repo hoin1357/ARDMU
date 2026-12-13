@@ -217,6 +217,33 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
   leaf(V(x,y,z),.023+.039*rand(),.17);
  }
  for(let i=0;i<15;i++)leaf(V(-135.59+.25*rand(),21.779,-168.67+1.37*rand()),.04,.18);
+ // V20 00:51. Evergreen and deciduous crowns alternate in the bed
+ // behind the two seats. Keep the broadest branches parallel to the wall.
+ for(const [z,h,pine] of [[-169.61,3.83,0],[-171.12,5.92,1],[-173.48,3.15,0],
+                           [-176.24,6.37,1],[-178.64,3.54,0],[-181.52,5.72,1]]){
+  const x=-146.72+.0278*(z+173),root=V(x,21.54,z);
+  limb(root,V(x,21.54+h*.94,z),pine?.13:.064,0x544437,0x4a3e34,.18);
+  for(let i=0;i<(pine?16:8);i++){
+   const a=i*2.4+z,t=i/(pine?16:8),r=pine?.94-.74*t:.76+.36*rand();
+   const p=V(x,21.54+h*(pine?.31+.6*t:.39+.37*t),z);
+   const q=p.clone().add(V(.68*r*Math.cos(a),pine?.49+.22*rand():.74,r*Math.sin(a)));
+   limb(p,q,pine?.042:.024);
+   if(pine)sprays(q,.55-.22*t,29);
+   else for(const side of [-1,1])limb(q,q.clone().add(V(side*.23,.3+rand()*.46,side*.29)),.013);
+  }
+ }
+ // P46, 16:11:13 and P39. The taller pruned trees stand near the
+ // landings, clear of both flights of steps.
+ for(const [x,y,z,h] of [[-164.68,13.32,-127.12,1.38],[-164.31,14.49,-129.11,1.83],
+                         [-164.04,15.77,-131.44,3.11],[-135.45,18.66,-135.86,2.82]]){
+  const top=V(x+.13,y+h,z);
+  limb(V(x,y,z),top,.091);
+  for(let i=0;i<8;i++){
+   const a=i*2.4,tip=top.clone().add(V(.38*Math.cos(a),-.142*(i%4),.42*Math.sin(a)));
+   limb(V(x+.08,y+h*.53,z),tip,.031);
+   sprays(tip,.48,25);
+  }
+ }
  const foliage=tufts.finish();
  foliage.geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
  foliage.material.alphaMap=new CanvasTexture(needles);

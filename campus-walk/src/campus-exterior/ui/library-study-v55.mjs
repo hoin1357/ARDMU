@@ -30,12 +30,21 @@ export function fitStudy({part,node,cut,box},windowGlass){
  // The long pulls move with the glass on both sides of each door.
  adjust(['8_10','10_9'],(x,z)=>Math.abs(x-34.43)>.09&&Math.abs(x-34.43)<.14&&Math.abs(z-1.24)>.02,
   v=>{v.y=v.y<1?.354:1.592;});
+ // V02 00:15. The table supports splay towards the floor. Keep the
+ // feet clear of the aisle, inside the width of each top.
+ adjust(['94_7'],(x,z)=>x>15.78&&x<30.68&&z>2.15&&z<2.73,v=>{
+  const mid=16.23+2.8*Math.round((v.x-16.23)/2.8);
+  v.x+=Math.sign(v.x-mid)*(v.y>.5?-.156:.095);
+ });
  // V14 0:03–0:07. Leave a route round both ends of the planting, clear
  // of the bin, the first counter chair and the handles on the glazing.
  const bed=new Matrix4().makeTranslation(16.27,0,-13.10)
   .multiply(new Matrix4().makeScale(.62,1,.58))
   .multiply(new Matrix4().makeTranslation(-15.73,0,13.73));
- part(['124_4','125_5','126_6','127_6','128_6','129_6','130_6','131_6','132_5','133_6','134_6','135_6'].map(key),bed);
+ part(['124_4','125_5','126_6','127_6'].map(key),bed);
+ // The canopy finishes roughly one third of the planter height above its rim.
+ const foliage=bed.clone().multiply(new Matrix4().makeTranslation(0,.34*.97,0)).multiply(new Matrix4().makeScale(1,.66,1));
+ part(['128_6','129_6','130_6','131_6','132_5','133_6','134_6','135_6'].map(key),foliage);
  part(['136_6','137_6'].map(key),new Matrix4().makeTranslation(14.67,0,.46)
   .multiply(new Matrix4().makeScale(.64,1,1)).multiply(new Matrix4().makeTranslation(-14.72,0,0)));
  move(['142_5','144_6'],(x,z)=>x>16&&x<20.5&&z>-12.35&&z<-11.8,0,.19);

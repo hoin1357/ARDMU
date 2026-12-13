@@ -20,6 +20,7 @@ export function fitHall7(model,{box,cut,group,surface,block}){
   group.add(o);
  }
  drum('projecting sill',concrete,1.99,18.65,19.21);
+ box('H7 stair tower base',stone,-163.57,-162.11,15.84,18.67,-133.72,-132.14);
  drum('stair glazing',glass,1.88,19.21,37.35);
  drum('parapet',concrete,1.92,37.35,38.01);
  drum('coping',hoop,1.96,37.97,38.07);
@@ -197,7 +198,55 @@ function serviceYard(model,block){
  box(0xe8e6dc,-135.306,-135.296,-168.087,-167.913,21.823,22.066).rotation.z=-.164;
  sign(-135.332,21.947,-168,-Math.PI/2,.114,.124,'⊘',0x884039);
  for(const y of [21.855,22.032])box(0x605b57,-135.331,-135.328,-168.059,-167.941,y,y+.011);
+ frontage(box,block);
  finish();
+}
+
+// V20 00:48–01:00. The last bay facing the pergola is a tall shutter
+// with a glazed head. Follow the slight rake of the existing facade.
+function frontage(box,block){
+ function part(color,z,Z,d,D,y,Y){
+  const x=-148.068+.0278*((z+Z)/2+184);
+  box(color,x+d,x+D,z,Z,y,Y).rotation.y=.0278;
+ }
+ const steel=0x555459,trim=0x3a383b;
+ part(0x25272c,-185.82,-182.03,.03,.21,21.58,27.54);
+ part(steel,-185.6,-182.25,.208,.24,21.8,25.12);
+ for(let i=1;i<8;i++){
+  const y=21.8+.415*i;
+  part(i%2?0x49484e:0x69686c,-185.6,-182.25,.239,.253,y,y+.022);
+ }
+ for(const z of [-185.85,-182.29])part(steel,z,z+.29,.06,.52,21.56,27.63);
+ part(steel,-185.6,-182.25,.21,.51,25.04,25.58);
+ part(trim,-185.6,-182.25,.228,.45,25,25.09);
+ part(0x283238,-185.6,-182.25,.21,.26,25.58,27.46);
+ for(const z of [-184.79,-183.96,-183.13])part(trim,z,z+.07,.25,.33,25.58,27.46);
+ part(steel,-185.84,-182.01,.1,.51,27.43,27.66);
+ part(0xadaaa4,-185.6,-182.25,.19,1.08,21.49,21.86);
+ part(0x3b3c40,-184.91,-182.94,.34,1.14,21.85,21.886);
+ block(-148,-147.55,-185.83,-182,21.5,22.3);
+ // The paired seats are on the paving in front of the stone border.
+ for(const z of [-175.03,-177.65]){
+  const x=-146.1+.0278*(z+175);
+  for(const u of [z-.81,z+.81]){
+   box(trim,x-.23,x+.24,u-.034,u+.034,22.07,22.136);
+   box(trim,x-.224,x-.165,u-.033,u+.033,21.64,22.57);
+   box(trim,x+.137,x+.196,u-.033,u+.033,21.64,22.115);
+  }
+  for(let i=0;i<4;i++){
+   const d=x-.165+.112*i,y=22.18+i*.111,wood=i%2?0x88665b:0x795950;
+   box(wood,d,d+.104,z-.98,z+.98,22.129,22.17);
+   box(wood,x-.17,x-.124,z-.98,z+.98,y,y+.097);
+  }
+  block(x-.23,x+.28,z-.98,z+.98,21.63,22.61);
+ }
+ // P46, 16:11:30. Raked retaining wall just outside the left stringer.
+ const wall=box(0x605953,-163.16,-162.88,-132.33,-126.13,12.68,13.41);
+ wall.rotation.y=-.241;
+ const pos=wall.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++)
+  if(pos.getY(i)>0&&pos.getZ(i)<0)pos.setY(i,pos.getY(i)+3.31);
+ wall.geometry.computeVertexNormals();
 }
 
 // 16:12:01 / 16:12:05. The brick apron extends to the narrow concrete
@@ -252,6 +301,19 @@ function garden(skin,{box,cut,group,block,surface}){
   m.position.set(x,y,z);m.scale.set(w,h,d);m.rotation.y=x+z;group.add(m);
  }
  const hedge=[0x4a5239,0x535b3d,0x555a3f,0x454f39,0x655d42];
+ // V20. Continue the border past the blue 7 to the shutter, following
+ // the rise in the paving under the two seats.
+ for(let i=0;i<27;i++){
+  const z=-169.67-i*.449,x=-146.19+.0278*(z+169.67);
+  const y=21.61+.20*Math.min(1,Math.max(0,(5-Math.abs(z+176))/3));
+  plant(x,y+.037,z,.21,.18+.081*Math.sin(i*5),.236,[0x958979,0x837970,0xa49b8b][i%3]);
+  plant(x-.37,y+.122,z+.1,.352,.206+.064*Math.sin(i*4),.362,hedge[i%5]);
+ }
+ block(-147.56,-146.09,-181.62,-169.62,21.51,22.08);
+ for(let i=0;i<10;i++){
+  const z=-126.8-i*.55;
+  plant(-164.43+i*.135,13.23+i*.3,z,.52,.45,.53,hedge[i%5]);
+ }
  // [distance north, ramp edge, ramp level, inside wall, soil level].
  const bank=[
   [142.91,-136.39,18.74,-134.25,19.18],[144,-136.7,18.81,-134.02,19.43],

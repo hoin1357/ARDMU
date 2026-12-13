@@ -51,20 +51,23 @@ export function fitHall4Doors(model,tools){
  const metal=0x394444;
  for(const spec of entries){
   const {leaves}=pair(spec),[,,x,y,top,z,Z]=spec;
+  // P01 and P57. The plaza pulls span about two fifths of the leaf.
+  // The field entrance uses a shorter, lower pair close to the seam.
+  const [low,high,inset,radius]=x< -60?[.73,1.24,.078,.017]:[.72,1.67,.093,.026];
   box('H4 head',metal,x-.04,x+.04,top,top+.065,z-.03,Z+.03);
   for(const {node,hinge,end} of leaves){
    const a=hinge[2],b=end[2],side=Math.sign(b-a);
    box('H4 jamb',metal,x-.04,x+.04,y,top,a-.02,a+.02);
    const leaf=new Group();leaf.name=node;group.add(leaf);
-   const grip=b-side*.112;
+   const grip=b-side*inset;
    leaf.add(
     box('H4 pane',glass,x-.014,x+.014,y+.02,top-.01,Math.min(a,b)+.01,Math.max(a,b)-.01),
     box('H4 stile',metal,x-.017,x+.017,y+.02,top-.01,b-.009,b+.009)
    );
    for(const r of [-1,1]){
     const u=x+.087*r;
-    leaf.add(box('H4 pull',0x212829,u-.016,u+.016,y+.84,y+1.56,grip-.017,grip+.017));
-    for(const h of [.91,1.46])leaf.add(box('H4 mount',metal,Math.min(x,u),Math.max(x,u),y+h,y+h+.024,grip-.012,grip+.012));
+    leaf.add(box('H4 pull',0x212829,u-radius,u+radius,y+low,y+high,grip-radius,grip+radius));
+    for(const h of [low+.044,high-.068])leaf.add(box('H4 mount',metal,Math.min(x,u),Math.max(x,u),y+h,y+h+.024,grip-.012,grip+.012));
    }
   }
  }

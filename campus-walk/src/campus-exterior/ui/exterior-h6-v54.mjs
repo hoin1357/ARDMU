@@ -38,6 +38,13 @@ export function fitHall6(model,tools){
  const metal=0xc3c6c1;
  // P49, 161120. The recessed entrance interrupts the grating. Keep
  // both pairs and their full swing clear between the flanking rails.
+ // Clear the old freestanding light including its arm over the approach.
+ for(const color of ['60_72_72','156_156_156']){
+  const o=model.getObjectByName('exterior_'+color+'@1');
+  const {geometry}=trimVolumes({geometry:o.geometry,matrixWorld:local.clone().multiply(o.matrixWorld)},
+   [[-77.30,-76.99,-.05,5.22,12.19,12.78]]);
+  if(geometry)o.geometry=geometry;
+ }
  for(const [u,U] of [[-81.5,-77.57],[-72.28,-60.9]]){
   panel('grating',0x485358,u,U,.04,.054,10.14,12.23);
   for(let i=1;i<17;i++){
@@ -61,8 +68,8 @@ export function fitHall6(model,tools){
  rail(-72.28,-72.28,10.18,12.22);
  rail(-72.28,-60.9,12.22,12.22);
  rail(-60.9,-60.9,10.18,12.22);
- rail(-81.5,-79.26,12.22,12.22);
- rail(-79.26,-79.26,11.33,12.22);
+ rail(-81.5,-77.57,12.22,12.22);
+ rail(-77.57,-77.57,11.36,12.22);
  panel('seat base',0x4b3933,-72.75,-72.35,-.03,.39,10.5,12.34);
  for(let i=0;i<4;i++){
   const x=-72.78+i*.116;

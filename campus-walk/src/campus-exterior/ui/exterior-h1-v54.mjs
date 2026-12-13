@@ -2,7 +2,7 @@ import {CylinderGeometry,Mesh,MeshStandardMaterial,SphereGeometry,Vector3} from 
 
 // R12, R36, R39. The two surveyed edges stop several metres apart behind
 // the shelter. Follow both grades up to the wall at the vehicle entrance.
-function frontage({box,group,block,surface}){
+function frontage(model,{box,group,block,surface}){
  const globe=new SphereGeometry(1,8,5);
  const leaves=[0x455630,0x596637].map(color=>new MeshStandardMaterial({color,roughness:1}));
  function shrub(x,y,z,r,i){
@@ -40,12 +40,49 @@ function frontage({box,group,block,surface}){
    if(v>=a[1]+t*(b[1]-a[1])-.2&&v<=a[3]+t*(b[3]-a[3])+.2)return null;
   });
  }
- // V02. Return the existing granite planter to the gate, leaving its
- // tactile lane clear. The large tree already occupies the final bay.
- box('H1 planting edge',0xaba79d,44.21,44.51,.19,.92,-3.21,5.25);
- box('H1 coping',0xc4bdb1,44.19,44.53,.92,.99,-3.21,5.27);
- block(44.2,45.28,-3.21,5.27,.1,1.5);
- for(let i=0;i<10;i++)shrub(44.85,.92,-2.85+i*.81,.51,i);
+ // V02 1.5–6 s and E181248. A clipped hedge on a low kerb follows the
+ // rising path. Lower only the outer lip of the old raised soil bank.
+ const bank=model.getObjectByName('exterior_96_96_72@1');
+ const pos=bank.geometry.attributes.position,local=bank.matrixWorld.clone().invert(),pt=new Vector3();
+ const rise=z=>.441+.038*z;
+ for(let i=0;i<pos.count;i++){
+  pt.fromBufferAttribute(pos,i).applyMatrix4(bank.matrixWorld);
+  if(pt.x<43.92||pt.x>44.59||pt.z< -3.22||pt.z>8.1||pt.y<.73||pt.y>1.06)continue;
+  pt.y=rise(pt.z)+.022;
+  pt.applyMatrix4(local);
+  pos.setXYZ(i,pt.x,pt.y,pt.z);
+ }
+ pos.needsUpdate=true;
+ bank.geometry.computeBoundingSphere();
+ const stone=model.getObjectByName('exterior_180_144_132@1').material;
+ const curb=box('H1 planting edge',stone,44.117,44.373,.182,.442,-3.21,8.08);
+ curb.position.y+=.038*curb.position.z;
+ curb.rotation.x=-Math.atan(.038);
+ block(44.12,45.13,-3.21,8.08,.1,1.5);
+ for(let i=0;i<18;i++){
+  const z=-3.19+i*.621,h=rise(z);
+  // Let the hedge return behind the trunk at the gate.
+  const x=i>=13&&i<=15?44.88:44.331+.032*Math.cos(i*7);
+  const bush=box('Library hedge',leaves[i%2],x,x+.706,h-.02,h+.579+.043*Math.sin(i*2),z,z+.637);
+  bush.rotation.x=-.038;
+ }
+ // The boundary wall starts at the banner post and follows the two
+ // bends in the surveyed verge. Its far end is obscured by trees.
+ const wall=[[44.17,8.397,2.79],[50.18,7.912,2.85],[57.62,5.79,3.006]];
+ for(let i=1;i<wall.length;i++){
+  const [x,z,y]=wall[i-1],[X,Z,Y]=wall[i];
+  const w=Math.hypot(X-x,Z-z),a=Math.atan2(z-Z,X-x);
+  const u=(x+X)/2,v=(z+Z)/2,h=(y+Y)/2;
+  const pieces=[[stone,.117,.57,h],[0x726560,.153,h,h+.064]];
+  for(let j=1;j<=4;j++)pieces.push([0x726560,.12,h-j*.421,h-j*.421+.012]);
+  for(const [color,d,lo,hi] of pieces){
+   const panel=box('H1 gate wall',color,u-w/2-.018,u+w/2+.018,lo,hi,v-d,v+d,a);
+   panel.rotation.order='YXZ';panel.rotation.z=Math.atan2(Y-y,w);
+  }
+  surface(x-.18,X+.18,Z-.36,z+.36,.1,3,(u,v)=>{
+   if(Math.abs(v-z-(u-x)*(Z-z)/(X-x))<.355)return null;
+  });
+ }
  // The white survey slab extends beyond the end of the library deck.
  // Bed the exposed tree roots on the same side as the original planter.
  box('H1 paving',0xc4aba0,7.31,14.15,-.12,.042,.82,5.54);
@@ -60,7 +97,7 @@ function frontage({box,group,block,surface}){
 // sloping tactile route and the break that leads out to the terrace clear.
 function gateApproach({box,block,group}){
  const steel=0xaba79d,trim=0x606660;
- for(const [x,z,y,n,edge] of [[36.97,9.008,.541,12,38.25],[42.856,8.429,.666,2,43.607]]){
+ for(const [x,z,y,n,edge] of [[36.97,9.008,.541,12,38.25],[42.856,8.429,.666,7,43.607]]){
   for(let i=0;i<n;i++){
    const u=x+i*.111;
    box('H1 folded gate',steel,u,u+.048,y+.044,y+1.258,z-.154,z+.154);
@@ -134,7 +171,7 @@ export function fitHall1(model,tools){
  // Stop at the side facade and leave the registered door frame at z=-10.98.
  const library=model.getObjectByName('DMU_FLOOR_lib-1f');
  fitApproach(model,library,tools);
- frontage(tools);
+ frontage(model,tools);
  gateApproach(tools);
  // The exterior plinth at y=.002 spans the first-floor stairwell. Cut
  // only its concealed horizontal patch below the descending flight.

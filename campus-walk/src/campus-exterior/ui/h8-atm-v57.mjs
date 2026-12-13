@@ -4,7 +4,11 @@ import {grid,h8,room} from './survey-fit-v49.mjs';
 // V09 2.6 s and V12 91.6–101 s. The blue-screen kiosk and KB machine
 // share one wall beside the corridor. The four hall leaves meet in pairs.
 const shift=(x,z)=>new Matrix4().makeTranslation(x,0,z);
-const right=-1.655,edge=4.28,returnX=6.55,glazing=8.03;
+// P70 / P78. The centre pier is about one third of a double door.
+// Keep the two pairs at their measured width, with a separate sidelight.
+export const hall8RightCentre=1.02,hall8KioskOffset=.24;
+const right=hall8RightCentre-2.06,jamb=hall8RightCentre-1.085;
+const bankWall=hall8RightCentre+1.622,edge=4.28,returnX=6.55,glazing=8.03;
 
 export function fitH8Atm(model){
  const {part,remove,box,cut,node}=room(model,'inside8f1',h8);
@@ -15,25 +19,37 @@ export function fitH8Atm(model){
  cut('overhead_204',clip);
  for(const id of ['23_5','24_6'])cut('geometry_'+id,[.41,.967,-.02,2.72,-9.43,-8.95]);
  part(['Door_h8-hall-right_0','Door_h8-hall-right_1','geometry_23_5','geometry_24_6'],shift(right,0));
- // V12 1:40. Extend the vertical pulls without stretching their mounting
- // brackets. Keep each handle attached to its original moving door.
- for(const id of ['35_6','38_4','27_5','30_6']){
-  const pull=node('geometry_'+id),point=new Vector3();
+ // P65–66 / V12 0:07, 0:38, 1:04, 1:40. The landing pulls span about
+ // 42% of each leaf. Only the main hall pair extends nearly to the sill.
+ for(const [level,ids,base,low,high] of [
+  [1,['35_6','38_4','27_5','30_6'],h8[1],.19,1.342],
+  [2,['3_7','2_7'],3.39,.736,1.768],
+  [3,['0_8','11_7'],7.87,.736,1.768],
+  [4,['9_9','12_9'],12.54,.671,1.621]
+ ])for(const id of ids){
+  const pull=model.getObjectByName('DMU_FLOOR_inside8f'+level).getObjectByName('geometry_'+id),point=new Vector3();
   const inverse=pull.matrixWorld.clone().invert();
   pull.geometry=pull.geometry.clone();
   const p=pull.geometry.attributes.position;
+  let min=Infinity,max=-Infinity;
+  for(let i=0;i<p.count;i++){
+   const y=point.fromBufferAttribute(p,i).applyMatrix4(pull.matrixWorld).y;
+   min=Math.min(min,y);max=Math.max(max,y);
+  }
   for(let i=0;i<p.count;i++){
    point.fromBufferAttribute(p,i).applyMatrix4(pull.matrixWorld);
-   point.y+=point.y-h8[1]<1.05?-.7:.132;
+   // Translate the end brackets instead of stretching their sections.
+   point.y+=base+(point.y<(min+max)/2?low-min:high-max);
    point.applyMatrix4(inverse);
    p.setXYZ(i,point.x,point.y,point.z);
   }
   pull.geometry.computeBoundingBox();
   pull.geometry.computeBoundingSphere();
  }
- box(metal,-.775,-.68,-9.2,-9.12,0,2.7);
- box(metal,-.775,2.04,-9.19,-9.13,2.654,2.71);
- box(glass,-.775,2.04,-9.17,-9.15,2.414,2.657);
+ box(stone,-.775,jamb,-9.41,-7.51,0,2.875);
+ box(trim,-.779,jamb+.004,-9.415,-7.497,.003,.096);
+ box(metal,jamb,bankWall,-9.19,-9.13,2.654,2.71);
+ box(glass,jamb,bankWall,-9.17,-9.15,2.414,2.657);
  for(const k of ['32_6','24_6','25_6','28_6','33_5','36_5'])node('geometry_'+k).material=glass;
 
  // The return behind the terminals is deeper than the main door jamb.
@@ -41,9 +57,9 @@ export function fitH8Atm(model){
  remove(823,824,825,826);
  cut('geometry_191_5',[3.31,4.01,-.02,2.71,-8.85,-8.12]);
  for(const k of [stone,trim])cut(k,[edge-.02,4.56,-.02,3.25,-9.32,-9.1]);
- box('geometry_378_1',2.027,edge,-9.41,-7.51,0,3.23);
- box(trim,2.017,edge+.01,-9.415,-7.49,.003,.096);
- part(['geometry_333_2','geometry_334_2','geometry_335_2','geometry_336_2',811,812,813,814],shift(-1.37,1.22));
+ box('geometry_378_1',bankWall,edge,-9.41,-7.51,0,3.23);
+ box(trim,bankWall-.01,edge+.01,-9.415,-7.49,.003,.096);
+ part(['geometry_333_2','geometry_334_2','geometry_335_2','geometry_336_2',811,812,813,814],shift(-1.37+hall8KioskOffset,1.22));
  part([815,816,817,818,819,820,821,822],shift(-1.21,1.19));
  node(811).material=node('geometry_335_2').material;
  for(const x of [3.334,4.17])box(metal,x,x+.034,-7.51,-6.827,.092,1.82);
@@ -76,12 +92,12 @@ export function fitH8AtmWalk(data){
  const frame=new Matrix4().makeRotationY(-h8[3]*Math.PI/180).setPosition(...h8);
  const point=x=>new Vector3(x,0,-9.16).applyMatrix4(frame).toArray();
  for(const [i,l] of bank.leaves.entries()){
-  l.hinge=point(right+(i?3.145:.975));l.end=point(right+2.06);
+  l.hinge=point(hall8RightCentre+(i?1.085:-1.085));l.end=point(hall8RightCentre);
  }
  grid(data,'inside8f1',h8,[
-  [-.54,7.64,-9.74,-4.36,true],[-.99,-.46,-9.48,-8.84],
-  [1.235,edge+.26,-9.66,-8.85],[1.76,edge+.26,-9.44,-7.24],
-  [2.21,3.23,-7.45,-6.73],[3.11,4.44,-7.45,-6.5],
+  [-.54,7.64,-9.74,-4.36,true],[-1.035,jamb+.26,-9.67,-7.25],
+  [hall8RightCentre+.825,edge+.26,-9.66,-8.85],[bankWall-.26,edge+.26,-9.44,-7.24],
+  [2.21+hall8KioskOffset,3.23+hall8KioskOffset,-7.45,-6.73],[3.11,4.44,-7.45,-6.5],
   [returnX-.27,7.7,-9.78,-8.9],[7.61,8.25,-8.93,-4.84],[7.42,7.69,-9,-8.11],
   // V12 2:51. Programme stand between the last two auditorium piers.
   [-3.99,-3.34,-23.11,-19.69]

@@ -88,8 +88,27 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
  int kind=groundKind;
  vec2 q=p.xz;
  bool west=p.x< -60.0;
+ bool hall5=false;
  bool seventh=p.x< -125.0 && p.z< -137.0 && p.y>18.0;
  if(p.y>(seventh?22.6:17.1))return;
+ if((kind==${terrain}||kind==${asphalt}) && p.x< -38.&&p.x> -62.&&p.z< -90.&&p.z> -100.){
+  // V23. Follow the grade of the existing approach all the way to
+  // the stone apron. The red courses run perpendicular to Hall 5.
+  vec2 front5=mat2(.97545,-.22021,.22021,.97545)*(q+vec2(41.32,94.51));
+  if(front5.x> -2.52&&front5.x<1.72&&front5.y>2.06&&front5.y<2.36){
+   // The warning stripe crosses several patches at different grades.
+   kind=${stone};paint=vec3(.76,.455,.062);
+  }else if(kind==${terrain}&&front5.x> -20.4&&front5.x< -3.04&&front5.y> -.16&&front5.y<1.57){
+   q=front5;hall5=true;
+   if(q.y>1.43){kind=${stone};paint=vec3(.5,.477,.425);}
+   else{
+    kind=${basket};
+    paint=mod(q.x+3.24,1.6)<.2?vec3(.369,.193,.126):vec3(.308,.278,.225);
+   }
+  }else if(kind==${terrain}&&front5.y>=1.57&&front5.x< -3.04){
+   kind=${asphalt};paint=vec3(.114,.099,.10);
+  }
+ }
  if(kind==${terrain}){
   kind=${stone};
   if(p.x< -153.0 && p.x> -178.0 && p.z< -71.0 && p.z> -127.0 && p.y>12.5){
@@ -111,7 +130,7 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
  if(kind==${plaza}&&p.x< -24.&&p.z> -65.0&&p.y>12.7)
   paint=mix(paint,vec3(.305,.296,.272),.68);
  // The pitch, fence, paving and western staircase share a ~13° bearing.
- if(west && !seventh)q=mat2(.9748,-.222,.222,.9748)*(q+vec2(77.08,82.36));
+ if(west && !seventh && !hall5)q=mat2(.9748,-.222,.222,.9748)*(q+vec2(77.08,82.36));
  vec4 chip=texture2D(groundGrain,q/.92);
  vec4 grit=texture2D(groundGrain,q*.245);
  float stain=(texture2D(groundGrain,q*.019).g-.5)*.34
@@ -160,7 +179,10 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   if(kind==${alley})pitch=vec2(.116);
   if(kind==${court})pitch=vec2(.32);
   if(seventh&&field)pitch=vec2(.216,.112);
-  if(!west)q-=vec2(63.2,-52.65);
+  // V17 00:15. Larger squares continue beneath the yellow hatching.
+  bool lane=kind==${plaza}&&abs(p.x-9.89)<3.391&&abs(p.z+48.5)<8.981;
+  if(lane){pitch=vec2(.30);q+=vec2(-9.89,48.5);}
+  else if(!west&&!hall5)q-=vec2(63.2,-52.65);
   if(weave){
    if(mod(dot(floor(q/pitch),vec2(1.)),2.)<1.)pitch.x*=.5;
    else pitch.y*=.5;
@@ -170,7 +192,7 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   float rnd=groundRand(cell);
   vec2 edge=(.5-abs(uv))*pitch;
   float d=min(edge.x,edge.y)+(chip.g-.5)*.002;
-  float joint=plank?.0014:kind==${court}?.00065:kind==${landing}?.0013:.0027;
+  float joint=lane?.004:plank?.0014:kind==${court}?.00065:kind==${landing}?.0013:.0027;
   float gap=(1.-smoothstep(joint-aa*.52,joint+aa*.52,d))*min(1.,joint*3./aa)*fade;
   float wear=(1.-smoothstep(.002,.012,d))*fade;
   if(field&&!seventh){
@@ -196,7 +218,7 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   float leaves=texture2D(groundGrain,q*.29).a*smoothstep(-.05,.17,stain);
   paint=mix(paint,vec3(.69,.39,.058),leaves*fade);
  }
- if(west&&!seventh)bump=mat2(.9748,.222,-.222,.9748)*bump;
+ if((west||hall5)&&!seventh)bump=mat2(.9748,.222,-.222,.9748)*bump;
  normal=normalize(normal+mat3(viewMatrix)*vec3(bump.x,0.,bump.y));
 }
 `;
