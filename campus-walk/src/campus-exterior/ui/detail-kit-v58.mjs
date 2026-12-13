@@ -17,6 +17,35 @@ export function levelUpPoster(group,x,y,z){
  group.add(print);
 }
 
+// V14, V09 and P16/P72/P75. One 1024px sheet for three halls. Coordinates
+// refer to the artwork inside each gutter, measured from the top left.
+const prints={
+ valley:[0,0,320,448],layers:[328,0,320,448],recruit:[656,0,320,448],
+ gifts:[0,456,320,236],light:[328,456,220,302],dark:[556,456,220,302],
+ purple:[784,456,220,302],event:[0,768,320,246],guide:[328,768,166,236],
+ note:[502,768,166,236],flags:[676,768,340,246],bands:[328,135,320,234]
+};
+let bulletinMaterial;
+export function bulletins(group,items){
+ if(!bulletinMaterial){
+  const map=new TextureLoader().load('bulletins-v70.webp');
+  map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+  bulletinMaterial=new MeshBasicMaterial({map});
+ }
+ const sheets=items.map(([key,x,y,z,yaw,w,h])=>{
+  const [u,v,W,H]=prints[key];
+  const g=new PlaneGeometry(w,h??w*H/W).rotateY(yaw).translate(x,y,z);
+  const uv=g.attributes.uv;
+  for(let i=0;i<uv.count;i++)
+   uv.setXY(i,(u+1+uv.getX(i)*(W-2))/1024,1-(v+1+(1-uv.getY(i))*(H-2))/1024);
+  return g;
+ });
+ const board=new Mesh(mergeGeometries(sheets),bulletinMaterial);
+ board.name='DMU · Campus bulletins';
+ board.userData.dmuLettering=true;
+ group.add(board);
+}
+
 // Group small fixed fittings by room, so they follow the existing floor culling.
 // The room origin and yaw use the same metre frame as survey-fit.
 export function details(model,id,[x,y,z,a=0]=[0,0,0]){

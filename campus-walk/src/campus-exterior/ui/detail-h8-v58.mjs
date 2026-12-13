@@ -1,5 +1,5 @@
 import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial} from 'three';
-import {details,levelUpPoster} from './detail-kit-v58.mjs';
+import {bulletins,details,levelUpPoster} from './detail-kit-v58.mjs';
 import {h8} from './survey-fit-v49.mjs';
 import {westStops} from './lift-west-v59.mjs';
 
@@ -132,23 +132,25 @@ export function detailH8(model){
   box(steel,x-.145,x+.145,-.639,-.615,.031,.069);
   sign(x,.65,-.649,front,.212,.064,txt,ink,paper);
  }
- // V09 0–6 s. The board facing the toilets has a large dark poster,
- // a light horizontal one and two small sheets. Keep illegible copy blank.
+ // V09 0–6 s, P75. The two boards face opposite directions.
  box(steel,5.586,5.6,.485,3.045,2.01,2.077);
  box(blue,5.6,5.608,.485,.979,2.01,2.077);
- levelUpPoster(group,5.594,1.53,2.43);
- box(0x253335,5.586,5.593,.58,1.156,1.257,2.01);
- box(0x748b54,5.593,5.6,.594,1.14,1.5,1.915);
- box(0x9bb7ce,5.586,5.593,1.224,1.873,1.525,1.938);
- for(const z of [.826,.981]){
-  for(let i=0;i<5;i++)box(steel,5.593,5.598,z,z+.12-i*.004,1.431-i*.032,1.44-i*.032);
- }
- box(paper,5.593,5.598,.592,.692,1.355,1.456);
- for(const z of [1.29,1.423,1.556,1.689])box(paper,5.593,5.599,z,z+.098,1.591,1.677);
- for(const z of [1.232,1.588]){
-  box(paper,5.586,5.593,z,z+.208,1.222,1.515);
-  box(z<1.4?red:blue,5.593,5.598,z+.012,z+.196,1.477,1.506);
- }
+ sign(5.61,2.044,.745,-side,.395,.055,'동양미래대학교',paper);
+ levelUpPoster(group,5.594,1.53,2.622);
+ bulletins(group,[
+  ['recruit',5.594,1.677,2.079,-side,.344],
+  ['valley',5.594,1.595,.867,-side,.566],
+  ['gifts',5.594,1.73,1.549,-side,.618],
+  ['note',5.594,1.325,1.367,-side,.208],
+  ['guide',5.594,1.325,1.713,-side,.208],
+  ['purple',-.311,1.546,-40.27,side,.42,.63],
+  ['guide',-.311,1.52,-39.62,side,.19],
+  ['light',-.311,1.546,-38.885,side,.41,.63],
+  ['dark',-.311,1.546,-38.46,side,.41,.63],
+  ['note',-.311,1.52,-37.88,side,.19],
+  // P72. The incoming class flags fade into the white history panel.
+  ['flags',3.624,1.521,-28.526,side,1.393,1.354]
+ ]);
  for(const [z,label] of [[1.47,'MEN'],[3.28,'WOMEN']])sign(8.238,1.398,z,side,.128,.028,label,paper);
  // V12 1:58. A third cabinet sits below the notice beside the timeline.
  for(const [x,z,a] of [[8.217,1.088,side],[-5.312,-36.587,0],[3.658,-29.593,side]]){
@@ -179,12 +181,7 @@ export function detailH8(model){
   const x=3.915+i*.022,y=1.186-j*.024;
   box(steel,x,x+.016,-6.916,-6.89,y,y+.016);
  }
- // P75. Paired dark/light prints and two smaller notes over the green seats.
- for(const [z,color] of [[-40.27,0x783e6a],[-38.885,0xd2d2e6],[-38.46,0x393349]]){
-  box(color,-.308,-.3,z-.21,z+.21,1.231,1.861);
-  for(let i=0;i<4;i++)box(paper,-.312,-.308,z-.167,z+.123+i*.008,1.731-i*.046,1.745-i*.046);
- }
- for(const z of [-39.62,-37.88])box(0xc8cfde,-.312,-.302,z-.095,z+.095,1.39,1.65);
+ sign(-.311,1.98,-38.02,side,.388,.059,'동양미래대학교',paper);
  for(const [i,txt] of ['플라스틱','종이류','일반쓰레기'].entries())
   sign(3.071,.645,-34.544+i*.4,side,.358,.117,txt,ink,paper);
  // V12 2:23. Paired taps, drip grilles and the small cup bin.

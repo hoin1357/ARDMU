@@ -68,6 +68,20 @@ export function fitHall2(model,{box,block,group,cut,surface}){
   m.geometry.computeVertexNormals();
  }
  const curb=0xb1afa3,brick=0xb18875;
+ // P23–24 and P91. The red L and narrow white edges follow the grade
+ // of the inset strip in the brick court. Stop before the tree bed.
+ const route=[[86.03,10.1036],[87,10.076],[88.48,10.041],[90,9.985],
+  [91.5,9.956],[93,9.923],[94.43,9.916],[96,9.857],[97.34,9.858]];
+ for(let i=1;i<route.length;i++){
+  const [x,y]=route[i-1],[X,Y]=route[i];
+  const level=(u,v)=>y+(u-x)/(X-x)*(Y-y)+.013-(v+76.56)*(x>=94?.045:.016);
+  slab('H2 court border',0xe2dcc7,x,X,-76.559,-75.957,.05,level);
+  slab('H2 court paving',0xa74735,i===1?x+.058:x,X,-76.501,-76.015,.016,(u,v)=>level(u,v)+.005);
+ }
+ for(const [x,X,color,offset,z] of [[86.03,86.608,0xe2dcc7,0,-75.957],[86.088,86.55,0xa74735,.005,-76.015]]){
+  slab('H2 court paving',color,x,X,z,-68.81,.039,
+   (u,v)=>10.107-(u-86.03)*.017-Math.min(.01,(v-z)*.004)+offset);
+ }
  for(let i=1;i<grades.length;i++){
   const [a]=grades[i-1],[b]=grades[i],x=front(a),dx=front(b)-x;
   // Reuse the pink pavement and the tactile inserts by the gate.

@@ -221,7 +221,7 @@ function clubFurniture(box){
 // V04, 0–3 s. The range plate is just before the four blue prints.
 // The small club names on the other door plates cannot be resolved.
 export function detailClubs(model){
- const {box,sign,tileGrid,finish,group}=details(model,'4h-6f');
+ const {box,sign,tileGrid,part,finish,group}=details(model,'4h-6f');
  const floor=model.getObjectByName('DMU_FLOOR_4h-6f');
  glazing(floor,group,box);
  clubBridge(floor,group,box);
@@ -236,16 +236,31 @@ export function detailClubs(model){
  box(0xe2dfd4,-58.119,-58.113,-46.17,-43.81,31.31,32.50);
  box(steel,-55.699,-55.662,-48.11,-47.68,31.76,31.997);
  sign(-55.702,31.88,-47.895,left,.424,.232,'601 ~ 611  →\n←  612 ~ 624',0x464645,white);
- const violet=0x403d6a,yellow=0xfde37e,pink=0xffbabb;
+ // V04 00:02–03. Four alternating blue club flyers. Retain the readable
+ // lettering and small star accents, omitting the portrait.
+ const violet=0x355483,yellow=0xffdb6c,pink=0xffa6bf;
  for(const z of [-47.17,-46.87])for(const y of [32.229,31.807]){
   const swap=(y>32)!==(z<-47);
-  sign(-55.625,y,z,left,.298,.419,'',white,violet);
-  sign(-55.627,y+.103,z,left,.242,.092,'레벨업',swap?yellow:pink);
-  sign(-55.628,y-.123,z,left,.254,.133,'CCC',swap?pink:yellow);
-  for(let i=-1;i<=1;i++){
-   const u=z+i*.058;
-   box(i===0?0x9d8291:0x82749c,-55.627,-55.625,u-.018,u+.018,y-.065,y+.005-i*i*.025);
-  }
+  const tone=swap?yellow:pink;
+  box(violet,-55.626,-55.621,z-.148,z+.148,y-.208,y+.208);
+  sign(-55.629,y+.102,z,left,.259,.103,'레벨업',tone);
+  sign(-55.629,y-.109,z,left,.28,.158,'CCC',tone);
+  sign(-55.629,y+.168,z-.105,left,.036,.04,'✧',white);
+  sign(-55.629,y+.018,z+.087,left,.092,.052,'✦  ✧',tone);
+  sign(-55.629,y+.009,z-.09,left,.068,.036,'☆',white);
+  for(let i=-2;i<=2;i++)
+   box(i%2?tone:white,-55.629,-55.627,z+i*.03-.009,z+i*.03+.009,y-.185,y-.181);
+ }
+ // V04 00:12–13. Red header notice on the mint pier, next to the
+ // two smaller sheets on the glass. No names or small print resolved.
+ const notice=(z,y,w,h,color,x=-55.668)=>part(new PlaneGeometry(w,h).rotateY(left),color,x,y,z);
+ notice(-60.534,32.184,.291,.407,0xe7dfc9);
+ notice(-60.534,32.354,.291,.065,0xa74538,-55.671);
+ for(let i=0;i<5;i++){
+  const y=32.282-.057*i;
+  notice(-60.636,y,.035,.034,i%2?0x986b4e:0x647e6b,-55.671);
+  notice(-60.514,y,.163-.009*i,.011,0x8a8272,-55.671);
+  notice(-60.537,y-.017,.117,.005,0x918c7d,-55.671);
  }
  // Slim aluminium plates, paper notices and long pulls on the green side.
  for(const z of doors){
@@ -257,6 +272,14 @@ export function detailClubs(model){
   const w=z+.97;
   box(white,-55.622,-55.617,w,w+.207,31.56,31.855);
   box(0xe2e1d9,-55.622,-55.617,w+.22,w+.427,31.572,31.867);
+  if(z===-57.02||z===-61.22||z===-65.42){
+   notice(w+.101,31.815,.151,.018,0x676d71,-55.625);
+   notice(w+.324,31.767,.149,.114,z===-61.22?0x98a9b7:0xb8b8a5,-55.625);
+   for(let i=0;i<6;i++){
+    notice(w+.097,31.777-i*.029,i===5?.097:.147,.005,0x98988d,-55.625);
+    if(i<3)notice(w+.322,31.675-i*.028,.142,.006,0x848881,-55.625);
+   }
+  }
  }
  for(const z of doors){
   if(z===-52.02)continue;

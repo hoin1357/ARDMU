@@ -85,6 +85,10 @@ export function fitH1LobbyWalk(data){
  // footprint, and stop on the landing before the unregistered flights.
  (data.worldNav.floors['1h-1f'].walkBlocks??=[]).push({
   id:'h1-east-stair-leaf',bounds:[82.235,-29.49,83.103,-28.64],radius:.2,low:0,high:.38
+ },{
+  id:'h1-atrium-tree',bounds:[44.521,-17.87,45.059,-17.31],radius:.45,low:0,high:.5
+ },{
+  id:'h1-atrium-sign',bounds:[45.651,-18.154,45.833,-17.981],radius:.21,low:0,high:.5
  });
  // Keep clearance at the new edges, including the bins in the second bay.
  grid(data,'1h-1f',[0,.03,0],[

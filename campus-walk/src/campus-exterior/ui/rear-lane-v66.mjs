@@ -118,6 +118,43 @@ function gateWindow(model){
  finish();
 }
 
+// P33–35. The small gate stands open at a right angle to the vehicle
+// gate. Mount both notices on the leaf, keeping the gap next to it clear.
+function gateNotices(model){
+ const {box,sign,finish}=details(model,null);
+ const paper=0xf1eee6,red=0xa42528,ink=0x25282c;
+ function face(x,y,z,a){
+  const c=Math.cos(a),s=Math.sin(a);
+  return (u,v,w,h,d,color,text)=>{
+   const X=x+u*c+d*s,Z=z-u*s+d*c;
+   if(text)sign(X,y+v,Z,a,w,h,text,color);
+   else box(color,X-w/2,X+w/2,Z-.003,Z+.003,y+v-h/2,y+v+h/2).rotation.y=a;
+  };
+ }
+ const parking=face(-61.44,13.376,-118.674,-.235);
+ parking(0,0,.431,.342,.02,red);
+ parking(0,-.022,.419,.236,.026,paper);
+ parking(0,.132,.367,.073,.031,paper,'- NO PARKING -');
+ parking(.042,-.018,.302,.118,.034,ink,'주차금지');
+ parking(-.149,-.018,.097,.119,.034,red,'⊘');
+ for(let i=-4;i<=4;i++)parking(i*.043,-.156,.021,.027,.029,paper);
+ function notice(label,title){
+  label(0,0,.384,.328,.009,paper);
+  label(0,.113,.363,.078,.015,ink);
+  label(0,.113,.343,.072,.02,paper,title);
+  // Only the headings are legible. Preserve the two-colour line layout.
+  for(let i=0;i<5;i++){
+   const w=[.279,.246,.17,.259,.14][i];
+   label(w*.5-.157,.04-i*.033,w,.011,.016,i===2||i===4?red:0x636568);
+  }
+  label(0,-.132,.071,.013,.016,0x455882);
+ }
+ for(const [y,title] of [[13.49,'이용 안내'],[13.154,'흡연 금지']])
+  notice(face(-57.555,y,-117.176,-1.817),title);
+ notice(face(-73.89,14.722,-122.581,-.226),'흡연 금지');
+ finish();
+}
+
 // Return the dark metal siding around the exposed end of the two-storey
 // block across the lane. The vents and downpipe positions are estimates.
 function laneGable(model){
@@ -158,9 +195,21 @@ function rearWalk(model,block){
   }
  }
  box(paper,-.314,-.145,-.171,-.162,1.215,1.457);
- box(0xa0aec2,-.292,-.173,-.174,-.171,1.323,1.423);
+ box(0x475372,-.292,-.229,-.175,-.171,1.365,1.423);
+ for(let i=0;i<4;i++)box(0x798396,-.291+i%2*.023,-.166,-.175,-.171,1.26+i*.026,1.268+i*.026);
  box(0xd96e4b,.299,.629,-.17,-.162,1.184,1.452);
- box(paper,.305,.617,-.24,-.225,1.04,1.328).rotation.x=.44;
+ // V08 00:06. One corner of the orange flyer hangs away from the
+ // board. Its small lettering and the neighbouring code are omitted.
+ box(0xfcc494,.321,.593,-.176,-.17,1.362,1.429);
+ for(let i=0;i<6;i++)box(i%2?0x923429:paper,.371+i*.04,.395+i*.04,-.182,-.176,1.351,1.416-i%3*.01);
+ const fold=box(0xd1d6dd,.316,.627,-.191,-.184,1.037,1.427);
+ const pos=fold.geometry.attributes.position;
+ for(let i=0;i<pos.count;i++){
+  if(pos.getX(i)>0&&pos.getY(i)<0)pos.setY(i,.195);
+  else if(pos.getY(i)>0&&pos.getX(i)<0)pos.setY(i,.018);
+  else if(pos.getY(i)<0)pos.setZ(i,pos.getZ(i)-.12);
+ }
+ fold.geometry.computeVertexNormals();
  block(-139.59,-137.48,-132.35,-132.07,16.42,17.1);
  for(const x of [-12.7,1.78,10.1,19.63,28.34]){
   const y=.802-x*.012;
@@ -196,8 +245,17 @@ function rearWalk(model,block){
   box(0x494f51,x-.147,x+.147,z+.923,z+1.445,y+4.59,y+4.746);
   box(paper,x-.122,x+.122,z+.967,z+1.409,y+4.57,y+4.59);
   box(0x253b4e,x-.013,x+.013,z+.075,z+.706,y+1.85,y+3.59);
-  sign(x-.017,y+2.95,z+.39,-Math.PI/2,.61,.66,'DMU',0xb3d169);
-  sign(x-.017,y+2.337,z+.39,-Math.PI/2,.61,.127,'동양미래대학교',paper);
+  // P36 and V08 00:10. The lime field and central blue motif are
+  // visible from both directions along the lane.
+  for(const side of [-1,1]){
+   const label=(h,w,H,text,color,depth=.018)=>sign(x+side*depth,y+h,z+.39,side*Math.PI/2,w,H,text,color);
+   label(3.392,.59,.149,'G-Valley',paper);
+   label(2.839,.592,.715,'●',0xb6c954);
+   label(2.83,.302,.311,'◆',0x254162,.022);
+   label(2.878,.21,.173,'◆',0x4b8aa4,.026);
+   label(2.329,.576,.102,'동양미래대학교',paper);
+  }
+  for(let i=0;i<4;i++)box(0x828e9b,x-.017,x+.017,z+.101,z+.681,y+1.901+i*.047,y+1.929+i*.047);
   for(const h of [1.84,3.59])box(silver,x-.03,x+.03,z,z+.739,y+h,y+h+.029);
   const u=-138.54+.9744*x-.2248*z,v=-132.062+.2248*x+.9744*z;
   block(u-.08,u+.08,v-.08,v+.08,15.95,17.1);
@@ -210,5 +268,6 @@ export function fitRearLane(model,{box,block}){
  retainingWall(box);
  rearWalk(model,block);
  gateWindow(model);
+ gateNotices(model);
  laneGable(model);
 }

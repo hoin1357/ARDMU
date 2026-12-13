@@ -1,4 +1,4 @@
-import {BoxGeometry,CircleGeometry,CylinderGeometry,DoubleSide} from 'three';
+import {BoxGeometry,CanvasTexture,CircleGeometry,CylinderGeometry,DoubleSide,Mesh,MeshBasicMaterial,PlaneGeometry,RingGeometry,SRGBColorSpace} from 'three';
 import {details} from './detail-kit-v58.mjs';
 import {h6,room} from './survey-fit-v49.mjs';
 
@@ -16,8 +16,72 @@ function doorPrint(model,sign){
  return leaves;
 }
 
+// V34 00:35.5–37.5. Seven notices above the bench by the print alcove.
+// One small sheet for the whole board. Draw the visible headings and
+// illustrations only, leaving out faces, codes and contact details.
+function loungeNotices(group){
+ const page=document.createElement('canvas');
+ page.width=768;page.height=552;
+ const c=page.getContext('2d'),paper='#f6f6f0',sky='#77c5fb',blue='#234e8e',ink='#18182b';
+ const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+ const label=(text,x,y,size,color=paper)=>{
+  c.fillStyle=color;c.font='bold '+size+'px "Malgun Gothic",sans-serif';c.fillText(text,x,y);
+ };
+ const lines=(x,y,w,color,n=4)=>{
+  for(let i=0;i<n;i++)rect(color,x,y+7*i,w*(1-(i%3)*.105),2);
+ };
+ const wash=(x,y,w,h,a,b)=>{
+  const g=c.createLinearGradient(x,y,x+w*.3,y+h);g.addColorStop(0,a);g.addColorStop(1,b);
+  rect(g,x,y,w,h);
+ };
+ const arc=(color,x,y,X,Y,u,v,w)=>{
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(X,Y,u,v);
+  c.strokeStyle=color;c.lineWidth=w;c.stroke();
+ };
+ wash(7,262,191,286,'#100e21','#502973');
+ c.save();c.translate(15,299);c.rotate(-.56);label('WOW',0,0,15,'#d9caf6');c.restore();
+ label('✦ Gemini',65,292,15);label('학생 1년 무료',31,320,23,'#c7c4ff');
+ lines(38,335,121,'#aaa5ce',2);
+ for(const x of [18,108]){
+  rect('#3c335f',x,362,78,64);rect('#c6bdf6',x+8,372,59,7);lines(x+9,390,56,'#afa1d5');
+ }
+ lines(23,445,157,'#c9bfe6',8);
+ for(let i=0;i<12;i++)arc('#ce9dff77',9,514+i,97,564-i,196,512+i*1.8,1);
+ wash(209,259,163,236,'#3977cf','#0e101c');
+ rect('#111325',209,309,163,186);
+ for(let i=0;i<19;i++)arc('#8ac3ff66',211+i,265,288,354-i,346+i,260,1);
+ label('경기도',222,344,26);label('유일',222,373,27);label('AI캠퍼스',222,399,17,sky);
+ lines(222,415,70,'#b9c5e6',7);lines(302,350,59,'#afcef2',7);
+ for(let i=0;i<3;i++)rect(['#efd684','#e0decd','#df9f91'][i],302+i*21,415,16,16);
+ rect(paper,386,307,188,243);wash(386,307,188,108,'#b8cee1','#34485a');
+ for(let i=0;i<9;i++){
+  const x=395+i*19,y=324+Math.abs(i-4)*6;
+  rect('#d8d7c8',x,y,15,52);
+  for(let j=0;j<4;j++)rect('#637e89',x+2,y+5+j*11,11,7);
+ }
+ arc('#468687',474,412,504,363,570,365,7);
+ arc(paper,386,373,450,381,475,415,9);arc(paper,473,418,511,363,574,370,8);
+ label('지금 신청하세요!',402,451,17,'#cb5329');lines(405,472,145,blue,8);
+ rect(ink,584,254,156,186);lines(598,274,75,paper,3);lines(598,305,62,sky);
+ c.save();c.translate(715,279);c.rotate(.48);rect(sky,-3,0,6,74);rect(paper,-7,-6,14,20);c.restore();
+ lines(599,368,120,'#aaa7cd',8);
+ for(const [x,y,color] of [[279,114,blue],[402,150,ink]]){
+  rect('#e1e9ef',x,y,84,108);rect(color,x,y,84,31);lines(x+7,y+45,69,color,7);
+ }
+ wash(498,18,210,109,'#cad3e3','#edf0f6');
+ for(let i=0;i<5;i++){
+  c.save();c.translate(522+i*39,56);c.rotate(i%2?.28:-.35);
+  rect([blue,'#e4ba3e',ink,'#5d9ab7','#785879'][i],-13,-17,26,34);rect(paper,-7,-10,14,7);c.restore();
+ }
+ lines(510,94,183,blue,3);
+ const map=new CanvasTexture(page);map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const sheet=new Mesh(new PlaneGeometry(1.72,1.236),new MeshBasicMaterial({map,alphaTest:.4}));
+ sheet.rotation.y=Math.PI/2;sheet.position.set(-10.635,1.606,2.457);
+ sheet.name='6호관 · 휴게실 게시판';sheet.userData.dmuLettering=true;group.add(sheet);
+}
+
 export function detailH6(model){
- const {part,box,sign,finish,tileGrid}=details(model,'6h-1f',h6);
+ const {part,box,sign,finish,tileGrid,group}=details(model,'6h-1f',h6);
  const {remove,cut,node}=room(model,'6h-1f',h6);
  const right=Math.PI/2,teal=0x205d64,white=0xeeeae2,dark=0x30363a,wood=0xc6a984,steel=0x727876;
  // V34 00:05–07. Address medallion and the three reliefs on the pier.
@@ -138,6 +202,8 @@ export function detailH6(model){
  }
  box(0x242834,-10.02,-9.934,3.705,3.769,.743,.769);
  for(let j=0;j<4;j++)box(white,-10.174,-10.166,3.816,4.06-j*.037,1.08-.025*j,1.089-.025*j);
+ for(let i=265;i<=274;i++)remove('geometry_'+i+'_2');
+ loungeNotices(group);
  // V07 00:16–41. Lintels with small dark transoms, room notice holders
  // and an accessible restroom flag above the tactile approach.
  for(const [x,d] of [[-28.2,1],[-35.2,1],[-42.2,1],[-47.7,1],[-22.7,-1],[-32.7,-1],[-55.2,-1],[-83.7,-1],[-84.7,1]]){
@@ -165,14 +231,24 @@ export function detailH6(model){
  box(wood,-85.199,-84.201,-1.383,-1.367,.012,2.175);
  sign(-85.43,1.58,-1.284,0,.177,.13,'전산실습실',dark,white);
  sign(-84.84,1.214,-1.353,0,.131,.031,'관계자 외 출입금지',white,0x913838);
- sign(-83.848,1.44,1.372,Math.PI,.21,.288,'실내\n금연구역\n⊘',0x9c352e,white);
+ box(white,-83.953,-83.743,1.365,1.377,1.29,1.59);
+ sign(-83.848,1.552,1.361,Math.PI,.167,.05,'실내',dark);
+ sign(-83.848,1.506,1.361,Math.PI,.167,.045,'금연구역',0x9c352e);
+ part(new RingGeometry(.061,.069,24),0x9c352e,-83.848,1.398,1.359).rotation.y=Math.PI;
+ box(dark,-83.891,-83.804,1.355,1.363,1.379,1.391);
+ box(0x9c352e,-83.854,-83.842,1.351,1.359,1.336,1.46).rotation.z=.79;
+ box(dark,-83.461,-83.373,1.335,1.38,1.018,1.208);
+ box(steel,-83.451,-83.383,1.327,1.335,1.05,1.188);
  box(white,-84.63,-84.43,1.31,1.34,.98,1.265);
  box(0xdc7337,-84.614,-84.49,1.302,1.312,1.0,1.20);
  box(0xc8bf52,-84.49,-84.44,1.302,1.312,1.0,1.20);
  for(let i=0;i<6;i++)box(white,-84.596,-84.524,1.298,1.307,1.03+i*.025,1.037+i*.025);
- for(const x of [-86.1,-88.6]){
-  box(wood,x-.635,x+.635,1.28,1.34,2.15,2.604);
-  box(0x455255,x-.583,x+.583,1.275,1.29,2.204,2.552);
+ // P51. Two pairs of high panes on opposite sides of the end bay.
+ for(const [x,d] of [[-86.1,1],[-88.6,1],[-86.71,-1],[-88.87,-1]]){
+  const z=d*1.316;
+  box(wood,x-.635,x+.635,z-.036,z+.036,2.15,2.604);
+  box(d>0?0x869294:0xb4b4a3,x-.583,x+.583,z-.04,z+.04,2.204,2.552);
+  box(0xd8bb95,x-.616,x+.616,z-.061,z+.061,2.164,2.202);
  }
  box(dark,-18.32,-18.277,-1.37,-1.075,2.19,2.52);
  sign(-18.272,2.271,-1.22,right,.25,.066,'WOMEN');

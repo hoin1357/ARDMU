@@ -317,13 +317,22 @@ function study(model){
 
  // V26 00:25.45. The pinboard has a dark exhibition poster on the left
  // and two notices on the right; the small print is illegible.
+ // The narrow cream handbill is fixed directly to the stone beside it.
+ box(0xc6a65f,26.224,26.493,-17.103,-17.063,1.296,1.716);
+ box(0xf8f3df,26.237,26.48,-17.064,-17.056,1.314,1.697);
+ for(let i=0;i<5;i++)box(i===4?0x665441:metal,26.264,26.444-i%2*.063,-17.056,-17.051,1.45+i*.045,1.46+i*.045);
+ box(blue,26.401,26.445,-17.056,-17.051,1.345,1.399);
  box(0x383f48,26.56,28.27,-17.102,-17.043,1.03,1.975);
  for(const x of [26.58,27.41,28.234])box(metal,x,x+.018,-17.045,-17.028,1.03,1.975);
  for(const x of [26.853,27.666])sign(x,1.936,-17.037,0,.412,.057,'NOTICE BOARD',ivory);
  box(0x342b3f,26.686,27.271,-17.04,-17.031,1.096,1.889);
  sign(26.978,1.775,-17.023,0,.545,.162,'subspace',0xf3e7e5);
- sign(26.964,1.401,-17.023,0,.528,.659,'◎',0xbca2ad);
- sign(26.98,1.409,-17.021,0,.432,.455,'✦',0xf3d2a8);
+ for(const [x,y,w,h,angle,c] of [[26.941,1.473,.497,.586,.47,0x735875],
+  [27.033,1.442,.493,.548,-.46,0xbca2ad],[26.969,1.323,.483,.41,.20,0xe7cab5]])
+  sign(x,y,-17.023,0,w,h,'◯',c,undefined,undefined,angle);
+ sign(26.98,1.409,-17.019,0,.284,.325,'✦',0xf3d2a8);
+ for(const [x,y] of [[26.79,1.237],[27.123,1.515],[26.869,1.588],[27.163,1.264]])
+  sign(x,y,-17.015,0,.074,.083,'✧',ivory);
  for(const [x,y,h] of [[27.485,1.54,.34],[27.48,1.14,.31]]){
   box(ivory,x,x+.257,-17.042,-17.03,y,y+h);
   box(blue,x+.018,x+.237,-17.03,-17.024,y+h-.066,y+h-.035);
@@ -346,6 +355,18 @@ function study(model){
   box(ivory,x,x+w,-16.146,-16.136,y,y+h);
   box(x<41.07?red:blue,x+.01,x+w-.01,-16.136,-16.132,y+h-.05,y+h-.025);
   for(let i=1;i<4;i++)box(metal,x+.022,x+w-.028,-16.136,-16.132,y+i*.044,y+i*.044+.008);
+  for(const off of [.034,w-.034])box(0x686663,x+off-.01,x+off+.01,-16.132,-16.127,y+h-.017,y+h-.005);
+ }
+ // V26 00:02. A two-colour diagram and small exhibit photos break up
+ // the text on the two larger sheets. Omit fine print and matrix codes.
+ for(let i=0;i<4;i++){
+  const x=40.868+i*.07;
+  box([0x82485b,0x697151,0x354862,0x947455][i],x,x+.064,-16.131,-16.126,1.665,1.744);
+ }
+ for(const [x,w,c] of [[41.236,.181,blue],[41.417,.079,0x92969d]]){
+  box(c,x,x+w,-16.131,-16.126,1.776,1.791);
+  box(c,x,x+w,-16.131,-16.126,1.675,1.689);
+  box(c,x,x+.008,-16.131,-16.126,1.683,1.78);
  }
  // Three tiers and the return bin in the vending recess, V26 00:40–42.
  box(0x286852,24.96,26.292,-11.78,-11.727,.144,1.857);
@@ -390,6 +411,58 @@ function study(model){
   box(0x4767ac,41.35,41.37,z-.015,z+.015,.148,.594);
  }
  finish();
+}
+
+// I20261203_182355. The two tilted rows on the stair bench carry the
+// Expo catalogue, a navy No.269 and cream No.272. Follow the existing
+// slope of the books, keeping the text on the shared lettering sheet.
+function libraryPrints(box,sign){
+ const face=Math.PI;
+ for(const x of [24.342,24.626]){
+  box(0xf4f1e8,x-.106,x+.106,-15.523,-15.517,.819,1.049).rotation.x=.26;
+  sign(x,1.013,-15.511,face,.192,.029,'2026 동양미래EXPO',ink);
+  for(const [i,t] of ['동양','미래','EXPO'].entries()){
+   const y=.967-i*.053,z=-15.525-i*.014;
+   sign(x,y,z,face,.179,.072,t,ink);
+   sign(x-.04+i*.035,y,z-.002,face,.082,.084,'✺',0xbcca44);
+  }
+  box(0xf2dac1,x-.102,x+.102,-15.522,-15.516,.526,.744).rotation.x=.263;
+  for(let i=0;i<8;i++){
+   const y=.59+i*.014,z=-15.538+i*.0037;
+   box(0xc27652,x-.058,x+(i<2||i>4?.062:-.011),z,z+.003,y,y+.007);
+  }
+  sign(x+.031,.56,-15.55,face,.108,.029,'No.272',0x8a492c);
+ }
+ for(let i=0;i<9;i++){
+  const z=-15.545+i*.006;
+  box(0x425481,24.803,24.891+(i%2)*.061,z,z+.003,.842+i*.022,.854+i*.022);
+ }
+ sign(24.97,.861,-15.546,face,.124,.036,'No.269',0xffda70);
+ // I20261203_182405. The sign projects from the corner facing the stairs.
+ box(0x888e95,15.377,15.466,-20.416,-19.445,2.332,2.554);
+ box(0xe0f0fb,15.466,15.477,-20.39,-19.47,2.352,2.534);
+ sign(15.482,2.457,-19.93,half,.764,.155,'톡 톡 마 루',0x263e63,0xe0f0fb);
+ sign(15.482,2.377,-19.747,half,.242,.044,'Toktokmaru',0x38516a);
+ // V29 00:09.5. A dark floor guide and red-headed safety sheet flank
+ // the lift. Neither touches the door, the call panel or their controls.
+ box(0x243141,22.225,22.624,-18.284,-18.256,1.085,1.865);
+ box(ivory,22.24,22.609,-18.256,-18.251,1.762,1.848);
+ sign(22.424,1.804,-18.246,0,.113,.085,'4F',ink);
+ for(let i=0;i<7;i++){
+  const y=1.143+i*.084;
+  box(0xd4d6cf,22.257,22.301,-18.256,-18.25,y,y+.024);
+  box(0x87939e,22.329,22.579-.041*(i%3),-18.256,-18.25,y+.006,y+.017);
+ }
+ box(0xd2bc83,24.37,24.707,-18.285,-18.271,1.397,1.818);
+ box(0xf3e5af,24.376,24.701,-18.271,-18.266,1.403,1.762);
+ box(0xa83b33,24.37,24.707,-18.271,-18.266,1.762,1.818);
+ for(const x of [24.44,24.54,24.64]){
+  box(0xe5c777,x-.039,x+.039,-18.266,-18.262,1.55,1.669);
+  box(0x90795b,x-.026,x+.026,-18.262,-18.257,1.582,1.627);
+ }
+ for(const y of [1.465,1.49,1.704])box(0xab8560,24.41,24.662,-18.266,-18.26,y,y+.009);
+ box(0xe8af34,23.827,24.415,-17.986,-17.692,.003,.009);
+ for(let i=0;i<10;i++)box(0xf0bc51,23.845+i*.058,23.872+i*.058,-17.959,-17.719,.009,.014);
 }
 
 // V29 00:01–06. The stair bay has a printed opaque pane between the
@@ -546,6 +619,7 @@ function lounge(model,box,sign){
 function readingRoom(model){
  const {box,sign,tileGrid,finish}=details(model,'lib-4f',[0,13.03754,0]);
  studyWindows(model,'lib-4f','34_9',['12_11','14_11','16_9','18_11'],'x',32.93);
+ libraryPrints(box,sign);
  stairLanding(box,sign);
  searchCounter(box,sign,tileGrid);
  lounge(model,box,sign);

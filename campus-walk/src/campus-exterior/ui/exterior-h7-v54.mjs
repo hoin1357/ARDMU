@@ -1,4 +1,4 @@
-import {BufferGeometry,Color,CylinderGeometry,DataTexture,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,MeshStandardMaterial,RepeatWrapping,SphereGeometry,Vector3} from 'three';
+import {BufferGeometry,CanvasTexture,Color,CylinderGeometry,DataTexture,Float32BufferAttribute,LinearFilter,LinearMipmapLinearFilter,Mesh,MeshStandardMaterial,PlaneGeometry,RepeatWrapping,SphereGeometry,SRGBColorSpace,Vector3} from 'three';
 import {details} from './detail-kit-v58.mjs';
 
 export function fitHall7(model,{box,cut,group,surface,block}){
@@ -56,6 +56,46 @@ export function fitHall7(model,{box,cut,group,surface,block}){
  shutter(skin,{cut,group,surface});
  garden(skin,{box,cut,group,block,surface});
  serviceYard(model,block);
+ courtApproach(group);
+}
+
+// P46 and 16:11:13. The grey walk from the basketball court has a
+// dotted warning strip across the bottom step and a ribbed return by H6.
+// Map the original inclined quad, retaining the surveyed walking plane.
+function courtApproach(group){
+ const c=document.createElement('canvas');c.width=240;c.height=1020;
+ const ctx=c.getContext('2d');
+ const shades=['#979593','#969490','#a19f9a','#8f8e8b','#999791'];
+ ctx.fillStyle='#686765';ctx.fillRect(0,0,c.width,c.height);
+ for(let row=0;row<68;row++)for(let col=0;col<16;col++){
+  const x=15*col,y=15*row,warn=row===1,guide=col===13&&row>1;
+  ctx.fillStyle=warn||guide?'#ba984d':(col+3*row)%7===0?'#c8c6bc':shades[(row*17+col*23+col*row)%5];
+  ctx.fillRect(x+.4,y+.4,14.2,14.2);
+  if(!(warn||guide))continue;
+  for(let i=0;i<4;i++){
+   const u=x+2+i*3.25;
+   ctx.fillStyle='#806333';
+   if(guide)ctx.fillRect(u,y+1.4,1.7,12.2);
+   else for(let j=0;j<4;j++)ctx.fillRect(u,y+2+j*3.25,1.9,1.9);
+   ctx.fillStyle='#edc867';
+   if(guide)ctx.fillRect(u,y+1.4,1,11.6);
+   else for(let j=0;j<4;j++)ctx.fillRect(u,y+2+j*3.25,1.1,1.1);
+  }
+ }
+ for(const [x,y] of [[166,52],[132,514]]){
+  for(const [r,fill] of [[18,'#373937'],[16,'#686460'],[14,'#43403c']]){
+   ctx.fillStyle=fill;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle='#2d2e2e';
+  for(let i=-2;i<=2;i++)ctx.fillRect(x+i*4-1,y-9,2,18);
+ }
+ const map=new CanvasTexture(c);map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const g=new PlaneGeometry(3.787,16.518).rotateX(-Math.PI/2),p=g.attributes.position;
+ for(let i=0;i<p.count;i++)p.setY(i,-.184*p.getZ(i)/16.518);
+ g.computeVertexNormals();
+ const walk=new Mesh(g,new MeshStandardMaterial({map,roughness:.97}));
+ walk.name='H7 court paving';walk.position.set(-163.692,12.886,-117.774);
+ walk.rotation.y=-.239;group.add(walk);
 }
 
 // V19 00:00–00:04 and the reverse view in V21. Keep the stacked

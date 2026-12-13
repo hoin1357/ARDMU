@@ -1,4 +1,5 @@
-import {details} from './detail-kit-v58.mjs';
+import {bulletins,details} from './detail-kit-v58.mjs';
+import {CanvasTexture,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
 import {Float32BufferAttribute,SphereGeometry} from 'three';
 
 const east=Math.PI/2,west=-east,ivory=0xf0ecdd,steel=0xb1babd,ink=0x303643;
@@ -26,7 +27,7 @@ function guide(box,x,y,z,yaw){
 // V05 41–44 s. The case has five bays, four levels and an exhibit card
 // per piece. Only the general shapes of the exhibits can be resolved.
 function hall4(model){
- const {box,sign,tileGrid,finish}=details(model,'4h-1f');
+ const {box,sign,tileGrid,part,finish}=details(model,'4h-1f');
  const floor=model.getObjectByName('DMU_FLOOR_4h-1f');
  // V32 00:21–47 and V33 00:11–18. Both locker corridors have an
  // exposed dark soffit, with a cable tray east of the lighting track.
@@ -90,7 +91,6 @@ function hall4(model){
  tileGrid(-55.45,-46.33,-84.52+29*pitch,-48.85,12.752,pitch,pitch,0xb4b1a9,.005);
  // V32 41–57 s. Labels abut the door trim. Omit personal names.
  for(const [room,name,x,z,facing] of [
-  ['109','전산응용설계실',-58.27,-56.93,1],
   ['105','열공학실험실',-55.52,-62.00,-1],
   ['104','',-55.52,-48.282,-1],
  ]){
@@ -101,24 +101,69 @@ function hall4(model){
   if(name)sign(X+facing*.003,14.302,z-facing*.05,yaw,.22,.107,name,ink,ivory);
   else box(0xc1c0bd,X-.004,X+.004,z-.06,z+.16,14.248,14.354);
  }
+ // P87. The room plate and orange timetable share a single holder on
+ // the end of the turquoise lockers, not a second plate by the stairs.
+ sign(-58.131,14.33,-59.18,0,.064,.095,'109',ivory,0x435161);
+ sign(-58.029,14.32,-59.18,0,.14,.069,'전산응용설계실',ink,ivory);
+ for(let j=1;j<12;j++){
+  const y=14.082+j*.0154;
+  box(0x987b6d,-58.151,-57.97,-59.188,-59.186,y,y+.0011);
+ }
+ for(let j=1;j<5;j++){
+  const x=-58.131+j*.032;
+  box(0x997264,x,x+.0011,-59.188,-59.186,14.082,14.267);
+ }
+ const turquoise=0x50aab8;
+ box(turquoise,-58.285,-58.194,-59.228,-58.63,12.76,15.24);
+ box(turquoise,-58.285,-58.194,-57.152,-56.598,12.76,15.24);
+ box(turquoise,-58.285,-58.194,-59.19,-56.598,15.24,15.416);
+ box(turquoise,-58.285,-58.194,-58.695,-57.152,15.052,15.24);
  // The existing lab signs have the room text and an unprinted navy band.
  for(const [x,yaw,z] of [[-55.54,west,-81.775],[-55.54,west,-80.177],[-58.260,east,-77.249],[-58.260,east,-69.631]])
   sign(x,14.357,z,yaw,.18,.021,'DONGYANG MIRAE UNIVERSITY',ivory);
- // P82. The wall opposite the display has four framed notices.
- for(const [i,x] of [-49.72,-48.75,-47.76,-46.84].entries()){
-  const color=[0x794d30,0x30406e,0x3b7d7c,0x475571][i];
-  const paper=i===1?0x2b3052:ivory;
-  box(paper,x-.246,x+.246,-54.834,-54.831,13.891,14.592);
-  box(i===1?ivory:color,x-.211,x+.127,-54.831,-54.829,14.453,14.518);
-  for(let j=0;j<2;j++){
-   const u=x-.211+j*.222;
-   box(i===1?0xa1a2bd:color,u,u+.19,-54.831,-54.829,14.198,14.38);
-   for(let k=0;k<6;k++){
-    const y=14.15-k*.031;
-    box(i===1?ivory:0x706d68,u,u+(k===5?.115:.19),-54.831,-54.829,y,y+.007);
-   }
-  }
+ // P82. The printed layouts are visible in the marble wall reflection,
+ // but the individual messages are too small to transcribe.
+ const print=(x,y,w,h,c,d=0)=>part(new PlaneGeometry(w,h),c,x,y,-54.83+d*.002);
+ for(const x of [-49.72,-48.75,-47.76,-46.84]){
+  print(x,14.241,.491,.70,ivory);
+  for(const s of [-1,1])for(const t of [-1,1])
+   print(x+s*.225,14.241+t*.33,.013,.013,steel,4);
  }
+ // Green and navy poster with a curved sweep at the foot.
+ print(-49.72,14.241,.45,.659,0x273953,1);
+ for(let i=0;i<10;i++){
+  const h=.33+.14*Math.sin(i*.34);
+  print(-49.9225+i*.045,14.57-h/2,.045,h,[0x577557,0x658265,0x748c68,0x92a777,0xabb885][i>>1],2);
+ }
+ print(-49.72,14.489,.31,.028,ivory,3);
+ for(let i=0;i<4;i++)print(-49.785,14.062-i*.021,.18-i*.012,.006,ivory,3);
+ print(-48.75,14.344,.41,.431,0x344c84,1);
+ for(let i=0;i<5;i++)print(-48.75,14.508-i*.079,.34,.056,[0x5874a3,0x9cb7cf,0x748db6,0xabbdd7,0x48699e][i],2);
+ for(let i=0;i<4;i++)print(-48.783,14.091-i*.029,.337-i*.026,.01,0x535b6b,2);
+ // Gridded chart and a narrow sequence of coloured bands by the door.
+ print(-47.76,14.535,.455,.068,0x6c7790,1);
+ for(let i=0;i<11;i++){
+  print(-47.76,14.47-i*.049,.455,.041,i===4?0xc9c891:i%2?0xdcdad0:0xb5b4ad,1);
+  print(-47.93,14.47-i*.049,.09,.041,i<4?0x8493a0:0x9a9b86,2);
+ }
+ for(let i=0;i<6;i++)print(-47.895+.059*i,14.23,.004,.54,ivory,3);
+ for(const [i,c] of [0x81567b,0x43825e,0xd6bd5a,0xc36588,0x609487,0x3b527b].entries()){
+  const y=14.528-i*.086;
+  print(-46.84,y,.424,.071,c,1);
+  print(-46.897,y,.238,.009,ivory,2);
+  print(-46.684,y,.063,.033,ivory,2);
+ }
+ // P84. Blue instruction sheet and three pictogram rows below the drinks.
+ box(0xb2c4de,-60.93,-60.666,-48.094,-48.089,13.304,13.746);
+ box(0x4266a0,-60.925,-60.671,-48.089,-48.085,13.581,13.635);
+ box(0xd4b796,-60.912,-60.69,-48.089,-48.085,13.65,13.725);
+ for(let i=0;i<3;i++){
+  const y=13.532-i*.077;
+  sign(-60.886,y,-48.082,0,.045,.051,'●',i===2?0x994d47:0x2a4974);
+  for(const d of [0,.014])box(ink,-60.85,-60.702-d,-48.089,-48.085,y+d,y+d+.006);
+ }
+ box(0xd2b44c,-60.366,-60.258,-48.092,-48.085,13.44,13.506);
+ box(0x478bb7,-60.366,-60.258,-48.092,-48.085,13.296,13.327);
  const entrance=model.getObjectByName('H4 pane').material;
  for(const id of [473,476])floor.getObjectByName('geometry_'+id).material=entrance;
  // V32 00:18–21. Keep the handles and both operating leaves intact.
@@ -174,19 +219,92 @@ function hall4(model){
  finish();
 }
 
-function hall3(model){
+// The same navy print appears on the boards in P05, P15 and P16.
+// Redraw the readable headline and diagram once. Omit codes and contacts.
+function hall3Print(){
+ const canvas=document.createElement('canvas');
+ canvas.width=256;canvas.height=512;
+ const c=canvas.getContext('2d');
+ const rect=(color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
+ const glow=c.createRadialGradient(201,77,3,201,77,78);
+ glow.addColorStop(0,'#608bd7');glow.addColorStop(.42,'#1d376f');glow.addColorStop(1,'#111629');
+ rect(glow,0,0,256,512);
+ const light='#d8e3f5',blue='#7dace1';
+ c.strokeStyle='#82b3e9';c.lineWidth=1;
+ for(let j=0;j<4;j++){
+  c.beginPath();
+  for(let i=0;i<=7;i++){
+   const a=i*Math.PI*4/7+j*.22,x=205+Math.sin(a)*(19+4*j),y=81+Math.cos(a)*(26+7*j);
+   c.lineTo(x,y);rect(light,x-1,y-1,2,2);
+  }
+  c.stroke();
+ }
+ c.fillStyle='#fff';c.font='bold 23px "Malgun Gothic",sans-serif';
+ c.fillText('금융권 취업의 경쟁력',12,42,199);
+ for(const [y,w,h] of [[52,132,8],[65,96,7],[85,82,3],[92,91,2],[116,225,1],[218,225,1],[311,225,1],[410,225,1]])
+  rect(light,14,y,w,h);
+ for(const [y,count] of [[140,3],[244,6],[337,4],[429,2]]){
+  const w=225/count;
+  for(let i=0;i<count;i++){
+   const x=15+w*i;
+   rect(y===337?blue:'#293455',x,y,w-5,17);
+   rect(light,x+6,y+6,w*.44,4);
+   for(let j=0;j<4;j++)rect(j===0?blue:'#8996ac',x+1,y+24+j*7,w*(j===3?.54:.82),j?2:4);
+  }
+ }
+ rect(blue,15,493,226,2);
+ const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const material=new MeshBasicMaterial({map}),sheet=new PlaneGeometry(1,1);
+ return (group,x,y,z,d,w,h)=>{
+  const print=new Mesh(sheet,material);
+  print.name='3H · 금융권 취업의 경쟁력';print.userData.dmuLettering=true;
+  print.position.set(x,y,z);print.rotation.y=d;print.scale.set(w,h,1);
+  group.add(print);
+ };
+}
+
+function hall3(model,print){
  const floor=model.getObjectByName('DMU_FLOOR_3h-1f');
- const {box,sign,tileGrid,finish}=details(model,'3h-1f');
+ const {box,sign,tileGrid,finish,group}=details(model,'3h-1f');
+ // P15: the middle board on each side of the rear passage. The outer
+ // boards are empty in the photograph. Keep the existing window mat.
+ print(group,-8.608,14.531,-82.832,east,.347,.726);
+ print(group,-4.772,14.476,-83.875,west,.393,.654);
+ for(const x of [-7.227,-6.31])
+  sign(x,14.066,-88.747,0,.638,.13,'DONGYANG MIRAE\nUNIVERSITY',ivory);
+ // P16: layer the student recruitment flyer and the two printed forms
+ // behind the dark poster. The paper on the right is slightly curled.
+ print(group,5.208,14.205,-70.282,east,.45,.656);
+ bulletins(group,[
+  ['recruit',5.205,14.625,-70.658,east,.302,.493],
+  // Keep the original LAYERS header and the separate black caption.
+  ['bands',5.185,14.432,-72.535,east,.995,.494]
+ ]);
+ for(const z of [-70.364,-70.158]){
+  box(ivory,5.201,5.204,z-.091,z+.091,14.512,14.869);
+  for(let i=0;i<9;i++){
+   const y=14.82-i*.033;
+   box(i?0x676d75:ink,5.204,5.206,z-.076,z+(i%3?.073:.041),y,y+(i?.005:.02));
+  }
+ }
+ for(let i=0;i<5;i++){
+  const y=14.602-i*.042;
+  box(0x394e83,5.204,5.206,-70.706,-70.541+(i%2?.017:0),y,y+.006);
+ }
+ sign(5.199,15.112,-70.59,east,.469,.042,'DONGYANG MIRAE UNIVERSITY',ivory);
+ // P18: the blue stand has a four-line heading and four illustrated cards.
+ box(0x202643,15.91,15.917,-78.324,-77.796,13.966,14.542);
+ sign(15.906,14.412,-78.06,west,.431,.205,'한울타리\n총학생회',0xfff9e9);
+ sign(15.906,14.171,-78.06,west,.431,.218,'학생회비\n혜택 안내',0xf6bf43);
+ for(let i=0;i<4;i++){
+  const y=13.27+i*.18;
+  box(0x45659a,15.912,15.919,-78.136,-77.984,y+.127,y+.161);
+  box([0x7991ad,0xbe8e57,0xba9382,0x6b5560][i],15.912,15.919,-77.981,-77.839,y+.012,y+.133);
+  box(0xd3c6af,15.908,15.912,-77.968,-77.854,y+.045,y+.092).rotation.x=.5-i*.33;
+ }
  // P14–P16. Four modules across the corridor, continued through the lobby.
  tileGrid(-41.57,59.83,-78.48,-76.08,13.002);
  tileGrid(5.03,13.03,-76.08,-67.78,13.002);
- // The LAYERS headline is already printed. Subdivide the broad colour bars.
- const stripes=[0x4a372d,0x252353,0x162854,0xa75255,0xe9a68e,0x5c8d6e,0x1c5f47,0x872442,0xab215e,0xed9547,0x89a045,0x397137];
- for(const [i,color] of stripes.entries()){
-  const y=14.185+i*.0411;
-  box(color,5.181,5.184,-73.033,-72.038,y,y+.0411);
-  box(i%2?0x51444f:0xc7a696,5.184,5.185,-73.033,-72.038,y+.009,y+.012);
- }
  // The next bulletin board has overlapping sheets. The fine print is illegible.
  box(0x252740,5.163,5.168,-74.65,-74.23,13.989,14.61);
  for(const [z,Z,y,n] of [[-74.61,-74.27,14.516,8],[-74.87,-74.55,14.85,4]]){
@@ -374,8 +492,9 @@ function hall3Corridor(model,box,sign){
 }
 
 // P05. Recessed pinboards face the passage, not the terracotta wall.
-function passage(model){
- const {box,sign,finish}=details(model,null);
+function passage(model,print){
+ const {box,sign,finish,group}=details(model,null);
+ print(group,-41.994,13.846,-86.004,west,.339,.493);
  for(const [z,Z] of [[-86.56,-83.81],[-76.69,-74.667]]){
   box(0x453f3d,-41.98,-41.946,z,Z,13.187,14.241);
   sign(-41.99,14.307,Z-.31,west,.48,.074,'INFORMATION',ivory);
@@ -403,6 +522,7 @@ function passage(model){
 }
 export function detailH34(model){
  hall4(model);
- hall3(model);
- passage(model);
+ const print=hall3Print();
+ hall3(model,print);
+ passage(model,print);
 }

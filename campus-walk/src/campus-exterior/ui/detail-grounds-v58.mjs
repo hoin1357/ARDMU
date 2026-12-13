@@ -6,6 +6,21 @@ const east=Math.PI/2,south=Math.PI;
 // P07, P09 and P10. Two distinct names on opposite ends of the studio fascia.
 function studio(model){
  const {box,sign,finish}=details(model,null,[-27.76,12.83,-95.7,11.20]);
+ // P07. Green roller shades behind the blue frames stop at different heights.
+ for(const [u,U,hem] of [[-6.45,-5.08,1.41],[-5,-3.63,1.38],[-3.10,-1.73,1.36],[-1.65,-.29,1.72]]){
+  box(0xa7bd99,u+.025,U-.025,-1.559,-1.55,hem,2.57);
+  box(0x7e9181,u+.024,U-.024,-1.563,-1.538,hem,hem+.022);
+  box(0xb6b7ac,U-.061,U-.055,-1.54,-1.533,1.55,2.53);
+ }
+ // Recessed bed between the existing kerb, brick wall and tree supports.
+ box(0x634b35,-6.48,-.38,-1.497,-.578,-.141,-.13);
+ for(let i=0;i<22;i++){
+  const x=-6.39+i*.276,z=-.75+.071*Math.sin(i*5);
+  for(let j=-1;j<=1;j++){
+   const h=.104+.094*Math.sin(i*11+j*9)**2;
+   box(j===0?0x485931:0x5f713e,x+j*.046-.013,x+j*.046+.013,z-.02,z+.02,-.134,h-.134).rotation.z=-j*.68;
+  }
+ }
  sign(1.49,3.074,.035,0,2.54,.347,'PDLAB* STUDIO',0x303740);
  sign(7.24,2.826,.034,0,1.54,.16,'피디랩스타스튜디오',0xf5f3ea);
  for(const x of [2.132,3.341,6.17,7.385]){
