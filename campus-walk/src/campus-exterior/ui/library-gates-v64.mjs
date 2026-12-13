@@ -24,15 +24,17 @@ function positionPosts(first,fourth){
   }
  }
  // Keep the counter and its metal feet clear of the outer channel.
- function desk(p){p.x-=1.56;p.z=-11.25+(p.z+11.25)*.56;}
+ function desk(p){p.x-=5.13;p.z=-11.25+(p.z+11.25)*.56;}
  adjust(first,['205_6','206_6','207_6'],p=>{
   if(p.x>41.3){
    const i=Math.round((p.z+14.52)/.84);
+   p.x-=5.04;
    p.z+=lobbyPosts[i]-(-14.52+.84*i);
   }else if(p.x>40)desk(p);
   else p.x+=p.x<34.43?-.265:.265;
  });
  adjust(first,['208_6','209_6','210_6','211_6','212_6','213_6','214_5','215_6','216_6','217_6'],p=>{
+  p.x-=5.04;
   p.z+=p.z< -13.26?-.075:.075;
  });
  adjust(first,['225_6','226_6'],desk);
@@ -55,10 +57,10 @@ function fitWalk(nav){
  const first=nav.floors.get('lib-1f'),fourth=nav.floors.get('lib-4f');
  const lowerSample=first.sample,upperSample=fourth.sample;
  first.sample=(x,z)=>{
-  if(x>38.45&&x<42.90&&z> -15.79&&z< -11.24){
-   if(x<39.92&&z> -12.2)return null;
-   if(x>40.24&&x<41.14&&occupied(lobbyPosts.slice(1,3),z,.242))return null;
-   if(x>41.15&&x<42.71&&occupied(lobbyPosts,z,.28))return null;
+  if(x>34.35&&x<37.86&&z> -15.79&&z< -11.24){
+   if(x>34.9&&x<36.34&&z> -12.21)return null;
+   if(x>35.2&&x<36.1&&occupied(lobbyPosts.slice(1,3),z,.242))return null;
+   if(x>36.11&&x<37.67&&occupied(lobbyPosts,z,.28))return null;
    return ground;
   }
   if(x>33.31&&x<35.32&&z>-.99&&z<.75){
@@ -129,7 +131,7 @@ export function createLibraryGates(model,nav,moved){
    lanes.push({frame,y,alongX,centre,middle,half,pivot,dir:1,t:0,open:false});
   }
  }
- row(first,lobbyPosts,true,41.93,.102);
+ row(first,lobbyPosts,true,36.89,.102);
  row(first,terracePosts,false,-.16,.102);
  row(fourth,lawnPosts,false,-23.523,.112);
  row(fourth,linkPosts,true,35.61,.129);

@@ -209,7 +209,7 @@ function stairLobby(floor,{box,sign}){
 // I181300 and I162159. The seasonal display stands between the LED and
 // the foot of the atrium stairs. Batch the irregular boughs with the lobby.
 function atrium({box,part,sign}){
- const x=44.79,z=-17.59,gold=0xe8be68,iron=0x24292b;
+ const x=39.75,z=-17.59,gold=0xe8be68,iron=0x24292b;
  const cone=(radius,height,segments,color,X,y,Z)=>{
   const g=new CircleGeometry(radius,segments),p=g.attributes.position;
   p.setZ(0,height);
@@ -247,17 +247,17 @@ function atrium({box,part,sign}){
   box(gold,a-.021,a+.021,b-w/2-.003,b+w/2+.003,.033,.038+h);
   box(gold,a-w/2-.003,a+w/2+.003,b-.019,b+.019,.033,.036+h);
  }
- part(new CircleGeometry(.136,18),iron,45.74,.04,-18.069).rotation.x=-east;
- box(0xbcb9ad,45.729,45.751,-18.08,-18.058,.04,1.161);
- box(paper,45.62,45.86,-18.078,-18.06,.84,1.196);
- for(let i=0;i<4;i++)box(0x52725b,45.661+i*.014,45.819-i*.014,-18.06,-18.056,.882+i*.037,.914+i*.037);
- for(const y of [1.077,1.104,1.147])box(ink,45.657,45.823,-18.06,-18.056,y,y+.009);
- box(0xc39547,46.081,49.576,-18.565,-18.475,.031,.037);
+ part(new CircleGeometry(.136,18),iron,40.7,.04,-18.069).rotation.x=-east;
+ box(0xbcb9ad,40.689,40.711,-18.08,-18.058,.04,1.161);
+ box(paper,40.58,40.82,-18.078,-18.06,.84,1.196);
+ for(let i=0;i<4;i++)box(0x52725b,40.621+i*.014,40.779-i*.014,-18.06,-18.056,.882+i*.037,.914+i*.037);
+ for(const y of [1.077,1.104,1.147])box(ink,40.617,40.783,-18.06,-18.056,y,y+.009);
+ box(0xc39547,41.041,44.536,-18.565,-18.475,.031,.037);
  for(let i=0;i<4;i++){
   const a=-18.486-i*1.487,h=.987+i*.776;
-  box(iron,46.066,46.092,a-.014,a+.014,h-1,h+.021);
+  box(iron,41.026,41.052,a-.014,a+.014,h-1,h+.021);
  }
- box(iron,46.063,46.095,-23.257,-18.179,2.137,2.178).rotation.x=.481;
+ box(iron,41.023,41.055,-23.257,-18.179,2.137,2.178).rotation.x=.481;
 }
 
 function gallery(model){
@@ -267,21 +267,32 @@ function gallery(model){
  windowGarden(floor,kit);
  galleryScreen(floor,kit);
  atrium(kit);
- // R01. Directional signs on the entrance transom and on the partition
- // facing the doors. The glazed return on the right leads to the hall.
- box(0x233645,39.17,41.17,-8.11,-8.064,2.392,2.855);
- sign(40.17,2.645,-8.059,0,1.52,.226,'1호관   정문',paper);
- box(ink,36.966,43.55,-10.831,-10.81,.04,.136);
- box(ink,36.966,36.987,-10.81,-8.17,.04,.136);
- for(let i=1;i<8;i++)box(0x797978,36.96+.81*i,36.968+.81*i,-10.83,-10.826,.14,3.01);
- for(const y of [.77,1.52,2.27])box(0x797978,36.966,43.54,-10.83,-10.826,y,y+.007);
- box(navy,39.08,41.26,-10.824,-10.77,1.197,1.86);
- sign(40.17,1.61,-10.766,0,1.85,.221,'1호관 로비  ·  도서관   →',paper);
- sign(40.17,1.374,-10.766,0,1.76,.095,'HALL 1    /    LIBRARY',0xc4d2e3);
- tileGrid(36.97,43.63,-10.823,-8.14,.041,.812,.67,0x797578,.006);
- for(const x of [38.49,40.17,41.87,43.14]){
-  box(ink,x-.083,x+.083,-9.611,-9.445,2.999,3.022);
-  box(0xfff6df,x-.065,x+.065,-9.593,-9.463,2.995,3.0);
+ // The staircase is visible straight through the pair from outside.
+ box(0x233645,41.79,43.79,-8.11,-8.064,2.392,2.855);
+ sign(42.79,2.645,-8.059,0,1.52,.226,'1호관   정문',paper);
+ // V14. The front of 103 continues along the right of the desk.
+ // The existing lounge tables start further east, beyond this window.
+ box(0x292a2b,48.51,53.6,-19.71,-19.65,2.76,3.55);
+ sign(50.2,3.042,-19.641,0,2.03,.2,'103    웰컴라운지',paper);
+ for(let i=0;i<4;i++){
+  const x=48.52+i*1.67;
+  box(ink,x,x+.047,-19.71,-19.646,.03,2.78);
+ }
+ box(ink,49.01,52.97,-22.46,-22.04,.03,.684);
+ box(0x302b26,49.06,52.93,-22.41,-22.09,.68,.704);
+ for(let i=0;i<28;i++){
+  const x=49.13+i*.135;
+  box(i%2?0x576f38:0x729049,x-.07,x+.08,-22.24,-22.19,.7,1.03+.16*Math.sin(i)).rotation.z=.55*Math.cos(i);
+ }
+ for(const x of [49.75,51.52]){
+  box(0xc49979,x-.72,x+.72,-21.32,-20.64,.74,.79);
+  for(const u of [x-.55,x+.55])box(ink,u-.026,u+.026,-21.28,-20.67,.03,.743);
+  for(const u of [x-.36,x+.36]){
+   box(0x464748,u-.203,u+.203,-20.712,-20.29,.434,.473);
+   box(0x424445,u-.216,u+.216,-20.32,-20.26,.461,.883).rotation.x=.12;
+   for(const d of [-.171,.171])for(const z of [-20.67,-20.33])
+    box(ink,u+d-.014,u+d+.014,z-.016,z+.016,.03,.439);
+  }
  }
  // The framed display and slanted directory sit on the left, clear of the door.
  box(0xb9ac9c,36.76,36.976,-8.13,-3.18,.054,3.49);
@@ -307,9 +318,9 @@ function gallery(model){
  lounge(kit);
  stairLobby(floor,kit);
  // Tile counts from V14, I162151 and I162159, measured against door spans.
- tileGrid(43.63,53.23,-18.47,-7.05,.032,.8,.8,0xc3bcb4,.005);
- tileGrid(49.83,53.23,-19.03,-18.47,.032,.8,.56,0xc3bcb4,.005);
- tileGrid(53.23,73.63,-19.7,-16.7,.032,.6,.6,0xc0bcb4);
+ tileGrid(38.59,48.19,-18.47,-8.14,.032,.8,.8,0xc3bcb4,.005);
+ tileGrid(44.79,48.19,-19.03,-18.47,.032,.8,.56,0xc3bcb4,.005);
+ tileGrid(48.19,73.63,-19.7,-16.7,.032,.6,.6,0xc0bcb4);
  tileGrid(53.23,63.83,-16.7,-12.04,.032,.6,.6,0xb8b7b1);
  tileGrid(54.28,55.73,-12.04,-10.39,.032,.6,.6,0xb8b7b1);
  tileGrid(53.63,65.33,-27.8,-19.7,.032,.6,.6,0xababaa);
@@ -318,13 +329,13 @@ function gallery(model){
  tileGrid(76.77,83.63,-29.55,-27.45,.032,.6,.6,0xbfbeb5);
  // I162159. Keep the displayed award but omit the personal names below it.
  for(const z of [-17.745,-16.74,-15.735]){
-  for(const y of [.89,1.456])box(0xa0dafa,43.69,43.701,z-.497,z+.497,y,y+.554);
+  for(const y of [.89,1.456])box(0xa0dafa,38.65,38.661,z-.497,z+.497,y,y+.554);
  }
- sign(43.705,1.793,-16.74,east,1.85,.18,'Congratulations!',0x34518a);
- sign(43.705,1.572,-16.74,east,2.82,.206,'2026 전국 대학생 UAM 올림피아드',navy);
- sign(43.705,1.32,-16.74,east,2.65,.313,'우수상 수상',0x20498d);
- sign(43.705,1.066,-16.74,east,1.79,.145,'동양미래대학교',paper,navy);
- sign(43.652,1.51,-14.79,east,.39,.175,'〈 디자인홍보실\n〈 도서관',paper);
+ sign(38.665,1.793,-16.74,east,1.85,.18,'Congratulations!',0x34518a);
+ sign(38.665,1.572,-16.74,east,2.82,.206,'2026 전국 대학생 UAM 올림피아드',navy);
+ sign(38.665,1.32,-16.74,east,2.65,.313,'우수상 수상',0x20498d);
+ sign(38.665,1.066,-16.74,east,1.79,.145,'동양미래대학교',paper,navy);
+ sign(38.612,1.51,-14.79,east,.39,.175,'〈 디자인홍보실\n〈 도서관',paper);
 
  // I181328 and V14 50 s. The application banner is vertical and stands
  // beside the counter. Replace the placard and two blank notice cases.

@@ -122,14 +122,14 @@ export function extendWorldWalk(exterior,data,opts={}){
  }
  for(const [id,level,key,name,x,z,yaw,pitch=0] of [
    ...(spec.washrooms||[]),
-   ['1h-1f',.03,'review-hq-atrium','1호관 1층 · 함께 확인한 홀',49.03,-12.55,Math.atan2(2.88,3.065),.40],
-   ['1h-1f',.03,'review-hq-doors','1호관 1층 · 도서관과 정문',49.25,-16.66,-2.33,-.07],
+   ['1h-1f',.03,'review-hq-atrium','1호관 1층 · 함께 확인한 홀',43.99,-12.55,Math.atan2(2.88,3.065),.40],
+   ['1h-1f',.03,'review-hq-doors','1호관 1층 · 도서관과 정문',44.21,-16.66,-2.33,-.07],
    ['1h-1f',.03,'review-hq-lounge','1호관 1층 · 검정 의자 라운지',61.83,-22.05,2.69194102,.06],
    ['1h-4f',13.5151,'review-hq-service','1호관 4층 · 학생서비스센터',54.5,-22.7,Math.PI],
    ['lib-4f',13.03754,'review-lib4-desk','도서관 4층 · 1호관 쪽 데스크',35.4,-14.4,0,-.36],
    ['lib-1f',.03,'review-lib-study','도서관 1층 · D-Study 입구',24.12,-14.46,-Math.PI/2,-.12],
    ['lib-1f',.03,'review-lib-pr','도서관 1층 · 학생홍보센터',34.21,-8.91,2.2,-.09],
-   ['lib-1f',.03,'review-lib-gate','도서관 1층 · 출입 게이트',39.56,-13.26,Math.PI/2,-.31],
+   ['lib-1f',.03,'review-lib-gate','도서관 1층 · 출입 게이트',34.52,-13.26,Math.PI/2,-.31],
    ['lib-1f',.03,'review-lib-wc','도서관 1층 · D-Study 화장실 입구',17.58,-14.38,-1.05,-.12],
    ['1h-4f',13.5151,'review-lib4-link','1호관 4층 · 도서관 연결문',39.10,-18.59,-Math.PI/2,-.06],
    ['3h-1f',13,'review-h3-west','3호관 1층 · 4호관 쪽 복도 끝',-37.55,-77.28,-Math.PI/2,-.05],

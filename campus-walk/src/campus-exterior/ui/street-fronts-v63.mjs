@@ -1,13 +1,14 @@
 import {BufferGeometry,CanvasTexture,CatmullRomCurve3,CylinderGeometry,DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial,SRGBColorSpace,Vector3} from 'three';
 import {details} from './detail-kit-v58.mjs';
 import {fitDomeApproach,walkableQuad} from './gocheok-approach.mjs';
+import {fitTrafficSignals} from './traffic-signals.mjs';
 import {h8StairLocal,h8StairWorld} from './hall8-exterior-stairs-v41.mjs';
 
 const steel=0x454d4e,alloy=0x929a98,paper=0xeeeae0,yellow=0xeab447,navy=0x213957;
 
 // The outer lane follows the measured campus kerb then transitions into
 // the bridge coordinate system at its outer through lane (v = -15.406).
-const outerLane=[
+export const outerLane=[
  [-31,-.646,166],[-28,-.622,151],[-24,-.573,134],[-20,-.525,117],
  [-15,-0.51,105],[-8,-0.48,89],[0,-0.48,76.54],[8,-0.492,67.35],
  [16,-0.487,57.54],[24,-0.368,47.98],[32,-0.113,38.58],[38,0.174,31.92],
@@ -25,18 +26,16 @@ for(let s=0;s<=180;s+=10)outerLane.push([
 const curve=new CatmullRomCurve3(outerLane.map(p=>new Vector3(...p)));
 const end=outerLane.findIndex(p=>p[0]>165),count=outerLane.length-1;
 export const slope=x=>Math.max(0,Math.min(1,(167.29683-x)/46))*Math.min(.015,Math.max(-.005,(x+4)*.00073));
-const offset=(p,a,v)=>new Vector3(p.x-Math.sin(a)*v,p.y-slope(p.x)*v,p.z+Math.cos(a)*v);
+export const offset=(p,a,v)=>new Vector3(p.x-Math.sin(a)*v,p.y-slope(p.x)*v,p.z+Math.cos(a)*v);
 function heading(i){
  if(i>=end*4)return -.29078;
  const d=curve.getTangent(Math.max(0,i)/(4*count));
  return Math.atan2(d.z,d.x);
 }
-function bearing(i,v){
+export function bearing(i,v){
  const a=heading(i);
  return a+(heading(i-8)-2*a+heading(i+8))*.25*Math.max(0,v/32.906);
 }
-// The westbound bus runs alongside the median, not in the kerb lane.
-export const busLane=outerLane.map((p,i)=>offset(new Vector3(...p),bearing(i*4,13.152),13.152).toArray());
 
 // R36, looking north from the dome. The baked export included two
 // parked coaches through the middle barrier, and broken zebra stripes.
@@ -107,32 +106,6 @@ function streetHardware(model,rows,positions){
   rail(q,new Vector3(x+1.36,y+8.57,z+3.08),-.105,.028,.383,paper);
  }
  finish();
-
- // Pedestrian signal and two overhead heads, clear of the bus roof.
- const k=details(model,null,[50.46,.636,14.69,-33]);
- const post=0x4c5554,ink=0x242729;
- k.part(new CylinderGeometry(.096,.155,6.9,14),post,0,3.33,0);
- k.part(new CylinderGeometry(.205,.224,.58,14),ink,0,.204,0);
- k.box(post,-.075,.075,-.24,12.5,6.06,6.21);
- k.box(post,-.037,.037,0,5.1,6.37,6.44).rotation.x=.1;
- for(const v of [3.49,10.87]){
-  k.box(ink,-.111,.112,v-.727,v+.727,5.31,5.87);
-  k.box(steel,-.055,.055,v-.35,v+.35,5.85,6.14);
-  for(let i=0;i<4;i++){
-   const z=v+(i-1.5)*.341;
-   k.part(new CylinderGeometry(.135,.135,.054,12),i===3?0x5dd3a0:0x393637,.131,5.595,z).rotation.z=Math.PI/2;
-   k.box(ink,.113,.32,z-.155,z+.155,5.733,5.769);
-  }
- }
- k.box(ink,-.189,.189,.16,.39,1.78,2.62);
- k.box(post,-.05,.05,.065,.18,1.92,2.51);
- k.sign(0,2.409,.395,0,.305,.318,'●',0xff5648);
- k.sign(0,2.007,.395,0,.284,.287,'●',0x414544);
- k.box(ink,-.196,.196,.39,.585,2.604,2.644);
- k.box(ink,-.196,.196,.39,.585,2.203,2.24);
- k.box(0x31638b,-.075,.075,5.42,9,5.11,5.96);
- k.sign(.082,5.546,7.21,Math.PI/2,3.41,.716,'경인로   Gyeongin-ro',paper);
- k.finish();
 }
 
 // Paint in lane metres on the asphalt itself. The same continuous grid
@@ -234,6 +207,7 @@ function gyeonginRoad(model,tools){
  const road=new Mesh(mesh,new MeshStandardMaterial({map:roadPaint(length,cross,stop),roughness:.89}));
  road.name='Gyeongin-ro';group.add(road);
  streetHardware(model,rows,pos);
+ fitTrafficSignals(model,tools);
  busStop(model,tools,rows);
  fitDomeApproach(model,rows,tools);
 }

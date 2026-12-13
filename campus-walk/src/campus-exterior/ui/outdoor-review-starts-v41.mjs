@@ -2,6 +2,7 @@
 // All origins are player feet on exported existing ground, never the orbit camera height.
 // Heading at the rear of H5 is toward the documented bend, not an invented door/entry.
 const starts = [
+ ['gocheok-traffic','1호관 앞 · 경인로 횡단보도',[57.1,.838,11],-2.887,.125,'base'],
  ['gocheok-bus','1호관 앞 · 고척돔 방면 버스 정류장',[79.76,.994,15.03],1.38,-.04,'base'],
  ['field-ball','운동장 · 축구공과 골대',[-95.998,12.408,-65.202],1.80118,-.32,'base'],
  ['plaza-water','한볕뜰 · 물길과 흰 의자',[-13.72,12.95,-31.72],3.107,-.255,'base'],

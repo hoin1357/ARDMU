@@ -528,14 +528,14 @@ function hall3Corridor(model,box,sign){
   box(ivory,u-.113,u+.113,-76.202,-76.139,13.263,13.387);
   sign(u,13.329,-76.207,Math.PI,.169,.089,'◀',0x297756);
  }
- box(charcoal,-41.429,-40.316,-82.603,-80.974,13.005,13.013);
+ box(charcoal,-41.429,-40.316,-78.083,-76.454,13.005,13.013);
 }
 
 // P05. Recessed pinboards face the passage, not the terracotta wall.
 function passage(model,print){
  const {box,sign,finish,group}=details(model,null);
  print(group,-41.994,13.846,-86.004,west,.339,.493);
- for(const [z,Z] of [[-86.56,-83.81],[-76.69,-74.667]]){
+ for(const [z,Z] of [[-86.56,-83.81],[-75.49,-73.467]]){
   box(0x453f3d,-41.98,-41.946,z,Z,13.187,14.241);
   sign(-41.99,14.307,Z-.31,west,.48,.074,'INFORMATION',ivory);
   for(const [u,w,y,h,c] of [[z+.254,.163,13.91,.267,ivory],[z+.556,.328,13.869,.45,0x1c2646],[Z-.162,.202,13.914,.35,ivory]]){

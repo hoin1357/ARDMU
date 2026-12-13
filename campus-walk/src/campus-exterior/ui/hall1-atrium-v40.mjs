@@ -23,7 +23,7 @@ export function isHall1AtriumView(walk,zone,eye){
  // The lobby ceiling is higher than the adjoining lounge ceiling.
  if(zone!=='floor:1h-1f'||eye.y<1.3||eye.y>(eye.x<=53.33&&eye.z>=-19.18?5.42:3.55))return null;
  if(eye.x>=59.9&&eye.x<=67.8&&eye.z>=-26.3&&eye.z<=-19.14)return 'lounge';
- return eye.x>=45.4&&eye.x<=62.55&&eye.z>=-19.14&&eye.z<=-7.27?'atrium':null;
+ return eye.x>=38.59&&eye.x<=62.55&&eye.z>=-19.14&&eye.z<=-7.27?'atrium':null;
 }
 export function applyHall1AtriumRestore(model){
  const exterior=model.getObjectByName('DMU_EXTERIOR'),mesh=exterior?.getObjectByName(sheet);

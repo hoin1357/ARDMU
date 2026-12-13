@@ -195,7 +195,7 @@ export function finishRoomLights(model){
    for(const x of [56.62,58.26])light(x,2.58,-12.08,new Color(0xffe1a9),.9,.54,2.15);
    light(62.5,2.6,-15.54,new Color(0xffce35),.78,1,3.4);
    light(55.75,.78,-15.69,new Color(0x456bff),.79,.95,1.35,.42);
-   for(const z of [-17.75,-16.74,-15.73])light(43.75,1.92,z,new Color(0x4387ff),.82,1.12,2.5,.88);
+   for(const z of [-17.75,-16.74,-15.73])light(38.71,1.92,z,new Color(0x4387ff),.82,1.12,2.5,.88);
   }
   if(id==='lib-1f')for(const x of [32,33.5,35])light(x,1.95,-19.3,new Color(0x3a68ff),.86,1.65,2.9,1);
   if(id==='inside8f1')for(let i=-2;i<=2;i++)light(-103.23+i*1.1,2.9,-47.95+i*.25,new Color(0x9e8dff),.76,1.42,5.6,.66);

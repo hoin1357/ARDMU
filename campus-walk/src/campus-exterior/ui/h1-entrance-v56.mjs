@@ -1,10 +1,10 @@
-import {Matrix4,MeshStandardMaterial} from 'three';
+import {Matrix4,MeshStandardMaterial,Vector3} from 'three';
 import {grid} from './survey-fit-v49.mjs';
 import {makePortal} from './walk-world.js';
 
-// R01. The entry is centred in the recessed glass bay. The rear wall
-// separates the vestibule from the readers. Turn right for the atrium.
-const centre=40.17,front=-8.14,back=-10.83;
+// Align the original stair, information desk and lobby as one bay with
+// the front doors. The library joins on the left, behind the solid pier.
+const shift=5.04,centre=47.83-shift,front=-8.14;
 function apronHeight(z){
  return .03+Math.max(0,z-front)*.029;
 }
@@ -12,7 +12,7 @@ export function h1Approach(s,x,z){
  if(s.y<-.39||s.y>.84||z< -11||z> -3.21)return;
  if(x>=44.1&&x<=52.55)return null;
  if(x>=36.78&&x<=44.1&&z<front)return null;
- if(x>=36.99&&x<=43.23&&z<=-6.76)return apronHeight(z);
+ if(x>=36.99&&x<=44.08&&z<=-6.76)return apronHeight(z);
 }
 
 export function fitH1EntranceWalk(data){
@@ -22,7 +22,7 @@ export function fitH1EntranceWalk(data){
  const d=data.doors.find(d=>d.id==='hq1-link-1');
  d.floor='1h-1f';d.label='1호관 1층 정문';
  d.outside=[centre,apronHeight(front+.84),front+.84];d.inside=[centre,.03,front-.83];
- d.typedEvidence='R01 recessed entrance into Hall 1. Library access is inside the atrium.';
+ d.typedEvidence='Recessed entrance directly opposite the main staircase. Library access on the left.';
  for(const [j,leaf] of d.leaves.entries()){
   leaf.hinge=[centre+(j ? .97:-.97),.03,front];leaf.end=[centre,.03,front];
   leaf.angle=(j?-1:1)*Math.PI/2;
@@ -30,28 +30,47 @@ export function fitH1EntranceWalk(data){
  const p=nav.portals.find(p=>p.id===d.id);
  Object.assign(p,makePortal(d),{standOutside:d.outside,standInside:d.inside});
 
- // The surveyed Hall 1 grid stops at the side wall. Extend only its
- // west margin with blocked cells, then open the L-shaped lobby below.
- const [firstX,,w,rows,pitch]=h.gr,extra=Math.ceil((firstX-36.85)/pitch);
+ // Move the atrium portion of each row west by 21 cells, retaining
+ // the exact staircase elevations. The eastern lift and lounge stay put.
+ const [firstX,,w,rows,pitch]=h.gr,extra=Math.round(shift/pitch);
  const raw=atob(h.grid),margin='\xff\xff'.repeat(extra);
- h.grid=btoa(Array.from({length:rows},(_,j)=>margin+raw.slice(2*w*j,2*w*(j+1))).join(''));
+ const seam=2*Math.round((53.39-firstX)/pitch);
+ h.grid=btoa(Array.from({length:rows},(_,j)=>{
+  const row=raw.slice(2*w*j,2*w*(j+1));
+  return row.slice(0,seam)+margin+row.slice(seam);
+ }).join(''));
  h.gr[0]-=extra*pitch;h.gr[2]+=extra;
- l.walkBlocks=l.walkBlocks.filter(b=>!b.id.startsWith('h1-main-'));
- l.walkBlocks.push({id:'library-wall',bounds:[36.7,-11.07,43.64,-10.86],radius:.23,low:-.1,high:.42});
+ l.walkBlocks=l.walkBlocks.filter(b=>!b.id.startsWith('h1-main-')&&!b.id.startsWith('h1-desk-'));
+ l.walkBlocks.push({id:'library-wall',bounds:[36.7,-11.07,38.59,-10.86],radius:.23,low:-.1,high:.42});
  const link=nav.portals.find(p=>p.id==='hq-library-ground-link');
- Object.assign(link,{z:-13.26,half:.84,outside:[44.23,.03,-13.26],inside:[43.03,.03,-13.26]});
+ Object.assign(link,{x:38.59,z:-13.26,half:.84,outside:[39.19,.03,-13.26],inside:[37.99,.03,-13.26]});
+ for(const leaf of data.doors.find(d=>d.id==='lib1-hall').leaves){
+  leaf.hinge[0]-=shift;leaf.end[0]-=shift;
+ }
  const origin=[0,.03,0];
  grid(data,'1h-1f',origin,[
-  [37.18,43.24,back+.28,front-.26,true],[43.15,44.94,-10.48,-8.54,true],
-  [43.63,44.92,-14.08,-12.44,true],
-  [43.3,43.94,-16.23,-14.10],[43.3,43.94,-12.42,-10.85]
+  [38.32,48.35,-8.39,-6.8],[42.09,43.49,-8.97,-8.15,true],
+  [38.59,39.88,-14.08,-12.44,true],
+  [38.26,38.90,-16.23,-14.10],[38.26,38.90,-12.42,-10.85],
+  [47.8,53.95,-18.54,-15.82,true]
  ]);
- // Preserve the existing internal library doors and the three reader lanes.
  grid(data,'lib-1f',origin,[
-  [36.86,43.62,-15.84,-11.29,true],[43.31,43.8,-16.2,-14.10],[43.31,43.8,-12.42,-10.7],
-  [36.62,43.56,-11.23,-7],[40.21,41.15,-14.13,-13.61],[40.21,41.15,-12.91,-12.39],
-  ...[-14.52,-13.68,-12.84,-12].map(z=>[41.1,42.76,z-.29,z+.29])
+  [38.3,44,-25.85,-9.5],[34.03,34.44,-13.65,-10.97,true],[34.1,38.29,-15.85,-11.29,true],
+  [38.28,38.66,-14.08,-12.44,true],[36.62,38.56,-11.25,-9.49]
  ]);
+}
+
+// Move only the west bay of each material batch. Work in world space
+// because the merged lettering and the survey meshes use different origins.
+function moveBay(o,inside,clearance=0){
+ const g=o.geometry,a=g.attributes.position,p=new Vector3(),inv=o.matrixWorld.clone().invert();
+ let changed=false;
+ for(let i=0;i<a.count;i++){
+  p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);
+  if(!inside(p))continue;
+  p.x+=clearance-shift;p.applyMatrix4(inv);a.setXYZ(i,p.x,p.y,p.z);changed=true;
+ }
+ if(changed){a.needsUpdate=true;g.computeBoundingBox();g.computeBoundingSphere();}
 }
 
 export function fitH1Entrance(model,{box,cut,block,surface}){
@@ -60,21 +79,50 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
  const metal=0x485454,glass=new MeshStandardMaterial({color:0x89a4ad,transparent:true,opacity:.27,depthWrite:false,roughness:.32});
  const wall=hall.getObjectByName('geometry_18').material;
  const atrium=model.getObjectByName('1호관 홀 임시 외피 · 외부 보기 유지');
- if(atrium)cut(atrium,[44.7,.01,-19.21,53.32,3.56,-19.15]);
- // Keep the fixed window bank on the street wing. Only the return,
- // hidden behind the right sidelight, opens to the existing lobby.
- const sideOpening=[43.42,.012,-10.79,44.79,3.02,-8.26];
- for(const id of [14,18,19,21])cut(hall.getObjectByName('geometry_'+id),sideOpening);
- for(const id of ['96_6','98_7','99_6'])cut(lib.getObjectByName('geometry_'+id),sideOpening,[36.91,.01,-9.65,37.75,3.02,-9.54]);
+ if(atrium)cut(atrium,[38.53,.01,-19.21,53.32,4.96,-19.15]);
+ // The entrance occupies the recessed bay. Leave the bank of fixed
+ // street windows on the right, including the former second door.
+ for(const id of [14,18,19,20])cut(hall.getObjectByName('geometry_'+id),[43.36,.01,-7.25,53.33,3.54,-6.9]);
+ hall.traverse(o=>{
+  if(!o.isMesh)return;
+  // The notice case on the east face has to clear the wall finish.
+  const board=o.material.name.startsWith('photo-d');
+  moveBay(o,p=>p.x<=(o.name==='geometry_21'?53.6:53.391),board ? .035:0);
+ });
+ const opening=[38.6,.008,-11.12,45.8,5.4,-6.93];
  for(const mesh of model.getObjectByName('DMU_EXTERIOR').children)
-  if(mesh.userData.dmuViewVisibility&&mesh.name.includes('192_192_192'))cut(mesh,sideOpening);
- for(const id of ['192_168_156','132_120_108','108_132_144','84_84_96','168_180_180','204_168_156','72_84_84','192_156_144','192_192_192'])
-  cut(outside(id),[43.54,.012,-11.09,44.78,5.5,-7.06]);
+  if(mesh.userData.dmuViewVisibility&&mesh.name.includes('192_192_192'))cut(mesh,opening,[38.54,.01,-19.17,48.39,5.41,-10.92]);
+ for(const id of ['192_168_156','132_120_108','108_132_144','84_84_96','168_180_180','204_168_156','72_84_84','192_156_144','192_192_192','84_108_108','168_168_156'])
+  cut(outside(id),opening,[36.79,.012,-11.35,43.52,3.06,-10.77]);
+ // The old planter cap and the foot of the outer shell crossed the new floor.
+ cut(outside('168_168_156'),[38.55,.015,-19.15,48.4,3.55,-11.09]);
+ cut(outside('192_192_192'),[44.65,-.01,-19.17,44.73,5.4,-8.14]);
+
+ // Shorten the library end wall without moving the terrace or reading rooms.
+ for(const id of ['85_6','86_1','90_7','92_7','94_7','95_7','96_6','98_7','103_7','138_6','139_6','140_6','177','195']){
+  const o=lib.getObjectByName((['86_1','177','195'].includes(id)?'overhead_':'geometry_')+id);
+  cut(o,[38.54,-.1,-26.2,44,5,-9.48]);
+ }
+ for(const id of ['99_6','163_5','164_5','165_5'])moveBay(lib.getObjectByName('geometry_'+id),()=>true);
+ for(const i of [0,1])lib.getObjectByName('Door_ground_library_'+i).traverse(o=>{if(o.isMesh)moveBay(o,()=>true);});
+ box('H1 library partition',wall,36.81,38.59,.014,3.1,-11.066,-10.83);
+ box('H1 side wall',wall,38.45,38.59,.018,5.4,-11.05,front);
+ box('H1 library return',wall,38.49,38.58,.02,4.23,-25.85,-16.25);
+ box('H1 west lintel',wall,38.45,38.61,3.04,5.43,-19.19,front);
+ box('H1 gallery lip',hall.getObjectByName('geometry_21').material,38.61,38.64,3.024,3.514,-19.06,-14.36);
  box('H1 upper reveal',wall,43.6,53.32,3.54,5.43,-7.23,-7.14);
- box('H1 return',wall,43.49,43.55,.02,5.43,-8.26,-7.01);
- box('H1 return',wall,43.49,43.55,3.02,5.43,-11.02,-8.26);
- box('H1 soffit',wall,43.49,45.84,3.54,3.63,-11.05,-7.14);
- box('H1 ground lintel',wall,43.62,43.76,3.52,5.43,-15.65,-10.94);
+ box('H1 front wall',wall,36.81,39.82,.02,3.54,front-.12,front);
+ box('H1 east reveal',wall,45.76,45.84,.02,3.54,front-.05,-6.99);
+ box('H1 lintel',wall,36.81,45.84,3.02,5.42,front-.12,front);
+ box('H1 soffit',wall,43.49,45.84,3.54,3.63,front,-7.14);
+ box('H1 hallway floor',hall.getObjectByName('geometry_10').material,48.27,53.44,-.07,.029,-19.14,-7.06);
+ box('H1 hallway ceiling',wall,48.3,53.44,3.53,3.63,-19.17,-7.06);
+ box('H1 lounge end',wall,48.39,53.63,.026,3.55,-23.56,-23.48);
+ box('H1 lounge floor',hall.getObjectByName('geometry_13').material,48.38,53.63,-.07,.029,-23.53,-19.14);
+ box('H1 lounge ceiling',wall,48.38,53.63,3.54,3.61,-23.53,-19.14);
+ box('H1 lounge panel',glass,48.54,53.57,.03,2.86,-19.70,-19.67);
+ box('H1 lounge side',wall,48.38,48.53,.03,3.55,-23.54,-18.94);
+ box('H1 lounge divider',wall,53.54,53.63,.03,3.55,-23.54,-19.69);
  const pane=glass.clone();pane.opacity=.17;
  for(const id of ['0_10','3_10'])model.getObjectByName('geometry_'+id).material=pane;
  for(const side of ['W','E']){
@@ -85,37 +133,30 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
   door.matrix.copy(door.parent.matrixWorld).invert().multiply(move).multiply(door.matrixWorld);
   door.matrixAutoUpdate=false;door.matrixWorldNeedsUpdate=true;
  }
- // Cap both faces of the old glass wall, including the fixed door hardware.
- for(const id of ['84_84_96','168_180_180','84_108_108','168_168_156','72_84_84'])
-  cut(outside(id),[36.79,.012,-11.35,43.52,3.06,-10.77]);
- const stone=hall.getObjectByName('geometry_21').material;
- box('H1 library partition',stone,36.81,43.66,.014,3.1,-11.066,back);
- box('H1 west return',stone,36.79,36.969,.015,3.55,back,front);
- box('H1 inner ceiling',wall,36.83,43.6,3.02,3.51,back,front);
+
  cut(outside('192_156_144'),[36.84,-.02,-11.04,43.6,.21,-6.78]);
- box('H1 vestibule floor',0xb3ada3,36.89,43.63,-.07,.039,back,front);
- for(const [x,X] of [[36.89,centre-.97],[centre+.97,43.53]]){
+ for(const [x,X] of [[39.82,centre-.97],[centre+.97,45.76]]){
   box('H1 fixed sidelight',glass,x,X,.06,2.27,front-.017,front+.017);
   box('H1 sill',metal,x,X,.03,.085,front-.054,front+.054);
   for(const u of [x,(x+X)/2,X])box('H1 mullion',metal,u-.031,u+.031,.04,3.03,front-.068,front+.068);
  }
- box('H1 transom',glass,36.89,43.53,2.28,3.02,front-.015,front+.015);
- for(const h of [2.24,2.93])box('H1 header',metal,36.89,43.53,h,h+.084,front-.074,front+.074);
+ box('H1 transom',glass,39.82,45.76,2.28,3.02,front-.015,front+.015);
+ for(const h of [2.24,2.93])box('H1 header',metal,39.82,45.76,h,h+.084,front-.074,front+.074);
  box('H1 threshold',metal,centre-.97,centre+.97,.012,.037,front-.095,front+.095);
- for(const x of [36.95,38.03,39.1,40.17,41.24,42.31,43.46])
+ for(const x of [36.95,38.03,39.1,40.17,41.24,42.31,43.46,44.6,45.76])
   box('H1 canopy rib',metal,x-.038,x+.038,3.267,3.365,front-.08,front+2.13);
- box('H1 canopy glass',glass,36.87,43.54,3.365,3.399,front-.08,front+2.13);
+ box('H1 canopy glass',glass,36.87,45.79,3.365,3.399,front-.08,front+2.13);
  for(const z of [front,front+.70,front+1.4,front+2.13])
-  box('H1 canopy edge',metal,36.85,43.56,3.26,3.38,z-.032,z+.032);
+  box('H1 canopy edge',metal,36.85,45.81,3.26,3.38,z-.032,z+.032);
+
  // Continue the graded paving and the tactile strip to the centre pair.
- const landing=box('H1 paving',0xc4aba0,36.87,43.53,-.21,.03,front,-6.78);
+ const landing=box('H1 paving',0xc4aba0,36.87,45.75,-.21,.03,front,-6.78);
  const pos=landing.geometry.attributes.position;
  for(let i=0;i<pos.count;i++)pos.setY(i,pos.getY(i)+apronHeight(landing.position.z+pos.getZ(i))-.03);
  landing.geometry.computeVertexNormals();
- surface(36.99,43.23,front,-6.76,-.39,.84,(x,z)=>apronHeight(z));
- block(36.83,43.53,back,front,-.32,3.03);
+ surface(36.99,44.08,front,-6.76,-.39,.84,(x,z)=>apronHeight(z));
+ block(36.83,45.8,-11.05,front,-.32,3.03);
  block(37.15,38.04,-7.62,-7.02,-.05,1.3);
- block(43.5,43.65,front,-7.01,-.32,3.3);
  block(44.12,52.55,-7.08,-3.21,-.36,1.24);
  // Return the hedge to the stone pier, closing the exposed soil edge.
  box('H1 planting edge',0x9e8b7c,44.115,44.58,-.05,.803,-7.04,-3.2);
@@ -130,14 +171,14 @@ export function fitH1Entrance(model,{box,cut,block,surface}){
   for(let i=0;i<p.count;i++)p.setY(i,p.getY(i)+(Y-y)*(.5+p.getZ(i)/(Z-z)));
   strip.geometry.computeVertexNormals();
  }
- tactile(39.32,41.02,-7.89,-7.58,.047,.057);
- tactile(40.04,40.30,-7.58,-6.79,.057,.085);
- tactile(40.04,40.30,-6.79,-3.51,.118,.225);
- tactile(40.04,42.37,-3.51,-3.25,.225,.235);
+ tactile(41.94,43.64,-7.89,-7.58,.047,.057);
+ tactile(42.66,42.92,-7.58,-6.79,.057,.085);
+ tactile(42.66,42.92,-6.79,-3.51,.118,.225);
+ tactile(42.024,42.92,-3.51,-3.25,.225,.235);
  for(let i=0;i<4;i++){
   const d=.032+.058*i;
-  tactile(40.04+d,40.064+d,-7.58,-6.79,.057,.085,true);
-  tactile(40.04+d,40.064+d,-6.79,-3.51,.118,.225,true);
-  tactile(40.3,42.11,-3.51+d,-3.486+d,.225+d*.038,.226+d*.038,true);
+  tactile(42.66+d,42.684+d,-7.58,-6.79,.057,.085,true);
+  tactile(42.66+d,42.684+d,-6.79,-3.51,.118,.225,true);
+  tactile(42.28,42.66,-3.51+d,-3.486+d,.225+d*.038,.226+d*.038,true);
  }
 }

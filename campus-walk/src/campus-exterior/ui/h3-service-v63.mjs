@@ -16,7 +16,7 @@ export function fitServiceLane(model,{box,block,surface,group}){
  // V31 01:35–01:43, from the west landing towards Hall 5. The yellow
  // chain sags between the existing four bollards, behind the walking line.
  const posts=[-87.598,-83.5,-79.3,-75];
- const yellow=box('H3 west tread',0xe5be3c,-42.28,-42.195,12.93,12.937,-82.688,-80.919).material;
+ const yellow=box('H3 west tread',0xe5be3c,-42.28,-42.195,12.93,12.937,-78.168,-76.399).material;
  for(const [i,z] of posts.entries()){
   for(const y of [13.01,13.182,13.334])
    round(new CylinderGeometry(.053,.053,.055,12),yellow,-45.816,y,z);

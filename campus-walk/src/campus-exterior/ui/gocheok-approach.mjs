@@ -40,7 +40,7 @@ function streetWalk({group,surface},rows,axes){
 export function fitDomeApproach(model,rows,tools){
  const {box,part,sign,finish,group}=details(model);
  group.name='고척돔 방면 · 보도와 가로등';
- const steel=0x5b6262,cap=0xacaeaa,pole=0x484a49,black=0x222827;
+ const steel=0x5b6262,cap=0xacaeaa,pole=0x484a49;
  const kerb=i=>rows[i].kerb;
  const axes=rows.map(({kerb:k},i)=>{
   const t=kerb(Math.min(i+1,rows.length-1)).clone().sub(kerb(Math.max(0,i-1)));
@@ -104,20 +104,6 @@ export function fitDomeApproach(model,rows,tools){
    const lamp=at(d,H);
    box(pole,lamp.x-.563,lamp.x+.563,lamp.z-.194,lamp.z+.194,lamp.y-.076,lamp.y+.073).rotation.y=-yaw;
    box(0xeee8d4,lamp.x-.483,lamp.x+.483,lamp.z-.163,lamp.z+.163,lamp.y-.092,lamp.y-.075).rotation.y=-yaw;
-  }
- }
- // The dome-side pedestrian signals face the school.
- for(const i of [49,55]){
-  const at=axes[i],foot=at(.69),top=at(.69,3.84);
-  block(foot,.12);
-  rod(foot,top,.062,steel,.09);rod(foot,at(.69,.51),.14,pole);
-  const face=at(.44,2.91),angle=Math.atan2(face.x-top.x,face.z-top.z);
-  box(black,face.x-.235,face.x+.235,face.z-.125,face.z+.125,face.y-.53,face.y+.53).rotation.y=angle;
-  const direction=new Vector3(Math.sin(angle),0,Math.cos(angle));
-  for(const [offset,color] of [[.244,0xe94131],[-.244,0x244239]]){
-   const p=face.clone().addScaledVector(up,offset);
-   rod(p,p.clone().addScaledVector(direction,.167),.181,pole);
-   rod(p.clone().addScaledVector(direction,.168),p.clone().addScaledVector(direction,.174),.14,color);
   }
  }
  const post=axes[58](1.31),yaw=Math.atan2(kerb(58).x-post.x,kerb(58).z-post.z);

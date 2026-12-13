@@ -11,8 +11,8 @@ const bays=[[-21.53,-20.16],[-27.175,-25.42]];
 export function fitH1Lobby(model,{box,cut,group}){
  const hall=model.getObjectByName('DMU_FLOOR_1h-1f');
  const part=id=>hall.getObjectByName('geometry_'+id);
- cut(part(16),[53.22,0,-16.72,53.42,3.5,corner]);
- box('H1 hall return',part(16).material,53.27,53.39,.03,3.50,corner-.015,corner);
+ cut(part(16),[48.18,0,-16.72,48.38,3.5,corner]);
+ box('H1 hall return',part(16).material,48.23,48.35,.03,3.50,corner-.015,corner);
 
  // Remove the old flat timber door pair, jambs and projecting wall pier.
  const wall=part(18).material,skirt=part(19).material;
@@ -86,14 +86,14 @@ export function fitH1LobbyWalk(data){
  (data.worldNav.floors['1h-1f'].walkBlocks??=[]).push({
   id:'h1-east-stair-leaf',bounds:[82.235,-29.49,83.103,-28.64],radius:.2,low:0,high:.38
  },{
-  id:'h1-atrium-tree',bounds:[44.521,-17.87,45.059,-17.31],radius:.45,low:0,high:.5
+  id:'h1-atrium-tree',bounds:[39.481,-17.87,40.019,-17.31],radius:.45,low:0,high:.5
  },{
-  id:'h1-atrium-sign',bounds:[45.651,-18.154,45.833,-17.981],radius:.21,low:0,high:.5
+  id:'h1-atrium-sign',bounds:[40.611,-18.154,40.793,-17.981],radius:.21,low:0,high:.5
  });
  // Keep clearance at the new edges, including the bins in the second bay.
  grid(data,'1h-1f',[0,.03,0],[
   [79.997,83.58,-37.1,-29.64],[81.43,81.998,-30.02,-29.03,true],
-  [52.92,53.73,-17.08,corner-.26,true],[75.9,face-.27,-22.75,-21.3,true],
+  [47.88,53.73,-17.08,corner-.26,true],[75.9,face-.27,-22.75,-21.3,true],
   ...bays.map(([lo,hi],k)=>[76.06,back-.34,lo+(k ? .67 : .34),hi-.34,true])
  ]);
  // V01 24–28 s. Open only the landing, not the lower stairwell or the

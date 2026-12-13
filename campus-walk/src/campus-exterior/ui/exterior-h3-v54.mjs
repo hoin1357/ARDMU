@@ -1,3 +1,4 @@
+import {Vector3} from 'three';
 import {diffuse} from './plaza-paving-photo-v42.mjs';
 import {details} from './detail-kit-v58.mjs';
 import {glaze} from './glass-v59.mjs';
@@ -47,13 +48,31 @@ export function fitHall3(model,{box,cut,block,surface}){
  const metal=outside('156_156_144').material,clay=outside('204_156_108');
  const frame=0x717875,pane=0x3c5156;
 
- // P02 / 161738. Each glazing strip ended in a separate floating roof.
- // Keep all three decks, extend the mullions to the next slab on both sides.
+ // P03 / V31. The west door is under the bridge. Move its three decks
+ // and the two downpipes to the corridor axis, leaving Hall 4 intact.
+ const shift=4.52;
+ function slide(id,x,X,y,Y,z,Z,dz){
+  const mesh=outside(id),g=mesh.geometry,p=g.attributes.position;
+  const point=new Vector3(),inv=mesh.matrixWorld.clone().invert();
+  for(let i=0;i<p.count;i++){
+   point.fromBufferAttribute(p,i).applyMatrix4(mesh.matrixWorld);
+   if(point.x<x||point.x>X||point.y<y||point.y>Y||point.z<z||point.z>Z)continue;
+   if(id==='108_132_144'&&point.z>-83&&point.z<-80.6)continue; // Hall 4 classroom windows.
+   point.z+=dz;point.applyMatrix4(inv);
+   p.setXYZ(i,point.x,point.y,point.z);
+  }
+  p.needsUpdate=true;
+  g.computeBoundingBox();g.computeBoundingSphere();
+ }
  const caps=[18.61,22.658,26.706];
  cut(stone,...caps.map(y=>[-46.65,y-.01,-83.23,-41.35,y+.2,-80.37]));
+ for(const id of ['204_204_192','204_204_204','144_144_144','108_132_144','156_156_144'])
+  slide(id,-46.65,id==='144_144_144'?-41.98:-41.35,16.07,26.78,-83.22,-80.37,shift);
+ slide('180_180_180',-41.85,-41.66,12.8,20,-83.09,-80.41,shift);
+ for(const id of ['24_72_156','144_144_132'])slide(id,-42.04,-41.74,12.65,14.4,-76.76,-74.43,1.2);
  for(const y of caps){
   const top=y+1.52;
-  for(const z of [-83.132,-80.472]){
+  for(const z of [-83.132+shift,-80.472+shift]){
    box('H3 bridge upper panes',glass,-46.62,-41.376,y,top,z-.01,z+.01);
    for(let i=0;i<=8;i++){
     const x=-46.60+i*.65;
@@ -61,34 +80,34 @@ export function fitHall3(model,{box,cut,block,surface}){
    }
   }
  }
- box('H3 bridge roof',stone.material,-46.638,-41.366,28.226,28.41,-83.214,-80.382);
+ box('H3 bridge roof',stone.material,-46.638,-41.366,28.226,28.41,-83.214+shift,-80.382+shift);
 
- // P03 / P05. Expose the native terracotta panels and return the west
- // entrance to the middle of the bridge, between the existing downpipes.
- for(const id of ['33_1','34_2','31_2']){
-  cut(hall.getObjectByName('geometry_'+id),
-      [-41.69,12.98,-88.8,-41.613,16.19,-67.78],
-      [-41.69,12.98,-82.78,-41.49,15.48,-80.82]);
- }
+ // Continue the terracotta over the redundant opening and up to the
+ // new left jamb, carrying the original panel joints across both.
+ for(const id of ['33_1','34_2','31_2'])
+  cut(hall.getObjectByName('geometry_'+id),[-41.69,12.98,-88.8,-41.613,16.19,-67.78]);
  const backing=outside('144_144_144');
- cut(backing,[-41.7,12.75,-82.78,-41.49,15.48,-80.82]);
- cut(clay,[-41.7,12.75,-82.78,-41.49,15.48,-80.82]);
- box('H3 west infill',backing.material,-41.612,-41.59,12.76,14.76,-78.59,-76.748);
- for(let i=0;i<4;i++){
-  const y=12.78+i*.534,Y=Math.min(y+.52,14.756);
-  for(const [z,Z] of [[-78.588,-78.036],[-78.02,-76.748]])
-   box('H3 west panel',clay.material,-41.623,-41.613,y,Y,z,Z);
+ for(const mesh of [backing,clay])cut(mesh,[-41.8,12.91,-78.21,-41.49,15.45,-76.35]);
+ for(const mesh of [stone,outside('168_180_180'),outside('84_96_96')])
+  cut(mesh,[-41.49,12.91,-78.67,-41.15,15.54,-76.14]);
+ box('H3 west infill',backing.material,-41.612,-41.59,12.76,14.76,-78.59,-78.21);
+ for(const y of [12.78,13.316,13.844,14.38]){
+  for(const [z,Z] of [[-82.772,-82.18],[-82.164,-80.82],[-78.588,-78.21]])
+   box('H3 west panel',clay.material,-41.62,-41.613,y,Math.min(y+.52,z>-79?14.756:14.9),z,Z);
  }
- for(const [z,Z] of [[-83.0,-82.73],[-80.87,-80.60]])
+ for(const [z,Z] of [[-78.48,-78.21],[-76.35,-76.08]])
   box('H3 west return',metal,-41.666,-41.488,12.755,16.08,z,Z);
- box('H3 west sill',0xb6b1a5,-42.38,-41.47,12.74,12.93,-82.86,-80.74);
- for(const rgb of ['168_180_180','84_96_96','204_204_192'])
-  cut(outside(rgb),[-41.49,12.91,-82.78,-41.15,15.54,-76.14]);
- for(const z of [-82.73,-80.87])
+ box('H3 west sill',0xb6b1a5,-42.38,-41.47,12.74,12.93,-78.34,-76.22);
+ for(const z of [-78.21,-76.35])
   box('H3 west stile',frame,-41.575,-41.52,12.93,15.44,z-.03,z+.03);
  for(const y of [15.11,15.39])
-  box('H3 west rail',frame,-41.579,-41.52,y,y+.065,-82.73,-80.87);
- surface(-42.38,-41.47,-82.86,-80.74,12,13.2,()=>12.93);
+  box('H3 west rail',frame,-41.579,-41.52,y,y+.065,-78.21,-76.35);
+ const blue=outside('24_72_156').material;
+ box('H3 pinboard post',blue,-41.936,-41.848,12.68,14.318,-75.534,-75.43);
+ box('H3 pinboard base',blue,-42.024,-41.752,12.678,12.766,-75.59,-75.374);
+ surface(-42.38,-41.47,-78.34,-76.22,12,13.2,()=>12.93);
+ block(-42.03,-41.75,-75.59,-73.24,12.6,14.4);
+ block(-41.62,-41.49,-83.06,-78.21,12.6,15.3);
 
  // P13 / V18, 29–35 s. The new cladding buried the double doors 80 cm
  // behind its face. Recess the pair just behind the next window's reveal.
