@@ -28,7 +28,7 @@ export function registerClubRoom(data){
 
 function clubDoor(model,floor){
  // Only remove this leaf, its two handles and the four edge strips from
- // the shared batches. Keep the jambs, lintel and sidelights fixed.
+ // the shared batches. Keep the jambs, lintel and right sidelight fixed.
  const z=clubZ;
  for(const id of ['32_4','35_4','36_3'])
   trim(floor.getObjectByName('geometry_'+id),[[-55.69,-55.51,30.455,32.629,z-.474,z+.474]]);
@@ -130,17 +130,25 @@ function glazing(floor,group,box){
  for(const id of ['0_4','2_4','4_4','8_4','29_3','30_4'])glaze(node(id),.135,0xaccfc9);
  // The white leaves on the opposite side have separate vision lights,
  // but the exported slabs ran across the openings between the two skins.
- const cuts=doors.filter(z=>z!==-52.02).map(z=>[-58.24,-58.16,30.66,32.457,z-.305,z+.003]);
- for(const id of ['25_4','37_4'])trim(node(id),cuts);
+ const cuts=doors.filter(z=>z!==clubZ).map(z=>[-58.24,-58.16,30.66,32.457,z-.305,z+.003]);
+ trim(node('37_4'),cuts);
+ // Facing CCC from the corridor, the solid left wall ends at the next
+ // room partition. Remove only this bay's pane and intermediate mullion.
+ const leftEnd=clubZ-3;
+ trim(node('30_4'),[[-55.62,-55.58,30.52,33.42,leftEnd,clubZ-.49]]);
+ cuts.push([-55.65,-55.55,30.44,33.51,leftEnd+.02,clubZ-.54]);
+ trim(node('25_4'),cuts);
  const mint=0xa7bfa7,edge=0x789487;
+ box(0x777770,-55.675,-55.545,leftEnd,clubZ-.54,30.451,30.563);
  const panes=[[-58.183,-56.54,-55.03],[-58.183,-58.41,-57.50]];
  let end=-33.11;
  for(const z of doors){
   panes.push([-55.617,z+.89,end]);
-  end=z-(z===clubZ?1.12:.82);
+  end=z===clubZ?leftEnd:z-.82;
   box(mint,-55.664,-55.56,z-.48,z+.48,32.69,33.49);
   for(const [a,b] of [[end,z-.48],[z+.48,z+.89]]){
-   box(mint,-55.664,-55.56,a,b,30.51,33.49);
+   if(a===leftEnd)box(mint,-55.664,-55.55,a,b,30.45,33.5);
+   else box(mint,-55.664,-55.56,a,b,30.51,33.49);
    const side=a<z?a:b;
    box(edge,-55.662,-55.554,side-.012,side+.012,30.51,33.49);
   }
