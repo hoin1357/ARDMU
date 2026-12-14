@@ -115,9 +115,8 @@ def main():
     shutil.copyfile(a.viewer_bundle, out / SCRIPT)
     html = out / VIEW
     text = read_deployment_html(html)
-    for name in ('8호관 보도블록길 수정 전후.jpg', '차량 정문 위성사진 대조.jpg'):
-        text = exactly_once(text, r'<a href="\./참고 자료/'+re.escape(name)+r'"[^>]*>[^<]*</a>',
-                            '자료는 검토본에 보관합니다.', name)
+    text = exactly_once(text, r'<a href="\./참고 자료/8호관 보도블록길 수정 전후\.jpg"[^>]*>[^<]*</a>',
+                        '자료는 검토본에 보관합니다.', '8호관 보도블록길 수정 전후.jpg')
     # Keep the public HTML and Files transaction in sync: browsers may retain
     # an earlier packed model under the version embedded in the repository HTML.
     packed_revision = files[WEB]['sha256'][:12]

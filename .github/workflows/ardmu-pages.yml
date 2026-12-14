@@ -22,7 +22,7 @@ jobs:
       - name: Check out the currently published legacy viewer
         uses: actions/checkout@v6
         with:
-          ref: f8ff5fbbf6d9113e910713b8cc3b839aa59255fd
+          ref: 47dd2a83a3e2c6eae1073256150e0c3b609f0a53
           path: legacy
           lfs: false
       - name: Fetch the reviewed full GLB, not other LFS objects
@@ -40,7 +40,7 @@ jobs:
         shell: bash
         run: |
           python3 tools/stage_pages.py --output "$RUNNER_TEMP/ardmu-public" \
-            --viewer-bundle "$RUNNER_TEMP/ardmu-viewer.js" --revision f8ff5fbbf6d9113e910713b8cc3b839aa59255fd
+            --viewer-bundle "$RUNNER_TEMP/ardmu-viewer.js" --revision 47dd2a83a3e2c6eae1073256150e0c3b609f0a53
       - name: Add the verified v34 runtime and landing links
         shell: bash
         run: python3 tools/stage_review_pages.py "$RUNNER_TEMP/ardmu-public" "$GITHUB_SHA"
