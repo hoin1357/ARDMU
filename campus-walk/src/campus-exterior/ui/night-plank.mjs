@@ -1,7 +1,8 @@
 import {AlwaysDepth, BoxGeometry, BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Matrix3, MeshBasicMaterial, PlaneGeometry, Points, PointsMaterial, Quaternion, Shape, Vector3} from 'three';
 import {group, halo, mesh, texture} from './night-props.mjs';
 
-export const punch={contact:.28,stop:hits=>hits>=7?.08:.065,cooldown:.68};
+const heavy=(hits,total)=>hits>=total-1;
+export const punch={contact:.28,stop:(hits,total=7)=>heavy(hits,total)?.08:.065,cooldown:.68};
 const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 const split=[[0,.12],[-.023,.091],[.016,.078],[-.041,.045],[.008,.051],[-.014,.012],[.043,-.009],[.009,-.012],[.018,-.044],[-.038,-.078],[-.01,-.072],[-.046,-.12]];
 
@@ -41,12 +42,12 @@ function grain(c,w,h){
  }
 }
 
-function damage(map,base,hits){
+function damage(map,base,hits,total){
  const c=map.image.getContext('2d');
  c.putImageData(base,0,0);
  map.needsUpdate=true;
  // The four B307 pulls only cast shadows while the wood is held in place.
- if(hits<8)for(const x of [-.81,-.7,.7,.81]){
+ if(hits<total)for(const x of [-.81,-.7,.7,.81]){
   const shade=c.createLinearGradient(768+800*x-38,0,768+800*x+38,0);
   shade.addColorStop(0,'#10090400');shade.addColorStop(.51,'#100904ac');shade.addColorStop(1,'#10090400');
   c.fillStyle=shade;c.fillRect(768+800*x-38,0,76,192);
@@ -54,11 +55,12 @@ function damage(map,base,hits){
  if(!hits)return;
  c.save();c.translate(768,96);c.scale(800,-800);
  // Leave a narrow strip of raw wood on the lit side of each torn fibre.
- // The split starts at the knuckles and reaches both edges on the last blow.
+ // Spread the crack across the available blows, reaching full depth one
+ // beat before the board breaks on every difficulty.
  c.lineJoin='bevel';
- const depth=Math.min(hits,7);
+ const depth=7*Math.min(1,hits/(total-1)),span=Math.round(depth);
  const seam=new Path2D();
- for(const [x,y] of split.slice(Math.max(0,5-depth),7+depth))seam.lineTo(x,y);
+ for(const [x,y] of split.slice(Math.max(0,5-span),7+span))seam.lineTo(x,y);
  c.lineWidth=.012+.0023*depth;
  c.save();c.translate(-.004,.003);c.strokeStyle='#ffdb99';c.stroke(seam);c.restore();
  c.strokeStyle='#080609';c.stroke(seam);
@@ -80,11 +82,13 @@ function damage(map,base,hits){
  }
  tear(5,-1,.088+.079*depth,.016+.003*depth,.019);
  tear(6,1,.059+.073*depth,.012+.002*depth,.028);
- if(hits>=3)tear(8,-1,.058*(depth-1),.014,-.032);
- if(hits>=4)tear(4,1,.108*(depth-3),.018,.024);
- if(hits>=5)tear(2,-1,.086*(depth-3),.013,.013);
- if(hits>=6)tear(9,1,.143*(depth-4),.017,-.023);
- if(hits>=7)tear(6,-1,.24,.014,-.022);
+ if(depth>=3)tear(8,-1,.058*(depth-1),.014,-.032);
+ if(depth>=4)tear(4,1,.108*(depth-3),.018,.024);
+ if(depth>=5)tear(2,-1,.086*(depth-3),.013,.013);
+ if(heavy(hits,total)){
+  tear(9,1,.143*(depth-4),.017,-.023);
+  tear(6,-1,.24,.014,-.022);
+ }
  c.restore();
 }
 
@@ -178,27 +182,28 @@ export function createPlank({scene,camera,door}){
  root.updateMatrix();
  const target=new Vector3();
  const inverse=new Quaternion();
- let fist,rattle,last=-1,broken=-1,bend=0;
- function update({active,hits,swing,time}){
+ let fist,rattle,last=-1,lastTotal,broken=-1,bend=0;
+ function update({active,hits,total=7,swing,time}){
   if(!active){rattle?.(0);root.visible=false;if(fist)fist.visible=false;return;}
   fist??=makeFist(camera);
   rattle??=handleRattle(door,root);
   // Pause the contact pose only. The chase and the player's motion continue.
-  const landed=swing>=punch.contact,blow=Math.min(8,landed?hits:hits+1);
-  const stop=punch.stop(blow),age=swing-punch.contact-stop;
+  const landed=swing>=punch.contact,blow=Math.min(total,landed?hits:hits+1);
+  const stop=punch.stop(blow,total),age=swing-punch.contact-stop;
   const shown=landed&&age<0?hits-1:hits;
-  const power=1+.035*(blow-1)+(blow>=7?.15:0);
-  if(last!==shown){
-   damage(map,base,shown);
-   last=shown;broken=shown===8?time:-1;
+  const strong=heavy(blow,total),progress=(blow-1)/(total-3);
+  const power=strong?1.395-.035*(total-blow):1+.14*progress;
+  if(last!==shown||lastTotal!==total){
+   damage(map,base,shown,total);
+   last=shown;lastTotal=total;broken=shown===total?time:-1;
   }
   const t=broken<0?0:time-broken;
-  root.visible=t<.65;shadow.visible=solid.visible=shown<8;debris.visible=shown===8;
+  root.visible=t<.65;shadow.visible=solid.visible=shown<total;debris.visible=shown===total;
   if(!root.visible){fist.visible=false;return;}
   const recoil=age>0&&age<.28?power*Math.exp(-age*13):0;
   rattle(recoil*Math.sin(age*99));
   // Limit inward travel at the door face, then let the centre spring out.
-  const deflection=shown<8?Math.min(.044,.084*recoil*Math.sin(age*57)):0;
+  const deflection=solid.visible?Math.min(.044,.084*recoil*Math.sin(age*57)):0;
   const sag=deflection*.73;
   if(bend!==deflection){
    bend=deflection;
@@ -218,8 +223,9 @@ export function createPlank({scene,camera,door}){
   }
   const flight=debris.visible?t:age;
   const scatter=flight>=0&&flight<.32;
+  const count=strong?chips.length-(total-blow):8+Math.round(4*progress);
   for(const [i,piece] of chips.entries()){
-   piece.visible=scatter&&i<7+hits+(hits>=7?3:0);
+   piece.visible=scatter&&i<count;
    if(!piece.visible)continue;
    const u=flight,side=(i+hits)%2?1:-1;
    const size=(.51+.1*(i%5))*power*(1-ease((u-.21)/.11));
@@ -257,7 +263,7 @@ export function createPlank({scene,camera,door}){
   camera.rotateX(-.028*slam+.046*kick);
   camera.rotateY(.012*wind+side*(.01*slam+.021*recoil*Math.sin(age*97)));
   camera.rotateZ(-.018*wind+.012*lunge+.016*slam-.02*side*kick);
-  if(shown<8)contact.opacity=.95*extend**3;
+  if(solid.visible)contact.opacity=.95*extend**3;
   target.set(0,.005-sag,.113-bend).applyQuaternion(root.quaternion).add(root.position);
   const h=.48*Math.tan(camera.fov*Math.PI/360)/camera.zoom;
   const point=fist.position.copy(target).sub(camera.position).applyQuaternion(inverse.copy(camera.quaternion).invert());

@@ -176,28 +176,38 @@ export function backpack(parent,hands){
 }
 
 function bookCover(c,w,h){
- c.fillStyle='#123c42';c.fillRect(0,0,w,h);
+ // A foil jacket around a dark cloth binding. The high-contrast arch and
+ // black title band still read when the cover is only a few pixels wide.
+ const gold=c.createLinearGradient(0,0,w,h);
+ for(const [stop,color] of [[0,'#b45c1c'],[.26,'#ffdb7b'],[.48,'#d98b32'],[.76,'#ffcd65'],[1,'#af5b23']])gold.addColorStop(stop,color);
+ c.fillStyle=gold;c.fillRect(0,0,w,h);
+ c.fillStyle='#10333a';c.fillRect(0,0,25,h);c.fillRect(0,66,w,132);
+ c.fillStyle='#1b242b76';c.fillRect(25,0,5,h);
  for(let i=0;i<h;i+=3){
-  c.fillStyle=i%2?'#aac8b31c':'#071e3270';c.fillRect(0,i,w,1);
+  c.fillStyle=i%2?'#ffefc822':'#321c101c';c.fillRect(0,i,w,1);
  }
  for(let i=0;i<w;i+=3){
-  c.fillStyle=i%2?'#dec69717':'#09081138';c.fillRect(i,0,1,h);
+  c.fillStyle=i%2?'#dec69717':'#09081119';c.fillRect(i,0,1,h);
  }
- c.fillStyle='#082025aa';c.fillRect(14,0,7,h);
- c.strokeStyle='#d8bc87';c.lineWidth=2;c.strokeRect(35,24,w-59,h-48);
- c.strokeRect(41,30,w-71,h-60);
- c.translate(w/2+5,0);c.fillStyle='#ebd4aa';c.textAlign='center';
- c.font='600 16px Georgia';c.fillText('D M U    ·    1 9 6 5',0,88);
- c.font='bold 43px "Batang",serif';c.fillText('야간 열람실',-14,185,222);
- c.font='italic 18px Georgia';c.fillText('The Reading Room',0,226);
- // Blind-stamped arch and a single lit window.
- c.lineWidth=2;
- for(let i=0;i<9;i++){
-  const r=74-i*6;c.beginPath();c.moveTo(-r,408);c.lineTo(-r,343);
-  c.arc(0,343,r,Math.PI,2*Math.PI);c.lineTo(r,408);c.stroke();
+ c.strokeStyle='#203136';c.lineWidth=3;c.strokeRect(39,15,w-54,h-30);
+ c.lineWidth=1.5;c.strokeRect(45,21,w-66,h-42);
+ c.fillStyle='#fce0a4';
+ for(const y of [70,193])c.fillRect(0,y,w,2);
+ c.translate(171,0);c.textAlign='center';
+ c.fillStyle='#233239';c.font='600 17px Georgia';c.fillText('D M U    ·    1 9 6 5',0,51);
+ c.fillStyle='#fff2be';c.font='bold 49px "Batang",serif';c.fillText('야간 열람실',0,136,242);
+ c.font='italic 22px Georgia';c.fillText('The Reading Room',0,173);
+ c.fillStyle='#0d2d35';
+ c.beginPath();c.moveTo(-110,443);c.arc(0,333,110,Math.PI,2*Math.PI);c.lineTo(110,443);c.fill();
+ c.strokeStyle='#efbc64';c.lineWidth=3;
+ for(let i=0;i<5;i++){
+  const r=99-i*10;c.beginPath();c.moveTo(-r,440-i*12);c.arc(0,333,r,Math.PI,2*Math.PI);c.lineTo(r,440-i*12);c.stroke();
  }
- c.fillRect(-85,408,170,2);c.fillRect(-7,326,14,37);
- c.font='500 18px "Batang",serif';c.fillText('도 서 관 문 고',0,477);
+ c.fillStyle='#fff4c4';c.beginPath();c.arc(0,303,19,0,Math.PI*2);c.fill();
+ c.fillStyle='#0d2d35';c.beginPath();c.arc(8,296,18,0,Math.PI*2);c.fill();
+ c.fillStyle='#ffdf84';c.fillRect(-15,342,30,46);
+ for(let i=0;i<5;i++)c.fillRect(-24-i*15,390+i*12,48+30*i,3);
+ c.fillStyle='#132e34';c.font='bold 20px "Batang",serif';c.fillText('도 서 관 문 고',0,484);
 }
 export const diaryLines=['새벽 1시 12분','웃을 때 몸을 낮추고 지나갔다.','멀어진 줄 알았는데,','노래가 들리자마자 뛰어왔다.','','책상 밑에 숨었다.','발소리가 멎어도 숨을 참아야 한다.'];
 // The same single sheet is seen inside the binding and in the inventory.
@@ -237,11 +247,14 @@ export function diaryPage(){
 function markedBook(parent,hands){
  const {x,y,z}=positions.book;
  const book=group(parent,'야간 열람실',x,y+1.18,z,-half);
- const body=group(book,'표지',0,0,.012);body.rotation.x=-.088;
+ // Turn the jacket into the aisle so it can be seen around the end of the
+ // shelf. The back corner still rests on the lip of the top compartment.
+ const body=group(book,'표지',0,.01,.01,-.44);body.rotation.x=-.032;body.scale.y=.97;
  const {box,finish}=parts(body);
  box(0xe9dec3,0,0,0,.207,.256,.036,.003);
  box(0x113c41,0,0,-.021,.216,.266,.006,.002);
  box(0x164444,-.106,0,0,.012,.267,.048,.006);
+ for(const y of [-.112,-.104,.104,.112])box(0xfad889,-.11,y,0,.007,.004,.045,.001);
  for(let i=0;i<6;i++)box(0xb3a189,0,.1283,-.015+.006*i,.2,.0006,.0008);
  const cloth=finish();
  const front=group(body,'앞표지');
@@ -251,22 +264,29 @@ function markedBook(parent,hands){
  const cover=texture(384,528,bookCover);
  const ink=new MeshStandardMaterial({map:cover,emissiveMap:cover,emissive:0xffebc1,roughness:.71});
  mesh(front,new PlaneGeometry(.215,.265),ink,0,0,.0244);
- const red=0xe52327;
- const tab=group(front,'책갈피',.075,.139,.027);
- const ribbon=parts(tab,{emissive:0x9d111c});
- ribbon.box(red,0,-.087,0,.021,.188,.002,.0008);
- ribbon.box(red,0,0,-.015,.021,.014,.032,.005,.28);
- for(const k of [-1,1])ribbon.box(red,.005*k,-.183,0,.011,.022,.002,.0005,0,0,k*.28);
- ribbon.cord(0xf45b3b,[[-.01,-.189,.002],[-.01,-.039,.002],[-.01,0,-.001],[-.01,.001,-.027]],.00065);
+ const red=0xd61926;
+ const tab=group(front,'책갈피',.077,.139,.027);
+ const ribbon=parts(tab,{emissive:0xbd111c});
+ ribbon.box(red,0,-.114,0,.034,.244,.003,.001);
+ ribbon.box(red,0,0,-.015,.034,.014,.032,.005,.28);
+ for(const k of [-1,1]){
+  ribbon.box(red,.008*k,-.236,0,.017,.028,.002,.0005,0,0,k*.31);
+  ribbon.box(0xffb271,.014*k,-.11,.0018,.0014,.234,.0006);
+ }
  const silk=ribbon.finish();
- const light=halo(book,0,.02,.063,.47,.49,0xffcc7a,.09,false);
+ const haloFace=group(book,'서가 위 빛',-.025,.024,.113,-.56);
+ const light=halo(haloFace,0,0,0,.86,.75,0xffb146,0,false);
+ const spill=halo(book,0,.175,-.16,1.1,.82,0xffb958,0);
+ light.blending=spill.blending=AdditiveBlending;
  return [book,(t,pulse,bookTime,camera)=>{
   pickup.draw(camera,bookTime);
-  const glow=.53+.11*Math.cos(t*2.36),lit=1-.72*smooth(bookTime/.24);
-  silk.emissiveIntensity=(glow+.7+pulse*.8)*lit;
-  ink.emissiveIntensity=(glow+.23+pulse)*lit;
-  cloth.emissive.setRGB(.04,.027,.011).multiplyScalar(glow+pulse*5);
-  light.opacity=(glow*.08+pulse*.18)*(1-smooth(bookTime/.27));
+  const glow=.5+.5*Math.cos(t*3.3),lit=1-smooth(bookTime/.24);
+  const warmth=(.59+.41*glow+.22*pulse)*lit;
+  silk.emissiveIntensity=.86+warmth*1.2;
+  ink.emissiveIntensity=.53+warmth*1.28;
+  cloth.emissive.setRGB(.19,.096,.027).multiplyScalar(warmth);
+  light.opacity=.16*warmth;
+  spill.opacity=.46*warmth;
  }];
 }
 // A fractured student card with a frayed blue lanyard.

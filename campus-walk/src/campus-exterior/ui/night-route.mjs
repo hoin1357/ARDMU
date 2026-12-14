@@ -68,6 +68,7 @@ function itinerary(nav){
  const stops={
   h1:[h1,main(74.25,-29.5)],             // 1F lift lobby
   phone:[routes.phone.at(-3)],           // left turn outside the library
+  h4:[h4],                               // from 3H room 114 through the 4H entrance
   h6:[routes.h6[2],h4f(-56.65,-59.18)],  // blue lockers by room 109
   field:[field],
   vending:[vending,h6f(-135.22,-122.1)],

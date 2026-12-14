@@ -307,7 +307,8 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
  let role,mode='hidden',pos,spawn,target,path,door,doorWait,repath,sightCheck,seen,lost,age,clock;
  let stride,weight,turn,look,pitch,lean,grin,eyeYaw,eyePitch,catchStart,reach,hand,inspection;
  let exposure,watchDuration;
- let broken,clearFor;
+ let broken,clearFor,entrance,via;
+ let hiddenTime=0,glanceAt=0,glanceEnd=0,patrolWait=0,inHall=false;
  function change(next,signal=next){
   if(mode===next)return;
   mode=next;age=0;
@@ -320,7 +321,8 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   root.scale.setScalar(1);
   if(actor&&actor.parent!==root)root.add(actor);
   if(reflection)reflection.group.visible=false;
-  pos=target=spawn=path=null;
+  pos=target=spawn=path=entrance=via=null;
+  hiddenTime=glanceAt=glanceEnd=patrolWait=0;inHall=false;
  }
  function show(p,{mode:action='stare',player}={}){
   if(!p)return hide();
@@ -378,18 +380,41 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   change('hunt',null);
   return true;
  }
+ // Walk layers can change before the player's foot crosses the panel.
+ // Work from the actual side of the pursuer, even on diagonal approaches.
+ function doorSide(d,offset,r){
+  const [x,y,z]=d.center,{a,b}=d.leaves[0],dx=b[0]-a[0],dz=b[2]-a[2];
+  const k=offset*Math.sign((x-pos.x)*dz-(z-pos.z)*dx||1)/Math.hypot(dx,dz);
+  return {x:x-k*dz,y,z:z+k*dx,r};
+ }
  // The player has already cleared and shut this gate. Keep the pursuer on
  // their original side, including while the physical leaf is still moving.
  function barrier(p){
-  if(!p||!pos||mode==='catch'||['barrier','glass','lift','inspect','reflection','watch'].includes(role))return false;
-  role='barrier';seen=false;path=[];door=null;
+  if(!p||!pos||mode==='catch'||['barrier','glass','lift','inspect','reflection'].includes(role)||role==='watch'&&!p.door)return false;
+  role='barrier';seen=false;path=[];door=entrance=via=null;
   age=doorWait=repath=lost=clearFor=0;
-  target={x:p.x,y:pos.y,z:p.z,r:pos.r};
+  // Stand in front of the handles, outside the swing of the opening leaves.
+  const pane={x:p.x,y:pos.y,z:p.z,r:pos.r};
+  target=p.door?{...doorSide(p.door,1.19,pos.r),door:pane}:pane;
   // The 1F gate is just around a shelf. A straight run into the shelf
   // would stop the footsteps before they reached the gate.
   if(dist(pos,target)<12)path=route?.path(pos,target,12)||[];
   change('chase',null);
   return true;
+ }
+ // Follow the actual threshold when a player slips inside or reopens a
+ // barrier. A doorway is the only clue across nav layers, never a wall.
+ function resume(player,d){
+  if(!pos||mode==='catch'||Math.abs(player.y-pos.y)>1.8)return false;
+  role='chase';seen=broken=false;path=[];door=entrance=via=null;
+  lost=doorWait=repath=clearFor=sightCheck=0;
+  target=point(player);
+  if(d?.goal&&pos.r!==player.r){
+   entrance={door:d,until:clock+9,from:doorSide(d,1,pos.r),to:doorSide(d,-1,player.r)};
+   if(dist(pos,entrance.from)<.53)entrance.from=null;
+   target=entrance.to;
+  }
+  change('chase');return true;
  }
  function calm(){
   if(!pos||mode==='catch')return;
@@ -424,9 +449,9 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   }
   return best;
  }
- function visible(player){
+ function visible(player,crouching=false){
   if(pos.r!==player.r||Math.abs(pos.y-player.y)>2||rig?.blocks(pos,player)||lifts?.blocks(pos,player))return false;
-  return !blockedLine?.({x:pos.x,y:pos.y+1.4,z:pos.z},{x:player.x,y:player.y+1.34,z:player.z});
+  return !blockedLine?.({x:pos.x,y:pos.y+1.4,z:pos.z},{x:player.x,y:player.y+(crouching?.76:1.34),z:player.z});
  }
  function stepTo(goal,speed,dt,slide=path.length>0){
   if(!goal||dist(pos,goal)<.055)return 0;
@@ -445,15 +470,17 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   turn+=delta(heading-turn)*(1-Math.exp(-dt*8));
   return dist(old,pos);
  }
- function pursue(dt,speed){
-  if(!target)return 0;
+ function pursue(dt,speed,waypoint=null){
+  if(waypoint!==via){via=waypoint;path=[];repath=0;}
+  const goalPoint=via||target;
+  if(!goalPoint)return 0;
   repath-=dt;
   while(path.length&&dist(pos,path[0])<.12)path.shift();
   // Keep the corners of a valid detour while the target runs ahead. A
   // moving target only invalidates the last leg, not the bend ahead of us.
-  if(path.length&&(path.length===1||pos.r==='base')&&repath<=0&&dist(path[path.length-1],target)>1.2)path=[];
-  if(!path.length&&dist(pos,target)<.055)return 0;
-  const goal=path[0]||target;
+  if(path.length&&(path.length===1||pos.r==='base')&&repath<=0&&dist(path[path.length-1],goalPoint)>1.2)path=[];
+  if(!path.length&&dist(pos,goalPoint)<.055)return 0;
+  const goal=path[0]||goalPoint;
   const moved=stepTo(goal,speed,dt);
   if(moved){door=null;doorWait=0;return moved;}
   if(role!=='barrier'&&atClosedDoor&&rig?.blocks(pos,goal)){
@@ -475,7 +502,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    // Use the walkable edges of the two raised beds by the clock tower
    // only if the direct step failed. stepTo still sweeps
    // every move and a blocked crossing falls back to ordinary pathfinding.
-   if(!path.length&&pos.r==='base'&&target.r==='base'){
+   if(!via&&!path.length&&pos.r==='base'&&target.r==='base'){
     if(pos.x> -26.6&&pos.x< -23&&pos.z> -52.65&&pos.z< -42&&target.x> -23&&target.z< -51){
      path=[{x:-26.84,z:-52.62},target];
      return 0;
@@ -485,34 +512,61 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
      return 0;
     }
    }
-   path=route?.path(pos,target,clamp(dist(pos,target)+1,12,26))||[];
+   path=route?.path(pos,goalPoint,clamp(dist(pos,goalPoint)+1,12,26))||[];
   }
   return 0;
  }
- // The bushes overlook the central doors. Sweep the clear side of the
- // pillars, occasionally walking all the way back towards the glass.
- let patrolWait=0;
+ // The glazed partition is narrower than the turns at either end. Line up
+ // with the free lane before crossing, including on the return to the shrub.
+ const glass=rig?.list().find(d=>d.id==='h8-hall-right');
+ const hallSide=route.lobby(1.14,-10.9),shopSide=route.lobby(1.14,-6.5);
+ function throughGlass(){
+  if(!glass||!target)return null;
+  const [x,,z]=glass.center,dx=(shopSide.x-hallSide.x)/4.4,dz=(shopSide.z-hallSide.z)/4.4;
+  const depth=(target.x-x)*dx+(target.z-z)*dz,side=Math.sign(depth);
+  const here=side*((pos.x-x)*dx+(pos.z-z)*dz);
+  if(here>1.44||Math.abs(depth)<.02)return null;
+  const offAxis=Math.abs((pos.x-x)*dz-(pos.z-z)*dx);
+  if(here<0&&Math.hypot(pos.x-x,pos.z-z)<2.5&&!glass.goal)atClosedDoor?.(glass);
+  if(here< -1.3&&(here<(side>0?-1.92:-2.85)||offAxis>.38))return side>0?hallSide:shopSide;
+  return Math.abs(depth)>1.44?(side>0?shopSide:hallSide):null;
+ }
+ const facing=(player,d,crouching)=>d<.8||d<(crouching?11:17)&&Math.abs(delta(angle(pos,player)-turn-look))<(crouching?.86:1.04);
  function patrolHall(dt,player,running,moving,crouching,concealed){
   const d=dist(pos,player);
-  const hears=moving&&!crouching&&d<(running?4.5:2.4);
-  const faces=d<1.6||d<11&&Math.abs(delta(angle(pos,player)-turn))<1.05;
-  if(!concealed&&(mode==='hunt'||hears||faces&&visible(player))){
-   lost=sightCheck=repath=0;path=[];target=point(player);change('chase');
+  // A passing glance only becomes a chase if the actual face is turned
+  // towards a clear sightline. A sound gives a location, not a live lock.
+  if(!concealed&&facing(player,d,crouching)&&visible(player,crouching)){
+   lost=sightCheck=repath=0;path=[];seen=true;target=point(player);change('chase');
    return 0;
   }
-  if(!target||dist(pos,target)<.22||age>9){
-   if(target&&age<=9&&(patrolWait-=dt)>0)return 0;
-   const door=route.targets.escape;
-   const away=dist(pos,door)<4.8;
-   target=away?route.lobby(.35+Math.random()*.9,-10.7-Math.random()*.9)
-    :route.lobby(-2.95+Math.random()*1.45,-15.6-Math.random()*4.6);
-   patrolWait=(away?2.8:.38)+Math.random()*1.1;
+  if(!concealed&&moving&&!crouching&&d<(running?5.2:2.4)){
+   target=point(player);change('hunt',null);
+  }
+  if(!glanceAt)glanceAt=clock+1.55+Math.random()*2.15;
+  if(clock>=glanceAt){
+   glanceEnd=clock+.45+Math.random()*.44;
+   glanceAt=glanceEnd+1.7+Math.random()*2.7;
+  }
+  if(!concealed&&mode==='search'&&clock<glanceEnd){
+   turn+=clamp(delta(angle(pos,player)-turn),-dt*3.6,dt*3.6);
+   return 0;
+  }
+  if(!target||dist(pos,target)<.24||age>13){
+   if(target&&age<=13&&(patrolWait-=dt)>0)return 0;
+   const away=dist(pos,route.targets.escape)<5.2;
+   target=away?route.lobby(-2.78+Math.random()*.88,-1.38-Math.random()*.83)
+    :route.lobby(-2.93+Math.random()*.95,-15.72-Math.random()*2.98);
+   patrolWait=(away?1.35:.23)+Math.random()*.52;
+   change('search',null);
    age=repath=0;path=[];
   }
-  return pursue(dt,1.85);
+  return pursue(dt,mode==='hunt'?3.05:2.48,throughGlass());
  }
  function move(dt,player,running,moving,boarding,crouching,finalChase,concealed){
   const d=dist(pos,player);
+  inHall=finalChase;
+  hiddenTime=finalChase&&concealed?hiddenTime+dt:0;
   if(role==='reflection'||role==='lift'||role==='glass')return 0;
   // The study door unlocks its walk strip as the glass swings open.
   // Keep the actor inside until the next step really clears the doorway.
@@ -530,9 +584,9 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   if(role==='barrier'){
    if(mode==='chase'){
     if(!broken&&age>=.3){broken=true;onEvent('breakSight',point(pos));}
-    const gap=dist(pos,target);
+    const gap=dist(pos,target),stop=target.door?.08:.77;
     while(path.length&&dist(pos,path[0])<.12)path.shift();
-    const moved=gap>.78&&age<2.45?stepTo(path[0]||target,Math.min(tuning.chase??6.1,(gap-.77)/dt),dt):0;
+    const moved=gap>stop+.01&&age<2.45?stepTo(path[0]||target,Math.min(tuning.chase??6.1,(gap-stop)/dt),dt):0;
     // Re-sample once if a shortened path clips the corner of the stairwell.
     if(!moved&&gap>1.85&&gap<12&&age<2.45&&!repath){
      repath=1;path=route?.path(pos,target,12)||[];
@@ -544,7 +598,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
     }
     return moved;
    }
-   if(mode==='search'&&age>3.15){target=spawn;path=[];change('retreat','lost');}
+   if(mode==='search'&&!target.door&&age>3.15){target=spawn;path=[];change('retreat','lost');}
    return mode==='retreat'?pursue(dt,1.48):0;
   }
   // The desk sequence owns the reveal. A footstep or a clear ray underneath
@@ -554,6 +608,18 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    inspection+=dt;
    turn+=delta(angle(pos,player)-turn)*(1-Math.exp(-dt*3.7));
    return 0;
+  }
+  if(entrance){
+   if(entrance.door.goal&&clock<entrance.until&&player.r===entrance.to.r&&pos.r!==player.r&&Math.abs(pos.y-player.y)<1.8){
+    if(entrance.from&&dist(pos,entrance.from)<.19)entrance.from=null;
+    return pursue(dt,tuning.chase??6.1,entrance.from);
+   }
+   if(pos.r===player.r)target=point(player);
+   entrance=null;path=[];sightCheck=0;
+  }
+  const checking=hiddenTime>=15;
+  if(checking&&mode!=='chase'){
+   path=[];target=point(player);lost=sightCheck=repath=0;change('chase');
   }
   if(finalChase&&(mode==='search'||mode==='hunt'))return patrolHall(dt,player,running,moving,crouching,concealed);
   const field=role==='field'&&pos.r==='base'&&player.r==='base'&&Math.abs(pos.y-player.y)<1.8;
@@ -566,11 +632,11 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   }
   const heard=!concealed&&moving&&!crouching&&pos.r===player.r&&d<(running?15:7)&&Math.abs(player.y-pos.y)<1.5;
   sightCheck-=dt;
-  if(sightCheck<=0||d<1.25){
+  if(sightCheck<=0||d<1.25||finalChase&&seen&&!facing(player,d,crouching)){
    // On the pitch a runner is visible from the opposite gate. A brief
    // obstruction can hide their silhouette but not their footsteps.
    const range=mode==='chase'?Infinity:role==='corridor'?30:12;
-   seen=!concealed&&(field||d<=range)&&visible(player);
+   seen=checking||!concealed&&(field||d<=range)&&(!finalChase||facing(player,d,crouching))&&visible(player,finalChase&&crouching);
    // At the last known corner, a fresh footfall gives a new bearing. It
    // never counts as sight or extends the time the player needs to escape.
    const footfall=mode==='chase'&&heard&&target&&dist(pos,target)<1.1;
@@ -609,20 +675,27 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    if(age>=(tuning.warning??.9)){change('chase');lost=0;path=[];sightCheck=0;}
   }
   if(mode==='chase'){
-   if(lost>=(concealed?1.05:tuning.loss??2)){
-    if(finalChase){target=null;path=[];patrolWait=0;}
+   if(lost>=(concealed?1.05:finalChase&&crouching?.08:tuning.loss??2)){
+    if(finalChase){
+     // Listen where sight was lost, rather than following a silent player
+     // through cover or instantly turning onto the next patrol leg.
+     target=crouching&&!concealed?point(pos):null;
+     path=[];via=null;patrolWait=target?.8+Math.random()*.6:0;
+     glanceEnd=glanceAt=0;
+    }
     change('search');return 0;
    }
    // Recheck both ends of the last step. Never accept a cached line of sight
    // as a capture across glass, a newly closed leaf, or another walk layer.
-   const touches=()=>!concealed&&age>=.14&&pos.r===player.r&&Math.hypot(pos.x-player.x,pos.y-player.y,pos.z-player.z)<=.85
-    &&visible(player)&&(dist(pos,player)<.02||nav.advance(point(pos),player.x-pos.x,player.z-pos.z,false));
+   const touches=()=>(!concealed||checking)&&age>=.14&&pos.r===player.r&&Math.hypot(pos.x-player.x,pos.y-player.y,pos.z-player.z)<=.85
+    &&visible(player,finalChase&&crouching)&&(dist(pos,player)<.02||nav.advance(point(pos),player.x-pos.x,player.z-pos.z,false));
    if(touches()){caught();return 0;}
    const stands=field&&target?.x< -130&&target.z< -95.4&&pos.x< -121;
    const chase=finalChase?tuning.chase-1.8:tuning.chase??6.1,boost=field?8.4*ease((d-10)/6):0;
    // Recover ground lost at the rail, then ease back just above sprint pace
    // so a clean run leaves time to operate the rear door.
-   const pace=stands?5.5+(chase-5.5)*ease((d-5.1)/1.8)+1.4*ease((d-6.2)/3):chase;
+   const approach=Math.min(5.5,chase-.35);
+   const pace=stands?approach+(chase-approach)*ease((d-5.1)/1.8)+1.4*ease((d-6.2)/3):chase;
    const rush=(pace+boost)*(.22+.78*ease(age/Math.max(.1,tuning.launch??.5)));
    // Listen at the blind turn as the car approaches. Keep sight, sound
    // and the search timer live, even during the guaranteed boarding window.
@@ -632,7 +705,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    const waypoint=field&&pos.x> -81&&target?.x< -81?{x:-81.15,z:-80.3}
     :stands&&pos.x> -140&&pos.z> -95.35?{x:-135.14,z:-95.5}
     :stands&&pos.x> -140&&target.z< -99.2&&pos.z> -99.23?{x:-134.27,z:-99.4}:null;
-   const moved=waypoint&&stepTo(waypoint,speed,dt,true)||pursue(dt,speed);
+   const moved=waypoint&&stepTo(waypoint,speed,dt,true)||pursue(dt,speed,finalChase?throughGlass():null);
    if(touches())caught();
    return moved;
   }
@@ -646,7 +719,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   const warning=mode==='warning',still=!moved;
   const phase=stride;
   const runningStride=role==='field'&&dt?Math.max(1.04,moved/dt/5.6):1.04;
-  stride+=moved*Math.PI/(rush?runningStride*1.5:.62);
+  stride+=moved*Math.PI/(rush?runningStride*1.76:.72);
   const wave=Math.cos(stride),breath=Math.sin(clock*1.91+.24*Math.sin(clock*1.17));
   if(Math.floor(phase/Math.PI)!==Math.floor(stride/Math.PI))onEvent('step',point(pos));
   weight+=clamp((still?0:1)-weight,-dt*5.3,dt*6.3);
@@ -656,7 +729,8 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   const hit=role==='barrier'&&search&&dist(pos,target)<1.85;
   const flinch=hit?Math.sin(Math.PI*clamp(age/.39)):0;
   const tracking=search||mode==='retreat'||mode==='hunt'||rush&&!seen||stalking&&!seen;
-  const focus=tracking&&!(peering&&inspection)?target:player;
+  const glance=inHall&&search&&clock<glanceEnd&&hiddenTime===0;
+  const focus=tracking&&!glance&&!(peering&&inspection)?via||target?.door||target:player;
   // Keep the planted palm facing the pane. Only the head and eyes follow
   // lateral movement, so a sidestep cannot pull the wrist through the glass.
   const press=booth?ease((clock-.04)/.54):0;
@@ -664,7 +738,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   const heading=focus&&dist(pos,focus)>.16?delta(Math.atan2(focus.x-pos.x,focus.z-pos.z+againstPane)-turn):0;
   // Stop twice to listen. The eyes settle on each new bearing before the neck.
   const stoop=peering?ease((inspection-.14)/.86):0;
-  const scan=peering?.21*Math.sin(inspection*3.2)*stoop:search?.9*ease((age-.16)/.32)-1.8*ease((age-1.17)/.46)
+  const scan=peering?.21*Math.sin(inspection*3.2)*stoop:search&&!inHall?.9*ease((age-.16)/.32)-1.8*ease((age-1.17)/.46)
    +1.2*ease((age-2.54)/.38)-.3*ease((age-3.42)/.33):0;
   const gaze=glass?.52:1;
   // First the pupils acquire the moving target, then the head, then the
@@ -700,6 +774,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   eyePitch+=(elevation-pitch-eyePitch)*(1-Math.exp(-dt*23));
   const drop=grab?ease((age-.28)/1.68):0;
   if(grab)grin=catchStart.grin+(1-catchStart.grin)*ease(age/.77);
+  else if(role==='barrier'&&target.door)grin=Math.max(0,grin-dt*2.9);
   else if(rush||hit&&age<.39)grin=1;
   else if(warning)grin=ease((cue-.035)/.645);
   else if(glass)grin=ease((age-.38)/.72);
@@ -782,7 +857,12 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   }
   root.updateMatrixWorld(true);
  }
- return {load,show,hide,warn,calm,catch:caught,update,behind,inspect,hear,barrier,double,dispose,farewell,reflection:(renderer,t)=>portrait(renderer,head,t),
+ return {load,show,hide,warn,calm,catch:caught,update,behind,inspect,hear,barrier,resume,double,dispose,farewell,reflection:(renderer,t)=>portrait(renderer,head,t),
+  get checkingBush(){return hiddenTime>=15;},
+  get leavingHall(){
+   // Only signal the outbound leg, after crossing the glass partition.
+   return mode==='search'&&target&&dist(target,shopSide)<dist(target,hallSide)&&dist(pos,shopSide)<dist(pos,hallSide);
+  },
   get mode(){return mode;},get position(){return pos;},
   get danger(){return mode==='chase'||mode==='catch'||mode==='warning'&&role!=='glass';}};
 }

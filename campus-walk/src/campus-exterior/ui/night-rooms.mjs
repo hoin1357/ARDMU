@@ -187,9 +187,22 @@ export function createNightRooms({scene,model,nav}){
  const sheen=new Mesh(table.geometry,new MeshBasicMaterial({color:0xffbd72,transparent:true,depthWrite:false,
   blending:AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
  sheen.visible=false;table.add(sheen);sheen.updateWorldMatrix(true,false);
+ // The opening between the near end panel and divider is where E works.
+ // Let light spill from under that bay onto the aisle, even at the pulse's low point.
+ const bay=group(root,'열람실 책상 아래',13.245,tableFront.y,tableFront.z,Math.PI/2);
+ const rim=halo(bay,0,.944,0,3.38,.64,0xffcf72,0,false);
+ const opening=halo(bay,0,.43,0,2.58,1.58,0xffaf44,0,false);
+ const floor=halo(bay,0,.012,.23,3.18,2.38,0xffb04e,0);
+ for(const glow of [rim,opening,floor])glow.blending=AdditiveBlending;
+ bay.visible=false;bay.updateWorldMatrix(true,true);
  function glow(active,time=0){
-  sheen.visible=active;
-  if(active)sheen.material.opacity=.104+.033*Math.sin(time*2.18);
+  bay.visible=sheen.visible=active;
+  if(!active)return;
+  const pulse=.5+.5*Math.sin(time*3.75);
+  sheen.material.opacity=.27+.17*pulse;
+  rim.opacity=.38+.26*pulse;
+  opening.opacity=.14+.12*pulse;
+  floor.opacity=.39+.26*pulse;
  }
  function door(t){
   walk.door(t);

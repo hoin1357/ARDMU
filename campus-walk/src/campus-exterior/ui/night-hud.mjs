@@ -1,5 +1,6 @@
 import {diaryLines,diaryPage} from './night-props.mjs';
 import {createPhoneHand} from './night-phone-hand.mjs';
+import {createNightRanking} from './night-ranking.mjs';
 
 const glyph={
  bag:'M8 6V4Q8 2 10 2H14Q16 2 16 4V6M5 9Q5 5 9 5H15Q19 5 19 9V20Q19 22 17 22H7Q5 22 5 20ZM8 19V13H16V19ZM9 9H15',
@@ -73,7 +74,7 @@ const descriptions=[
 const btn=(action,label)=>`<button data-do="${action}">${label}</button>`;
 const change=(el,str)=>{if(el.textContent!==str)el.textContent=str;};
 
-export function createNightHud(viewport,action,settings){
+export function createNightHud(viewport,action,settings,profiles){
  const root=document.createElement('div');
  root.id='night';
  root.innerHTML=`
@@ -122,13 +123,7 @@ export function createNightHud(viewport,action,settings){
  <button class="ng-pause" aria-label="일시 정지" data-do="pause">${icon('pause')}</button>
  <button class="ng-skip" data-do="skip">건너뛰기 <span>›</span></button>
  <div class="ng-off"></div>
- <div class="ng-graduation" hidden><div>
-  <strong>종강</strong><p>한 학기 동안 수고하셨습니다.</p>
-  <dl class="ng-record">
-   <div><dt>난이도</dt><dd class="ng-result-level"></dd></div>
-   <div><dt>플레이타임</dt><dd class="ng-result-time"></dd></div>
-  </dl>
- </div></div>
+ <div class="ng-graduation" hidden></div>
  <div class="ng-sub" aria-live="polite"></div>
  <div class="ng-cover">
   <a class="ng-home" href="../">← PLAY DMU 홈</a>
@@ -162,6 +157,7 @@ export function createNightHud(viewport,action,settings){
  root.querySelector('.ng-home').href=document.querySelector('a.seal').href;
  const el=k=>root.querySelector('.ng-'+k),hand=el('hand'),screen=el('screen'),content=el('content'),tabs=el('tabs');
  const rig=createPhoneHand(el('grip'),screen);
+ const ranking=createNightRanking(el('graduation'),levels,()=>action('finish'));
  let angle=0;
  const activePhone=['phone','read','walk','intro'];
  const bagMount=el('bag');
@@ -177,13 +173,14 @@ export function createNightHud(viewport,action,settings){
  function reflectSettings(){
   root.classList.toggle('ng-manual',!settings.guidance);
   root.classList.toggle('ng-standard',settings.difficulty===1);
-  el('description').textContent=descriptions[settings.difficulty];
+  const level=settings.difficulty,{hits,taps,ring,hold,breath}=profiles[level];
+  el('description').textContent=descriptions[level]+' 나무판자 '+hits+'번 · 벨소리 '+ring+'초 안에 '+taps+'회 · 숨 참기 '+breath+'초 안에 '+hold+'초 유지 · 수풀 15초';
   for(const b of root.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',String(+b.dataset.level===settings.difficulty));
   const label=el('title .ng-level');
   if(label)label.textContent=levels[settings.difficulty];
  }
  reflectSettings();
- root.querySelectorAll('input').forEach(input=>{
+ root.querySelectorAll('input[data-set]').forEach(input=>{
   const k=input.dataset.set,prop=input.type==='range'?'value':'checked';
   input[prop]=settings[k];
   function showValue(){
@@ -196,6 +193,7 @@ export function createNightHud(viewport,action,settings){
  });
  root.onclick=e=>{
   const hit=e.target.closest('button');
+  if(hit?.dataset.do==='ranking'){ranking.showTable();return;}
   if(hit?.hasAttribute('data-level')){settings.difficulty=+hit.dataset.level;reflectSettings();action('settings');return;}
   if(hit?.hasAttribute('data-replies')){content.scrollTop=el('tip').offsetTop;return;}
   if(hit?.dataset.photo){detail=hit.dataset.photo;paint();return;}
@@ -290,7 +288,7 @@ export function createNightHud(viewport,action,settings){
    el('heading').innerHTML=mode==='caught'?'<h2>잡혔다<span>.</span></h2>':title;
    el('title time').textContent=mode==='caught'?recentTime:clockAt(0);
    el('options').innerHTML=mode==='loading'?'<p>정문으로 가는 중…</p>':
-    (mode==='caught'?btn('retry','직전 구간부터'):btn('start','게임 시작'))+
+    (mode==='caught'?btn('retry','직전 구간부터'):btn('start','게임 시작')+btn('ranking','순위표'))+
     btn('pause','환경 설정<span class="ng-level"></span>')+btn('exit','캠퍼스로 돌아가기');
    reflectSettings();
   }
@@ -369,7 +367,7 @@ export function createNightHud(viewport,action,settings){
   press.classList.add('ng-held');action('holdStart');
  };
  press.onpointerup=press.onpointercancel=press.onlostpointercapture=releasePress;
- function challenge(kind,progress,remaining,count=0){
+ function challenge(kind,progress,remaining,count=0,required=7){
   if(!kind){
    if(!task.hidden){
     releasePress();task.hidden=true;volume.hidden=true;
@@ -387,16 +385,16 @@ export function createNightHud(viewport,action,settings){
    change(el('task strong'),plank?'':mute?'벨소리 줄이기':'숨 참기');
    track.setAttribute('aria-label',plank?'판자 파손 정도':mute?'남은 음량':'숨 참기 진행도');
    change(el('command kbd'),mute||plank?'Space':'E');
-   const instruction=plank?'부수기':mute?'7번 연타':'길게 누르기';
-   change(el('command span'),instruction);
-   change(press,instruction);
   }
+  const instruction=plank?'부수기':mute?required+'회 연타':'길게 누르기';
+  change(el('command span'),instruction);
+  change(press,instruction);
   const v=Math.min(1,Math.max(0,progress)),percent=Math.round(v*100);
   gauge.style.transform=(mute?'scaleY(':'scaleX(')+v+')';
-  if(mute)volume.classList.toggle('ng-silent',count>=7);
+  if(mute)volume.classList.toggle('ng-silent',count>=required);
   track.setAttribute('aria-valuenow',percent);
   change(timer,plank||remaining==null?'':Math.max(0,remaining).toFixed(1)+'초');
-  change(counter,plank?'':mute?count+' / 7':percent+'%');
+  change(counter,plank?'':mute?count+' / '+required:percent+'%');
  }
  function move(time,lower,stride,dt){
   lastTime=time;
@@ -471,12 +469,8 @@ export function createNightHud(viewport,action,settings){
    root.classList.toggle('ng-spent',tired);
   },
   black(v){style('black',v);},
-  record(seconds){
-   const parts=[Math.floor(seconds/60)%60,Math.floor(seconds)%60];
-   if(seconds>=3600)parts.unshift(Math.floor(seconds/3600));
-   change(el('result-level'),levels[settings.difficulty]);
-   change(el('result-time'),parts.map(n=>String(n).padStart(2,'0')).join(':'));
-  },
+  record(seconds,attempts=1,difficulty=settings.difficulty){ranking.record(seconds,attempts,difficulty);},
+  showResults:ranking.showResults,
   graduation(white=0,ink=0){
    const cover=el('graduation');
    cover.hidden=!white;
@@ -492,7 +486,7 @@ export function createNightHud(viewport,action,settings){
   },
   dropped(yes){root.classList.toggle('ng-dropped',yes);if(yes)call(null);},
   clear(){
-   el('graduation').hidden=true;
+   ranking.clear();
    angle=0;rig.reset();nextMessage.hidden=true;
    challenge(null);crouch(false);
    call(null);root.classList.remove('ng-dropped');
@@ -512,6 +506,6 @@ export function createNightHud(viewport,action,settings){
    if(flag)el('shade').style.setProperty('--pulse',(.38+.62*pressure).toFixed(2));
   },
   save:()=>messages.slice(),restore(list){messages=list.slice();chatCount=-1;paint();},
-  dispose(){rig.dispose();root.remove();delete viewport.dataset.night;viewport.classList.remove('ng-paused');}
+  dispose(){ranking.clear();rig.dispose();root.remove();delete viewport.dataset.night;viewport.classList.remove('ng-paused');}
  };
 }

@@ -264,8 +264,8 @@ export function createLifts(model,nav,moved){
  // in world space, outside the departure floor's visibility bounds.
  const carPose=new Matrix4();
  function panorama(p,f){
-  const {from:a,to:b}=ride,group=a.group;
-  if(!ride.home){
+  const {from:a,to:b}=ride,group=a.group,first=!ride.home;
+  if(first){
    ride.home=group.parent;ride.rest=group.matrix.clone();
    ride.inverse=model.matrixWorld.clone().invert();
    ride.nodes=[group];group.traverse(o=>{if(o.userData.dmuLiftLeaf)ride.nodes.push(o);});
@@ -285,8 +285,12 @@ export function createLifts(model,nav,moved){
    const start=1-MathUtils.smoothstep(ride.time,.03,down?1.06:1.33);
    const end=MathUtils.smoothstep(ride.time,ride.duration-(down?1.08:1.55),ride.duration);
    const rear=down?.29:.09;
-   if(!ride.freeLook)p.yaw=-a.yaw+rear+(Math.PI-rear)*(start+end);
+   // Frame the stairs once when the doors finish closing. A stray look
+   // while pressing the button must not skip the reveal.
+   if(down&&first){p.yaw=-a.yaw+rear;ride.freeLook=false;}
+   else if(!ride.freeLook&&(!down||end))p.yaw=-a.yaw+rear+(Math.PI-rear)*(start+end);
    p.x+=(.65-a.depth*.55)*start+(.65-b.depth*.55)*end;p.z+=.16*(start+end);
+   return down&&first;
   }
  }
  function park(){
@@ -332,7 +336,7 @@ export function createLifts(model,nav,moved){
   return true;
  }
  function step(dt,p){
-  let active=false,changed=false,arrived=null,freeLook=false;
+  let active=false,changed=false,arrived=null,freeLook=false,lookBack=false;
   for(const s of stops.values()){
    if(night&&nightStep(s,dt,p))active=true;
    if(s.t===s.goal)continue;
@@ -366,11 +370,11 @@ export function createLifts(model,nav,moved){
     s.goal=1;ride=null;arrived=s;active=true;changed=true;
     if(night){s.hold=8;emit('arrive',s);emit('ding',s);emit('open',s);}
    }else if(ride.from.glass){
-    panorama(p,ride.time/duration);
+    lookBack=panorama(p,ride.time/duration);
     changed=true;
    }
   }
-  return {changed,arrived,freeLook,active:active||!!ride,travel:!!ride?.home};
+  return {changed,arrived,freeLook,lookBack,active:active||!!ride,travel:!!ride?.home};
  }
  function reset(){
   park();ride=null;escapeTime=-1;called=false;

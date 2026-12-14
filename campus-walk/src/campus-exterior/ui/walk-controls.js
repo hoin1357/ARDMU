@@ -352,6 +352,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     gates.step(dt);
     if(r.changed||r.obstructed)publishDoors();
     if(r.obstructed)night.blocked();
+    if(car.lookBack)pitch=-.20;
     if(car.arrived&&!car.freeLook)pitch=-.08;
     refreshDoor();
     if(useUntil&&performance.now()>=useUntil)useUntil=0;

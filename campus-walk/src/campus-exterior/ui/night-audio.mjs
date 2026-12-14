@@ -73,6 +73,11 @@ export function createNightAudio(){
   node.goal=value;
   node.gain.setTargetAtTime(value,context.currentTime,lag);
  }
+ function tempo(bed,rate){
+  if(bed.rate===rate)return;
+  bed.rate=rate;
+  bed.source.playbackRate.setTargetAtTime(rate,context.currentTime,.16);
+ }
  function bus(parent,value=1){
   const node=context.createGain();
   node.gain.value=value;node.connect(parent);
@@ -248,12 +253,12 @@ export function createNightAudio(){
   const d=p&&at?Math.hypot(at.x-p.x,at.y-p.y,at.z-p.z):7;
   const rear=p&&at?behind(at,d):0;
   const near=scripted?approach:clamp((15-d)/13);
-  const level=scripted?.22+.55*near:(.37+.24*near+.13*rear)*(beds.anthem?.65:1);
+  const level=scripted?.3+.65*near:(.49+.33*near+.15*rear)*(beds.anthem?.78:1);
   const cutoff=p&&at&&Math.abs(at.y-p.y)>2.5?720:1300+near*6100;
   heavySide^=1;
   fadeOut(feet[heavySide]);
   const clip=heavySide+(Math.random()<.5?0:2);
-  feet[heavySide]=voice('stomp'+clip,level*(now<spokenUntil?.43:1),{at,cutoff,rate:vary(.052)});
+  feet[heavySide]=voice('stomp'+clip,level*(now<spokenUntil?.43:1),{at,cutoff,rate:.91*vary(.042)});
  }
  function schoolSong(name,at){
   // All treatments share the same 2.4 s excerpt. The PA narrows the band,
@@ -280,7 +285,7 @@ export function createNightAudio(){
  }
  // The TV and the pursuer use the same recording, never two independent
  // choruses. Preserve the lyric position when a warning becomes a chase.
- function followSong(enemy,distance,tv){
+ function followSong(enemy,tension,tv){
   const now=context.currentTime;
   if(enemy){
    if(!beds.anthem){
@@ -296,8 +301,8 @@ export function createNightAudio(){
    }
    const {gain,spatial}=beds.anthem;
    spatial.setPosition(enemy.x,enemy.y+1.35,enemy.z);
-   const proximity=1/(1+Math.max(0,distance-1.5)*.083);
-   mix(gain,(.085+.67*proximity)*(now<spokenUntil?.43:1),.065);
+   mix(gain,(.07+.86*tension)*(now<spokenUntil?.43:1),.09);
+   tempo(beds.anthem,.89+.37*tension);
   }else if(beds.anthem){
    fadeOut(beds.anthem);delete beds.anthem;
   }
@@ -307,7 +312,7 @@ export function createNightAudio(){
    fadeOut(beds.tv);delete beds.tv;
   }
  }
- function play(name,at,hits=1){
+ function play(name,at,hits=1,total=7){
   if(!context||paused)return;
   const now=context.currentTime;
   if(name==='bus'||name==='offBus'){
@@ -392,7 +397,8 @@ export function createNightAudio(){
   }
   if(name==='plankHit'||name==='plankBreak'){
    const broken=name==='plankBreak',rate=vary(broken?.036:.083);
-   const damage=broken?1:clamp((hits-1)/7),reaction=broken||hits>=7?.08:.065;
+   const damage=broken?1:clamp((hits-1)/(total-1));
+   const heavy=broken||hits>=total-1,reaction=heavy?.08:.065;
    const wood=context.createWaveShaper();
    wood.curve=plankCurve;wood.oversample='2x';wood.connect(world);
    voice(name,volumeByCue[name],{to:wood,rate:broken?.94*rate:.85*rate});
@@ -410,7 +416,8 @@ export function createNightAudio(){
    // emerge with each hit, followed by two short reflections from the lobby.
    const split=voice('plankBreak',0,{delay:reaction,skip:.043,rate:(.91-.23*damage)*rate,lowcut:230,pan:-.09});
    // The final impact already contains the full break at normal speed.
-   split.gain.gain.setTargetAtTime(broken?.54:.37+.55*damage,now+reaction,.004);
+   const crack=(broken?.54:.37+.55*damage)*(heavy?1.08:1);
+   split.gain.gain.setTargetAtTime(crack,now+reaction,.004);
    split.gain.gain.setTargetAtTime(0,now+reaction+.11+.2*damage,.023);
    voice('plankHit',.23+.08*damage,{delay:.094,rate:.84*rate,cutoff:2100,pan:-.56});
    voice('plankHit',.14+.05*damage,{delay:.164,rate:.76*rate,cutoff:1450,pan:.48});
@@ -479,17 +486,23 @@ export function createNightAudio(){
   loop('classRing',ringing>0&&!quiet,ringLevel,sfx);
   if(beds.classRing)mix(beds.classRing.gain,ringLevel,.018);
   loop('crying',crying&&!quiet,.35,world,crying);
-  loop('escape',finale&&!quiet,.3,music);
   const distance=enemy?Math.hypot(enemy.x-x,enemy.y-y,enemy.z-z):Infinity;
+  // Distance drives all three layers without steps or restarting a loop.
+  // Keep the opening of the reveal at its original level before the spawn.
+  const tension=enemy?1/(1+Math.max(0,distance-1.2)*.084)**2:.48;
+  loop('escape',finale&&!quiet,0,music);
+  if(beds.escape){
+   mix(beds.escape.gain,.1+.42*tension);
+   tempo(beds.escape,.8+.5*tension);
+  }
   const running=!quiet&&!riding&&threat==='chase';
-  followSong(running?enemy:null,distance,quiet||riding?null:tv);
+  followSong(running?enemy:null,tension,quiet||riding?null:tv);
   const warning=threat==='warning'&&!riding;
   mix(world,quiet?0:warning?.11:1,warning?.026:.055);
   if(quiet){engaged=false;pressure=0;return mix(score,0,.065);}
   time+=dt;
   const chase=running&&!finale,searching=!riding&&!finale&&threat==='search';
   const watch=!riding&&(threat==='warning'||threat==='stare'&&distance<12);
-  const close=clamp((8-distance)/7);
   const now=context.currentTime,talking=now<spokenUntil;
   const strain=breathHold(holdBreath,now);
   // Losing sight of the player starts a search. Wait for an actual retreat,
@@ -523,10 +536,8 @@ export function createNightAudio(){
   if(chase&&!beds.chase)beds.chase=voice('chase',0,{to:score,loop:true});
   if(beds.chase){
    const bed=beds.chase;
-   const tension=Math.round(close*12)/12;
-   mix(bed.gain,chase?.19+.06*tension+(rushing?.04:0):searching?.065:0,chase?.056:.13);
-   const rate=chase?1+tension*.085+(rushing?.054:0):.87;
-   if(rate!==bed.rate){bed.rate=rate;bed.source.playbackRate.setTargetAtTime(rate,context.currentTime,.24);}
+   mix(bed.gain,chase?.075+.4*tension+(rushing?.04:0):searching?.065:0,chase?.09:.13);
+   tempo(bed,chase?.83+.53*tension+(rushing?.04:0):.87);
    if(!chase&&!searching){
     bed.source.stop(now+.68);
     delete beds.chase;
@@ -565,7 +576,7 @@ export function createNightAudio(){
    const run=clamp((speed-2.8)/2.6);
    side^=1;
    const surface=climbing||/stair/.test(room)?'stair':indoor?'tile':'stone';
-   voice(surface+side,.145+.087*run,{pan:side?.12:-.12,rate:vary()+run*.056});
+   voice(surface+side,.215+.116*run,{pan:side?.12:-.12,rate:.92*vary(.045)+run*.035});
   }
   step=land;
  }
