@@ -364,6 +364,7 @@ export function createNightHud(viewport,action,settings){
   if(e.button!==0||heldPointer!==null)return;
   e.preventDefault();
   if(task.dataset.kind==='mute'){action('tap');return;}
+  if(task.dataset.kind==='plank'){action('strike');return;}
   press.setPointerCapture(e.pointerId);heldPointer=e.pointerId;
   press.classList.add('ng-held');action('holdStart');
  };
@@ -376,24 +377,26 @@ export function createNightHud(viewport,action,settings){
    }
    return;
   }
-  const mute=kind==='mute';
+  const mute=kind==='mute',plank=kind==='plank';
+  press.disabled=plank&&remaining>0;
   if(task.hidden||task.dataset.kind!==kind){
    task.dataset.kind=kind;task.hidden=false;
    volume.hidden=!mute;
    if(mute)volume.prepend(track);
    else task.insertBefore(track,el('command'));
-   change(el('task strong'),mute?'벨소리 줄이기':'숨 참기');
-   track.setAttribute('aria-label',mute?'남은 음량':'숨 참기 진행도');
-   change(el('command kbd'),mute?'Space':'E');
-   change(el('command span'),mute?'7번 연타':'길게 누르기');
-   change(press,mute?'7번 연타':'길게 누르기');
+   change(el('task strong'),plank?'':mute?'벨소리 줄이기':'숨 참기');
+   track.setAttribute('aria-label',plank?'판자 파손 정도':mute?'남은 음량':'숨 참기 진행도');
+   change(el('command kbd'),mute||plank?'Space':'E');
+   const instruction=plank?'부수기':mute?'7번 연타':'길게 누르기';
+   change(el('command span'),instruction);
+   change(press,instruction);
   }
   const v=Math.min(1,Math.max(0,progress)),percent=Math.round(v*100);
   gauge.style.transform=(mute?'scaleY(':'scaleX(')+v+')';
   if(mute)volume.classList.toggle('ng-silent',count>=7);
   track.setAttribute('aria-valuenow',percent);
-  change(timer,remaining==null?'':Math.max(0,remaining).toFixed(1)+'초');
-  change(counter,mute?count+' / 7':percent+'%');
+  change(timer,plank||remaining==null?'':Math.max(0,remaining).toFixed(1)+'초');
+  change(counter,plank?'':mute?count+' / 7':percent+'%');
  }
  function move(time,lower,stride,dt){
   lastTime=time;

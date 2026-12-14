@@ -35,7 +35,7 @@ export function createPhoneHand(mount,screen){
   const yaw=-5.8+4*near+run*(-13.5+1.8*c);
   const pitch=-2+2*near+run*(-5.9-1.26*c);
   const roll=-6.4+4.45*near+run*(-11.2+2.05*s-.77*c);
-  const size=(portrait?.47+.53*near:.584+.432*near)+run*(.015+.009*c);
+  const size=(portrait?.47+.43*near:.584+.332*near)+run*(.015+.009*c);
   hand.style.setProperty('--ng-walk',`translate(-42.47%,-39.89%) translate(${x}vw,${y}vh) perspective(1350px) rotateY(${yaw}deg) rotateX(${pitch}deg) rotateZ(${roll}deg) scale(${size})`);
  }
  function reset(){

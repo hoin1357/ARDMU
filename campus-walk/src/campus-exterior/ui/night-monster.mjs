@@ -20,15 +20,11 @@ function bindFace(head){
  const skin=head.children.find(o=>o.name.startsWith('머리')),mouth=head.getObjectByName('Gape');
  const pupils=head.children.filter(o=>o.name.includes('눈동자'));
  const whites=head.children.filter(o=>o.name.includes('흰자'));
- return (amount,yaw=0,pitch=0,contraction=amount,grabTime=0)=>{
+ return (amount,yaw=0,pitch=0,contraction=amount,drop=0)=>{
   const t=clamp(amount);
   smile.visible=t<.035;mouth.visible=!smile.visible;
-  mouth.morphTargetInfluences[0]=t;
-  for(const jaw of mouth.children){
-   const extension=ease((grabTime-(jaw.name==='Upper'?.94:1.24))/1.15);
-   jaw.visible=extension>0;
-   jaw.morphTargetInfluences[0]=extension;
-  }
+  mouth.morphTargetInfluences[0]=t*(1-drop);
+  mouth.morphTargetInfluences[1]=t*drop;
   skin.morphTargetInfluences[0]=t;
   for(const white of whites)white.position.y=.429+.038*t;
   for(const pupil of pupils){
@@ -42,46 +38,9 @@ function bindFace(head){
 function morphShape(g,position){
  const original=g.attributes.position,normal=g.attributes.normal;
  g.setAttribute('position',position);g.deleteAttribute('normal');g.computeVertexNormals();
- g.morphAttributes.normal=[g.attributes.normal];
- g.morphAttributes.position=[position];
+ (g.morphAttributes.normal??=[]).push(g.attributes.normal);
+ (g.morphAttributes.position??=[]).push(position);
  g.setAttribute('position',original);g.setAttribute('normal',normal);
-}
-
-// Each row is one mesh. Follow the stretched lip curve at every root and
-// unfold the curved tips from inside it without moving the gums.
-function teeth(row,material){
- const base=[],tips=[],colors=[],indices=[],count=row>0?15:14,sides=10;
- const rings=[[0,1,0x561b23],[.16,.93,0xb17c67],[.43,.7,0xe7cfab],[.77,.34,0xffefd3],[1,.018,0xf4e7d9]];
- for(let i=0;i<count;i++){
-  const u=(i-(count-1)/2)*.12;
-  const canine=Math.abs(Math.abs(u)-(row>0?.48:.42))<.03;
-  const length=(1-u*u)*((row>0?.116:.092)+(canine?.055:0)+.018*Math.sin(8*i+row));
-  for(const [j,[t,r,tint]] of rings.entries()){
-   const color=new Color(tint);
-   for(let k=0;k<sides;k++){
-    const a=k*TAU/sides,x=u+.055*r*Math.cos(a),z=.021*r*Math.sin(a);
-    const y=.052+.265*x*x+row*.157*(1-x*x);
-    const lip=.391+.037*row*Math.sqrt(1-x*x)-.153*x*x;
-    base.push(.538*x,y+row*(.014-.008*t),lip-.027+z);
-    tips.push(.538*x+(.009*Math.sin(i*4)-.035*u)*t*t,y+row*(.014-length*t),
-     lip-.024+z+.049*t+.017*Math.sin(t*Math.PI));
-    colors.push(color.r,color.g,color.b);
-    if(j){
-     const v=base.length/3-1,next=v-k+(k+1)%sides;
-     if(row>0)indices.push(v-sides,next-sides,v,v,next-sides,next);
-     else indices.push(v-sides,v,next-sides,v,next,next-sides);
-    }
-   }
-  }
- }
- const g=new BufferGeometry();
- g.setAttribute('position',new Float32BufferAttribute(base,3));
- g.setAttribute('color',new Float32BufferAttribute(colors,3));
- g.setIndex(indices);g.computeVertexNormals();
- morphShape(g,new Float32BufferAttribute(tips,3));
- const jaw=new Mesh(g,material);
- jaw.name=row>0?'Upper':'Lower';
- return jaw;
 }
 
 function openMouth(head){
@@ -107,10 +66,10 @@ function openMouth(head){
   [1,.067,-.033,0x5a99bf],[1,.056,.005,0x4d7998],[1,.045,.022,0x39495e],
   [1,.037,.036,0x884e53],[1,.025,.043,0xb56a65],[1,.012,.037,0x743b41],
   [1,0,.026,0x411820],[.98,0,.011,0x56252b],[.945,0,-.004,0x210a11],
-  [.912,0,-.017,0x14080d],[.84,0,-.033,0x0c0407],[.72,0,-.056,0x070305],
-  [.48,0,-.089,0x030204],[0,0,-.131,0x010103]
+  [.912,0,-.017,0x301017],[.84,0,-.033,0x19060b],[.72,0,-.066,0x2e0911],
+  [.55,0,-.096,0x10040a],[.42,0,-.129,0x1b060c],[.23,0,-.15,0x060204],[0,0,-.17,0x010103]
  ];
- const verts=[],wide=[],colors=[],stretched=[],indices=[],n=128;
+ const verts=[],wide=[],open=[],colors=[],stretched=[],indices=[],n=128;
  for(const [k,[radius,rim,depth,tint]] of profile.entries()){
   const color=new Color(tint),coral=new Color(k<4||k>10?tint:k===10?0xc1605c:0xf6a39f);
   for(let i=0;i<n;i++){
@@ -119,8 +78,11 @@ function openMouth(head){
    const x=u*radius,y=v*radius,bulge=.002*radius*fold;
    verts.push(-.026+.145*x+.59*rim*u,.204+.037*x+.072*x*x+.002*y+.67*rim*v,
     .445+.023*x+depth*(k>=11?.073:.78)+.25*bulge);
-   wide.push(.538*x+.47*rim*u,.052+.265*x*x+.157*y*Math.abs(v)+rim*v+bulge,
-    .391+.037*y-.153*x*x+depth+bulge);
+   const px=.538*x+.47*rim*u,py=.052+.265*x*x+.157*y*Math.abs(v)+rim*v+bulge;
+   const pz=.391+.037*y-.153*x*x+depth+bulge;
+   wide.push(px,py,pz);
+   // The mouth corners stay pinned as the lower lip pulls down past the chin.
+   open.push(px,py-.127*(1-x**4)*(1-y),pz);
    const stain=1+.11*fold+.12*Math.sin(a*5);
    colors.push(coral.r,coral.g,coral.b);
    stretched.push(color.r*stain,color.g*stain,color.b*stain);
@@ -135,13 +97,13 @@ function openMouth(head){
  g.setAttribute('color',new Float32BufferAttribute(colors,3));
  g.setIndex(indices);g.computeVertexNormals();
  morphShape(g,new Float32BufferAttribute(wide,3));
- g.morphAttributes.color=[new Float32BufferAttribute(stretched,3)];
+ morphShape(g,new Float32BufferAttribute(open,3));
+ const tint=new Float32BufferAttribute(stretched,3);
+ g.morphAttributes.color=[tint,tint];
  const split=11*n*6;
  g.addGroup(0,split,0);g.addGroup(split,indices.length-split,1);
  const mouth=new Mesh(g,[new MeshStandardMaterial({vertexColors:true,roughness:.32,side:DoubleSide}),
   new MeshBasicMaterial({vertexColors:true,side:DoubleSide})]);
- const enamel=new MeshStandardMaterial({vertexColors:true,roughness:.24,emissive:0x33281f});
- mouth.add(teeth(1,enamel),teeth(-1,enamel));
  mouth.name='Gape';head.add(mouth);
 }
 
@@ -275,7 +237,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
  const soles=[contact.clone(),contact.clone()];
  root.add(...soles);
  root.name='DonggraeNight';root.visible=false;root.add(contact);scene.add(root);
- let loading,actor,body,head,face,arms,legs,reflection,disposed=false;
+ let loading,actor,body,head,face,arms,sleeves,legs,reflection,disposed=false;
  function double(){
   const copy=actor.clone();
   copy.scale.setScalar(1.23);
@@ -300,6 +262,19 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   return loading??=new GLTFLoader().loadAsync(new URL('./donggrae.glb?v=b1c9d8e',location.href).href).then(({scene:asset})=>{
    actor=asset;body=asset.getObjectByName('Body');head=asset.getObjectByName('Head');
    arms=['ArmL','ArmR'].map(n=>asset.getObjectByName(n));
+   // The arms are single pieces. Bow each elbow out and down around the jaw
+   // while keeping the shoulder and cuff attached at both ends.
+   sleeves=arms.map(arm=>{
+    const sleeve=arm.children.find(o=>o.name.startsWith('긴팔'));
+    const bent=sleeve.geometry.attributes.position.clone(),side=Math.sign(arm.position.x);
+    for(let i=0;i<bent.count;i++){
+     const arc=Math.sin(Math.PI*clamp(-(bent.getY(i)+sleeve.position.y)/.294));
+     bent.setX(i,bent.getX(i)+side*.195*arc);
+     bent.setZ(i,bent.getZ(i)-.214*arc);
+    }
+    morphShape(sleeve.geometry,bent);sleeve.updateMorphTargets();
+    return sleeve;
+   });
    legs=['LegL','LegR'].map(n=>asset.getObjectByName(n));
    head.position.y+=.043;
    for(const part of body.children)if(part.name.startsWith('셔츠')){
@@ -424,7 +399,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   if(!pos||mode==='catch')return;
   if(camera){
    const local=new Vector3().copy(pos).sub(camera.position).applyQuaternion(camera.quaternion.clone().invert());
-   catchStart={side:Math.sign(local.x)||1,front:local.z<-.28,arms:arms.map(a=>a.rotation.x)};
+   catchStart={side:Math.sign(local.x)||1,front:local.z<-.28,grin,arms:arms.map(a=>a.rotation.x)};
   }
   change('catch');
  }
@@ -514,7 +489,29 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   }
   return 0;
  }
- function move(dt,player,running,moving,boarding,crouching){
+ // The bushes overlook the central doors. Sweep the clear side of the
+ // pillars, occasionally walking all the way back towards the glass.
+ let patrolWait=0;
+ function patrolHall(dt,player,running,moving,crouching,concealed){
+  const d=dist(pos,player);
+  const hears=moving&&!crouching&&d<(running?4.5:2.4);
+  const faces=d<1.6||d<11&&Math.abs(delta(angle(pos,player)-turn))<1.05;
+  if(!concealed&&(mode==='hunt'||hears||faces&&visible(player))){
+   lost=sightCheck=repath=0;path=[];target=point(player);change('chase');
+   return 0;
+  }
+  if(!target||dist(pos,target)<.22||age>9){
+   if(target&&age<=9&&(patrolWait-=dt)>0)return 0;
+   const door=route.targets.escape;
+   const away=dist(pos,door)<4.8;
+   target=away?route.lobby(.35+Math.random()*.9,-10.7-Math.random()*.9)
+    :route.lobby(-2.95+Math.random()*1.45,-15.6-Math.random()*4.6);
+   patrolWait=(away?2.8:.38)+Math.random()*1.1;
+   age=repath=0;path=[];
+  }
+  return pursue(dt,1.85);
+ }
+ function move(dt,player,running,moving,boarding,crouching,finalChase,concealed){
   const d=dist(pos,player);
   if(role==='reflection'||role==='lift'||role==='glass')return 0;
   // The study door unlocks its walk strip as the glass swings open.
@@ -558,6 +555,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    turn+=delta(angle(pos,player)-turn)*(1-Math.exp(-dt*3.7));
    return 0;
   }
+  if(finalChase&&(mode==='search'||mode==='hunt'))return patrolHall(dt,player,running,moving,crouching,concealed);
   const field=role==='field'&&pos.r==='base'&&player.r==='base'&&Math.abs(pos.y-player.y)<1.8;
   // A completed escape earns a search at the last sighting. Footsteps on
   // the other side of a corner must not silently restart the same chase.
@@ -566,13 +564,13 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    if(age>4){target=spawn;path=[];change('retreat','lost');}
    return pursue(dt,1.17);
   }
-  const heard=moving&&!crouching&&pos.r===player.r&&d<(running?15:7)&&Math.abs(player.y-pos.y)<1.5;
+  const heard=!concealed&&moving&&!crouching&&pos.r===player.r&&d<(running?15:7)&&Math.abs(player.y-pos.y)<1.5;
   sightCheck-=dt;
   if(sightCheck<=0||d<1.25){
    // On the pitch a runner is visible from the opposite gate. A brief
    // obstruction can hide their silhouette but not their footsteps.
    const range=mode==='chase'?Infinity:role==='corridor'?30:12;
-   seen=(field||d<=range)&&visible(player);
+   seen=!concealed&&(field||d<=range)&&visible(player);
    // At the last known corner, a fresh footfall gives a new bearing. It
    // never counts as sight or extends the time the player needs to escape.
    const footfall=mode==='chase'&&heard&&target&&dist(pos,target)<1.1;
@@ -611,14 +609,17 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    if(age>=(tuning.warning??.9)){change('chase');lost=0;path=[];sightCheck=0;}
   }
   if(mode==='chase'){
-   if(lost>=(tuning.loss??2)){change('search');return 0;}
+   if(lost>=(concealed?1.05:tuning.loss??2)){
+    if(finalChase){target=null;path=[];patrolWait=0;}
+    change('search');return 0;
+   }
    // Recheck both ends of the last step. Never accept a cached line of sight
    // as a capture across glass, a newly closed leaf, or another walk layer.
-   const touches=()=>age>=.14&&pos.r===player.r&&Math.hypot(pos.x-player.x,pos.y-player.y,pos.z-player.z)<=.85
+   const touches=()=>!concealed&&age>=.14&&pos.r===player.r&&Math.hypot(pos.x-player.x,pos.y-player.y,pos.z-player.z)<=.85
     &&visible(player)&&(dist(pos,player)<.02||nav.advance(point(pos),player.x-pos.x,player.z-pos.z,false));
    if(touches()){caught();return 0;}
    const stands=field&&target?.x< -130&&target.z< -95.4&&pos.x< -121;
-   const chase=tuning.chase??6.1,boost=field?8.4*ease((d-10)/6):0;
+   const chase=finalChase?tuning.chase-1.8:tuning.chase??6.1,boost=field?8.4*ease((d-10)/6):0;
    // Recover ground lost at the rail, then ease back just above sprint pace
    // so a clean run leaves time to operate the rear door.
    const pace=stands?5.5+(chase-5.5)*ease((d-5.1)/1.8)+1.4*ease((d-6.2)/3):chase;
@@ -697,11 +698,13 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   const flick=Math.sin(clock*9.95)*Math.pow(Math.max(0,Math.cos(clock*2.9)),9);
   eyeYaw+=(clamp((heading+scan-look)*2.2+.14*flick,-1,1)-eyeYaw)*(1-Math.exp(-dt*28));
   eyePitch+=(elevation-pitch-eyePitch)*(1-Math.exp(-dt*23));
-  if(rush||grab||hit&&age<.39)grin=1;
+  const drop=grab?ease((age-.28)/1.68):0;
+  if(grab)grin=catchStart.grin+(1-catchStart.grin)*ease(age/.77);
+  else if(rush||hit&&age<.39)grin=1;
   else if(warning)grin=ease((cue-.035)/.645);
   else if(glass)grin=ease((age-.38)/.72);
   else grin=Math.max(0,grin-dt*1.8);
-  face(grin,eyeYaw,eyePitch,warning?ease(cue/.36):grin,grab?age:0);
+  face(grin,eyeYaw,eyePitch,warning?ease(cue/.36):grin,drop);
   for(let i=0;i<2;i++){
    const sign=i?1:-1;
    const lift=weight*Math.max(0,Math.sin(stride)*sign);
@@ -710,6 +713,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    legs[i].position.y=.261+.064*brace+.074*stoop+.057*lift-(rush?.005:.018)*weight*(1-wave*wave);
    const grip=hand===sign?reach:0;
    const palm=i?press:0;
+   sleeves[i].morphTargetInfluences[0]=grab?ease(age/.45):0;
    arms[i].scale.set(1+.13*palm,1+.54*palm,1+.13*palm);
    arms[i].rotation.set(-swing*sign*1.39*(1-lunge)-.035*breath*(1-palm)-.26*weight+.43*brace-1.95*grip-1.42*lunge-1.94*palm-1.51*flinch,
     .13*swing-sign*.41*grip,sign*(.037+.21*weight+.34*brace+.18*recoil+.19*palm));
@@ -725,28 +729,33 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
    reflection.draw(actor,player,clock);
   }
   if(grab&&catchStart){
-   // Frame the eyes first, then follow the open mouth into the final bite.
-   // Keep this close-up inside the player's clearance, even against a wall.
+   // The arms wrap around the lens, then the camera passes the lip plane.
+   // Stage this inside the player's clearance, even against a wall.
    contact.visible=soles[0].visible=soles[1].visible=false;
-   const {side,front}=catchStart,reach=ease(age/.68),push=ease(age/2.78),bite=ease((age-2.32)/.51);
-   const fit=Math.min(1,camera.aspect),scale=.17;
-   head.rotation.set(-lean-.084+.16*push,-side*.29*(1-reach),side*(.16-.21*push));
-   for(let i=0;i<2;i++)arms[i].rotation.x=catchStart.arms[i]*(1-reach)-1.48*reach;
+   const {side,front}=catchStart,turnIn=ease(age/.5),grip=ease((age-.52)/.32);
+   const pull=ease((age-.74)/1.26),bite=ease((age-1.82)/.87);
+   const fit=1-(1-Math.min(1,camera.aspect))*(1-pull),scale=.2;
+   head.rotation.set(-lean-.115+.16*drop,-side*.29*(1-turnIn),side*(.14-.21*pull+.07*bite));
+   for(let i=0;i<2;i++){
+    const reach=ease((age-i*.064)/.69),sign=i?1:-1;
+    arms[i].rotation.set(catchStart.arms[i]*(1-reach)-(1.87-.075*grip+.055*pull)*reach,0,sign*(.17-.24*grip));
+    arms[i].scale.set(1+.3*reach,1+2.1*reach,1+.3*reach);
+   }
    root.scale.setScalar(scale*fit);
    root.quaternion.copy(camera.quaternion);
    root.position.set(0,0,0);root.updateMatrixWorld(true);
-   const mouth=new Vector3(0,.052,.391).applyMatrix4(head.matrixWorld);
-   root.position.set(side*(front?.16:1.24)*(1-reach)*fit,-(.28-.065*push-.19*bite)*fit,-1.12+.57*push+.265*bite)
+   const mouth=new Vector3(0,.052-.127*drop,.391).applyMatrix4(head.matrixWorld);
+   root.position.set(side*(front?.16:1.24)*(1-turnIn)*fit,-.17*(1-pull)*fit,-1.49+.38*grip+.27*pull+.865*bite)
     .multiplyScalar(scale).applyQuaternion(camera.quaternion).add(camera.position).sub(mouth);
   }
   root.updateMatrixWorld(true);
  }
- function update(dt,player,{moving=false,running=false,safe=false,boarding=0,crouching=false}={}){
+ function update(dt,player,{moving=false,running=false,safe=false,boarding=0,crouching=false,finalChase=false,concealed=false}={}){
   if(!pos||!body)return;
   const frozen=safe&&mode!=='catch'&&role!=='lift'&&role!=='reflection'&&role!=='inspect'&&role!=='watch';
   if(frozen)return;
   clock+=dt;age+=dt;
-  const moved=mode==='catch'?0:move(dt,player,running,moving,boarding,crouching);
+  const moved=mode==='catch'?0:move(dt,player,running,moving,boarding,crouching,finalChase,concealed);
   if(pos)pose(dt,moved,player,crouching);
  }
  // The lobby farewell uses the original actor with pursuit suspended.

@@ -10,8 +10,14 @@ const endCues={
  chair:[2.404,1.284],switch:[4.072,.918],bell:[5.086,4.150],
  farewellHey:[9.332,1.240],farewell:[10.668,2.259],dayair:[13.023,19.2],piano:[32.319,40.704]
 };
+// night-chase.mp3 uses the player's M3 voice for both the crossing and the
+// scream. The breaking crack includes the eighth impact.
+const chaseCues={
+ grumble:[.096,2.4],devourScream:[2.592,1.25],stinger:[3.938,1.3],
+ plankHit:[5.334,.35],plankBreak:[5.780,.95]
+};
 const cues={
- ...endCues,
+ ...endCues,...chaseCues,
  song:[.083,2.400],friend:[2.566,2.580],call:[5.229,2.550],lure:[5.229,.78],buzz:[7.862,.240],
  rattle:[8.185,.920],notify:[9.188,.440],comment:[9.711,.580],pickup:[10.374,.510],
  stone0:[10.967,.440],stone1:[11.490,.440],tile0:[12.013,.710],tile1:[12.806,.710],
@@ -34,6 +40,7 @@ const cues={
  officeJiggle:[184.872,1.635],classRing:[186.603,2.744],startle:[189.443,.578]
 };
 const volumeByCue={
+ grumble:.664,devourScream:.727,stinger:.599,plankHit:.92,plankBreak:.88,
  pen:.227,circle:.347,slash:.328,paper:.23,chair:.223,switch:.294,
  bell:.432,farewellHey:.75,farewell:.708,
  call:.83,friend:.72,drag:.24,snap:.48,mouth:.35,catch:.85,
@@ -42,14 +49,16 @@ const volumeByCue={
  where:.49,going:.62,which:.49,beside:.63,hey:.62,welcome:.79,scream:.61,reveal:.76,
  gateBeep:.31,blocked:.62,clockLine:.73,gross:.67,clubAsk:.49,startle:.95,officeJiggle:1.02
 };
-const dialogue=new Set(['friend','hey','welcome','scream','typing','where','going','which','beside','clockLine','clubAsk','gross','startle','farewellHey','farewell']);
-const foreground=new Set([...dialogue,'impact','catch','comment','throw','reveal','snap']);
+const dialogue=new Set(['friend','hey','welcome','scream','typing','where','going','which','beside','clockLine','clubAsk','gross','startle','farewellHey','farewell','grumble','devourScream']);
+const foreground=new Set([...dialogue,'impact','catch','comment','throw','reveal','snap','stinger']);
 const clamp=n=>Math.max(0,Math.min(1,n));
 const vary=(amount=.06)=>1+(Math.random()-.5)*2*amount;
+// Round the peaks of the layered wood impact before it reaches the game mixer.
+const plankCurve=Float32Array.from({length:513},(_,i)=>.71*Math.tanh((i-256)*.009));
 
 export function createNightAudio(){
  let context,bank,music,sfx,world,air,score,paused=false;
- let endBank,endingMode='off';
+ let endBank,chaseBank,endingMode='off';
  let musicLevel=.7,sfxLevel=.85;
  let time,step,side,heavySide,breath,pantTime,ringTime,echoTime,carTime,lastHeight;
  let rushing,approach,streetCar,ring,arrival,busStart,busRide,incoming;
@@ -109,6 +118,7 @@ export function createNightAudio(){
    if(arrival&&ctx.currentTime-arrival.time<.55)play(arrival.name,arrival.at);
    arrival=null;
   });
+  load('./night-chase.mp3',buffer=>{chaseBank=buffer;});
   load('./night-ending.mp3',buffer=>{
    endBank=buffer;
    ending(endingMode);
@@ -141,7 +151,7 @@ export function createNightAudio(){
   for(const k in beds)delete beds[k];
   listenerAt=pulse=pant=swell=glass=songLead=songTail=feet[0]=feet[1]=null;
   context.close().catch(()=>{});
-  endBank=bank=context=music=sfx=world=air=score=streetCar=ring=arrival=busStart=busRide=incoming=null;paused=false;
+  chaseBank=endBank=bank=context=music=sfx=world=air=score=streetCar=ring=arrival=busStart=busRide=incoming=null;paused=false;
  }
 
  // Positions are in walking-world metres. The listener turns with the player.
@@ -149,7 +159,7 @@ export function createNightAudio(){
  function voice(name,level,{at,pan=0,to=world,rate=1,delay=0,loop=false,cutoff,lowcut,skip=0}={}){
   const [offset,duration]=cues[name];
   const source=context.createBufferSource();
-  source.buffer=endCues[name]?endBank:bank;source.playbackRate.value=rate;
+  source.buffer=chaseCues[name]?chaseBank:endCues[name]?endBank:bank;source.playbackRate.value=rate;
   const gain=bus(to,level);
   let spatial;
   if(at){
@@ -297,7 +307,7 @@ export function createNightAudio(){
    fadeOut(beds.tv);delete beds.tv;
   }
  }
- function play(name,at){
+ function play(name,at,hits=1){
   if(!context||paused)return;
   const now=context.currentTime;
   if(name==='bus'||name==='offBus'){
@@ -306,8 +316,8 @@ export function createNightAudio(){
    return;
   }
   // On a slow connection keep the most recent cue, never drain a backlog.
-  if(endCues[name]&&!endBank)return;
-  if(!endCues[name]&&!bank){arrival={name,at,time:now};return;}
+  if(chaseCues[name]&&!chaseBank||endCues[name]&&!endBank)return;
+  if(!chaseCues[name]&&!endCues[name]&&!bank){arrival={name,at,time:now};return;}
   const elapsed=now-(last.get(name)??-Infinity);
   if(elapsed<(name==='stomp'?.12:name==='message'?.26:.065))return;
   if(name==='clear'&&elapsed<4||name==='riser'&&elapsed<1.2||name==='glassHit'&&elapsed<.24)return;
@@ -379,6 +389,32 @@ export function createNightAudio(){
   }
   if(name==='stomp'||name==='approach'){
    return footfall(at,name==='approach',elapsed);
+  }
+  if(name==='plankHit'||name==='plankBreak'){
+   const broken=name==='plankBreak',rate=vary(broken?.036:.083);
+   const damage=broken?1:clamp((hits-1)/7),reaction=broken||hits>=7?.08:.065;
+   const wood=context.createWaveShaper();
+   wood.curve=plankCurve;wood.oversample='2x';wood.connect(world);
+   voice(name,volumeByCue[name],{to:wood,rate:broken?.94*rate:.85*rate});
+   // A dry, short snap at contact. Keep the shower of splinters for the recoil.
+   const snap=voice('plankBreak',broken?.44:.61,{to:wood,rate:1.19*rate,lowcut:570,cutoff:6900});
+   snap.gain.gain.setTargetAtTime(0,now+.034,.009);
+   if(bank){
+    const boom=broken?voice('impact',.63,{to:wood,rate:.79,cutoff:560,delay:.017})
+     :voice('close',.69,{to:wood,skip:.478,rate:.81*rate,cutoff:840,delay:.009});
+    boom.gain.gain.setTargetAtTime(0,now+(broken?.42:.23),broken?.09:.038);
+    const latch=voice('handle',.44+.16*damage,{delay:reaction,rate:.88*rate,lowcut:300,cutoff:6200,pan:.12});
+    latch.gain.gain.setTargetAtTime(0,now+reaction+.21,.021);
+   }
+   // Skip the initial punch in the breaking sample. Longer, deeper cracks
+   // emerge with each hit, followed by two short reflections from the lobby.
+   const split=voice('plankBreak',0,{delay:reaction,skip:.043,rate:(.91-.23*damage)*rate,lowcut:230,pan:-.09});
+   // The final impact already contains the full break at normal speed.
+   split.gain.gain.setTargetAtTime(broken?.54:.37+.55*damage,now+reaction,.004);
+   split.gain.gain.setTargetAtTime(0,now+reaction+.11+.2*damage,.023);
+   voice('plankHit',.23+.08*damage,{delay:.094,rate:.84*rate,cutoff:2100,pan:-.56});
+   voice('plankHit',.14+.05*damage,{delay:.164,rate:.76*rate,cutoff:1450,pan:.48});
+   return;
   }
   if(name==='hallSlam'){
    // The close recording has 480 ms of hinge motion before the latch hits.

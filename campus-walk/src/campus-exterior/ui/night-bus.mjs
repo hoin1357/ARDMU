@@ -564,7 +564,7 @@ export function createNightBus({scene,gate,nav}){
  const eye=new Vector3(),ahead=new Vector3(),rear=new Vector3();
  // Walk down the platform to its lowered nose, follow the zebra crossing,
  // then pass between the open pedestrian gates along the tactile paving.
- const exit=10,duration=39;
+ const exit=10,wait=2.45,duration=39+wait;
  const route=new CatmullRomCurve3([
   [86.683,11.125],[77.90,15.72],[70.89,19.49],[65.06,22.38],[59.79,25.29],
   [57.32,27.09],[55.88,27.94],[54.50,26.68],[49,20.33],[47.67,18.84],
@@ -572,11 +572,18 @@ export function createNightBus({scene,gate,nav}){
  ].map(([x,z])=>new Vector3(x,nav.sample({r:'base',y:z<2?gate.y:.69},x,z,true),z)));
  route.points.push(new Vector3(gate.x,gate.y,gate.z));
  route.arcLengthDivisions=640;
- const distance=route.getLength(),speed=distance/(duration-exit-.8);
+ const distance=route.getLength(),speed=distance/(duration-wait-exit-.8);
+ // The sixth bend is the dropped kerb on the island. Ease to a stop
+ // before stepping onto the zebra crossing, without freezing traffic.
+ const crossing=exit+.325+route.getLengths(1400)[600]/speed;
  function walk(t,sway){
-  const left=duration-t,elapsed=t-exit;
+  const u=t-crossing,brake=.46;
+  const delay=u< -brake?0:u<0?(u+brake)**2/(2*brake):
+   u<wait-brake?u+brake/2:u<wait?wait-(wait-u)**2/(2*brake):wait;
+  const left=duration-t,elapsed=t-exit-delay;
   const s=left<.95?distance-speed*left**2/1.9:speed*(elapsed<.65?elapsed**2/1.3:elapsed-.325);
-  const pace=Math.min(1,elapsed/.65,left/.95),step=ease(pace,0,1)*sway,stride=s*2*Math.PI/1.02+28;
+  const pace=Math.min(1,elapsed/.65,left/.95,Math.max(0,-u/brake,1+(u-wait)/brake));
+  const step=ease(pace,0,1)*sway,stride=s*2*Math.PI/1.02+28;
   route.getPointAt(s/distance,eye);
   route.getPointAt(Math.min(1,(s+2.65)/distance),ahead);
   // Settle on the playable heading before the look-ahead vector vanishes.
@@ -595,7 +602,7 @@ export function createNightBus({scene,gate,nav}){
   if(t<0){if(lights)lights.setDrawRange(original.start,original.count);return null;}
   // The day traffic simulation pauses at night. The bus clears the zebra
   // before the pedestrian signal changes and the player steps onto it.
-  signal.set(t<19?'green':t<21?'yellow':t<22?'clear':'red');
+  signal.set(t<crossing-1.2?'green':t<crossing+.8?'yellow':t<crossing+1.8?'clear':'red');
   if(t>=duration)return {...gate,pitch:-.095,stride:0,speed:0,tilt:0};
   const sway=Number(motion);
   if(!body.visible)return walk(t,sway);
@@ -644,5 +651,5 @@ export function createNightBus({scene,gate,nav}){
   });
   for(const resource of resources)resource.dispose();
  }
- return {update,dispose,duration,prepare};
+ return {update,dispose,duration,crossing,prepare};
 }

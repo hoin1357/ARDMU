@@ -63,7 +63,18 @@ function itinerary(nav){
   escape:[friend,...approach,inside],desk:[escape,inside,desk],
   leave:[desk,inside,...approach.slice().reverse(),wave,leave]
  };
- return {targets,routes};
+ // Only these stretches have arrows. Keep the full route for navigation and
+ // distance, but stop drawing at the marked waypoint or partway along its edge.
+ const stops={
+  h1:[h1,main(74.25,-29.5)],             // 1F lift lobby
+  phone:[routes.phone.at(-3)],           // left turn outside the library
+  h6:[routes.h6[2],h4f(-56.65,-59.18)],  // blue lockers by room 109
+  field:[field],
+  vending:[vending,h6f(-135.22,-122.1)],
+  fork:[corridor[2],h6f(-133.4,-119.38)],
+  friend:[glass[1]]                      // before the auditorium glass doors
+ };
+ return {targets,routes,stops,lobby};
 }
 
 // Local A* for detours and pursuit. Each edge sweeps the live capsule, including
@@ -239,9 +250,9 @@ function makeGuide(scene,nav,rig){
 }
 
 export function createNightRoute({scene,nav,rig}){
- const {targets,routes}=itinerary(nav),{connect,path}=navigator(nav),guide=makeGuide(scene,nav,rig);
- let points=[],last,active,remaining=0;
- function clear(){points=[];last=null;guide.mesh.visible=false;}
+ const {targets,routes,stops,lobby}=itinerary(nav),{connect,path}=navigator(nav),guide=makeGuide(scene,nav,rig);
+ let points=[],last,active,remaining=0,front,passed=false;
+ function clear(){points=[];last=active=front=null;guide.mesh.visible=false;}
  function update(player,goal,time,hide=false,intensity=1){
   if(!goal){clear();return 0;}
   guide.mesh.material.uniforms.clock.value=time;
@@ -251,11 +262,24 @@ export function createNightRoute({scene,nav,rig}){
   if(!last||change||length(player,last)>.115||last.r!==player.r||last.hide!==hide||last.door!==door){
    last={...player,hide,door};
    points=connect(last,routes[goal]||[],change?null:points);
+   if(change)passed=false;
    active=goal;
    remaining=points.reduce((d,p,i)=>d+(i?length(points[i-1],p):0),0);
-   if(hide)guide.mesh.visible=false;else guide.draw(points);
+   front=null;guide.mesh.visible=false;
+   if(!passed&&stops[goal]){
+    const [end,tip=end]=stops[goal],i=points.indexOf(end);
+    const trail=routes[goal],from=trail[trail.indexOf(end)-1];
+    // Track progress even with guidance off, so R never leads back to a missed turn.
+    passed=i<0||distance(player,tip)<1.1||
+     (player.x-tip.x)*(tip.x-from.x)+(player.z-tip.z)*(tip.z-from.z)>=0;
+    if(!hide&&!passed){
+     const visible=points.slice(0,i);
+     visible.push(tip);guide.draw(visible);
+     front=visible.find(p=>distance(player,p)>.62);
+    }
+   }
   }
   return remaining;
  }
- return {targets,update,clear,path,dispose:guide.dispose,get points(){return points;}};
+ return {targets,lobby,update,clear,path,dispose:guide.dispose,get points(){return points;},get front(){return front;}};
 }

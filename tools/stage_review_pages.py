@@ -64,7 +64,7 @@ def stage_integrated(root, revision):
         "ccc-level-up.jpg",
         "ccc-posters.webp",
         "context-sources.json", "index.html", "orbit.css", "walk.bin", "donggrae.glb", "structure.glb",
-        "night.css", "night-exam.css", "night-title.png", "night-audio.mp3", "night-ending.mp3",
+        "night.css", "night-exam.css", "night-title.png", "night-audio.mp3", "night-ending.mp3", "night-chase.mp3",
         "night-book.webp", "night-clock.webp", "night-hall.webp", "night-hand.png",
         "night-paper.webp", "night-writing.webp", "night-ink.woff2",
         "night-backpack.webp", "night-diary-frames.webp", "night-card-frames.webp",
