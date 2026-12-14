@@ -1,11 +1,11 @@
-import {BufferGeometry,Color,DoubleSide,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial} from 'three';
+import {BufferGeometry,Color,CylinderGeometry,DoubleSide,Float32BufferAttribute,Group,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
 import {bulletins,details,levelUpPoster} from './detail-kit-v58.mjs';
 import {h8} from './survey-fit-v49.mjs';
 import {westStops} from './lift-west-v59.mjs';
-import {hall8RightCentre,hall8KioskOffset} from './h8-atm-v57.mjs';
+import {hallBays,hall8KioskOffset} from './h8-atm-v57.mjs';
 
 export function detailH8(model){
- const {box,sign,tileGrid,finish,group}=details(model,'inside8f1',h8);
+ const {box,sign,tileGrid,finish,group,part}=details(model,'inside8f1',h8);
  const front=Math.PI,side=-Math.PI/2,ink=0x252934,paper=0xf4f3ea,blue=0x184883,red=0xa72c39,steel=0x878c91;
 
  // P71, P75, P79. Continue the square joints through the two lobbies,
@@ -41,29 +41,47 @@ export function detailH8(model){
  }
  display(1.871,3.522,-7.444,.228,.047,'동양미래대학교',blue);
  display(1.871,3.23,-7.444,.18,.216,'★',0xef9c43);
- // P78. The wood finish on the hall face wraps the two portals
- // and continues up between the clerestory windows.
- const oak=0x986f53;
- box(oak,-3.785,3.78,-9.517,-9.414,2.704,4.043);
- box(oak,-.772,hall8RightCentre-1.088,-9.483,-9.408,.092,2.734);
- box(oak,-3.778,-3.495,-9.483,-9.408,.092,2.734);
- box(oak,hall8RightCentre+1.627,3.78,-9.483,-9.408,.092,2.734);
- box(oak,-.348,.349,-9.492,-9.422,4.043,5.79);
- box(0x427960,hall8RightCentre-.146,hall8RightCentre+.146,-9.276,-9.093,2.54,2.71);
- sign(hall8RightCentre,2.626,-9.28,front,.244,.108,'EXIT',paper);
- sign(1.249,3.665,-9.601,front,1.737,.444,'G-valley',paper);
- sign(1.111,3.336,-9.601,front,2.182,.211,'2026 제3회 지·산·학 한마당',paper);
- sign(1.322,3.105,-9.601,front,1.793,.144,'BUSINESS CONNECT 2026',paper);
- sign(-1.974,3.807,-9.601,front,.573,.086,'동양미래대학교',paper);
- for(const [size,color,depth] of [[1.128,0xddec66,.61],[.685,0x67f1d8,.616],[.324,ink,.622]])
-  sign(-1.384,3.431,-9-depth,front,size,size,'●',color);
- sign(-3.758,2.829,-17.02,-side,.685,.231,'강  당',ink);
- // V12 1:40–1:45. Each painted band belongs to a moving glass leaf.
- for(const [id,x] of [['left',-1.86],['right',hall8RightCentre]])for(const i of [0,1]){
-  const door=floor.getObjectByName('Door_h8-hall-'+id+'_'+i);
-  sign(x+(i?.544:-.544),1.39,-9.146,0,.69,.081,'DONGYANG MIRAE',paper,null,door);
-  sign(x+(i?.544:-.544),1.333,-9.146,0,.48,.039,'U N I V E R S I T Y',paper,null,door);
+ // P78. Recessed frames, flush timber lintel, ten upper panes and a
+ // continuous pier. Keep the upper level visible through the glass.
+ const [left,right]=hallBays,axis=(left.b+right.a)/2;
+ const bronze=0x483927,frame=0x2c2c2a;
+ box(bronze,-3.785,3.78,-9.515,-9.24,2.462,2.487);
+ for(const [a,b] of [[-3.785,left.a],[left.b,right.a],[right.b,3.78]])
+  box(bronze,a-.004,b+.004,-9.498,-9.401,0,.072);
+ for(const {a,b,pairs} of hallBays){
+  for(const u of [a,b]){
+   box(bronze,u-.013,u+.013,-9.49,-9.19,.018,2.464);
+   box(frame,u-.014,u+.014,-9.489,-9.4,4.047,5.775);
+  }
+  for(let i=1;i<5;i++){
+   const u=a+(b-a)*i/5;
+   box(frame,u-.012,u+.012,-9.478,-9.41,4.049,5.775);
+  }
+  box(frame,a,b,-9.485,-9.403,4.038,4.07);
+  box(frame,a,b,-9.485,-9.403,5.682,5.795);
+  for(const {mid,id} of pairs)for(const i of [0,1]){
+   const door=floor.getObjectByName('Door_'+id+'_'+i),x=mid+(i?.295:-.295);
+   sign(x,1.39,-9.149,0,.403,.049,'DONGYANG MIRAE',paper,null,door);
+   sign(x,1.351,-9.149,0,.275,.024,'U N I V E R S I T Y',paper,null,door);
+  }
  }
+ const lamp=new MeshStandardMaterial({name:'lamp',color:0xffefd7});
+ for(const x of [-2.92,-.81,.65,2.26]){
+  part(new CylinderGeometry(.009,.009,.55,8),frame,x,5.586,-8.63);
+  part(new CylinderGeometry(.129,.136,.159,24),x< -2?0xffe4aa:0xe8e6da,x,5.262,-8.63);
+  const bulb=new Mesh(new CylinderGeometry(.123,.123,.012,24),lamp);
+  bulb.position.set(x,5.18,-8.63);group.add(bulb);
+ }
+ box(frame,axis-2.345,axis+2.345,-9.585,-9.497,2.636,3.99);
+ const map=new TextureLoader().load('h8-lobby.webp');
+ map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const screen=new Mesh(new PlaneGeometry(4.648,1.328),new MeshBasicMaterial({map}));
+ screen.rotation.y=front;screen.position.set(axis,3.313,-9.588);
+ screen.userData.dmuLettering=true;group.add(screen);
+ box(0xb7af9f,axis-.376,axis-.126,-9.497,-9.489,1.152,1.336);
+ box(0x892d2a,axis-.376,axis-.126,-9.499,-9.496,1.312,1.336);
+ for(let i=0;i<5;i++)box(0x5e594d,axis-.35+i%2*.026,axis-.15,-9.499,-9.496,1.18+i*.024,1.185+i*.024);
+ sign(-3.758,2.829,-17.02,-side,.685,.231,'강  당',ink);
  // V12 2:44. The planter has a dark reveal beneath a projecting stone cap.
  box(0x48403c,-3.712,-.14,-29.49,-29.37,.248,.268);
  box(0xb7ab9d,-3.719,-.134,-29.49,-29.36,.268,.287);

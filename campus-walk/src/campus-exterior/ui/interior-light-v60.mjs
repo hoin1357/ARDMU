@@ -223,7 +223,9 @@ export async function finishRoomLights(model,pause){
    for(const z of [-17.75,-16.74,-15.73])light(38.71,1.92,z,new Color(0x4387ff),.82,1.12,2.5,.88);
   }
   if(id==='lib-1f')for(const x of [32,33.5,35])light(x,1.95,-19.3,new Color(0x3a68ff),.86,1.65,2.9,1);
-  if(id==='inside8f1')for(let i=-2;i<=2;i++)light(-103.23+i*1.1,2.9,-47.95+i*.25,new Color(0x9e8dff),.76,1.42,5.6,.66);
+  // P70. Keep the blue spill at the shop-facing LED surface, clear of
+  // the timber pier and the glass doors on the other side of the soffit.
+  if(id==='inside8f1')for(let i=-2;i<=2;i++)light(-103.39+i*1.1,2.62,-47.22+i*.25,new Color(0x9e8dff),.7,1.06,4.8,.3);
   if(aisles[id]){
    Object.assign(uniforms,reflectedLights(lamps,aisles[id],small));
    const day=uniforms.fixtureMask.value.image.data;

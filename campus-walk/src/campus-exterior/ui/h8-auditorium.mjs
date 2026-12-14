@@ -50,13 +50,14 @@ export function walkAuditorium(data){
   [-6.31,-5.38,-23.8,-10.27],...paths,
   [-6.16,-5.12,-14.91,-13.44]
  ]);
- const start=(key,name,x,z,pitch)=>{
+ const start=(key,name,x,z,pitch,facing=-Math.PI/2)=>{
   const [a,,b]=point(x,z);
-  return [id,h8[1],key,'8호관 1층 · '+name,a,b,yaw-Math.PI/2,pitch];
+  return [id,h8[1],key,'8호관 1층 · '+name,a,b,yaw+facing,pitch];
  };
  data.worldNav.auditorium=[
   start('floor-review-h8-auditorium','대강당 (B307)',rear-3.85,mid,.113),
-  start('review-h8-auditorium-doors','대강당 입구',-3.98,centres[1],.02)
+  start('review-h8-auditorium-doors','대강당 입구',-3.98,centres[1],.02),
+  start('review-h8-auditorium-lobby','강당 앞 유리문',-.14,-14.73,.197,Math.PI)
  ];
 }
 

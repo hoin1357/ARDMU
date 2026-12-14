@@ -62,7 +62,7 @@ export function createDoorRig(rows=[],onMove=()=>{}){
   });
   const center=[0,0,0];for(const l of leaves)for(let i=0;i<3;i++)center[i]+=(l.a[i]+l.b[i])/(2*leaves.length);
   const sweep=Math.max(...leaves.map(l=>Math.hypot(l.a[0]-center[0],l.a[2]-center[2])+Math.hypot(l.a[0]-l.b[0],l.a[2]-l.b[2])+(l.slide?Math.hypot(...l.slide):0)))+.5;
-  map.set(spec.id,{sweep,id:spec.id,floor:spec.floor||spec.toFloor||null,label:spec.label||knownNames[spec.id]||'출입문',leaves,center,t:0,goal:0,explicit:spec.enabled!==false,enabled:false,travel:Math.max(...leaves.map(l=>l.travel))});
+  map.set(spec.id,{sweep,id:spec.id,floor:spec.floor||spec.toFloor||null,label:spec.label||knownNames[spec.id]||'출입문',leaves,center,t:0,goal:0,targetOpening:spec.targetOpening,explicit:spec.enabled!==false,enabled:false,travel:Math.max(...leaves.map(l=>l.travel))});
  }
  // Adjacent pairs at the Hall 6 court share a post. Leave a small angle
  // between the two middle panels when both swing to the same side.
@@ -128,7 +128,7 @@ export function createDoorRig(rows=[],onMove=()=>{}){
    // Near the jamb, measure reach to the panel. At arm's length the
    // handle is often below the camera or outside the field of view.
    for(const l of d.leaves){
-    for(const [a,b] of d.t?[[l.a,l.b],pose(l,d.t)]:[[l.a,l.b]]){
+    for(const [a,b] of d.t&&!d.targetOpening?[[l.a,l.b],pose(l,d.t)]:[[l.a,l.b]]){
      const [x,z]=closest(p.x,p.z,a,b),dist=Math.hypot(x-p.x,z-p.z);
      const dx=a[0]*.22+b[0]*.78-p.x,dz=a[2]*.22+b[2]*.78-p.z,reach=Math.hypot(dx,dz);
      const dot=(dx*sx+dz*sz)/Math.max(.01,reach);
