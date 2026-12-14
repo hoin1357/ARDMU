@@ -62,7 +62,7 @@ def stage(root, revision):
 def stage_integrated(root, revision):
     snap = ROOT / "campus-walk"
     expected = {
-        "app.js", "buildings.json", "campus.bin", "context-map-data.json.gz",
+        "app.js", "buildings.json", "campus.bin", "context-map-data.json.gz", "walk-audio.mp3",
         "bulletins-v70.webp", "h8-lobby.webp", "h8-history.webp", "library-plaques.webp",
         "ccc-level-up.jpg",
         "ccc-posters.webp",

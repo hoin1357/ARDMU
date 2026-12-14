@@ -113,7 +113,7 @@ function landingWatcher(model,s,copy,emit){
  };
 }
 
-export function createLifts(model,nav,moved){
+export function createLifts(model,nav,moved,walkSound){
  const stops=new Map(),spawns=new Map();
  const entries=[...centreStops,...westStops];
  function add(id,from,dest,to){
@@ -342,6 +342,15 @@ export function createLifts(model,nav,moved){
    if(s.t===s.goal)continue;
    if(!s.goal&&p&&Math.abs(p.y-s.y)<1.7&&Math.abs(depth(s,p.x,p.z))<.25&&Math.abs(across(s,p.x,p.z))<s.width/2+.2)s.goal=1;
    else{
+    // Sound the moving pair once, including reversals. A second cabin
+    // closing on the destination floor is silent until we reach it.
+    if(!night&&s.motion!==s.goal){
+     s.motion=s.goal;
+     if(p&&(!ride||ride.from===s)){
+      if(s.goal&&!s.t&&!inside(s,p))walkSound?.('ding');
+      walkSound?.(s.goal?'open':'close');
+     }
+    }
     const speed=!night?1.58:s.glass?(s.goal?1.55:1.25):.98;
     const t=night?s.phase:s.t;
     const phase=ride?.watcher&&ride.from===s?ride.watcher.close(dt):
@@ -369,6 +378,7 @@ export function createLifts(model,nav,moved){
     delete p.portal;delete p.zone;delete p.floor;
     s.goal=1;ride=null;arrived=s;active=true;changed=true;
     if(night){s.hold=8;emit('arrive',s);emit('ding',s);emit('open',s);}
+    else walkSound?.('ding');
    }else if(ride.from.glass){
     lookBack=panorama(p,ride.time/duration);
     changed=true;
@@ -379,7 +389,7 @@ export function createLifts(model,nav,moved){
  function reset(){
   park();ride=null;escapeTime=-1;called=false;
   for(const s of stops.values()){
-   s.goal=s.wait=s.hold=s.phase=0;
+   s.goal=s.wait=s.hold=s.phase=s.motion=0;
    if(s.t)slide(s,0);
    if(s.indicators){s.indicators.call.visible=false;s.indicators.level(null);}
   }

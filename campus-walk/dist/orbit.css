@@ -2,7 +2,7 @@
 
 #toggleWalk{font-weight:790;color:#fff;background:#185afa;border-color:#185afa;white-space:nowrap}
 #toggleWalk:hover:not(:disabled),#toggleWalk[aria-pressed=true]{background:#e4f1e4;color:#1d493d}
-#walkStart{max-width:min(52vw,260px);text-overflow:ellipsis}
+#reviewStart{max-width:min(52vw,260px);text-overflow:ellipsis}
 #viewer[data-mode=walk] #stage canvas,#viewer[data-mode=walk] #stage canvas:active{cursor:crosshair}
 .walk-pad{--stick-size:106px;position:absolute;z-index:2;bottom:14px;left:max(14px,env(safe-area-inset-left));width:var(--stick-size);height:var(--stick-size);display:block;border-radius:50%;border:1px solid #edf8f2de;background:#e9f4efb8;box-shadow:0 2px 7px #16362d4d,inset 0 0 0 4px #244a3d22;touch-action:none;user-select:none;cursor:grab}
 .walk-pad[data-active]{cursor:grabbing;background:#edf8efd9}
@@ -16,7 +16,7 @@
 .flight-vertical{display:flex;gap:5px}
 .flight-vertical button{min-width:62px}
 .walk-status{position:absolute;z-index:2;bottom:14px;left:50%;transform:translateX(-50%);border-radius:8px;padding:6px 9px;background:#fafbf8ee;color:#34554b;font-size:12px;max-width:min(49%,490px);width:max-content;pointer-events:none;text-align:center}
-@media(max-width:560px){.walk-pad{--stick-size:96px;left:max(10px,env(safe-area-inset-left))}.walk-status{bottom:117px;max-width:calc(100% - 28px);font-size:10px}.actions{gap:4px}.actions button{padding:0 6px;font-size:12px}.selectwrap select{max-width:40vw}.selectwrap#walkSelect select{max-width:48vw}.selectwrap#walkSelect label{display:none}}
+@media(max-width:560px){.walk-pad{--stick-size:96px;left:max(10px,env(safe-area-inset-left))}.walk-status{bottom:117px;max-width:calc(100% - 28px);font-size:10px}.actions{gap:4px}.actions button{padding:0 6px;font-size:12px}.selectwrap select{max-width:40vw}.selectwrap#reviewSelect select{max-width:48vw}.selectwrap#reviewSelect label{display:none}}
 @media(max-height:410px) and (max-width:560px){.walk-status{bottom:14px;max-width:calc(100% - 230px)}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 
@@ -50,12 +50,7 @@
 
 #viewer[data-locomotion=fly] .legend .dot{background:#236baf}
 
-.avatar-toggle{position:absolute;top:11px;right:max(12px,env(safe-area-inset-right));z-index:3;min-height:39px;max-width:46%;padding:6px 10px;border-radius:24px;background:#f9fcf5ef;font-weight:750;white-space:nowrap;touch-action:manipulation}
-.avatar-toggle[aria-pressed=true]{background:#185afa;color:white;border-color:#e5f1ea}
-@media(max-width:560px){.avatar-toggle{top:9px;right:max(8px,env(safe-area-inset-right));min-height:36px;font-size:11px}#viewer[data-mode=walk] .legend{max-width:57%;top:10px;left:8px;font-size:10px;white-space:nowrap}.legend #place{overflow:hidden;text-overflow:ellipsis}}
-
-button.avatar-toggle[aria-pressed=true]:hover:not(:disabled){background:#206e59;color:white}
-@media(max-width:560px){#viewer[data-walk-view=avatar] .walk-status{bottom:auto;top:54px;max-width:calc(100% - 26px)}}
+@media(max-width:560px){#viewer[data-mode=walk] .legend{max-width:57%;top:10px;left:8px;font-size:10px;white-space:nowrap}.legend #place{overflow:hidden;text-overflow:ellipsis}}
 #timeOfDay{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:6px 11px;font-weight:700;white-space:nowrap}
 #timeOfDay svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 #timeOfDay svg+svg,.evening #timeOfDay svg:first-child{display:none}
@@ -65,9 +60,9 @@ button.avatar-toggle[aria-pressed=true]:hover:not(:disabled){background:#206e59;
 .evening .eyebrow{color:var(--accent)}
 .evening .credits{color:var(--muted)}
 .evening .flight-controls button{background:#182638ed;border-color:#698196;color:var(--ink)}
-.evening :is(header,footer,.credits,.neighborhood-panel,.flight-controls,.tools) :is(a,button,select):not(:disabled):hover,.evening button.avatar-toggle:not(:disabled):hover{background:#304559;color:white}
+.evening :is(header,footer,.credits,.neighborhood-panel,.flight-controls,.tools) :is(a,button,select):not(:disabled):hover{background:#304559;color:white}
 .evening .actions button[aria-pressed=true],.evening .marker.is-active{background:#2855ae;color:white}
-.evening :is(.legend,.help,.tools button,.avatar-toggle,.walk-status,.neighborhood-legend>summary){background:#182638ed;border-color:#485764;color:#f1f7ff}
+.evening :is(.legend,.help,.tools button,.walk-status,.neighborhood-legend>summary){background:#182638ed;border-color:#485764;color:#f1f7ff}
 .evening #viewer[data-renderer=canvas2d] #stage{filter:brightness(.54) saturate(.83)}
 @media(max-width:660px){#timeOfDay{padding:5px 7px;gap:4px;font-size:11px;min-height:33px}header{gap:5px}}
 @media(max-width:420px){#timeOfDay span{display:none}header h1{font-size:14px}}
@@ -82,7 +77,7 @@ header h1{font-size:18px}
  footer{flex-wrap:nowrap;gap:6px}
  footer label,.keyhelp{display:none}
  footer .selectwrap{flex:1;min-width:0}
- #orbitSelect #building,#walkSelect #walkStart{max-width:100%;width:100%;font-size:12px}
+ #orbitSelect #building,#reviewSelect #reviewStart{max-width:100%;width:100%;font-size:12px}
  .actions button,footer select{height:38px}
  .actions button{font-size:11px;white-space:nowrap;padding:0 6px}
  .walk-pad{--stick-size:86px}
@@ -104,6 +99,76 @@ header h1{font-size:18px}
 .door-action:disabled:after{display:none}
 @media(max-width:640px){.lift-doors:not([hidden])~.walk-status{bottom:169px}.door-action:disabled~.walk-status{bottom:124px}}
 @media(max-height:410px){.lift-doors:not([hidden])~.walk-status{bottom:12px;max-width:calc(100% - 230px)}}
+
+/* The public viewer uses the whole viewport. The structure review keeps its toolbars. */
+.campus :is(.legend,#orbitHelp){display:none}
+.campus #stage canvas:focus-visible{outline:none}
+.campus:not(.walking) :is(header,footer){
+ position:absolute;left:0;right:0;border:none;background:none;pointer-events:none;color:white
+}
+.campus header{top:0}
+.campus:not(.walking) footer{bottom:calc(23px + env(safe-area-inset-bottom));padding-block:0;min-height:44px}
+.campus :is(header,footer) :is(a,button,select,label){pointer-events:auto}
+.campus:not(.walking) :is(.brand,.eyebrow,#nightGame,#timeOfDay,.seal,#orbitControls button,.marker,footer,.neighborhood-legend>summary,.credits:not([open])){
+ background:none;color:white;border-color:#ffffffba;box-shadow:none;
+ text-shadow:0 1px 3px #091a33,0 0 5px #091a33;filter:drop-shadow(0 1px 1.5px #041428bd)
+}
+.campus:not(.walking) footer :is(#toggleWalk,button,select){background:none;color:inherit;border:0;border-radius:0;border-bottom:1px solid #ffffffbc;font-weight:700;text-shadow:inherit}
+.campus #building{color-scheme:dark;max-width:min(34vw,285px)}
+.campus #building :is(option,optgroup){color:white;background:#15233b}
+.campus #orbitControls,.campus .neighborhood-legend{top:calc(64px + env(safe-area-inset-top))}
+.campus .marker{font-size:13px;letter-spacing:-.025em;border:0;padding:4px}
+.campus:not(.walking) :is(.marker.is-active,#tags[aria-pressed=true]){color:#ffed9d}
+.campus:not(.walking) :is(button:not(:disabled),a,summary):hover{text-decoration:underline;text-underline-offset:4px}
+.campus .credits{position:absolute;bottom:0;left:0;right:0;z-index:4;border:0;padding-bottom:env(safe-area-inset-bottom)}
+.campus .credits:not([open]){right:auto}
+.campus .credits[open]{background:#10223af5;color:#eef6ff}
+.campus .credits[open] a{color:inherit}
+.campus .walk-status{bottom:84px}
+@media(max-width:660px){
+ .campus #building{max-width:100%;padding:0}
+ .campus .credits summary{padding-inline:10px}
+ .campus #orbitControls,.campus .neighborhood-legend{top:calc(55px + env(safe-area-inset-top))}
+}
+/* Keep the campus visible through the walking controls, even in evening mode. */
+.walking :is(header,.credits,.legend),.walking #walkSelect:not([open])~.actions{display:none}
+.walking footer{
+ position:absolute;inset:max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) auto max(20px,env(safe-area-inset-left));
+ align-items:flex-start;justify-content:space-between;min-height:0;padding:0;border:none;background:transparent;pointer-events:none
+}
+.walking footer>*{pointer-events:auto}
+.walking:not(.night-game) :is(#walkSelect,#toggleWalk,#doorAction,#liftDoors button,#flightControls button,#walkPad,#walkPad button,.walk-thumb,.walk-status){
+ background:none;color:white;border-color:currentColor;box-shadow:none;
+ text-shadow:0 1px 3px #091a33,0 0 5px #091a33;filter:drop-shadow(0 1px 1.5px #041428bd)
+}
+#walkSelect{width:110px;user-select:none;-webkit-tap-highlight-color:transparent}
+#walkSelect summary,#walkStart button,.walking #toggleWalk{
+ display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:0 3px;
+ font-size:15px;letter-spacing:-.03em;font-weight:700;cursor:pointer;list-style:none;
+ border:0;border-bottom:1px solid #ffffffbc;border-radius:0
+}
+#walkSelect summary::-webkit-details-marker{display:none}
+#walkSelect summary:after{content:"";width:7px;height:7px;margin:0 4px 4px 0;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+#walkSelect[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
+#walkStart button{width:100%;font-size:14px;border-bottom-color:#ffffff73}
+#walkStart button[aria-current=true]:after{content:"";width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}
+.walking #walkSelect button,.walking #walkSelect button:hover{color:inherit;background:none;text-shadow:inherit}
+.walking #walkSelect :is(summary,button):hover,.walking #toggleWalk:hover{border-bottom-color:white;text-decoration:underline;text-underline-offset:4px}
+.walking :is(summary,button):focus-visible{outline:2px solid white;outline-offset:1px}
+.walking #doorAction:after{content:none}
+.walking :is(#doorAction,#liftDoors button,#flightControls button){border-width:1px;border-radius:22px}
+.walking :is(#walkPad,#flightControls){bottom:max(16px,env(safe-area-inset-bottom))}
+.walking #doorAction{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px)}
+.walking [data-locomotion=fly] #doorAction,.walking #liftDoors{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 104px)}
+@media(pointer:fine) and (hover:hover){
+ .walking:not(.night-game) :is(#flightControls,#walkPad){display:none}
+ .walking #viewer #doorAction{bottom:22px}
+ .walking #liftDoors{bottom:78px}
+}
+@media(max-height:450px){
+ #walkStart{display:grid;grid-template-columns:repeat(2,100px);column-gap:16px}
+ #walkSelect summary,#walkStart button,.walking #toggleWalk{min-height:36px}
+}
 
 /* Keep the loading layer independent of the canvas and its stacking context. */
 #wait{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:linear-gradient(#c4eaff,#f4fbff);color:#102451;--blue:#155afa;--track:#c8def4}

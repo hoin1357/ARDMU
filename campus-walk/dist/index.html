@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6faff">
 <title>PLAY DMU · 동양미래대학교 3D 캠퍼스</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23164f44'/%3E%3Cpath d='m4 14 12-7 12 7-12 7-12-7Zm4 4v5l8 4 8-4v-5' fill='none' stroke='%23f2f7e7' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./orbit.css?v=play2">
+<link rel="stylesheet" href="./orbit.css?v=walk3">
 <link rel="stylesheet" href="./night.css?v=night-26">
 <link rel="stylesheet" href="./night-exam.css?v=6">
 </head>
@@ -52,7 +52,7 @@
     <button id="zoomOut" aria-label="축소" title="축소 (−)" disabled>−</button>
     <button id="home" class="home" aria-label="다시 전체 보기" title="다시 전체 보기 (Home)" disabled><svg viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></button>
   </div>
-  <div class="help" id="orbitHelp">드래그로 회전 <i>·</i> 휠 또는 두 손가락으로 확대</div>
+  <div class="help" id="orbitHelp">드래그로 이동 · 오른쪽 드래그로 회전 · 휠로 확대</div>
   <div id="walkPad" class="walk-pad" role="group" aria-label="원형 조이스틱으로 이동" hidden>
     <span id="walkThumb" class="walk-thumb" aria-hidden="true"></span>
     <button data-walk="go" aria-label="앞으로 걷기">↑</button>
@@ -67,19 +67,29 @@
     </div>
     <button type="button" id="toggleFlight" aria-pressed="false" aria-keyshortcuts="Space X">비행</button>
   </div>
-  <button type="button" id="toggleAvatar" aria-pressed="false" class="avatar-toggle" hidden>동그래로 걷기</button>
   <button type="button" class="door-action" id="doorAction" hidden>문 열기</button>
   <div class="lift-doors" id="liftDoors" role="group" aria-label="엘리베이터 문" hidden>
     <button type="button" data-lift-key="open" aria-label="엘리베이터 문 열기"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M1 8 8 2v12ZM21 8 14 2v12ZM10.4 1h1.2v14h-1.2Z"/></svg>열림</button>
     <button type="button" data-lift-key="close" aria-label="엘리베이터 문 닫기"><svg viewBox="0 0 22 16" aria-hidden="true"><path d="M9 8 2 2v12ZM13 8 20 2v12ZM10.4 1h1.2v14h-1.2Z"/></svg>닫힘</button>
   </div>
-  <div id="walkStatus" class="walk-status" aria-live="off" hidden></div>
+  <div id="walkStatus" class="walk-status" role="status" hidden></div>
 </section>
 <footer>
   <div class="selectwrap" id="orbitSelect"><label for="building">장소 선택</label><select id="building" disabled><option value="all">캠퍼스 전체</option></select></div>
-  <div class="selectwrap" id="walkSelect" hidden><label for="walkStart">출발 위치</label><select id="walkStart" aria-label="출발 위치"></select></div>
-  <div class="actions"><button id="plan" hidden disabled>배치도</button><button id="toggleWalk" aria-pressed="false" disabled>1인칭 걷기</button><button id="all" disabled>전체 보기</button><button id="tags" aria-pressed="true" disabled>건물 이름</button></div>
-  <span class="keyhelp">E 문 열기 · Space 상승 · Shift 하강 · X 착지</span>
+  <details id="walkSelect" hidden>
+    <summary>출발 위치</summary>
+    <div id="walkStart">
+      <button data-start="entry-hq1-link-1" data-focus="HQ">1호관</button>
+      <button data-start="entry-h3-plaza" data-focus="H3">3호관</button>
+      <button data-start="entry-h4-plaza" data-focus="H4">4호관</button>
+      <button data-start="entry-h6-main" data-focus="H6">6호관</button>
+      <button data-start="field" data-focus="field">운동장</button>
+      <button data-start="entry-h8-street" data-focus="H8">8호관 입구</button>
+    </div>
+  </details>
+  <div class="selectwrap" id="reviewSelect" hidden><label for="reviewStart">출발 위치</label><select id="reviewStart" aria-label="출발 위치"></select></div>
+  <div class="actions"><button id="plan" hidden disabled>배치도</button><button id="toggleWalk" aria-pressed="false" disabled>동그래로 걷기</button><button id="all" disabled>전체 보기</button><button id="tags" aria-pressed="true" disabled>건물 이름</button></div>
+  <span class="keyhelp" hidden>운동장 높이 0 m · 사진과 기존 모델 기준 추정</span>
 </footer>
 <details class="credits"><summary>모델 안내 및 출처 · © OpenStreetMap 기여자 외</summary>
 <p>운동장 중앙을 높이 0m로 두고 항공사진, 현장 영상과 기존 모델을 맞췄습니다. 2·5·7호관은 현관 안쪽까지 추정했고 8호관 2~4층은 일부 구역만 구현했습니다.</p>
@@ -135,5 +145,5 @@
   return new Response(response.body.pipeThrough(meter)).arrayBuffer();
  })().catch(error=>error);
 </script>
-<script defer src="./app.js?v=night-ranks5" onerror="document.getElementById('loading-msg').textContent='뷰어를 받지 못했어. 인터넷 연결을 확인해 줘.';document.getElementById('retry').hidden=false"></script>
+<script defer src="./app.js?v=walk3" onerror="document.getElementById('loading-msg').textContent='뷰어를 받지 못했어. 인터넷 연결을 확인해 줘.';document.getElementById('retry').hidden=false"></script>
 </body></html>

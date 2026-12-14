@@ -65,6 +65,7 @@ function lightRoom(inside){
  sun.updateMatrixWorld(true);
 }
 const structure=q.has('structure'),perspective=new PerspectiveCamera(45,1,.05,1400);
+if(!structure)document.body.classList.add('campus');
 const smallGPU=navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
 let applyEvening,wasEvening;
 function setupEvening(update){
@@ -226,6 +227,7 @@ function renderWorld(){
  else renderer.render(scene,cam,eligible);
 }
 const campusPolarLimit=Math.PI*.485;
+const orbitLabel='캠퍼스 3D 모형. 드래그로 이동, 오른쪽 드래그나 방향키로 회전, 휠로 확대. 터치 화면에서는 두 손가락으로 확대하거나 회전할 수 있어.';
 const dirHome=new Vector3(.76,.88,1.13).normalize(),co=new Vector3(),right=new Vector3(),up=new Vector3(),dv=new Vector3();
 function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).disabled=off;select.disabled=off||bounds.size===0;$('tags').disabled=off||bounds.size===0;}
 function schedule(){if(pending||!ready)return;pending=true;requestAnimationFrame(()=>{pending=false;try{renderWorld();labels();}catch(err){if(!canvasFallback)swap();else fail('이 기기에서 3D 모델을 그리지 못했어.');}});}
@@ -233,8 +235,10 @@ function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHei
 function init(sw=false){
  let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure,alpha:false,powerPreference:'default'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
  if(sw)r=new SoftwareOrbit();
- renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label','캠퍼스 3D 모형. 드래그나 방향키로 회전하고, 휠이나 두 손가락으로 확대할 수 있어.');stage.replaceChildren(cv);
+ renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label',orbitLabel);stage.replaceChildren(cv);
  orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
+ orbit.mouseButtons.LEFT=MOUSE.PAN;orbit.mouseButtons.RIGHT=MOUSE.ROTATE;
+ orbit.touches.ONE=TOUCH.PAN;orbit.touches.TWO=TOUCH.DOLLY_ROTATE;
  orbit.addEventListener('change',schedule);orbit.addEventListener('start',()=>{autoFrame=false;});
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
  resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;
@@ -381,11 +385,13 @@ const walkControl=setupWalkControls({
  viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
  setControls(on){
   if(orbit)orbit.enabled=on;
+  if(on)renderer.domElement.setAttribute('aria-label',orbitLabel);
+  document.body.classList.toggle('walking',!on&&!structure);
   if(structure){
    cam=on?orbit.object:perspective;
    const [w,h]=dims();cam.aspect=w/h;cam.up.set(0,1,0);
    $('plan').hidden=!on;
-   document.querySelector('.keyhelp').textContent=on?'운동장 높이 0 m · 사진과 기존 모델 기준 추정':'Space 상승 · Shift 하강 · X 착지 · Esc 나가기';
+   document.querySelector('.keyhelp').hidden=!on;
   }
   perspective.userData.walk=!on;
  },
@@ -497,7 +503,7 @@ async function showStructure(){
   const [w,h]=dims();cam.aspect=w/h;
   orbit.object=cam;orbit.minPolarAngle=top?0:.055;orbit.enableRotate=!top;
   orbit.minDistance=.2;orbit.maxDistance=2000;orbit.minZoom=.4;orbit.maxZoom=100;
-  orbit.mouseButtons.LEFT=top?MOUSE.PAN:MOUSE.ROTATE;orbit.touches.ONE=top?TOUCH.PAN:TOUCH.ROTATE;
+  orbit.touches.TWO=top?TOUCH.DOLLY_PAN:TOUCH.DOLLY_ROTATE;
   plan.textContent=top?'입체 보기':'배치도';
   help.textContent=top?'드래그로 이동 · 휠 또는 두 손가락으로 확대':orbitHelp;
   focus(selected);
@@ -523,10 +529,10 @@ async function showStructure(){
   document.querySelector('.eyebrow').textContent='동양미래대학교 · 구조 검토본';
   v.setAttribute('aria-label','캠퍼스 구조와 배치도, 실내외 1인칭 걷기');
   const nav=document.querySelector('nav');
-  nav.append(Object.assign(document.createElement('a'),{href:'./?mode=walk&start=main',textContent:'캠퍼스 걷기'}));
+  nav.append(Object.assign(document.createElement('a'),{href:'./?mode=walk',textContent:'동그래로 걷기'}));
   document.querySelector('label[for="building"]').textContent='건물·실내';
   nav.append(Object.assign(document.createElement('a'),{href:'./structure.glb',download:'structure.glb',textContent:'GLB 저장'}));
-  document.querySelector('.keyhelp').textContent='운동장 높이 0 m · 사진과 기존 모델 기준 추정';
+  document.querySelector('.keyhelp').hidden=false;
   $('loading-msg').textContent='건물 9동의 외부와 실내를 불러오고 있어.';
   for(const el of document.querySelectorAll('.walkDescription'))el.hidden=true;
  }
@@ -666,7 +672,7 @@ async function showStructure(){
  await phase(87,'출발 위치를 준비하고 있어.');
  v.dataset.sceneLoads='1';v.dataset.floorCount=String(floorBoxes.length);
  disable(false);v.dataset.mode='orbit';walkControl.enable(canWalk);
- if(canWalk&&startWalking)await walkControl.start(q.get('start')||'main');
+ if(canWalk&&startWalking)await walkControl.start(q.get('start'));
  if(q.get('mode')==='night'){
   if(!canWalk||canvasFallback)return fail('게임을 열 수 없어. WebGL을 지원하는 브라우저에서 다시 시도해 줘.');
   await phase(88,'게임을 준비하고 있어.');

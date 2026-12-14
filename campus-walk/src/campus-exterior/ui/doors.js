@@ -50,7 +50,7 @@ function prepareSwing(d,p,away){
   break;
  }
 }
-export function createDoorRig(rows=[],onMove=()=>{}){
+export function createDoorRig(rows=[],onMove=()=>{},onOpen){
  if(!Array.isArray(rows))throw Error('Invalid door manifest');
  const map=new Map(),pivots=new Set(),m1=new Matrix4(),m2=new Matrix4(),m3=new Matrix4();
  for(const spec of rows){
@@ -164,6 +164,7 @@ export function createDoorRig(rows=[],onMove=()=>{}){
     d.t=t;
    }
    if(Math.abs(d.t-d.goal)<1e-7)d.t=d.goal;
+   if(!runningGame&&p&&from===0&&d.t>0)onOpen?.(d);
    if(d.t!==from){for(const l of d.leaves){matrix(l,d.t);moved.push(l.obj);}changed=true;}
   }
   if(changed)onMove(moved);
