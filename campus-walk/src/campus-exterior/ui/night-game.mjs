@@ -411,7 +411,10 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(a==='exit')return exit();
   if(a==='settings')return configure();
   if(a==='pause')return pause(!paused);
-  if(a==='start'&&view==='title'&&!paused){hud.askName();return;}
+  if(a==='start'&&view==='title'&&!paused){
+   // Use the start gesture to prepare audio while the player enters a name.
+   hud.askName();audio.start();audio.pause(true);return;
+  }
   if(a==='begin'||a==='restart'||a==='retry'){audio.start();reset(a==='retry'?checkpoint:null);return;}
   if(paused)return;
   if(a==='back')return hud.back();
@@ -1400,10 +1403,13 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    machine=createVending({scene,model,camera,portrait,click:()=>audio.play('button')});
    await inventory.prepare();
    if(ended)return;
-   prepareViews();
+   // A direct launch compiles the whole scene before uploading the views.
+   // In an already open viewer the campus programs are resident.
+   if(viewport.dataset.state==='ready')prepareViews();
    if(title){mode('title');setPitch(.06);}
    else reset();
   },
+  prepareViews,
   get locked(){return paused||view!=='walk'||!!shelter||!!cover||lifts.riding;},
   get lookLocked(){return this.locked&&!(lifts.canLook&&!paused&&view==='walk');},
   get frozen(){return paused||['loading','title','phone','read','caught','result'].includes(view);},

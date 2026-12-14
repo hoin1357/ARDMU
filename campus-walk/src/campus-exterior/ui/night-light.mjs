@@ -210,6 +210,7 @@ function keyLight(scene,sun){
  const small=navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
  const shadow=light.shadow,size=small?384:768;
  shadow.mapSize.set(size,size);
+ shadow.camera.userData.localFrustum=shadow.getFrustum();
  shadow.camera.near=.12;
  shadow.normalBias=.009;shadow.bias=-.00036;shadow.radius=small?1.25:2.4;
  shadow.intensity=.9;shadow.autoUpdate=false;

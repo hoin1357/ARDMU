@@ -104,7 +104,7 @@ if(!domeBounds.isEmpty())domeBounds.min.y=Math.min(0,domeBounds.min.y);
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
 // Survey faces are packed in construction order. Trim only uninterrupted
 // runs beyond the frustum, keeping a single draw per material.
-// Restore the full range for reflections, shadows and picking.
+// Keep the full range for reflections, the sun bake and picking.
 function clipFixedRuns(o,g){
  if(o.material.transparent||Array.isArray(o.material)||
     Object.hasOwn(o,'onBeforeRender')||Object.hasOwn(o,'onAfterRender'))return;
@@ -117,15 +117,21 @@ function clipFixedRuns(o,g){
   for(let i=k;i<stop;i++)b.expandByPoint(p.fromBufferAttribute(positions,index?index.getX(i):i));
   boxes.push(b.applyMatrix4(o.matrixWorld));
  }
- o.onBeforeRender=(_renderer,_scene,camera)=>{
-  if(camera!==cam)return;
+ function trim(frustum){
   let first=0,last=boxes.length;
-  while(first<last&&!drawFrustum.intersectsBox(boxes[first]))first++;
-  while(first<last&&!drawFrustum.intersectsBox(boxes[last-1]))last--;
+  while(first<last&&!frustum.intersectsBox(boxes[first]))first++;
+  while(first<last&&!frustum.intersectsBox(boxes[last-1]))last--;
   const begin=Math.min(end,start+first*step);
   g.setDrawRange(begin,Math.min(end,start+last*step)-begin);
- };
+ }
+ o.onBeforeRender=(_renderer,_scene,camera)=>{if(camera===cam)trim(drawFrustum);};
  o.onAfterRender=()=>g.setDrawRange(start,count);
+ // Spot shadows span only a few metres. Clip against the light's own
+ // frustum, including casters outside the player's field of view.
+ o.onBeforeShadow=(_r,_o,_cam,lightCamera)=>{
+  if(lightCamera.userData.localFrustum)trim(lightCamera.userData.localFrustum);
+ };
+ o.onAfterShadow=o.onAfterRender;
 }
 // Fixed walls, counters and ceilings are often long, thin batches. Their
 // bounding spheres extend across other floors. Test their actual extents
@@ -134,7 +140,7 @@ function fixedParts(node,inside){
  const parts=[];
  node.traverse(o=>{
   if(!o.isMesh||o.layers.mask!==1||o.isInstancedMesh||!o.frustumCulled)return;
-  for(let p=o.parent;p&&p!==node;p=p.parent)if(p.userData.dmuLiftCar||p.userData.dmuMovingBall)return;
+  for(let p=o;p&&p!==node;p=p.parent)if(p.userData.dmuLiftCar||p.userData.dmuMovingBall||p.userData.dmuMovingDoor)return;
   const g=o.geometry;
   // Empty ranges retain their geometry for flight collision only.
   if(!g.drawRange.count){o.layers.mask=0;return;}
@@ -204,8 +210,13 @@ function renderWorld(){
  if(scene.userData.nightGame&&scene.fog?.isFogExp2){
   drawFrustum.planes[4].constant-=Math.max(0,cam.far-2.8/scene.fog.density);
  }
- // Leave all exterior casters on the shadow layer for the first static bake.
- if(shellParts&&!canvasFallback&&!renderer.shadowMap.needsUpdate)cull(shellParts);
+ if(shellParts&&!canvasFallback){
+  // A game opened directly can return to daylight with only the last
+  // corridor's walls enabled. Restore all casters for the first sun map.
+  if(renderer.shadowMap.needsUpdate&&sun.shadow.autoUpdate){
+   for(const {layers} of shellParts)layers.mask=1;
+  }else cull(shellParts);
+ }
  if(!canvasFallback)streetBus?.update(cam,drawFrustum,cam.userData.walk?v.dataset.walkPosition:null,cam.userData.walk?zone:null);
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,zone,cam.position);
  for(const {node,box,parts} of floorBoxes){
@@ -230,10 +241,27 @@ const campusPolarLimit=Math.PI*.485;
 const orbitLabel='캠퍼스 3D 모형. 드래그로 이동, 오른쪽 드래그나 방향키로 회전, 휠로 확대. 터치 화면에서는 두 손가락으로 확대하거나 회전할 수 있어.';
 const dirHome=new Vector3(.76,.88,1.13).normalize(),co=new Vector3(),right=new Vector3(),up=new Vector3(),dv=new Vector3();
 function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).disabled=off;select.disabled=off||bounds.size===0;$('tags').disabled=off||bounds.size===0;}
-function schedule(){if(pending||!ready)return;pending=true;requestAnimationFrame(()=>{pending=false;try{renderWorld();labels();}catch(err){if(!canvasFallback)swap();else fail('이 기기에서 3D 모델을 그리지 못했어.');}});}
+// Simulate before drawing in the same frame. Input, doors and street traffic
+// can all invalidate that frame without queuing a second campus render.
+let dirty=false;
+function schedule(){dirty=true;requestFrame();}
+function requestFrame(){
+ if(pending||!ready)return;
+ pending=true;
+ requestAnimationFrame(frame);
+}
+function frame(t){
+ let moving;
+ try{moving=walkControl.update(t);}finally{pending=false;}
+ if(moving)requestFrame();
+ if(!dirty)return;
+ dirty=false;
+ try{renderWorld();labels();}
+ catch(err){if(!canvasFallback)swap();else fail('이 기기에서 3D 모델을 그리지 못했어.');}
+}
 function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight)];}
 function init(sw=false){
- let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure,alpha:false,powerPreference:'default'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
+ let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure,alpha:false,powerPreference:'high-performance'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
  if(sw)r=new SoftwareOrbit();
  renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label',orbitLabel);stage.replaceChildren(cv);
  orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
@@ -278,11 +306,31 @@ function indexBounds(data){
  disable(!ready);
  function sectionCount(){return sections.children.length;}
 }
-function labels(){if(walkControl.active()){layer.hidden=true;return;}v.dataset.eye=cam.position.toArray().map(x=>x.toFixed(2)).join(',');v.dataset.distance=cam.position.distanceTo(orbit.target).toFixed(2);layer.hidden=!tags||structure&&spots.has(selected);if(layer.hidden||!bounds.size)return;cam.updateMatrixWorld();let placed=[];const [w,h]=dims();
+// Measure touch controls when their layout changes, never during a drag.
+const touch=matchMedia('(pointer:coarse)');
+let reserved=[];
+if(touch.matches){
+ const controls=[...document.querySelectorAll('.brand,nav,#orbitControls,.legend,#neighborhoodLegend,footer,.credits,#orbitHelp')];
+ const layout=new ResizeObserver(()=>{
+  if(walkControl.active())return;
+  const {left,top}=stage.getBoundingClientRect();
+  reserved=[];
+  for(const el of controls){
+   const rect=el.getBoundingClientRect();
+   if(rect.width&&rect.height)reserved.push([rect.left-left,rect.right-left,rect.top-top,rect.bottom-top]);
+  }
+  if(ready)labels();
+ });
+ for(const el of [stage,...controls])layout.observe(el);
+}
+function labels(){if(walkControl.active()){layer.hidden=true;return;}v.dataset.eye=cam.position.toArray().map(x=>x.toFixed(2)).join(',');v.dataset.distance=cam.position.distanceTo(orbit.target).toFixed(2);layer.hidden=!tags||structure&&spots.has(selected);if(layer.hidden||!bounds.size)return;cam.updateMatrixWorld();const placed=touch.matches?reserved.slice():[];const [w,h]=dims();
  const arr=[];for(const row of bounds.values()){const pr=row.anchor.clone().project(cam);if(pr.z>1||pr.z< -1||pr.x<-.95||pr.x>.95||pr.y<-.92||pr.y>.95){row.el.hidden=true;continue;}const x=(.5+.5*pr.x)*w,y=(.5-.5*pr.y)*h;arr.push({row,x,y,z:pr.z});}
  arr.sort((a,b)=>(a.row.id===selected?-2:0)-(b.row.id===selected?-2:0)||a.z-b.z);
- for(const {row,x,y} of arr){const rw=Math.max(34,row.label.length*9+10),rh=19,l=x-rw/2,r=x+rw/2,t=y-rh;
-  if((x>w-57&&y<155)||(x<115&&y<43)||placed.some(([a,b,c,d])=>l<b+2&&r>a-2&&t<d+2&&y>c-2)){row.el.hidden=true;continue;}
+ for(const point of arr){
+  const {row}=point,rw=touch.matches?Math.max(46,row.label.length*13+10):Math.max(34,row.label.length*9+10),rh=touch.matches?34:19;
+  const x=touch.matches?clamp(point.x,rw/2+3,w-rw/2-3):point.x,y=touch.matches?Math.max(rh+3,point.y):point.y;
+  const l=x-rw/2,r=x+rw/2,t=y-rh;
+  if((!touch.matches&&((x>w-57&&y<155)||(x<115&&y<43)))||placed.some(([a,b,c,d])=>l<b+2&&r>a-2&&t<d+2&&y>c-2)){row.el.hidden=true;continue;}
   placed.push([l,r,t,y]);row.el.hidden=false;row.el.style.left=x+'px';row.el.style.top=y+'px';row.el.classList.toggle('is-active',selected===row.id);
  }}
 // Keep both banks and the whole dome visible in landscape and portrait while
@@ -382,7 +430,7 @@ const walkControl=setupWalkControls({
   else if(!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
  },
  pushBall:(state,dx,dz)=>{if(!canvasFallback)exteriorFit?.pitch?.push(state,dx,dz);},
- viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
+ viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,requestFrame,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
  setControls(on){
   if(orbit)orbit.enabled=on;
   if(on)renderer.domElement.setAttribute('aria-label',orbitLabel);
@@ -421,6 +469,7 @@ async function phase(value,text){
 }
 async function reveal(){
  await phase(96,'첫 화면을 그리고 있어.');
+ dirty=false;
  renderWorld();labels();
  updateProgress(99);
  if(!canvasFallback){
@@ -435,6 +484,7 @@ async function reveal(){
  }
  await phase(100,'준비 완료!');
  ready=true;v.dataset.state='ready';$('wait').hidden=true;
+ requestFrame();
  document.querySelector('header').inert=false;document.querySelector('main').inert=false;
  if(walkControl.active())renderer.domElement.focus({preventScroll:true});
 }
@@ -491,13 +541,19 @@ async function showStructure(){
  await phase(72,'실내와 출입문, 보행 경로를 연결하고 있어.');
  await walkControl.preload(model.userData.lobbies);
  scene.add(model);await walkControl.bindModel(model,pause);
+ if(!canvasFallback){
+  // Reuse the survey clipping in first person without a distance cutoff
+  // that would hide floors in the overhead structure plan.
+  scene.updateMatrixWorld(true);scene.matrixWorldAutoUpdate=false;
+  shellParts=fixedParts(model,false);
+ }
  v.dataset.floorCount=String(floorBoxes.length);
  if(canvasFallback)renderer.prepare(model);
  indexBounds(survey);disable(false);
  select.insertBefore(walkControl.indoorOptions(),select.querySelector('optgroup'));
  walkControl.enable();
  v.dataset.mode='orbit';
- const plan=$('plan'),help=$('orbitHelp'),orbitHelp=help.textContent;
+ const plan=$('plan'),help=$('orbitHelp'),orbitHelp=touch.matches?'한 손가락으로 이동 · 두 손가락으로 확대 및 회전':help.textContent;
  function changeProjection(top){
   cam=top?new OrthographicCamera(-1,1,1,-1,.1,1000):perspective;
   const [w,h]=dims();cam.aspect=w/h;
@@ -505,7 +561,7 @@ async function showStructure(){
   orbit.minDistance=.2;orbit.maxDistance=2000;orbit.minZoom=.4;orbit.maxZoom=100;
   orbit.touches.TWO=top?TOUCH.DOLLY_PAN:TOUCH.DOLLY_ROTATE;
   plan.textContent=top?'입체 보기':'배치도';
-  help.textContent=top?'드래그로 이동 · 휠 또는 두 손가락으로 확대':orbitHelp;
+  help.textContent=top?(touch.matches?'한 손가락으로 이동 · 두 손가락으로 확대':'드래그로 이동 · 휠 또는 두 손가락으로 확대'):orbitHelp;
   focus(selected);
  }
  plan.disabled=false;plan.hidden=false;plan.onclick=()=>changeProjection(!cam.isOrthographicCamera);
@@ -538,6 +594,9 @@ async function showStructure(){
  }
  await pause();
  init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
+ // Share the avatar load with enter(). A failed optional preview must not
+ // keep the orbit viewer from opening, and enter() can retry the download.
+ if(!structure&&!canvasFallback&&q.get('mode')!=='night')donggrae.load().catch(()=>{});
  const navReady=!structure&&walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
  const opts=!structure&&fetch('./buildings.json?v=shops47').then(r=>r.ok?r.json():{}).catch(()=>({}));
  const bytes=await readGLB();await phase(42,'건물과 나무를 배치하고 있어.');
@@ -683,8 +742,11 @@ async function showStructure(){
  if(canvasFallback)renderer.prepare(model);
  else{
   await phase(90,'화면에 빛과 그림자를 입히고 있어.');
-  doorDraw=makeDoorDrawCache(renderer,smallGPU);
-  await doorDraw.compile(scene,cam);
+  doorDraw=makeDoorDrawCache(renderer,smallGPU,schedule);
+  await doorDraw.compile(scene,cam,pause);
+  await phase(94,'건물 안팎을 미리 그리고 있어.');
+  if(scene.userData.nightGame)walkControl.prepareNight();
+  else doorDraw.warm(scene,cam,world);
  }
  await reveal();
  }catch(err){console.error('Campus exterior:',err);fail(String(err.message||'').includes('HTTP 404')?'통합 모델 파일을 찾을 수 없어.':'캠퍼스 3D 파일을 읽지 못했어. 연결을 확인하고 다시 시도해줘.');}})();

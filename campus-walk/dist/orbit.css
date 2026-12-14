@@ -170,6 +170,107 @@ header h1{font-size:18px}
  #walkSelect summary,#walkStart button,.walking #toggleWalk{min-height:36px}
 }
 
+/* Keep touch targets clear of the camera cutout and the home indicator. */
+@media(pointer:coarse){
+ body{
+  --edge-l:max(10px,env(safe-area-inset-left));--edge-r:max(10px,env(safe-area-inset-right));
+  --edge-t:max(8px,env(safe-area-inset-top));--edge-b:max(12px,env(safe-area-inset-bottom));
+  --glass:#0a192f9c
+ }
+ header,footer,.credits summary{padding-inline:var(--edge-l) var(--edge-r)}
+ header{padding-block:var(--edge-t) 6px}
+ header :is(.seal,nav a),#orbitControls button,.actions button,footer select{height:44px;min-width:44px}
+ header nav a{display:grid;place-items:center}
+ .actions button,footer select{font-size:13px}
+ #orbitControls{right:var(--edge-r);gap:5px}
+ #orbitControls button{width:44px}
+ .walk-pad{--stick-size:104px;left:var(--edge-l)}
+ .flight-controls{right:var(--edge-r)}
+ .flight-controls button{min-height:44px}
+ .marker{min-width:44px;min-height:34px;touch-action:manipulation}
+ .credits{padding-bottom:env(safe-area-inset-bottom)}
+ .credits summary{display:flex;align-items:center;min-height:32px;gap:6px}
+ .credits summary:before{content:"▸"}
+ .credits[open] summary:before{content:"▾"}
+ .credits summary::-webkit-details-marker{display:none}
+ .campus:not(.walking) header{background:linear-gradient(#06122794,transparent)}
+ .campus:not(.walking) footer{bottom:calc(34px + env(safe-area-inset-bottom));gap:6px;flex-wrap:nowrap;filter:none}
+ .campus:not(.walking) footer:before{
+  content:"";position:absolute;inset:-24px 0 calc(-34px - env(safe-area-inset-bottom));z-index:-1;
+  background:linear-gradient(transparent,#061227a8 36%,#061227be)
+ }
+ .campus:not(.walking) footer label,.campus:not(.walking) #timeOfDay span{display:none}
+ .campus:not(.walking) footer .selectwrap{min-width:0;flex:1}
+ .campus:not(.walking) footer #building{width:100%;max-width:100%;text-overflow:ellipsis;padding-left:6px}
+ .campus:not(.walking) :is(#timeOfDay,#nightGame),.walking #timeOfDay{
+  min-width:44px;min-height:44px;justify-content:center;background:var(--glass);color:white;
+  border:1px solid #ffffff80;border-radius:12px;font-size:13px;filter:none
+ }
+ .campus #timeOfDay{padding:0}
+ .campus #timeOfDay svg{width:20px;height:20px}
+ .campus:not(.walking) :is(#orbitControls button,.neighborhood-legend>summary){
+  background:var(--glass);border:1px solid #ffffff69;filter:none;border-radius:12px
+ }
+ .campus #orbitControls,.campus .neighborhood-legend{top:calc(var(--edge-t) + 52px)}
+ .campus .neighborhood-legend{left:var(--edge-l);max-width:min(18.5rem,calc(100% - var(--edge-l) - var(--edge-r) - 56px))}
+ .campus .neighborhood-legend>summary{padding:12px 10px;font-size:12px;min-height:44px}
+ .neighborhood-panel{max-height:min(22rem,calc(100dvh - var(--edge-t) - var(--edge-b) - 174px))}
+ .neighborhood-panel #showNeighborhood,.neighborhood-panel .landmark-actions button,.neighborhood-panel a{min-height:44px}
+ .campus:not(.walking) .marker{filter:none;text-shadow:0 1px 3px #000,0 0 4px #041428,0 0 8px #041428}
+ .campus .credits summary{padding-inline:var(--edge-l) var(--edge-r)}
+
+ /* The return action and lighting switch remain available while walking. */
+ .walking:not(.night-game) header{
+  display:flex;position:absolute;inset:var(--edge-t) var(--edge-r) auto auto;
+  padding:0;border:0;background:none
+ }
+ .walking :is(.brand,#nightGame,#timeOfDay span){display:none}
+ .walking:not(.night-game) footer{inset:var(--edge-t) calc(var(--edge-r) + 51px) auto var(--edge-l)}
+ .walking:not(.night-game) #walkSelect~.actions{display:flex}
+ .walking:not(.night-game) :is(#walkPad,#flightControls button,#doorAction,#liftDoors button,.walk-status){
+  background:var(--glass);border-color:#ffffffa6;filter:none
+ }
+ .walking:not(.night-game) .walk-thumb{background:#eef7ff47;filter:none}
+ .walking:not(.night-game) #walkSelect{width:112px;filter:none}
+ .walking:not(.night-game) :is(#walkSelect summary,#toggleWalk,#walkStart){
+  min-height:44px;background:#0a192fbc;border:1px solid #ffffff80;border-radius:12px;
+  padding:0 12px;font-size:14px;filter:none
+ }
+ .walking #walkStart{
+  width:216px;display:grid;grid-template-columns:repeat(2,1fr);column-gap:10px;
+  margin-top:6px;max-height:calc(100dvh - var(--edge-t) - var(--edge-b) - 56px);overflow:auto
+ }
+ .walking #walkStart button{min-height:44px;font-size:13px}
+ .walking #walkStart button:nth-last-child(-n+2){border:0}
+ .walking #walkStart button[aria-current=true]{color:#ffed9d}
+ .walking .walk-status{bottom:calc(var(--edge-b) + 162px);font-size:13px}
+}
+@media(pointer:coarse) and (max-width:1024px){
+ /* The full-view icon already performs the same action. */
+ #all,footer label,.keyhelp{display:none}
+ footer{flex-wrap:nowrap;gap:6px}
+ footer .selectwrap{flex:1;min-width:0}
+ #orbitSelect #building,#reviewSelect #reviewStart{max-width:100%;width:100%;font-size:13px}
+ .actions button{white-space:nowrap;padding:0 6px;font-size:clamp(12px,2.8vw,14px)}
+ header .brand{gap:4px}
+ body:not(.campus) header nav a{font-size:11px;padding-inline:5px}
+}
+@media(pointer:coarse) and (max-height:460px){
+ body:not(.campus) header{padding-block:max(2px,env(safe-area-inset-top)) 2px}
+ body:not(.campus) footer{padding-block:3px max(3px,env(safe-area-inset-bottom));min-height:0}
+ body:not(.campus) .credits{position:absolute;inset:auto 0 0;max-height:75dvh;z-index:4}
+ body:not(.campus) .credits:not([open]){
+  bottom:calc(48px + max(3px,env(safe-area-inset-bottom)));margin:auto;width:max-content;
+  padding:0;border-radius:8px 8px 0 0;background:#f7faffdf
+ }
+ body:not(.campus) .credits summary{padding-inline:8px}
+ .walking .walk-status{bottom:var(--edge-b);max-width:calc(100% - 310px)}
+}
+@media(pointer:coarse) and (max-width:360px){
+ body:not(.campus) footer:has(#plan:not([hidden])){display:grid;grid-template-columns:1fr}
+ body:not(.campus) footer:has(#plan:not([hidden])) button{flex:1}
+}
+
 /* Keep the loading layer independent of the canvas and its stacking context. */
 #wait{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:linear-gradient(#c4eaff,#f4fbff);color:#102451;--blue:#155afa;--track:#c8def4}
 #wait.dark{background:linear-gradient(#0d1631,#1d3259);color:#fff;--blue:#91bbff;--track:#374e73}

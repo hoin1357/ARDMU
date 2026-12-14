@@ -39,7 +39,7 @@ export function registeredWalkData(bytes,sharedEntry=true){
  return data;
 }
 
-export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,setLayout,getStage,getFlightBox,enterOrbit,doorMoved,pushBall,donggrae,hasAvatarGraphics,structure=false,scene,getRenderer,setNight}){
+export function setupWalkControls({viewport,canvasHost,camera,setControls,changed,requestFrame,setLayout,getStage,getFlightBox,enterOrbit,doorMoved,pushBall,donggrae,hasAvatarGraphics,structure=false,scene,getRenderer,setNight}){
  const el=id=>document.getElementById(id),button=el('toggleWalk'),select=el('reviewStart'),pad=el('walkPad'),tip=el('walkStatus'),doorBtn=el('doorAction'),
        thumb=el('walkThumb'),flightControls=el('flightControls'),flightVertical=el('flightVertical'),flyButton=el('toggleFlight');
  const menu=el('walkSelect'),starts=[...menu.querySelectorAll('[data-start]')];
@@ -47,7 +47,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  const walkControls=walkLabel+'. WASD나 방향키로 이동, 스페이스를 누르면 상승, 떼면 하강, Shift 빠르게 하강, X 착지, E 문 열기, 드래그로 둘러보기, Esc 걷기 종료.';
  const floorLabel=id=>{const m=String(id||'').match(/(?:floor:)?(?:(1h|3h|4h|6h|8h|lib(?:rary)?)-(\d+)f|inside8f(\d+))$/i);if(!m)return null;return (m[3]?'8호관':m[1].startsWith('lib')?'도서관':m[1][0]+'호관')+' '+(m[3]||m[2])+'층';};
  const keys=new Map([['w','go'],['arrowup','go'],['s','back'],['arrowdown','back'],['a','left'],['arrowleft','left'],['d','right'],['arrowright','right']]);
- let mode=false, loading=null, nav=null, state=null, pitch=0, drag=null, frame=0, stamp=0, selected=starts[0].dataset.start, entering=false,rig=null,nearDoor=null,doorClock=0,doorFrame=0;
+ let mode=false, loading=null, nav=null, state=null, pitch=0, drag=null, running=false, looking=false, stamp=0, selected=starts[0].dataset.start, entering=false,rig=null,nearDoor=null,doorClock=0,doorFrame=0;
  let flight=null,collision=null,stick=null,avatar=false,avatarMoving=false,avatarAngle=0;
  const playerEye=camera.position.clone();
  const held=new Map();
@@ -121,7 +121,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   }
   return d;
  }
- function aim(moving=avatarMoving){
+ function aim(moving=avatarMoving,checkDoor=true){
+  looking=false;
   if(gates?.approach(state)&&!night&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   const h=state.y+stepOffset+1.57+(night?night.bob+eyeOffset:0), c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
   const d=avatar&&!lifts?.riding?cameraBoom(f,z):0,third=d>=.78;
@@ -155,7 +156,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const placeName=lifts?.level?'4호관 '+lifts.level+'층':adjusted||(!structure&&!/^floor-review-\dh-lobby$/.test(selected)&&nav.starts[selected]?.name)||'캠퍼스 외부';
   const place=flight?(avatar?'동그래 자유 비행':'캠퍼스 자유 비행'):placeName+(avatar?' · 동그래':' · 1인칭');
   if(el('place').textContent!==place)el('place').textContent=place;
-  refreshDoor();changed();
+  if(checkDoor)refreshDoor();
+  changed();
  }
  function setAvatar(on){
   avatar=on;
@@ -309,8 +311,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(stepOffset)startLoop();
  }
  function loop(t){
-  frame=0;
-  if(!mode||(!night&&!held.size&&!stick&&(!flight?.auto||flight.resting)&&!stepOffset&&!stepVelocity)){stamp=0;if(mode&&avatarMoving){avatarMoving=false;aim(false);}return;}
+  if(!mode||(!night&&!held.size&&!stick&&(!flight?.auto||flight.resting)&&!stepOffset&&!stepVelocity)){
+   running=false;stamp=0;
+   if(mode&&avatarMoving){avatarMoving=false;aim(false);}
+   return;
+  }
   if(!stamp)stamp=t-22;
   const seconds=Math.max(0,(t-stamp)*.001),dt=Math.min(seconds,.115);stamp=t;
   night?.clock(seconds);
@@ -350,14 +355,19 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     if(useUntil&&performance.now()>=useUntil)useUntil=0;
     if(useUntil&&nearDoor&&!night.locked&&distance>0&&!nearDoor.goal)interact('door');
     night.update(dt,distance,sprint,nearLift,nearDoor);
-    aim(false);
+    // The current door and lift were just checked for this simulation step.
+    aim(false,false);
    }
-   frame=requestAnimationFrame(loop);return;
+   return;
   }
   if(settleSteps(dt)||moved||avatarMoving){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
-  frame=requestAnimationFrame(loop);
  }
- function startLoop(){if(!frame)frame=requestAnimationFrame(loop);}
+ function startLoop(){running=true;requestFrame();}
+ function update(t){
+  if(running)loop(t);
+  if(looking&&mode)aim();
+  return running;
+ }
  function press(source,k){
   if(!mode||night?.locked)return;
   const initial=!held.size&&!stick;held.set(source,k);
@@ -386,7 +396,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(resumeLook)toggleMouse();
   }
  }
- function clear(){walkAudio.stop();stepOffset=stepVelocity=0;release();if(frame)cancelAnimationFrame(frame);frame=0;stamp=0;}
+ function clear(){walkAudio.stop();stepOffset=stepVelocity=0;release();running=looking=false;stamp=0;}
  function flightUi(){
   flyButton.setAttribute('aria-pressed',String(!!flight));
   flyButton.textContent=flight?'착지':'비행';
@@ -576,8 +586,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(dx||dy)lifts?.look();
   state.yaw+=dx*(locked?.0025:.005);
   pitch=clip(pitch-dy*(locked?.0025:.0044),-1.15,1.13);
-  // In free look, the game loop draws the accumulated mouse delta once.
-  if(!locked)aim();
+  // Both touch dragging and pointer lock feed the same game frame.
+  if(!night){looking=true;requestFrame();}
  }
  canvasHost.addEventListener('mousemove',e=>{
   if(mouseLook&&night&&!night.lookLocked)look(e.movementX,e.movementY,true);
@@ -641,20 +651,26 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   e.preventDefault();if(!e.repeat)press('k'+(e.code||key),k);
  });
  document.addEventListener('keyup',e=>{night?.keyUp(e);if(e.key==='Shift')sprint=false;held.delete('k'+(e.code||e.key.toLowerCase()));});
- canvasHost.addEventListener('pointerdown',e=>{
+ viewport.addEventListener('pointerdown',e=>{
    if(!mode||e.button!==0||drag||!state||night?.lookLocked||mouseLook)return;
+   // A swipe starting on the handset still turns the camera. Keep native
+   // touch capture on the button so a tap produces just one click.
+   const phone=night&&e.pointerType==='touch'&&e.target.closest('.ng-unlock');
+   if(!phone&&!canvasHost.contains(e.target))return;
    if(night)getStage()?.focus({preventScroll:true});
-   drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0};canvasHost.setPointerCapture(e.pointerId);
+   drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0,phone};
+   if(!phone)canvasHost.setPointerCapture(e.pointerId);
  });
- canvasHost.addEventListener('pointermove',e=>{
+ viewport.addEventListener('pointermove',e=>{
   if(!mode||drag?.id!==e.pointerId||night?.lookLocked)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
   drag.distance+=Math.hypot(dx,dy);
+  if(drag.phone&&drag.distance<6)return;
   look(dx,dy);
  });
- for(const event of ['pointerup','pointercancel','lostpointercapture'])canvasHost.addEventListener(event,e=>{
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])viewport.addEventListener(event,e=>{
   if(drag?.id!==e.pointerId)return;
-  const tap=event==='pointerup'&&drag.distance<6;
+  const tap=event==='pointerup'&&!drag.phone&&drag.distance<6;
   drag=null;
   if(tap&&nearLift){
    const command=lifts.hit(nearLift,state,camera,canvasHost.getBoundingClientRect(),e.clientX,e.clientY);
@@ -725,11 +741,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   collision=await createFlightCollision(model,pause);
   publishDoors();viewport.dataset.walkPreloaded='true';return true;
  }
- return {active:()=>mode,indoorOptions,preload:load,registerExterior(fn){sampleExterior=fn;},bindModel,enable(ok=true){
+ return {active:()=>mode,update,indoorOptions,preload:load,registerExterior(fn){sampleExterior=fn;},bindModel,enable(ok=true){
    button.textContent=walkLabel;button.disabled=!ok;
    gameButton.hidden=structure||!ok||!hasAvatarGraphics();
    if(!ok)activeTip('보행 자료를 읽지 못했어. 회전 보기는 사용할 수 있어.');
- },start:enter,nightTitle:()=>startNight(true),restoreCanvas(){
+ },start:enter,nightTitle:()=>startNight(true),prepareNight:()=>night.prepareViews(),restoreCanvas(){
    if(night)endNight();gameButton.hidden=true;
    if(!mode)return;
    if(!structure){exit();activeTip('그래픽 연결이 끊겨 회전 보기로 전환했어.');return;}

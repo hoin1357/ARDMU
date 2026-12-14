@@ -190,6 +190,13 @@ export function createNightHud(viewport,action,settings,profiles){
   }
   showValue();
   input.oninput=()=>{showValue();settings[k]=input.type==='range'?+input.value:input.checked;reflectSettings();action('settings');};
+  if(input.type==='range'){
+   // A vertical swipe can briefly move the slider before the browser
+   // takes over scrolling the settings panel.
+   let initial;
+   input.onpointerdown=()=>{initial=input.value;};
+   input.onpointercancel=()=>{if(initial!=null&&initial!==input.value){input.value=initial;input.oninput();}};
+  }
  });
  root.onclick=e=>{
   const hit=e.target.closest('button');
@@ -220,6 +227,16 @@ export function createNightHud(viewport,action,settings,profiles){
   if(drag?.id===e.pointerId&&browsing())content.scrollTop=drag.scroll+drag.y-e.clientY;
  });
  root.addEventListener('lostpointercapture',()=>{drag=null;});
+ // Keep the latest message in view across rotation and changes in the
+ // phone's size, unless the player has scrolled back to an earlier one.
+ let followChat=true;
+ content.addEventListener('scroll',()=>{
+  if(page==='chat'&&!detail)followChat=content.scrollHeight-content.clientHeight-content.scrollTop<24;
+ });
+ const chatLayout=new ResizeObserver(()=>{
+  if(followChat&&page==='chat'&&!detail&&mode!=='lastCall')content.scrollTop=content.scrollHeight;
+ });
+ chatLayout.observe(content);
  function paintChat(){
   if(chatCount<0){
    content.replaceChildren();
@@ -265,6 +282,7 @@ export function createNightHud(viewport,action,settings,profiles){
   bagMount.hidden=small||page!=='bag';
   content.hidden=!bagMount.hidden;
   screen.dataset.page=detail?'detail':page;
+  followChat=page==='chat'&&!detail;
   tabs.innerHTML=bar;tabs.hidden=!bar;
   tabs.querySelector('[data-do="'+page+'"]')?.setAttribute('aria-pressed','true');
   el('target').innerHTML=`${icon('pin')}<strong>${destination}</strong><span>Tab</span>`;
@@ -324,7 +342,7 @@ export function createNightHud(viewport,action,settings,profiles){
   }
   change(el('goal b'),distance||'');
  }
- function send(str,kind='in',shot,time=recentTime){
+ function send(str,kind='in',shot,time=recentTime,paintNow=true){
   if(mode==='walk')rig.notify(lastTime,kind!=='out');
   let html=`<p class="ng-${kind}">${str}</p>`;
   if(shot)html=photo(shot);
@@ -332,16 +350,17 @@ export function createNightHud(viewport,action,settings,profiles){
   if(kind==='rules')html=`<button class="ng-card" data-do="rules"><small>에브리타임 · 자유게시판</small><strong>${headline}</strong><span>everytime.kr <b>게시글 열기 ›</b></span></button>`;
   html=`<div class="ng-message${kind==='out'?' ng-mine':''}"><time>${time}</time>${html}</div>`;
   messages.push({html,kind,shot,card:kind==='rules',text:str,time});
-  paint();
+  if(paintNow)paint();
  }
  function openingAt(n){
   if(n===0){messages=[];chatCount=-1;}
+  const changed=messages.length<n;
   for(let i=messages.length;i<n;i++){
-   if(i===opening.length)send('','rules');
+   if(i===opening.length)send('','rules',null,recentTime,false);
    else send(opening[i],outgoing.includes(i)?'out':'in',null,
-    i<historyMinutes.length?'00:'+historyMinutes[i]:recentTime);
+    i<historyMinutes.length?'00:'+historyMinutes[i]:recentTime,false);
   }
-  if(!n)paint();
+  if(!n||changed)paint();
   return !outgoing.includes(n-1);
  }
  function crouch(active){
@@ -410,7 +429,10 @@ export function createNightHud(viewport,action,settings,profiles){
   el('settings h2').textContent=menu?'환경 설정':'일시 정지';
   el('settings [data-do=pause]').textContent=menu?'돌아가기':'계속하기';
   for(const child of root.children)if(child!==el('settings'))child.inert=yes||child===hand&&!activePhone.includes(mode);
-  if(yes){el('settings').scrollTop=0;el('settings [data-do=pause]').focus({preventScroll:true});}
+  if(yes){
+   el('settings').scrollTop=el('controls').scrollTop=0;
+   el('settings [data-do=pause]').focus({preventScroll:true});
+  }
   viewport.classList.toggle('ng-paused',yes);
  }
  function turn(a){
@@ -506,6 +528,6 @@ export function createNightHud(viewport,action,settings,profiles){
    if(flag)el('shade').style.setProperty('--pulse',(.38+.62*pressure).toFixed(2));
   },
   save:()=>messages.slice(),restore(list){messages=list.slice();chatCount=-1;paint();},
-  dispose(){ranking.clear();rig.dispose();root.remove();delete viewport.dataset.night;viewport.classList.remove('ng-paused');}
+  dispose(){chatLayout.disconnect();ranking.clear();rig.dispose();root.remove();delete viewport.dataset.night;viewport.classList.remove('ng-paused');}
  };
 }

@@ -225,6 +225,10 @@ export function createCars(scene,capacity){
   new MeshBasicMaterial({map:new CanvasTexture(canvas),transparent:true,depthWrite:false}));
  const colors=[0xf9f8f4,0x37383d,0xbec1c6,0x243b52,0xe7e6e1,0x807b72,0x742326,0xabb1b3,0x222529].map(x=>new Color(x));
  const on=new Color(0xff301a),off=new Color(0x88191c);
+ // setColorAt allocates the instance colour attribute on its first call.
+ // Include it in the initial shader compile, even with no traffic in view.
+ for(const [body] of models)body.setColorAt(0,colors[0]);
+ brakes.setColorAt(0,off);
  const m=new Matrix4(),w=new Matrix4(),e=new Euler(),axles=[-axle,axle];
  function begin(){for(const mesh of batches)mesh.count=0;}
  function put(index,position,yaw,pitch,roll,braking,distance=0){
