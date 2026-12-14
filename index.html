@@ -92,11 +92,12 @@ h1 strong{display:inline-block;position:relative;font-size:1.24em;color:var(--bl
 .night-only{display:none}
 #places{padding-block:92px 80px}
 h2{font-size:clamp(32px,3.45vw,66px);font-weight:830;letter-spacing:-.065em;line-height:1.2}
-.places{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));column-gap:2vw;margin-top:32px}
+.places{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 2vw;margin-top:32px}
+.place img{display:block;width:100%;height:auto;margin-top:14px}
 .place-name{justify-content:space-between;gap:8px;font-size:clamp(18px,1.55vw,28px);font-weight:720;padding:18px 0;letter-spacing:-.045em;line-height:1.25;border-bottom:1px solid currentColor}
 .place-name svg{width:1em;color:var(--blue);transition:transform .2s}
-.place-name:hover{color:var(--blue)}
-.place-name:hover svg{transform:translateX(3px)}
+.place:hover,.place:focus-visible{color:var(--blue)}
+.place:hover svg,.place:focus-visible svg{transform:translateX(3px)}
 #game{position:relative;isolation:isolate;border-radius:30px;background:#07101e;overflow:hidden;padding:clamp(40px,5.6vw,98px);color:#fff}
 #game img,#game:before{position:absolute;inset:0 0 0 auto;width:65%;height:100%;object-fit:cover;object-position:50% 58%;z-index:-2}
 #game:before{content:"";z-index:-1;background:linear-gradient(90deg,#07101e,transparent 76%)}
@@ -251,12 +252,30 @@ html.night{--paper:#0c152c;--ink:#f6f9ff;--blue:#85c2ff;--soft:#c4cfe3;color-sch
  <section id="places">
   <h2>어디서 출발할까?</h2>
   <div class="places">
-   <a class="place-name" data-tour href="./campus-walk/?mode=walk&amp;start=entry-hq1-link-1">1호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-   <a class="place-name" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h3-plaza">3호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-   <a class="place-name" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h4-plaza">4호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-   <a class="place-name" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h6-main">6호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-   <a class="place-name" data-tour href="./campus-walk/?mode=walk&amp;start=field">운동장<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
-   <a class="place-name" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h8-street">8호관 입구<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
+   <a class="place" data-tour href="./campus-walk/?mode=walk&amp;start=entry-hq1-link-1">
+    <span class="place-name">1호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+    <img src="preview/place-h1.webp" width="720" height="540" loading="lazy" alt="">
+   </a>
+   <a class="place" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h3-plaza">
+    <span class="place-name">3호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+    <img src="preview/place-h3.webp" width="720" height="540" loading="lazy" alt="">
+   </a>
+   <a class="place" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h4-plaza">
+    <span class="place-name">4호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+    <img src="preview/place-h4.webp" width="720" height="540" loading="lazy" alt="">
+   </a>
+   <a class="place" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h6-main">
+    <span class="place-name">6호관<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+    <img src="preview/place-h6.webp" width="720" height="540" loading="lazy" alt="">
+   </a>
+   <a class="place" data-tour href="./campus-walk/?mode=walk&amp;start=field">
+    <span class="place-name">운동장<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+    <img src="preview/place-field.webp" width="720" height="540" loading="lazy" alt="">
+   </a>
+   <a class="place" data-tour href="./campus-walk/?mode=walk&amp;start=entry-h8-street">
+    <span class="place-name">8호관 입구<svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></span>
+    <img src="preview/place-h8.webp" width="720" height="540" loading="lazy" alt="">
+   </a>
   </div>
  </section>
  <section id="game">

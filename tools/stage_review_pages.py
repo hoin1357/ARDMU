@@ -49,7 +49,9 @@ def stage(root, revision):
     (root / "preview").mkdir(exist_ok=True)
     for name in ("day.webp", "evening.webp", "plaza.webp", "water.webp", "lobby.webp",
                  "library.webp", "island-day.webp", "island-night.webp", "sky.webp",
-                 "donggrae.webp", "play.woff2", "OFL.txt"):
+                 "donggrae.webp", "play.woff2", "OFL.txt",
+                 "place-h1.webp", "place-h3.webp", "place-h4.webp", "place-h6.webp",
+                 "place-field.webp", "place-h8.webp"):
         shutil.copyfile(ROOT / "preview" / name, root / "preview" / name)
     info = {"revision": revision, "review": "v34",
             "interior": f"{REVIEW}/dist/", "exterior": f"{REVIEW}/dist/campus/",
