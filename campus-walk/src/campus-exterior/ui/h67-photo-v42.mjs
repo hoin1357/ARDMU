@@ -190,8 +190,9 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
  sack(-137.2,21.449,-165.18,.225,.54,-.066,.41,0x9f493b);
  sack(-137.12,21.447,-164.79,.206,.614,-.034,1.9,0xb75242);
 
- // Sparse autumn growth above the clipped hedge. Keep the lamp, the
- // foreground bench and the gaps between stems visible as in P43.
+ // Keep the fork positions for the shared foliage pass. The ground litter
+ // and remaining individual leaves use their own seeded sequence.
+ const shoots=group.userData.courtShoots=[];
  const litter=[0x988055,0xb09150,0xd0b567,0xb8905c,0xd0c1a1];
  function leaf(p,r,tilt){
   const a=rand()*6.283,u=V(r*Math.cos(a),r*tilt,r*Math.sin(a)),v=V(-u.z*.47,.004,u.x*.47);
@@ -242,6 +243,7 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
     for(let j=0;j<6;j++){
      const b=a+(j%2?1:-1)*(.33+rand()),p=mid.clone().lerp(tip,j/5);
      const d=.33+.61*rand(),end=p.clone().add(V(d*Math.cos(b),.62+rand()*.72,d*Math.sin(b)));
+     shoots.push(end);
      const bend=p.clone().lerp(end,.42).add(V(.11*Math.sin(b),-.08,.08*Math.cos(b)));
      stem([p,bend,end],[r*.37,.011,.0035],3);
      for(let k=0;k<5;k++){
@@ -287,7 +289,11 @@ function registerBed(ex,group){let wall=ex.getObjectByName('exterior_204_204_192
    const q=p.clone().add(V(.68*r*Math.cos(a),pine?.49+.22*rand():.74,r*Math.sin(a)));
    limb(p,q,pine?.042:.024);
    if(pine)sprays(q,.55-.22*t,29);
-   else for(const side of [-1,1])limb(q,q.clone().add(V(side*.23,.3+rand()*.46,side*.29)),.013);
+   else for(const side of [-1,1]){
+    const tip=q.clone().add(V(side*.23,.3+rand()*.46,side*.29));
+    limb(q,tip,.013);
+    shoots.push(tip);
+   }
   }
  }
  // P46, 16:11:13 and P39. The taller pruned trees stand near the

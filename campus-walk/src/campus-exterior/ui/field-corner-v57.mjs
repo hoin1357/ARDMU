@@ -20,6 +20,22 @@ export function fitFieldCorner(model,tools){
   const x=originX+c*(u+U)/2-s*(v+V)/2,z=originZ+s*(u+U)/2+c*(v+V)/2;
   return box('Field '+name,color,x-(U-u)/2,x+(U-u)/2,low,top,z-(V-v)/2,z+(V-v)/2,-angle);
  }
+ // P48 and V06 00:14. The trees beside the two courts follow the pitch
+ // axes. Use the same planting points for the trunks and walk obstacles.
+ const trees=tools.group.userData.fieldTrees=[];
+ function plant(u,v,y,h,w,tone){
+  const x=originX+c*u-s*v,z=originZ+s*u+c*v;
+  tools.block(x-.1,x+.1,z-.1,z+.1,y-1.2,y+1.8);
+  trees.push({x,y,z,h,w,tone});
+ }
+ part('bed',0x6d6041,-77.92,-76.94,12.48,12.68,3.5,23.1);
+ for(const [i,v] of [4.6,8.9,13.4,17.6,21.8].entries())
+  plant(-77.43,v,12.67,2.81+.28*Math.sin(i*4),1.56+.17*Math.cos(i*2));
+ // 16:11:20. Resume on the far side of the grated access to H6.
+ for(const [u,U] of [[-29.7,-15.92],[-62.4,-51.6]]){
+  part('bed',0x70533d,u,U,12.46,13.21,-8.52,-7.28);
+  for(const t of [.14,.49,.86])plant(u+(U-u)*t,-7.87,13.2,2.94+.23*Math.sin(u*t),1.67);
+ }
  // V06 00:06 and V34 00:02. The dark cross-lane stops at the light
  // apron. Under the old free-form road the terrain was partly exposed.
  const stone=new MeshStandardMaterial({map:diffuse([126,126,121]),roughness:.96});
@@ -57,6 +73,10 @@ export function fitFieldCorner(model,tools){
  for(const id of ['72_96_48','120_144_96'])trim(id,[2,10.5,7.65,4.72,13.72,10.6]);
  part('bed',0x847860,.35,3.84,12.365,12.412,8.36,9.28);
  part('bed',0x847860,2.26,3.84,12.365,12.412,9.28,22.4);
+ // P56. A second, slimmer row grows between the mesh and the well.
+ part('bed',0x766344,.09,.44,12.349,12.43,9.36,23.54);
+ for(const v of [10.14,14.67,18.99,22.86])
+  plant(.278,v,12.42,4.96+.39*Math.sin(v),1.35,v<16?0x7f903f:0x79843d);
  part('kerb',concrete,.32,3.94,12.36,12.48,8.3,8.41);
  part('kerb',concrete,3.84,3.94,12.36,12.48,8.41,22.4);
  const shrub=new SphereGeometry(1,8,5);
