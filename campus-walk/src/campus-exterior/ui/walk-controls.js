@@ -291,6 +291,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     Math.abs(x+25.32)<.66&&Math.abs(dz)>Math.abs(dx)&&(z+78.48)*dz<0){
    dx=clip(-25.32-x,-ds*.87,ds*.87);
   }
+  if(night?.deskBlocks(x+dx,z+dz))return false;
   const moved=nav.advance(state,dx,dz);
   if(moved&&!night&&state.y!==y){
    if(Math.abs(state.y-y)>.42)stepOffset=stepVelocity=0;
@@ -351,7 +352,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     gates.step(dt);
     if(r.changed||r.obstructed)publishDoors();
     if(r.obstructed)night.blocked();
-    if(car.arrived)pitch=-.08;
+    if(car.arrived&&!car.freeLook)pitch=-.08;
     refreshDoor();
     if(useUntil&&performance.now()>=useUntil)useUntil=0;
     if(useUntil&&nearDoor&&!night.locked&&distance>0&&!nearDoor.goal)interact('door');
@@ -390,7 +391,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   drag=null;
   if(!night)return;
   const view=viewport.dataset.night;
-  if(night.frozen||['catch','fade','intro'].includes(view)){
+  if(night.frozen||['catch','exam','farewell','intro'].includes(view)){
    freeMouse(view==='phone'||view==='read');
   }else if(!night.locked){
    getStage()?.focus({preventScroll:true});
@@ -594,17 +595,18 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   }
  });
  function look(dx,dy,locked=false){
+  if(dx||dy)lifts?.look();
   state.yaw+=dx*(locked?.0025:.005);
   pitch=clip(pitch-dy*(locked?.0025:.0044),-1.15,1.13);
   // In free look, the game loop draws the accumulated mouse delta once.
   if(!locked)aim();
  }
  canvasHost.addEventListener('mousemove',e=>{
-  if(mouseLook&&night&&!night.locked)look(e.movementX,e.movementY,true);
+  if(mouseLook&&night&&!night.lookLocked)look(e.movementX,e.movementY,true);
  });
  canvasHost.addEventListener('mousedown',e=>{
   if(night?.eye&&mouseLook&&e.button===0){e.preventDefault();interact();return;}
-  if(!night||night.locked)return;
+  if(!night||night.lookLocked)return;
   if(e.button===2){e.preventDefault();toggleMouse();}
   else if(mouseLook&&e.button===0){e.preventDefault();interact();}
  });
@@ -625,8 +627,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     if(move||e.key==='Shift')e.preventDefault();
     return;
    }
+   if(e.code==='KeyF'&&!night.lookLocked){e.preventDefault();if(!e.repeat)toggleMouse();return;}
    if(night.locked)return;
-   if(e.code==='KeyF'){e.preventDefault();if(!e.repeat)toggleMouse();return;}
    if(e.key==='Shift'){
     e.preventDefault();
     if(!e.repeat)sprint=true;
@@ -657,12 +659,12 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  });
  document.addEventListener('keyup',e=>{night?.keyUp(e);if(e.key==='Shift')sprint=false;held.delete('k'+(e.code||e.key.toLowerCase()));});
  canvasHost.addEventListener('pointerdown',e=>{
-   if(!mode||e.button!==0||drag||!state||night?.locked||mouseLook)return;
+   if(!mode||e.button!==0||drag||!state||night?.lookLocked||mouseLook)return;
    if(night)getStage()?.focus({preventScroll:true});
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0};canvasHost.setPointerCapture(e.pointerId);
  });
  canvasHost.addEventListener('pointermove',e=>{
-  if(!mode||drag?.id!==e.pointerId||night?.locked)return;
+  if(!mode||drag?.id!==e.pointerId||night?.lookLocked)return;
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;
   drag.distance+=Math.hypot(dx,dy);
   look(dx,dy);

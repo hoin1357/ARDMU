@@ -53,6 +53,8 @@ function post(comment){
  </article>`;
 }
 const opening=['야 자냐','ㄴㄴ 왜','나 과제하다 아직 학교야','이상한 게 계속 쫓아와','좀 데리러 와주라','뭔소리야ㅋㅋ','제발','알겠어 지금 갈게','나 정문 앞이야','도서관 1층으로 와','오기 전에 이거 꼭 읽어'];
+const outgoing=[1,5,7,8];
+// The bus ride replays the conversation that prompted the trip.
 const historyMinutes=[30,31,33,33,34,35,35,36];
 const clockAt=seconds=>{
  const minutes=49+Math.floor(seconds/60);
@@ -111,14 +113,22 @@ export function createNightHud(viewport,action,settings){
     <div class="ng-volume" hidden>${icon('volume')}${icon('vibrate')}</div>
     <div class="ng-line"><time></time><span class="ng-decline">${icon('call')}</span><span>${icon('call')}</span></div>
    </div>
+   <div class="ng-next" hidden><svg viewBox="0 0 18 23" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="1" width="14" height="21" rx="7"/><path d="M9 1V10M2 10H16"/><path fill="#cde6fa" d="M4 8Q4 4 7 3V8Z"/></svg>${matchMedia('(pointer:coarse)').matches?'탭':'클릭'}해서 다음 메시지 보기</div>
   </div>
   <button data-do="phone" class="ng-unlock" aria-label="휴대폰 확대"></button>
  </div>
+ <div class="ng-click"></div>
  <div class="ng-sheet" hidden><strong>친구의 일기</strong>${btn('close','책 덮기')}</div>
- <div class="ng-inspect" hidden role="status"><img alt=""><strong></strong></div>
  <button class="ng-pause" aria-label="일시 정지" data-do="pause">${icon('pause')}</button>
  <button class="ng-skip" data-do="skip">건너뛰기 <span>›</span></button>
  <div class="ng-off"></div>
+ <div class="ng-graduation" hidden><div>
+  <strong>종강</strong><p>한 학기 동안 수고하셨습니다.</p>
+  <dl class="ng-record">
+   <div><dt>난이도</dt><dd class="ng-result-level"></dd></div>
+   <div><dt>플레이타임</dt><dd class="ng-result-time"></dd></div>
+  </dl>
+ </div></div>
  <div class="ng-sub" aria-live="polite"></div>
  <div class="ng-cover">
   <a class="ng-home" href="../">← PLAY DMU 홈</a>
@@ -152,16 +162,15 @@ export function createNightHud(viewport,action,settings){
  root.querySelector('.ng-home').href=document.querySelector('a.seal').href;
  const el=k=>root.querySelector('.ng-'+k),hand=el('hand'),screen=el('screen'),content=el('content'),tabs=el('tabs');
  const rig=createPhoneHand(el('grip'),screen);
- let angle=0,glow=0;
- rig.update(0,0);
+ let angle=0;
  const activePhone=['phone','read','walk','intro'];
  const bagMount=el('bag');
- let messages=[],page='chat',detail='',destination='',mode='',lastIcon='',recentTime=clockAt(0),glance=0,lastTime=0;
+ let messages=[],page='chat',detail='',destination='',mode='',lastIcon='',recentTime=clockAt(0),lastTime=0;
  let thumbnail,heldPointer=null;
- let prevYaw,drift=0,urgentUntil=0;
+ const nextMessage=el('next'),click=el('click');
  const cue=el('cue'),meter=el('cue i');
  const task=el('challenge'),press=el('press'),track=el('track'),gauge=el('track i'),timer=el('task b'),counter=el('command em');
- const sheet=el('sheet'),closeup=el('inspect'),object=el('inspect img');
+ const sheet=el('sheet');
  const phoneCall=el('call'),duration=el('call time'),volume=el('volume');
  let connectedAt=null,chatCount=-1,drag=null;
  const style=(k,v)=>root.style.setProperty('--ng-'+k,v);
@@ -191,6 +200,10 @@ export function createNightHud(viewport,action,settings){
   if(hit?.hasAttribute('data-replies')){content.scrollTop=el('tip').offsetTop;return;}
   if(hit?.dataset.photo){detail=hit.dataset.photo;paint();return;}
   if(hit?.dataset.do){action(hit.dataset.do);return;}
+  if(!hit&&mode==='intro'&&action('nextMessage')){
+   click.style.translate=e.clientX+'px '+e.clientY+'px';
+   click.animate([{opacity:1,scale:.26},{opacity:.7,scale:.77,offset:.53},{opacity:0,scale:1.39}],{duration:410,easing:'ease-out'});
+  }
  };
  // A wheel over the backdrop should scroll the post too. On the glass, touch
  // scrolling stays native so it keeps momentum and scrollbar interaction.
@@ -239,7 +252,7 @@ export function createNightHud(viewport,action,settings){
    app='가방';
   }else if(page==='hall'&&!small){
    app='마지막 사진';text=photo('hall');
-  }else if(small)text=messages.filter(m=>!m.card).slice(-2).map(m=>m.html).join('');
+  }else if(small)text=messages.filter(m=>!m.card).slice(-5).map(m=>m.html).join('');
   else chat=true;
   if(!bar&&mode==='phone')bar=btn('chat','대화')+btn('rules','수칙')+btn('photos','갤러리')+btn('bag','가방')+btn('close','닫기');
   else if(!bar&&reading&&page!=='chat')bar=btn('close','계속하기');
@@ -264,7 +277,7 @@ export function createNightHud(viewport,action,settings){
  function setMode(next,tab='chat'){
   if(next!=='walk')challenge(null);
   mode=next;page=tab;detail='';root.dataset.view=mode;
-  if(mode!=='walk')hand.style.removeProperty('--ng-lag');
+  if(mode!=='walk')hand.style.translate='none';
   if(mode!=='walk'&&!phoneCall.hidden)call('');
   if(mode==='lastCall'){
    // Keep the last message in frame independently of earlier image loads.
@@ -273,12 +286,12 @@ export function createNightHud(viewport,action,settings){
   }
   viewport.dataset.night=mode;
   hand.inert=!activePhone.includes(mode);
-  if(['title','caught','over','loading'].includes(mode)){
-   el('heading').innerHTML=mode==='caught'?'<h2>잡혔다<span>.</span></h2>':mode==='over'?'<h2>강당 문 앞에서</h2><small>계속됩니다</small>':title;
-   el('title time').textContent=mode==='caught'||mode==='over'?recentTime:clockAt(0);
+  if(['title','caught','loading'].includes(mode)){
+   el('heading').innerHTML=mode==='caught'?'<h2>잡혔다<span>.</span></h2>':title;
+   el('title time').textContent=mode==='caught'?recentTime:clockAt(0);
    el('options').innerHTML=mode==='loading'?'<p>정문으로 가는 중…</p>':
-    btn(mode==='caught'?'retry':mode==='title'?'start':'restart',mode==='caught'?'직전 구간부터':mode==='title'?'게임 시작':'다시 시작')+
-    (mode==='title'||mode==='caught'?btn('pause','환경 설정<span class="ng-level"></span>'):'')+btn('exit','캠퍼스로 돌아가기');
+    (mode==='caught'?btn('retry','직전 구간부터'):btn('start','게임 시작'))+
+    btn('pause','환경 설정<span class="ng-level"></span>')+btn('exit','캠퍼스로 돌아가기');
    reflectSettings();
   }
   sheet.hidden=page!=='note';
@@ -315,7 +328,7 @@ export function createNightHud(viewport,action,settings){
   change(el('goal b'),distance||'');
  }
  function send(str,kind='in',shot,time=recentTime){
-  glance=lastTime+(shot?7:5);
+  if(mode==='walk')rig.notify(lastTime,kind!=='out');
   let html=`<p class="ng-${kind}">${str}</p>`;
   if(shot)html=photo(shot);
   if(kind==='comment')html=`<button class="ng-card" data-do="rules"><small>에타 새 댓글 · 익명 17</small>${str}<span>everytime.kr <b>댓글 보기 ›</b></span></button>`;
@@ -328,16 +341,11 @@ export function createNightHud(viewport,action,settings){
   if(n===0){messages=[];chatCount=-1;}
   for(let i=messages.length;i<n;i++){
    if(i===opening.length)send('','rules');
-   else send(opening[i],[1,5,7,8].includes(i)?'out':'in',null,i<historyMinutes.length?'00:'+historyMinutes[i]:recentTime);
+   else send(opening[i],outgoing.includes(i)?'out':'in',null,
+    i<historyMinutes.length?'00:'+historyMinutes[i]:recentTime);
   }
   if(!n)paint();
- }
- function inspect(index){
-  if(index==null){closeup.hidden=true;return;}
-  if(!closeup.hidden&&closeup.dataset.item===String(index))return;
-  object.src=thumbnail(index);
-  closeup.dataset.item=index;closeup.hidden=false;
-  change(el('inspect strong'),items[index]);
+  return !outgoing.includes(n-1);
  }
  function crouch(active){
   el('crouch').setAttribute('aria-pressed',String(active));
@@ -346,7 +354,7 @@ export function createNightHud(viewport,action,settings){
   const next=Math.max(0,Math.min(1,amount));
   if(next===angle)return;
   angle=next;
-  rig.update(angle,glow);
+  rig.update(angle);
  }
  function releasePress(e){
   if(heldPointer===null||e&&heldPointer!==e.pointerId)return;
@@ -387,28 +395,13 @@ export function createNightHud(viewport,action,settings){
   change(timer,remaining==null?'':Math.max(0,remaining).toFixed(1)+'초');
   change(counter,mute?count+' / 7':percent+'%');
  }
- function move(time,phase,pace,lower,bob,yaw,dt){
+ function move(time,lower,stride,dt){
   lastTime=time;
-  if(glow>0){
-   glow=Math.max(0,glow-dt/.8);
-   rig.update(angle,glow);
-  }
   if(connectedAt!==null){
    const seconds=Math.max(0,Math.floor(time-connectedAt));
    change(duration,String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
   }
-  const urgent=mode==='walk'&&time<urgentUntil;
-  hand.classList.toggle('ng-urgent',urgent);
-  hand.classList.toggle('ng-rest',mode==='walk'&&time>glance);
-  const rate=(yaw-(prevYaw??yaw))/Math.max(.001,dt);
-  prevYaw=yaw;
-  drift+=(Math.max(-1,Math.min(1,rate*.26))-drift)*(1-Math.exp(-dt*9));
-  const x=bob?Math.cos(phase*.5)*pace*4-drift*13:0;
-  const y=bob?Math.sin(time*2)*1.5+Math.sin(phase)*pace*4:0;
-  // Keep the short arm swing independent of the longer phone lift transition.
-  // Sway the artwork and display together, not the tap target.
-  if(mode==='walk')hand.style.setProperty('--ng-lag','translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px)');
-  hand.style.translate=mode==='walk'&&phoneCall.hidden?'0 '+(lower*(urgent?2:21)).toFixed(1)+'vh':'none';
+  if(mode==='walk'&&phoneCall.hidden&&!root.classList.contains('ng-dropped'))rig.walk(time,lower,stride,dt);
  }
  function pause(yes){
   if(yes)releasePress();
@@ -433,7 +426,6 @@ export function createNightHud(viewport,action,settings){
   root.classList.toggle('ng-calling',!!text);
   root.classList.toggle('ng-private',text==='발신번호 표시 제한');
   hand.classList.toggle('ng-ringing',!!text&&!live);
-  hand.classList.remove('ng-shiver');
   connectedAt=text&&live?(connectedAt??lastTime):null;
   if(!text)return;
   phoneCall.classList.toggle('ng-live',live);
@@ -441,7 +433,7 @@ export function createNightHud(viewport,action,settings){
   change(el('call small'),live?'통화 중':'전화 수신');
   change(el('call strong'),text);
  }
- return {setMode,collect,goal,move,pause,openingAt,send,turn,wave,call,bagMount,inspect,challenge,crouch,tilt,
+ return {setMode,collect,goal,move,pause,openingAt,send,turn,wave,call,bagMount,challenge,crouch,tilt,
   thumbs(source){thumbnail=typeof source==='function'?source:i=>source[i];},
   cue(tag,text,tone){
    cue.hidden=!text;meter.hidden=true;
@@ -451,7 +443,13 @@ export function createNightHud(viewport,action,settings){
    cue.animate([{opacity:.2,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:160});
   },
   progress(v){meter.hidden=false;meter.style.transform='scaleX('+v+')';},
-  interrupt(){urgentUntil=lastTime+2.3;},
+  interrupt(){rig.keepRaised(lastTime);},
+  busCount:historyMinutes.length,
+  isReply:i=>outgoing.includes(i),
+  busPrompt(show,pending){
+   nextMessage.toggleAttribute('hidden',!show);
+   nextMessage.style.opacity=pending?'.48':'1';
+  },
   target(s){if(destination!==s){destination=s;paint();}},
   back(){detail='';paint();},get zoom(){return !!detail;},
   buttons(str,run){
@@ -470,6 +468,17 @@ export function createNightHud(viewport,action,settings){
    root.classList.toggle('ng-spent',tired);
   },
   black(v){style('black',v);},
+  record(seconds){
+   const parts=[Math.floor(seconds/60)%60,Math.floor(seconds)%60];
+   if(seconds>=3600)parts.unshift(Math.floor(seconds/3600));
+   change(el('result-level'),levels[settings.difficulty]);
+   change(el('result-time'),parts.map(n=>String(n).padStart(2,'0')).join(':'));
+  },
+  graduation(white=0,ink=0){
+   const cover=el('graduation');
+   cover.hidden=!white;
+   cover.style.opacity=white;cover.firstElementChild.style.opacity=ink;
+  },
   showPhone(yes){
    if(yes&&mode==='intro'&&!hand.classList.contains('ng-raised')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
     hand.animate([{translate:'0 78%',rotate:'6deg'},{translate:'0 0',rotate:'0deg'}],{duration:470,easing:'ease-out'});
@@ -480,23 +489,20 @@ export function createNightHud(viewport,action,settings){
   },
   dropped(yes){root.classList.toggle('ng-dropped',yes);if(yes)call(null);},
   clear(){
-   glow=0;angle=0;rig.update(0,0);
-   challenge(null);inspect(null);crouch(false);
+   el('graduation').hidden=true;
+   angle=0;rig.reset();nextMessage.hidden=true;
+   challenge(null);crouch(false);
    call(null);root.classList.remove('ng-dropped');
-   hand.classList.remove('ng-raised','ng-rest','ng-urgent','ng-shiver');
+   hand.classList.remove('ng-raised');
    recentTime=clockAt(0);change(el('clock strong'),recentTime);
-   style('black',0);glance=6;lastTime=drift=urgentUntil=0;prevYaw=undefined;
+   style('black',0);lastTime=0;
   },
   clock(seconds){
    const next=clockAt(seconds);
    if(next!==recentTime){recentTime=next;change(el('clock strong'),next);}
   },
   hold(){
-   glow=1;rig.update(angle,glow);
-   if(phoneCall.hidden){
-    hand.classList.remove('ng-shiver');void hand.offsetWidth;hand.classList.add('ng-shiver');
-   }
-   navigator.vibrate?.([215,100,305]);
+   navigator.vibrate?.(phoneCall.hidden?45:[215,100,305]);
   },
   danger(flag,alert=false,pressure=0){
    root.classList.toggle('ng-danger',flag);root.classList.toggle('ng-alert',alert);

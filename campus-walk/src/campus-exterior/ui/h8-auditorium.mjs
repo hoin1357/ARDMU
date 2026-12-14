@@ -6,6 +6,7 @@ import {buildTrusses,hallLamps} from './h8-trusses.mjs';
 import {buildParquet} from './h8-parquet.mjs';
 import {buildGallery} from './h8-gallery.mjs';
 import {buildWalls} from './h8-court.mjs';
+import {nightCircuit} from './night-light.mjs';
 
 // B307 plan: the long wall runs between rows 101 and 384 of the plan.
 // Anchor to the existing CU return and north passage, keeping the three
@@ -16,6 +17,9 @@ const unit=(south-north)/283;
 // the finishes from the original concrete shared with the passage and CU.
 const hall={width:south-north-.096,length:(949-361)*unit,stageDepth:(482-361)*unit,height:10.5};
 const front=rear-hall.length+hall.stageDepth;
+// Inner pair on the third instrument drops in h8-stage, in desk space.
+// Local +Z is the direction from the stage back towards the entrances.
+export const stageLens=new Vector3(hall.width*.39*(.114+2*.232)-.104,6.03,-(hall.length-hall.stageDepth)/2-.51);
 const centres=[-12.65,-17.02,-21.39],hinge=-6.06,half=1.51;
 const id='inside8f1',leafName=(i,j)=>'Door_h8_b307_'+i+'_'+j;
 const yaw=h8[3]*Math.PI/180;
@@ -104,7 +108,8 @@ export function fitAuditorium(model){
  buildWalls(group,hall,centres.map(z=>z-mid));
  buildStage(group,hall);
  buildGallery(group,hall);
- buildTrusses(group,hall);
- buildParquet(group,{...hall,lamps:hallLamps(hall)});
+ const {graduation}=nightCircuit(model);
+ buildTrusses(group,hall,graduation);
+ buildParquet(group,{...hall,lamps:hallLamps(hall),graduation,stageLens});
  model.updateMatrixWorld(true);
 }

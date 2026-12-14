@@ -1,6 +1,5 @@
-import {BufferGeometry, DoubleSide, Euler, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, Quaternion, RepeatWrapping, Vector3} from 'three';
+import {AlwaysDepth, BufferGeometry, DoubleSide, Float32BufferAttribute, LessEqualDepth, MeshBasicMaterial, PlaneGeometry, Quaternion, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3} from 'three';
 import {garment, group, halo, mesh, parts, round, texture} from './night-props.mjs';
-import {createHand} from './night-hand.mjs';
 
 // In the lobby, a pace and a half inside the street doors.
 export const corner={x:-104.2,y:-.75,z:-41.26,r:'floor:inside8f1',aim:.7};
@@ -215,15 +214,74 @@ function handset(parent){
 }
 
 function firstPerson(root,camera){
- // The campus scene freezes automatic world updates. Parenting this rig
- // to the view lets aim() set the final pitch before its matrices are read.
  const view=group(camera,'강당 1인칭');
- const left=createHand(view,'left'),right=createHand(view,'right');
- // The phone and wrist share this moving reference until the release.
- // Keep the wrist in camera space so its elbow can trail the throw.
+ const loader=new TextureLoader();
+ // Each action has its own set of 50 drawings. Extend the cotton beyond
+ // the frame edge without stretching the painted fingertips or wrist.
+ function sequence(parent,name,left=false,over=null){
+  const map=over?.material.map??loader.load('./night-'+name+'.webp');
+  map.colorSpace=SRGBColorSpace;
+  const release=name==='release';
+  const material=new MeshBasicMaterial({map,transparent:true,alphaTest:.24,
+   depthFunc:release&&!over?LessEqualDepth:AlwaysDepth,toneMapped:false,fog:false});
+  const index={value:0};
+  material.onBeforeCompile=shader=>{
+   shader.uniforms.exposure=index;
+   shader.fragmentShader='uniform float exposure;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    vec2 p=1.72*vec2(vMapUv.x,1.-vMapUv.y);
+    if(LEFT_ARM)p.x=1.72-p.x;
+    float dist=max(0.,max(p.x,p.y)-.967);
+    float s=p.x-p.y;
+    p-=vec2(1.,1.)*dist;
+    if(dist>0.&&min(p.x,p.y)<.46)discard;
+    p+=vec2(-1.,1.)*smoothstep(.0,.53,dist)*.12*s;
+    if(LEFT_ARM)p.x=1.-p.x;
+    p=clamp(p,.007,.99);
+    if(FINGERTIPS){
+     // The pad of the thumb overlaps the top right edge of the display.
+     // Follow its arc as the player lets go, keeping the palm behind it.
+     float open=smoothstep(15.,23.,exposure);
+     vec2 tip=vec2(.551+.067*open,.211-.037*open);
+     vec2 axis=vec2(.786,.38)-tip;
+     float u=clamp(dot(p-tip,axis)/dot(axis,axis),0.,1.);
+     float radius=.065+.015*u;
+     float gap=length(p-tip-u*axis);
+     if(gap>radius)discard;
+     diffuseColor.a*=1.-smoothstep(radius-.008,radius,gap);
+    }
+    vec2 uv=(p+vec2(mod(exposure,10.),floor(exposure/10.)))/vec2(10.,5.);
+    vec4 ink=texture2D(map,vec2(uv.x,1.-uv.y));
+    float cloth=smoothstep(0.,.15,dist);
+    vec3 sleeve=vec3(.014,.028,.066)*(.86-.39*abs(s));
+    ink.rgb=mix(ink.rgb,sleeve,cloth);
+    diffuseColor*=ink;
+   `.replaceAll('LEFT_ARM',left?'true':'false').replace('FINGERTIPS',over?'true':'false'));
+  };
+  material.customProgramCacheKey=()=>over?'night-thumb':left?'night-left':'night-right';
+  const pic=mesh(parent,new PlaneGeometry(1.72,1.72).translate(left?-.36:.36,-.36,0),material);
+  pic.renderOrder=15;pic.frustumCulled=false;
+  return {pic,at(amount){
+   index.value=Math.max(0,Math.min(49,Math.round(amount*49)));
+  }};
+ }
+ const reachHand=sequence(view,'reach',true);
+ const runners=[sequence(view,'sprint-left',true),sequence(view,'sprint')];
+ function arm(seq,phase,x,y,size,angle){
+  const h=.48*Math.tan(camera.fov*pi/360)/camera.zoom;
+  const {pic}=seq;
+  pic.position.set(x*h,(.5-y)*h,-.24);
+  pic.scale.setScalar(size*h);pic.rotation.z=angle;
+  const lamp=Math.hypot(camera.position.x+106.02,camera.position.z+56.62);
+  pic.material.color.setHex(0xadbcd4).multiplyScalar(.85+.35*(1-ease(lamp,1,5)));
+  seq.at(phase);
+ }
  const grip=group(view,'휴대폰을 쥔 위치'),{phone,screen}=handset(grip);
- const holding=new Quaternion().setFromEuler(new Euler(pi,0,-2.0943951,'ZXY'));
- const open=new Quaternion().setFromEuler(new Euler(-.74,2.45,-.39,'YXZ'));
+ const releaseHand=sequence(grip,'release');
+ const holding=releaseHand.pic;
+ const thumb=sequence(grip,'release',false,holding);
+ thumb.pic.renderOrder=16;
+ holding.scale.setScalar(.193);
+ holding.material.color.setHex(0xa9bbd3);
  const reflection=group(root,'바닥에 번진 액정 불빛');
  const pool=halo(reflection,0,.001,0,.63,.54,0x91dfff,.25);
  const start=new Vector3(),drift=new Vector3(),startQ=new Quaternion(),endQ=new Quaternion();
@@ -260,47 +318,48 @@ function firstPerson(root,camera){
   if(!escape&&t<3.45&&phone.parent!==grip)reset();
   view.visible=true;
   const tan=Math.tan(camera.fov*pi/360)/camera.zoom;
-  const margin=Math.min(1.72,camera.aspect);
+  const margin=Math.min(1.72,camera.aspect),narrow=1-ease(margin,.5,1.18);
+  const reach=ease(t,.09,1.1)*(1-ease(t,2.25,2.95));
+  reachHand.pic.visible=!escape&&reach>0;
+  holding.visible=!escape&&t>=2.78&&t<4.17;
+  for(const runner of runners)runner.pic.visible=false;
   if(!escape){
-   const reach=ease(t,.09,1.17)*(1-ease(t,2.22,2.92));
-   const flinch=ease(t,3.25,3.56)*(1-ease(t,3.63,4.01));
-   const depth=.41+.258*reach;
-   const touch=ease(t,.97,1.29)*(1-ease(t,2.18,2.49));
-   left.root.position.set(-(.48-.222*reach)*Math.max(margin,1.51*reach)*tan*depth,
-    (-2.13+1.18*flinch+2.018*reach+.019*touch*Math.sin(11*t))*tan*depth,-depth);
-   left.root.rotation.set(-.65-.49*reach-.33*flinch,-.12-.17*reach,-.1+.28*flinch,'YXZ');
-   if(touch)left.pose('handle',.22*touch);
-   else left.pose('reach',reach*(1-ease(t,.76,.97)+ease(t,2.49,2.78))+flinch);
-   left.elbow(-.325,-.457,-.134-.147*reach);
-   const phase=Math.min(t,3.45);
-   const rise=ease(phase,2.9,3.28),jerk=ease(phase,3.32,3.45),release=phone.parent===grip?0:ease(t,3.45,3.79);
-   const d=.343-.026*rise+.144*jerk+.144*(1-ease(margin,.55,1.15));
-   grip.position.set((.61-.22*jerk+.26*release)*margin*tan*d,
-    (-1.78+1.43*rise+.14*jerk-1.76*release)*tan*d,-d+.17*release);
-   grip.rotation.set(-.17-.11*jerk,-.31+.16*jerk,-.065-.22*jerk,'YXZ');
-   right.root.position.set(.056,-.081,-.029).applyQuaternion(grip.quaternion).add(grip.position);
-   right.root.quaternion.copy(grip.quaternion).multiply(holding).slerp(open,ease(t,3.45,3.67));
-   if(t<3.535)right.pose('phone',1-ease(t,3.43,3.535));
-   else right.pose('reach',ease(t,3.535,3.63));
-   right.elbow(.489-.067*jerk,-.344-.057*jerk,-.208-.036*jerk);
-   phone.visible=t>=2.9;
+   const touch=ease(t,.96,1.29)*(1-ease(t,2.21,2.55));
+   const curl=.54*ease(t,.1,1.04)+.26*ease(t,1.04,1.48)+.20*ease(t,2.22,2.81);
+   arm(reachHand,curl,-.43+.192*reach+.029*narrow,1.33-.68*reach-.021*touch-.005*touch*Math.sin(11*t),
+    .50-.057*reach+.01*touch,.20*reach-.14*touch);
+   const rise=ease(t,2.78,3.26),jerk=ease(t,3.26,3.45),release=ease(t,3.45,4.17);
+   const d=(.209-.036*rise+.012*jerk+.033*narrow)/tan;
+   grip.position.set((.45-.14*jerk-.25*narrow)*margin*tan*d,(-1.7+1.21*rise+.12*jerk)*tan*d,-d);
+   grip.rotation.set(-.07,-.11,-.045-.17*jerk,'YXZ');
+   // The phone detaches at the instant the fingers open. Its flight continues
+   // independently while the startled hand pulls back towards the right hip.
+   const opening=.22*ease(t,2.78,3.26)+.26*ease(t,3.26,3.50)+.52*ease(t,3.50,4.08);
+   releaseHand.at(opening);
+   holding.position.set(.001+.093*release,-.041-.245*release,-.006);
+   holding.rotation.z=.09*jerk-.43*release;
+   thumb.pic.visible=holding.visible&&t<3.45;
+   if(thumb.pic.visible){
+    thumb.at(opening);thumb.pic.position.copy(holding.position);
+    thumb.pic.scale.copy(holding.scale);thumb.pic.rotation.copy(holding.rotation);
+    thumb.pic.material.color.copy(holding.material.color);
+   }
+   phone.visible=t>=2.78;
   }else{
-   const power=pace*(running?1:.66)*(motion?1:.55);
-   for(const [s,arm] of [[-1,left],[1,right]]){
-    // One arm comes up and inward while the other trails the shoulder.
-    const swing=s*power*Math.sin(stride*.5),lag=s*power*Math.cos(stride*.5);
-    const d=.38+.061*swing+.026*lag;
-    arm.root.position.set(s*(.792-.218*swing-.067*lag)*margin*tan*d,
-     (-1.56+.375*power+.45*swing-.119*lag)*tan*d,-d);
-    arm.root.rotation.set(-.18-.11*lag,s*(2.1+.16*swing),-s*(.625+.09*swing-.1*lag),'YXZ');
-    arm.pose('fist',.85+.09*power-.04*swing);
-    arm.elbow(s*(.346+.031*lag),-.47,-.144+.039*swing);
+   thumb.pic.visible=false;
+   const power=pace*(running?1:.56)*(motion?1:.62);
+   for(let i=0;i<2;i++){
+    const s=i*2-1,step=stride*.5+(i===0?.045:0),swing=s*Math.sin(step),lag=s*Math.cos(step);
+    const lift=power*(.50+.48*swing-.035*lag);
+    const hand=runners[i];hand.pic.visible=lift>.03;
+    if(hand.pic.visible)arm(hand,i===0?26/49:24/49,s*(margin*(.429-.116*lift)+.055-.042*lag*power),
+     1.244-.396*lift-.013*lag*power,.465+.061*lift-.056*narrow,s*(.02+.23*lift-.082*lag*power));
    }
   }
   if(t>=3.45||escape)fly(escape?1.3:t-3.45);
   view.updateWorldMatrix(true,true);
  }
- return {view,reset,show,dispose(){left.dispose();right.dispose();}};
+ return {view,reset,show};
 }
 
 export function createFinale({scene,camera,monster}){
@@ -323,7 +382,7 @@ export function createFinale({scene,camera,monster}){
   root.updateMatrixWorld(true);
  }
  function dispose(){
-  if(pov){pov.dispose();root.add(pov.view);}
+  if(pov)root.add(pov.view);
   if(attached)scene.remove(camera);
   // The GLB shares materials with the live pursuer. Only free the added
   // wardrobe, hands, screen and ground effects owned by this scene.

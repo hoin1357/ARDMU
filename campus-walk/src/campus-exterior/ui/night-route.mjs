@@ -1,4 +1,5 @@
 import {BufferAttribute,BufferGeometry,DoubleSide,Mesh,ShaderMaterial} from 'three';
+import {h8} from './survey-fit-v49.mjs';
 
 const distance=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z);
 const length=(a,b)=>Math.hypot(b.x-a.x,b.z-a.z,b.y-a.y);
@@ -21,8 +22,15 @@ function itinerary(nav){
  const h4=h4f(-55,-54,12.75,-.55),h6=h4f(-55.05,-87.67,12.75,-Math.PI/2);
  const down=deck(-55.68,-86.72,30.45,-Math.PI/2),club=deck(-54.68,-52.02,30.45,Math.PI/2);
  const field=out(-117.86,-70.32,12.41,-.78),vending=h6f(-134.494,-125.325,12.73,-1.3476),lift=h6f(-80.68,-112.67,12.73,-1.3476);
- const lift8=hall(-98.5,-78.45,-.75,2.5),friend=hall(-103.25,-42.88,-.75,-2.61),escape=hall(-103.113,-75.457);
- const targets={start,bag,h1,car,top,link,book,hide,plazaExit,phone,h3,class:classroom,h4,h6,club,down,field,vending,fork:lift,lift,lift8,friend,escape};
+ const lift8=hall(-98.5,-78.45,-.75,2.5),friend=hall(-103.25,-42.88,-.75,-2.61);
+ // B307 uses the Hall 8 survey frame. Its middle door is at (-6.06,-17.02),
+ // offset from the centreline of the parquet between the stage and rear wall.
+ const yaw=h8[3]*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw);
+ const lobby=(x,z,angle=yaw-Math.PI/2)=>(z>0?out:hall)(h8[0]+c*x-s*z,h8[2]+s*x+c*z,h8[1],angle);
+ const escape=lobby(-4.26,-17.02),inside=lobby(-8.2,-17.02);
+ const table=lobby(-20.55,-18.095),desk=lobby(-19.88,-18.095);
+ const wave=lobby(0,-2,yaw-Math.PI),leave=lobby(0,5.85,yaw-Math.PI);
+ const targets={start,bag,h1,car,top,link,book,hide,plazaExit,phone,h3,class:classroom,h4,h6,club,down,field,vending,fork:lift,lift,lift8,friend,escape,inside,desk,table,wave,leave};
  const study=[main(41,-13.26),lib(34.55,-13.26),lib(34.15,-11.37),lib(34.15,-9.32),lib(34.46,-8.5),lib(34.43,-2.1),lib(33.14,-1.13),lib(32.44,-.77),bag];
  const shelter=[book,stacks(25.42,-6.1),stacks(25.42,-8.8),stacks(14.16,-8.8),hide];
  const exits=[hide,stacks(14.16,-11.74),stacks(15.85,-11.74),stacks(15.85,-17.6),stacks(16.87,-21.4),stacks(16.87,-26),plazaExit];
@@ -31,8 +39,9 @@ function itinerary(nav){
  const bridge=[down,deck(-55.78,-84.96),deck(-56.5,-83.9),deck(-56.5,-83.12),deck(-57.68,-77.1),deck(-57.68,-75.94),
   deck(-57.05,-74.25),deck(-57.05,-52.02),deck(-56.12,-52.02),deck(-55.18,-52.02),club];
  const aisle=h6f(-135.72,-119.91),corridor=[vending,aisle,h6f(-82.77,-107.89),lift];
- const passage=[hall(-103,-68.45),hall(-102,-66.95),hall(-103.5,-58.95),
-  hall(-101.34,-50.09),hall(-101.75,-48.4),hall(-102.27,-45.25),friend];
+ // Stay centred between the narrow glass leaves of h8-hall-right in both directions.
+ const glass=[lobby(1.14,-6.5),lobby(1.14,-10.9)];
+ const approach=[...glass,lobby(-1.5,-15.9),escape];
  const routes={
   start:[start],bag:[start,main(42.79,-10),...study],
   h1:[...study.slice().reverse(),main(51.5,-17.9),main(63.8,-18.6),main(70.65,-18.6),main(72.8,-22),h1],
@@ -50,8 +59,9 @@ function itinerary(nav){
   vending:[field,out(-135.14,-95.5,12.4),out(-134.27,-99.4,13.71),out(-144.90,-107.15,12.6),out(-144.31,-110.24,12.74),
    h6f(-143.49,-113.88),h6f(-143.26,-116.6),h6f(-142.4,-118.61),h6f(-141.79,-121.29),aisle,vending],
   fork:corridor,lift:corridor,lift8:[lift8],
-  friend:[lift8,hall(-100.5,-74.95),hall(-101.5,-74.45),...passage],
-  escape:[...passage.slice().reverse(),escape]
+  friend:[lift8,lobby(-3,-35.3),lobby(-5.2,-35.3),lobby(-5.2,-28.25),lobby(-2.7,-27.9),lobby(-2.7,-19),...glass.slice().reverse(),friend],
+  escape:[friend,...approach,inside],desk:[escape,inside,desk],
+  leave:[desk,inside,...approach.slice().reverse(),wave,leave]
  };
  return {targets,routes};
 }

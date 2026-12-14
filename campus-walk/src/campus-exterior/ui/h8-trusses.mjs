@@ -85,7 +85,22 @@ function fittings(height,width){
  return {box,pipe,mesh,shade:(x,y,z)=>stamp(bell,0x898888,x,y,z,.175,.158,.175)};
 }
 
-export function buildTrusses(group,room){
+// B307 is a baked room. One shared clock switches each row of three high
+// bays, its halo, the light on the lining and its reflection on the court.
+export const hallFlux=`
+ uniform float graduation;
+ float bayPower(float u){
+  float row=clamp(floor(u*8.),0.,7.);
+  return smoothstep(-.012,.012,graduation-.025-.11*row);
+ }
+ vec3 courtLight(float u){
+  float x=8.*u-.5;
+  float fill=mix(bayPower((floor(x)+.5)/8.),bayPower((floor(x)+1.5)/8.),smoothstep(0.,1.,fract(x)));
+  return mix(vec3(.013,.023,.046),vec3(1.),fill);
+ }
+`;
+
+export function buildTrusses(group,room,graduation){
  const {width,length,height:H,stageDepth}=room,lamps=hallLamps(room);
  const span=length-stageDepth,pitch=span/bays,d=width/16;
  const panels=ceiling(span,width,lamps);
@@ -164,4 +179,20 @@ export function buildTrusses(group,room){
  const halos=new Points(glow,new PointsMaterial({map:new CanvasTexture(tile),size:3,
   transparent:true,depthWrite:false,blending:AdditiveBlending}));
  halos.name='H8 high bay halos';group.add(halos);
+ for(const obj of group.children){
+  // Convert the rotated side walls and translated stage to the same axis.
+  obj.updateMatrix();
+  obj.material.onBeforeCompile=shader=>{
+   shader.uniforms.graduation=graduation;
+   shader.uniforms.toHall={value:obj.matrix};
+   shader.uniforms.courtLength={value:span};
+   shader.vertexShader='uniform mat4 toHall; uniform float courtLength; varying float bay;\n'+shader.vertexShader
+    .replace('#include <begin_vertex>',`#include <begin_vertex>
+     bay=1.+(toHall*vec4(position,1.)).x/courtLength;`);
+   shader.fragmentShader=hallFlux+'varying float bay;\n'+shader.fragmentShader
+    .replace('#include <opaque_fragment>',`
+     outgoingLight*=${obj.isPoints?'bayPower(bay)':'courtLight(bay)'};
+     #include <opaque_fragment>`);
+  };
+ }
 }

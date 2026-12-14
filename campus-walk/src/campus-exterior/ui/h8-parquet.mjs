@@ -1,4 +1,5 @@
 import {CanvasTexture,DataTexture,LinearFilter,LinearMipmapLinearFilter,Mesh,MeshBasicMaterial,PlaneGeometry,RepeatWrapping,RGFormat,SRGBColorSpace} from 'three';
+import {hallFlux} from './h8-trusses.mjs';
 
 // One continuous sheet for the random-length strips, painted lines and baked
 // illumination. The U axis runs from the apron to the entrance, V from left
@@ -116,7 +117,7 @@ function highlights(depth,width,lamps){
  return map;
 }
 
-export function buildParquet(group,{width,length,height,stageDepth,lamps=[]}){
+export function buildParquet(group,{width,length,height,stageDepth,lamps=[],graduation,stageLens}){
  const depth=length-stageDepth;
  let seed=807;
  const random=()=>(seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296;
@@ -124,6 +125,8 @@ export function buildParquet(group,{width,length,height,stageDepth,lamps=[]}){
  const grain=varnish(random),spots=highlights(depth,width,lamps);
  material.customProgramCacheKey=()=>'h8-varnish';
  material.onBeforeCompile=shader=>{
+  shader.uniforms.graduation=graduation;
+  shader.uniforms.stageLens={value:[stageLens.x,stageLens.z,stageLens.y]};
   shader.uniforms.floorSize={value:[depth,width,lamps[0]?.[1]??height-1.52]};
   shader.uniforms.mapleGrain={value:grain};
   shader.uniforms.lampImage={value:spots};
@@ -131,10 +134,23 @@ export function buildParquet(group,{width,length,height,stageDepth,lamps=[]}){
    #include <project_vertex>
    hallView=((modelMatrix*vec4(transformed,1.)).xyz-cameraPosition)*mat3(modelMatrix);
   `);
-  shader.fragmentShader=`
+  shader.fragmentShader=hallFlux+`
    varying vec3 hallView;
-   uniform vec3 floorSize;
+   uniform vec3 floorSize,stageLens;
    uniform sampler2D mapleGrain,lampImage;
+   float stageSpill(vec2 p){
+    vec3 ray=vec3(p,0.)-stageLens;
+    vec3 axis=normalize(vec3(0.,0.,.24)-stageLens);
+    float t=dot(ray,axis);
+    float radius=length(ray-axis*t)/(.074+.061*t);
+    // Project the tabletop and seat onto the lacquer from this lens.
+    vec2 top=abs(mix(p,stageLens.xy,.75/stageLens.z))-vec2(.35,.25);
+    vec2 seat=abs(mix(p,stageLens.xy,.45/stageLens.z)-vec2(0.,.67))-vec2(.21,.2);
+    float shade=smoothstep(-.095,.12,min(max(top.x,top.y),max(seat.x,seat.y)));
+    vec2 leg=mix(p,stageLens.xy,clamp((p.y-.203)/(p.y-stageLens.y),0.,.75/stageLens.z));
+    shade*=.54+.46*smoothstep(.003,.065,length(vec2(abs(leg.x)-.305,leg.y-.203)));
+    return (1.-smoothstep(.54,1.08,radius))*(.12+.88*shade);
+   }
   `+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec2 p=(vMapUv-.5)*floorSize.xy;
    vec2 grain=texture2D(mapleGrain,p*vec2(.41,1.12)).rg-.5;
@@ -163,7 +179,10 @@ export function buildParquet(group,{width,length,height,stageDepth,lamps=[]}){
    vec3 side=mix(vec3(.64,.46,.3),vec3(.66,.72,.78),smoothstep(3.45,5.,h));
    vec3 tint=mix(mix(side,endTint,endWall),vec3(.58,.57,.54),roof);
    outgoingLight=mix(outgoingLight,diffuse*tint,(.058+.42*grazing)*gloss);
-   outgoingLight+=diffuse*vec3(.66,.68,.69)*spot*gloss;
+   float pool=0.;
+   if(graduation<.58)pool=.37*(stageSpill(p.yx)+stageSpill(vec2(-p.y,p.x)));
+   outgoingLight*=courtLight(vMapUv.x)+vec3(1.,.91,.77)*pool*(1.-smoothstep(.3,.58,graduation));
+   outgoingLight+=diffuse*vec3(.66,.68,.69)*spot*gloss*bayPower(hit.x/floorSize.x+.5);
    #include <opaque_fragment>
   `);
  };
@@ -171,5 +190,6 @@ export function buildParquet(group,{width,length,height,stageDepth,lamps=[]}){
  const mesh=new Mesh(plane,material);
  mesh.name='8호관 대강당 · 단풍나무 마루';
  mesh.userData.dmuLettering=true; // Use the UV sheet in the software renderer too.
+ mesh.userData.hallLighting=true;
  group.add(mesh);
 }

@@ -749,7 +749,31 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   const moved=mode==='catch'?0:move(dt,player,running,moving,boarding,crouching);
   if(pos)pose(dt,moved,player,crouching);
  }
- return {load,show,hide,warn,calm,catch:caught,update,behind,inspect,hear,barrier,double,dispose,reflection:(renderer,t)=>portrait(renderer,head,t),
+ // The lobby farewell uses the original actor with pursuit suspended.
+ function farewell(p,player,t){
+  if(role!=='farewell')show(p,{mode:'farewell',player});
+  const raised=ease((t-2.06)/.85)*(1-ease((t-5.35)/.7));
+  const turn=ease((t-5.92)/1.05),walk=ease((t-6.42)/.44);
+  const travel=Math.max(0,t-6.48)*1.65*walk;
+  const swing=walk*Math.sin(t*7.4);
+  root.position.set(p.x-Math.sin(p.yaw)*travel,p.y,p.z+Math.cos(p.yaw)*travel);
+  const heading=angle(p,player);
+  root.rotation.y=heading+delta(-p.yaw-heading)*turn;
+  body.position.set(0,.005*Math.sin(3*t)+.031*Math.abs(swing),0);
+  body.rotation.set(0,.074*swing,0);
+  head.rotation.set(.035*Math.sin(t*2),-.11*turn,.092*raised);
+  head.position.z=0;
+  face(0,0,0);
+  for(let i=0;i<2;i++){
+   const sign=i?1:-1;
+   legs[i].position.y=.261+.04*Math.max(0,sign*swing);
+   legs[i].rotation.set(.53*sign*swing,0,0);
+   arms[i].scale.setScalar(1);
+   arms[i].rotation.set(-.49*sign*swing-.22*raised*i,0,sign*.08+i*raised*(2.04+.27*Math.sin(t*6.5)));
+  }
+  root.updateMatrixWorld(true);
+ }
+ return {load,show,hide,warn,calm,catch:caught,update,behind,inspect,hear,barrier,double,dispose,farewell,reflection:(renderer,t)=>portrait(renderer,head,t),
   get mode(){return mode;},get position(){return pos;},
   get danger(){return mode==='chase'||mode==='catch'||mode==='warning'&&role!=='glass';}};
 }

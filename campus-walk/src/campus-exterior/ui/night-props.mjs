@@ -4,7 +4,9 @@ import {AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRom
  HemisphereLight, DirectionalLight} from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {createHand} from './night-hand.mjs';
+import {createBackpackPickup} from './night-backpack.mjs';
+import {createBookPickup} from './night-book-pickup.mjs';
+import {createCardPickup} from './night-card-pickup.mjs';
 
 export {group, mesh, parts, texture, halo, garment, round};
 
@@ -77,36 +79,10 @@ function halo(parent,x,y,z,w,h,color,opacity,flat=true){
  if(flat)plane.rotation.x=-half;
  return mat;
 }
-// Hold the contact point in prop space. The elbow stays relative to the
-// camera, including when the reader turns or picks something up sideways.
-// Inventory copies never need a rig.
-function grasp(hands,parent,side,pose,socket){
- if(!hands)return ()=>{};
- let hand;
- const sign=side==='left'?-1:1,v=new Vector3();
- return (camera,reach,closed,x,y,z,rx,ry,rz)=>{
-  if(!reach){
-   if(hand)hand.root.visible=false;
-   return;
-  }
-  if(!hand){hand=createHand(parent,side);hands.push(hand);}
-  const {root}=hand;
-  root.visible=true;
-  hand.pose(pose,closed);
-  root.rotation.set(rx,ry,rz,'ZXY');
-  root.position.set(x,y,z).sub(v.fromArray(socket).applyQuaternion(root.quaternion));
-  parent.updateWorldMatrix(true,false);
-  v.set(sign*.24,-.43,-.34).applyQuaternion(camera.quaternion).add(camera.position);
-  root.position.lerp(parent.worldToLocal(v),1-reach);
-  root.position.y+=.047*Math.sin(reach*Math.PI);
-  v.set(sign*.34,-.49,-.12).applyQuaternion(camera.quaternion).add(camera.position);
-  parent.worldToLocal(v);
-  hand.elbow(v.x,v.y,v.z);
- };
-}
 export function backpack(parent,hands){
  const {x,y,z}=positions.bag;
- const bag=group(parent,'창가 끝 책상의 가방',x,y+.75,z,2.95);
+ const root=group(parent,'창가 끝 책상의 가방',x,y+.75,z,2.95);
+ const bag=hands?group(root,'책상 위 배낭'):root;
  const canvas=texture(512,512,(c,w,h)=>{
   c.fillStyle='#667080';c.fillRect(0,0,w,h);
   for(let i=0;i<512;i+=3){
@@ -184,29 +160,15 @@ export function backpack(parent,hands){
  enamel.ring(0x8acde3,0,-.057,.012,.004,.0015);
  enamel.finish();
  const glow=halo(key,0,-.092,.016,.15,.15,0x51c0ff,.15,false);
- const contact=halo(bag,0,.006,0,.54,.51,0x010615,.64);
- const handle=grasp(hands,bag,'left','handle',[0,.091,-.031]);
- const steady=grasp(hands,key,'right','pinch',[-.036,.113,-.05]);
- const rest=bag.position.clone(),orientation=bag.quaternion.clone(),offset=new Vector3();
- return [bag,(t,pulse,reach,camera)=>{
-  bag.position.copy(rest);bag.quaternion.copy(orientation);
-  const slide=smooth((reach-.39)/.18),pull=smooth((reach-.47)/.28),leave=smooth((reach-.79)/.25);
-  if(slide){
-   bag.translateZ(.22*slide);bag.rotateX(.095*slide);
-   offset.set(-.026-.17*leave,-.247-.55*leave,-.625+.13*leave).applyQuaternion(camera.quaternion).add(camera.position);
-   bag.position.lerp(offset,pull);
-   bag.position.y+=.029*slide+.07*Math.sin(pull*Math.PI);
-   bag.quaternion.slerp(camera.quaternion,pull);
-   bag.rotateY(-.23*pull);bag.rotateZ(.12*pull+.22*leave);
-  }
-  contact.opacity=.64*(1-slide);
-  const tug=Math.sin(slide*Math.PI),hold=smooth((reach-.52)/.2)*(1-smooth((reach-.84)/.19));
-  bag.scale.y=1-.035*tug;
-  key.rotation.x=-.29-.32*tug;
-  key.rotation.z=(Math.sin(t*3.95)*(.095+.06*Math.sin(t*1.34))+.34*Math.sin(pull*Math.PI)-.28*tug)*(1-hold);
-  key.rotation.y=Math.sin(t*2.86)*.33*(1-hold)+.47*tug;
-  handle(camera,smooth((reach-.04)/.31),smooth((reach-.26)/.13),-.012,.314,.111,-1.89,-.09,.04);
-  steady(camera,hold,smooth((hold-.64)/.36),.013,-.093,.006,-half,0,-half);
+ const contact=halo(root,0,.006,0,.54,.51,0x010615,.64);
+ const pickup=hands&&createBackpackPickup(bag,key);
+ if(pickup)hands.push(pickup);
+ return [root,(t,pulse,reach,camera)=>{
+  contact.opacity=.64*(1-smooth((reach-.48)/.2));
+  key.rotation.x=-.29;
+  key.rotation.z=Math.sin(t*3.95)*(.095+.06*Math.sin(t*1.34));
+  key.rotation.y=Math.sin(t*2.86)*.33;
+  pickup?.draw(camera,reach);
   blue.emissiveIntensity=1.04+.16*Math.sin(t*2.4)+pulse;
   glow.opacity=.12+.032*Math.sin(t*3)+pulse*.28;
   cloth.emissive.setRGB(.008,.014,.021).multiplyScalar(1+pulse*6);
@@ -236,58 +198,6 @@ function bookCover(c,w,h){
  }
  c.fillRect(-85,408,170,2);c.fillRect(-7,326,14,37);
  c.font='500 18px "Batang",serif';c.fillText('도 서 관 문 고',0,477);
-}
-function flyleaf(c,w,h){
- const paper=c.createLinearGradient(0,0,w,0);
- for(const [p,color] of [[0,'#827b68'],[.07,'#a39e8d'],[.64,'#b1ad9d'],[.88,'#9c9889'],[.98,'#777366'],[1,'#423f38']])paper.addColorStop(p,color);
- c.fillStyle=paper;c.fillRect(0,0,w,h);
- c.fillStyle='#473b2c13';
- for(let i=0;i<22000;i++)c.fillRect((i*317.5)%w,(i*31.7+i*i*.037)%h,1.7,1);
- c.translate(w*.48,h*.68);c.rotate(-.064);
- c.strokeStyle=c.fillStyle='#6a302aab';c.lineWidth=3;
- c.strokeRect(-106,-34,212,68);c.lineWidth=1;c.strokeRect(-101,-29,202,58);
- c.textAlign='center';c.font='bold 20px serif';c.fillText('동양미래대학교',0,-4);
- c.font='bold 19px serif';c.fillText('도 서 관',0,20);
-}
-// Each strip keeps its printed width as the sheet bends. The free edge
-// follows the binding a little late, and the lower corner is last to settle.
-function leaves(body){
- const columns=22,rows=4;
- const paper=texture(416,512,flyleaf);
- const sheets=[0,1].map(i=>{
-  const geo=new PlaneGeometry(.201,.252,columns,rows);
-  const {position,uv}=geo.attributes;
-  const color=new Float32BufferAttribute(new Float32Array(position.count*3),3);
-  geo.setAttribute('color',color);
-  for(let k=0;k<uv.count;k++)uv.setX(k,1-uv.getX(k));
-  const material=new MeshBasicMaterial({map:i?paper:null,color:i?0xffffff:0xbbb09b,side:DoubleSide,vertexColors:true});
-  const sheet=mesh(body,geo,material,-.103,0,.019-i*.0002);
-  sheet.frustumCulled=false;
-  return {position,color,sheet};
- });
- let last=0;
- return open=>{
-  for(const {sheet} of sheets)sheet.visible=open>.012;
-  if(open<=.012||last===open){last=open;return;}
-  last=open;
-  sheets.forEach(({position,color,sheet},i)=>{
-   sheet.position.z=.019-i*.0002+.007*smooth(open*3);
-   const phase=smooth((open-.034-.094*i)/(.92-.065*i));
-   const bow=Math.sin(phase*Math.PI);
-   for(let row=0;row<=rows;row++){
-    let x=0,z=0;
-    for(let col=0;col<=columns;col++){
-     const k=row*(columns+1)+col,u=col/columns;
-     const angle=Math.min(open*2.82,Math.max(0,phase*(2.786-i*.066)+bow*(.76-1.42*u-.21*row/rows)));
-     if(col){x+=.201/columns*Math.cos(angle);z+=.201/columns*Math.sin(angle);}
-     position.setX(k,x);position.setZ(k,z);
-     const shade=(.81+.19*Math.abs(Math.cos(angle)))*(.77+.23*smooth(u*6));
-     color.setXYZ(k,shade,shade,shade);
-    }
-   }
-   position.needsUpdate=color.needsUpdate=true;
-  });
- };
 }
 export const diaryLines=['새벽 1시 12분','웃을 때 몸을 낮추고 지나갔다.','멀어진 줄 알았는데,','노래가 들리자마자 뛰어왔다.','','책상 밑에 숨었다.','발소리가 멎어도 숨을 참아야 한다.'];
 // The same single sheet is seen inside the binding and in the inventory.
@@ -334,14 +244,10 @@ function markedBook(parent,hands){
  box(0x164444,-.106,0,0,.012,.267,.048,.006);
  for(let i=0;i<6;i++)box(0xb3a189,0,.1283,-.015+.006*i,.2,.0006,.0008);
  const cloth=finish();
- const spine=group(body,'책등',-.106,0,.021);
- const front=group(spine,'앞표지',.106,0,-.021);
+ const front=group(body,'앞표지');
  mesh(front,round(.216,.266,.006,.002),new MeshStandardMaterial({color:0x113c41}),0,0,.021);
- const print=group(body,'친구의 일기 한 장',0,0,.0184);
- mesh(print,new PlaneGeometry(.17,.211),new MeshBasicMaterial({map:diaryPage(),alphaTest:.4}),0,0,.0003);
- const turn=leaves(body);
- const support=grasp(hands,body,'right','book',[0,.061,-.043]);
- const turnCover=grasp(hands,front,'left','pinch',[.036,.113,-.05]);
+ const pickup=createBookPickup(body,diaryPage());
+ hands.push(pickup);
  const cover=texture(384,528,bookCover);
  const ink=new MeshStandardMaterial({map:cover,emissiveMap:cover,emissive:0xffebc1,roughness:.71});
  mesh(front,new PlaneGeometry(.215,.265),ink,0,0,.0244);
@@ -354,36 +260,13 @@ function markedBook(parent,hands){
  ribbon.cord(0xf45b3b,[[-.01,-.189,.002],[-.01,-.039,.002],[-.01,0,-.001],[-.01,.001,-.027]],.00065);
  const silk=ribbon.finish();
  const light=halo(book,0,.02,.063,.47,.49,0xffcc7a,.09,false);
- const rest=book.position.clone(),orientation=book.quaternion.clone(),offset=new Vector3();
- return [book,(t,pulse,pull,open,camera)=>{
-  book.position.copy(rest);book.quaternion.copy(orientation);
-  if(pull){
-   const travel=smooth((pull-.19)/.81);
-   const rise=Math.sin(travel*Math.PI),weight=Math.sin(open*Math.PI);
-   offset.set(open*.091+.025*rise,-.044+.026*open+.067*rise-.014*weight,-Math.max(.49,.422/camera.aspect)).applyQuaternion(camera.quaternion);
-   book.position.lerp(offset.add(camera.position),travel);
-   book.quaternion.slerp(camera.quaternion,travel);
-   book.rotateZ(.092*rise-.063*weight+.019*open);
-   book.rotateX(.058*rise-.082*weight);
-   tab.rotation.x=-.24*rise-.18*weight;
-   tab.rotation.z=.147*rise-.18*weight;
-  }else{
-   tab.rotation.set(0,0,0);
-  }
-  spine.rotation.y=-open*2.84;
-  turn(open);
-  support(camera,smooth(pull/.175),smooth((pull-.055)/.13),.128-.019*smooth(open*5),-.083,-.002,0,Math.PI,half);
-  const flip=smooth((pull-.38)/.55);
-  turnCover(camera,flip,smooth((flip-.6)/.4),.044,-.127+.008*open,.021,-half,0,1.92+.57*open);
-  print.visible=open>0;
-  const slip=smooth((open-.61)/.39);
-  print.position.set(.003*slip,.009*slip,.0184+.002*slip+.004*Math.sin(slip*Math.PI));
-  print.rotation.z=.014+.042*slip;
-  const glow=.53+.11*Math.cos(t*2.36);
-  silk.emissiveIntensity=glow+.7+pulse*.8;
-  ink.emissiveIntensity=glow+.23+pulse;
+ return [book,(t,pulse,bookTime,camera)=>{
+  pickup.draw(camera,bookTime);
+  const glow=.53+.11*Math.cos(t*2.36),lit=1-.72*smooth(bookTime/.24);
+  silk.emissiveIntensity=(glow+.7+pulse*.8)*lit;
+  ink.emissiveIntensity=(glow+.23+pulse)*lit;
   cloth.emissive.setRGB(.04,.027,.011).multiplyScalar(glow+pulse*5);
-  light.opacity=(glow*.08+pulse*.18)*(1-pull);
+  light.opacity=(glow*.08+pulse*.18)*(1-smooth(bookTime/.27));
  }];
 }
 // A fractured student card with a frayed blue lanyard.
@@ -422,19 +305,27 @@ export function studentId(parent,hands){
  // As the clip lifts, the loose end peels off the stone last.
  const length=loop.getLength();
  let lifted=false;
- function hang(lift,time,tilt){
+ function hang(lift,reach,tilt){
   if(!lift&&!tilt&&!lifted)return;
   lifted=lift>0||tilt>0;
-  const slope=Math.tan(.53*tilt);
+  const slope=Math.tan(.27*tilt);
+  const lag=Math.sin(Math.PI*smooth((reach-.7)/.54));
+  id.updateMatrix();
+  const m=id.matrix.elements;
   for(let i=0;i<=88;i++){
    const u=i/88,s=u*length,free=smooth((lift-.53*u)/.47);
-   const angle=.53+.25*lift+.1*Math.sin(time*8-3*u);
-   const swing=.081*u*Math.sin(time*9-3*u);
+   const angle=.53+.25*lift+.1*lag*u;
+   const swing=.045*u*lag;
    for(let j=0;j<4;j++){
     const a=i*4+j,n=a*3,still=1-free;
     const rest=strip[n+1]+Math.max(0,strip[n]-.04)*slope;
-    thread.setXYZ(a,strip[n]*still+free*(swing+widths[j]),
-     rest*still+free*(.005-s*Math.sin(angle)),strip[n+2]*still+free*(.09+s*Math.cos(angle)));
+    const X=strip[n]*still+free*(swing+widths[j]),Y=rest*still+free*(.005-s*Math.sin(angle));
+    const Z=strip[n+2]*still+free*(.09+s*Math.cos(angle));
+    // The loose end slides over the planter lip before it can drop away.
+    const height=m[1]*X+m[5]*Y+m[9]*Z+m[13]-y;
+    const front=m[2]*X+m[6]*Y+m[10]*Z+m[14]-z;
+    const dy=lift>0&&lift<1?Math.max(0,.006-height)*(1-smooth((front-.215)/.03)):0;
+    thread.setXYZ(a,X+m[1]*dy,Y+m[5]*dy,Z+m[9]*dy);
    }
   }
   end.position.fromBufferAttribute(thread,thread.count-4);end.position.x+=.0085;
@@ -489,28 +380,38 @@ export function studentId(parent,hands){
  mesh(id,new PlaneGeometry(.16,.2),rim,-.001,.003,-.002).rotation.x=-half;
  const reflected=halo(id,-.001,.001,-.002,.34,.385,0x58b9ff,0);
  reflected.blending=AdditiveBlending;
- const hold=grasp(hands,id,'left','card',[0,.063,-.024]),offset=new Vector3();
+ const hand=hands&&createCardPickup(id),offset=new Vector3();
+ if(hand)hands.push(hand);
+ const shadow=halo(id,-.021,.006,.019,.062,.041,0x14121d,0);
  const rest=id.quaternion.clone();
  return [id,(time,pulse,camera,reach)=>{
-  const lift=smooth((reach-.31)/.31),leave=smooth((reach-.64)/.2);
+  const lift=smooth((reach-.39)/.3),leave=smooth((reach-1.92)/.45);
+  const read=smooth((reach-.7)/.48);
   const near=camera?1-smooth((Math.hypot(camera.position.x-x,camera.position.z-z)-1.7)/5.2):0;
   rim.opacity=near*(.98+.21*Math.cos(time*4.3))*(1-smooth(reach/.25));
   reflected.opacity=.35*rim.opacity;
   contact.opacity=.64*(1-lift);
-  face.emissiveIntensity=.28+.035*Math.sin(time*2)+pulse*.25+.18*near;
+  face.emissiveIntensity=.28+(.035*Math.sin(time*2)+pulse*.25)*(1-lift)+.18*near;
   id.position.set(x,y,z);id.rotation.set(0,0,0);
   if(lift){
-   offset.set(-.023-.19*leave,-.012-.435*leave,-.345).applyQuaternion(camera.quaternion).add(camera.position);
+   // Pull the actual card and its strap below the bottom edge, then lift
+   // the same object into view. The strap trails the upward stroke once.
+   const narrow=smooth((.94-camera.aspect)/.49);
+   const depth=.263+.041*read+.074*narrow*read;
+   const height=2*depth*Math.tan(camera.fov*Math.PI/360)/camera.zoom;
+   const low=1-read+leave;
+   offset.set(.036*narrow-height*(.155*low+.12*leave),.003-.76*height*low,-depth)
+    .applyQuaternion(camera.quaternion).add(camera.position);
    id.position.lerp(offset,lift);
-   id.position.y+=.072*Math.sin(lift*Math.PI);
+   id.position.y+=.049*Math.sin(lift*Math.PI);
    id.quaternion.copy(rest).slerp(camera.quaternion,lift);
-   id.rotateX(1.15*lift);id.rotateY(.17*lift);
+   id.rotateX(1.15*lift+.32*read);id.rotateY(.17*lift-.22*read);
   }
-  // Straighten the fingers before they slide under the lifted edge.
-  const grip=smooth((reach-.095)/.105),tilt=smooth((reach-.17)/.119)*(1-lift);
-  id.rotateZ(-.53*tilt);id.position.y+=.023*tilt;
-  hang(lift,time,tilt);
-  hold(camera,smooth((reach-.022)/.197),grip,-.041-.14*(1-smooth((reach-.19)/.118)),.003+.017*(1-grip),.005,0,half,-half);
+  const tilt=smooth((reach-.32)/.12)*(1-lift);
+  id.rotateZ(-.27*tilt);id.position.y+=.012*tilt;
+  shadow.opacity=.67*smooth((reach-.36)/.38);
+  hang(lift,reach,tilt);
+  hand?.draw(camera,reach,read>0);
  }];
 }
 
@@ -749,18 +650,18 @@ export function createNightProps({scene,model,camera}){
  let lastHint='',start=0,frame;
  function update(state={}){
   frame=state;
-  const {time=0,clues=0,highlight='',player,pull=0,open=0,handle=0,reach=0,phoneReach=0,tvOn=false}=state;
+  const {time=0,clues=0,highlight='',player,bookTime=0,handle=0,reach=0,phoneReach=0,tvOn=false}=state;
   rattle(handle);
   if(highlight!==lastHint){lastHint=highlight;start=time;}
   const pulse=Math.sin(Math.PI*Math.min(1,Math.max(0,time-start)/1.35));
   const near=(p,d)=>!player||Math.hypot(player.x-p.x,player.y-p.y,player.z-p.z)<d;
   monitor.update(time,tvOn,player);
-  bookMesh.visible=(clues<2||pull>0)&&near(positions.book,22);
+  bookMesh.visible=(clues<2||bookTime>0)&&near(positions.book,22);
   cardMesh.visible=clues<3&&near(positions.phone,28);
-  if(bookMesh.visible)bookMesh.traverse(o=>{if(o.receiveShadow)o.castShadow=!pull;});
+  if(bookMesh.visible)bookMesh.traverse(o=>{if(o.receiveShadow)o.castShadow=!bookTime;});
   bagMesh.visible=clues<1&&near(positions.bag,24);
   if(bagMesh.visible)bag(time,highlight==='bag'?pulse:0,reach,camera);
-  if(bookMesh.visible)book(time,highlight==='book'?pulse:0,pull,open,camera);
+  if(bookMesh.visible)book(time,highlight==='book'?pulse:0,bookTime,camera);
   if(cardMesh.visible)card(time,highlight==='phone'?pulse:0,camera,phoneReach);
   root.updateMatrixWorld(true);
  }
@@ -771,18 +672,23 @@ export function createNightProps({scene,model,camera}){
   const p=positions[key];
   if(!p)return;
   const cardPick=key==='phone',bagPick=key==='bag';
-  const weight=smooth(t/(bagPick?.35:.29))*(1-smooth((t-(bagPick?.4:.31))/(bagPick?.38:.33)));
-  if(!weight)return;
-  const eye=cam.position,dist=Math.max(.01,Math.hypot(eye.x-p.x,eye.z-p.z));
-  const toward=weight*Math.max(0,1-(cardPick?.54:.665)/dist);
-  eye.x+=(p.x-eye.x)*toward;
-  eye.z+=(p.z-eye.z)*toward;
-  eye.y+=(p.y+p.aim+(cardPick?.43:bagPick?.39:.22)-eye.y)*weight;
-  previous.copy(cam.quaternion);
-  cam.lookAt(p.x,p.y+p.aim,p.z);cam.quaternion.slerp(previous,1-weight);
+  // Keep the player bent over the low wall until the card has cleared it.
+  const weight=cardPick?smooth(t/.32)*(1-smooth((t-.64)/.42)):
+   bagPick?smooth(t/.35)*(1-smooth((t-.78)/.42)):
+   smooth(t/.28)*(1-smooth((t-.58)/.35));
+  if(weight){
+   const eye=cam.position,dist=Math.max(.01,Math.hypot(eye.x-p.x,eye.z-p.z));
+   const toward=weight*Math.max(0,1-(cardPick?.335:bagPick?.665:.618)/dist);
+   eye.x+=(p.x-eye.x)*toward;
+   eye.z+=(p.z-eye.z)*toward;
+   eye.y+=(p.y+p.aim+(cardPick?.355:bagPick?.39:.22)-eye.y)*weight;
+   previous.copy(cam.quaternion);
+   cam.lookAt(p.x,p.y+p.aim,p.z);cam.quaternion.slerp(previous,1-weight);
+  }
+  if(!(cardPick?cardMesh:bagPick?bagMesh:bookMesh).visible)return;
   if(cardPick)card(frame.time,0,cam,t);
   else if(bagPick)bag(frame.time,0,t,cam);
-  else book(frame.time,0,frame.pull,frame.open,cam);
+  else book(frame.time,0,frame.bookTime,cam);
   root.updateMatrixWorld(true);
  }
  update();

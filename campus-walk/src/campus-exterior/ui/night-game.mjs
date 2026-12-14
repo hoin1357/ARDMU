@@ -11,6 +11,9 @@ import {createFinale,corner,chaseStart} from './night-finale.mjs';
 import {createVending,vending} from './night-vending.mjs';
 import {createCollection,earbud,watch} from './night-collection.mjs';
 import {createField} from './night-field.mjs';
+import {inAuditorium} from './h8-auditorium.mjs';
+import {createExamDesk} from './night-desk.mjs';
+import {createExam} from './night-exam.mjs';
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const towards=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
@@ -35,7 +38,9 @@ const objectives={
  vending:['6호관 후문으로 도망치기','6호관 자판기','pin'],
  fork:['6호관 정문 쪽 승강기 타기','8호관 강당','lift'],
  friend:['울음소리가 나는 곳 찾기','8호관 입구','pin'],
- escape:['강당 문까지 달려!','강당 문','door']
+ escape:['대강당 중앙문 안으로 달려!','8호관 대강당 B307','door'],
+ desk:['가운데 책상에 앉기','대강당 중앙','pin'],
+ leave:['학교 밖으로 나가기','8호관 출입구','door']
 };
 const items={
  bag:['파란 키링이 달린 가방','가방 조사','쪽문에서 창가를 따라 맨 끝 책상까지 가 보자.'],
@@ -88,8 +93,9 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  const bus=createNightBus({scene,camera,model,gate,nav}),rooms=createNightRooms({scene,model,nav});
  const studyDoor=createStudyDoor({model,nav});
  const finale=createFinale({scene,camera,monster}),field=createField({scene,model,nav,audio});
- let outsideGate=false,crouching=false,low=0,tvOn=false,walkingBus=null,inspectUntil=0,canTime=-1,reply=0;
- let texts=[],textWait=0,phoneTime=0;
+ let outsideGate=false,crouching=false,low=0,tvOn=false,walkingBus=null,canTime=-1,reply=0;
+ let texts=[],textWait=0,phoneTime=0,playTime=0;
+ let busTime=0,replyAt=0;
  let inventory,machine,shelter=null,atGate=false,callTime=-1,line=0,quietUntil=0,roaming=false,escapeTime=0;
  let view='loading',paused=false,ended=false,stage='',checkpoint,clues=0,time=0,elapsed=0,age=0,beat=0,reading='';
  let stamina=1,exhausted=false,fatigue=0,recovery=0,runToggle=false,stride=0,lower=0,bob=0;
@@ -98,6 +104,12 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  let failures=0,assist=0,voltage=0,lookBack=0,guideTime=0,alertTime=0,pace=0;
  let boarded=false,liftGrace=0,cueLeft=0,barrier='',sealDoor=null,pressure=0,shock=0,lastSong=-20;
  const pursuit={},lastStep={},doors=rig.list();
+ const {desk:seat,table,inside,wave,leave}=route.targets;
+ const examDesk=createExamDesk(scene,route.targets);
+ const exam=createExam(viewport.querySelector('#night'),{sound:name=>audio.play(name),finish:grade});
+ const hallDoor=doors.find(d=>d.id==='h8-b307-1'),glass=doors.find(d=>d.id==='h8-hall-right');
+ const street=doors.find(d=>d.id==='h8-street');
+ let attempts=0,blackout=false,hallClosing=false,deskFocus=0;
  function song(key,p){
   if(time-lastSong<8)return;
   lastSong=time;audio.play(key,p);
@@ -198,7 +210,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    voltage=1;alertTime=tuning.warning+.3;
    if(stage!=='h3')audio.play('snap',p);
   }
-  if(name==='catch'&&view==='walk'&&!lifts.riding){
+  if(name==='catch'&&(view==='walk'||view==='failed')&&!lifts.riding){
    failures++;tune();
    const lesson={
     h1:player.r==='floor:1h-1f'?'왼쪽 문이 열리면 바로 오른쪽 빈 칸으로 달리자.':'입이 벌어지면 돌아서서 뛰자. 도서관 개찰구를 넘으면 따라오지 못한다.',
@@ -208,9 +220,10 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     down:'복도를 따라 유리문을 지나자. 승강기에 들어가서 닫힘 버튼을 누르자.',
     vending:'운동장을 대각선으로 건너 관중석 계단 쪽으로 달리자.',
     fork:'안에 들어가 문 오른쪽 닫힘 버튼을 겨누고 누르자.',
-    escape:'휴대폰은 두고 강당 문을 향해 곧장 달리자.'
+    escape:'유리문을 지나 왼쪽 대강당 중앙문 안으로 뛰어들자.',
+    desk:'기말고사에서 한 문제라도 틀리면 재시험이다. 강당에 다시 들어가자.'
    };
-   shelter=null;hud.challenge(null);hud.inspect(null);hud.call('');hud.dropped(stage==='escape');
+   shelter=null;hud.challenge(null);hud.call('');hud.dropped(stage==='escape'||stage==='desk');
    hud.lesson(lesson[stage]||'노래가 가까워지면 바로 뛰자.',assist>0);
    mode('catch');hand(false);audio.play('catch');sub('');notice('');route.clear();
   }
@@ -230,13 +243,16 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   checkpoint={position:{...position},pitch:getPitch(),stage,clues,time,messages:hud.save(),texts:texts.slice(),textWait,doors:rig.snapshot(),tvOn,doorSound};
  }
  function reset(cp){
-  if(!cp){failures=0;phoneTime=0;}
+  busTime=replyAt=0;
+  if(!cp){failures=0;phoneTime=playTime=0;attempts=0;}
+  hallClosing=false;deskFocus=0;
+  exam.hide();scene.userData.nightGraduation=0;examDesk.update(false);examDesk.print();
   tune();
   resetWorld(cp?.doors);monster.hide();route.clear();audio.reset();audio.pause(false);audio.volume(settings.music,settings.sfx);
   stamina=1;exhausted=false;fatigue=recovery=stride=lower=bob=pace=alertTime=voltage=0;
   boarded=false;arrival=bookDelay=callDelay=escapeTime=liftGrace=0;fieldChase=atGate=roaming=false;lens(walkFov);
-  outsideGate=false;sealDoor=walkingBus=null;barrier='';pressure=shock=low=inspectUntil=0;canTime=-1;reply=0;lastSong=-20;cue();
-  crouch(false);hud.challenge(null);hud.inspect(null);hud.tilt(0);
+  outsideGate=false;sealDoor=walkingBus=null;barrier='';pressure=shock=low=0;canTime=-1;reply=0;lastSong=-20;cue();
+  crouch(false);hud.challenge(null);hud.tilt(0);
   callTime=-1;shelter=null;rooms.door(1);inventory.close();bus.update(-1);
   if(!cp)field.reset();
   tvOn=!!cp?.tvOn;doorSound=cp?.doorSound||false;fourTilt=entryGlass=false;
@@ -269,31 +285,38 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   walkingBus=null;hud.tilt(0);bus.update(-1);audio.play('offBus');Object.assign(player,gate);setPitch(-.095);hud.black(0);bob=0;
  }
  function startWalking(){
+  replyAt=0;hud.busPrompt(false);
   if(!atGate)atEntrance();
-  hud.openingAt(12);hand(false);mode('walk');
+  hud.openingAt(hud.busCount+gateMessages.length);hand(false);mode('walk');
   notice(touch.matches?'왼쪽으로 이동　 오른쪽을 밀어 둘러보기':'WASD  이동　　 드래그  둘러보기　　 우클릭 또는 F  자유 시점',6);
   save();
  }
  function read(page){
   reading=page;mode('read',page);hand(true);
  }
- function intro(){
+ function intro(dt=0){
   if(atGate){
    if(elapsed>=gateMessages[beat]){
-    hud.openingAt(9+beat);
-    if(beat){hud.hold();audio.play('message');}
+    if(hud.openingAt(hud.busCount+1+beat))audio.play('introMessage');
+    else audio.play('button');
     if(++beat===gateMessages.length){
      read('chat');audio.play('drag',{x:gate.x+1,y:gate.y,z:gate.z-5});
     }
    }
    return;
   }
-  const q=walkingBus=bus.update(elapsed,true);hud.tilt(q?.tilt??0);
-  if(lastSong<0&&elapsed>=3.15&&elapsed<6)song('songPA');
+  if(replyAt&&elapsed>=replyAt){
+   hud.openingAt(++beat);audio.play('button');replyAt=0;
+  }
+  hud.busPrompt(elapsed>=1.55&&beat<hud.busCount,!!replyAt);
+  // Hold the ride before the exit until the last reply has been sent.
+  busTime=beat<hud.busCount?Math.min(7.42,busTime+dt*.77):busTime+dt;
+  const q=walkingBus=bus.update(busTime,true);hud.tilt(q?.tilt??0);
+  if(lastSong<0&&busTime>=3.15&&busTime<6)song('songPA');
   if(q){player.x=q.x;player.y=q.y;player.z=q.z;player.yaw=q.yaw;setPitch(q.pitch);}
   hud.black(1-ease(elapsed/.8));
-  if(!beat&&elapsed>=1.12){beat++;hand(true);hud.openingAt(8);}
-  if(elapsed>=bus.duration){atEntrance();atGate=true;mode('intro');hand(true);}
+  if(!beat&&elapsed>=1.02)hand(true);
+  if(busTime>=bus.duration){atEntrance();atGate=true;mode('intro');hand(true);}
  }
  const stacksAmbush={x:25.39,y:13.03754,z:-2.4,r:'floor:lib-4f'};
  function startLibraryChase(){
@@ -315,7 +338,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  }
  function startEscape(){
   hud.dropped(true);show(chaseStart,'chase');escapeTime=0;
-  sprint('강당 문으로 뛰어!');
+  sprint('유리문을 지나 왼쪽 대강당으로!');
   stamina=1;exhausted=false;
  }
  function hallFour(){
@@ -336,7 +359,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   }
  }
  function pause(force=true){
-  if(['loading','over'].includes(view))return;
+  if(view==='loading')return;
   paused=force;release();runToggle=false;crouch(false);if(shelter)shelter.hold=false;audio.pause(paused||view==='phone'||view==='caught');hud.pause(paused);
   if(!paused)viewport.querySelector('canvas')?.focus({preventScroll:true});
  }
@@ -349,6 +372,11 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(a==='back')return hud.back();
   if(view==='intro'){
    if(a==='skip')startWalking();
+   if(a==='nextMessage'&&!atGate&&elapsed>=1.55&&!replyAt&&beat<hud.busCount){
+    hud.openingAt(++beat);audio.play('introMessage');
+    if(hud.isReply(beat))replyAt=elapsed+.66;
+    return true;
+   }
    return;
   }
   if(view==='phone'||view==='read'){
@@ -369,7 +397,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(a==='use'){interact();return;}
   if(a==='guide'){guideTime=6;return;}
   if(a==='phone'){
-   if(stage==='escape')return;
+   if(stage==='escape'||stage==='desk'||stage==='leave')return;
    if(monster.danger||callDelay>0||monster.mode==='stare'){notice('지금은 휴대폰을 볼 수 없다.');return;}
    mode('phone');hand(true);audio.pause(true);
   }
@@ -390,6 +418,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   }
   if(e.key==='Shift'&&crouching&&!e.repeat)crouch(false);
   if(!paused&&view==='walk'&&k==='KeyC')cmd='crouch';
+  else if(!paused&&view==='intro'&&e.target.tagName!=='BUTTON'&&['Enter','Space','KeyE'].includes(k))cmd='nextMessage';
   else if(!paused&&view==='read'&&reading==='chat'&&(k==='Enter'||k==='KeyE'))cmd='rules';
   else if(shelter&&k==='KeyE'&&!paused)cmd='holdStart';
   else if(shelter&&k==='Space'&&!paused)cmd='tap';
@@ -476,6 +505,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    Math.abs(arc(towards(player,props.tv)-player.yaw))<.9;
  }
  function lockedDoor(d){
+  if(d?.id.startsWith('h8-b307-'))return d!==hallDoor||!['escape','leave'].includes(stage);
   return d?.id==='h4-lift'&&!['field','vending','fork','friend','escape'].includes(stage);
  }
  function canSlipAside(lift){
@@ -607,6 +637,11 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  }
  function use(lift,d,command){
   if(view!=='walk'||paused||lifts.riding||shelter)return true;
+  if(!command&&canSit()){
+   look={...player,pitch:getPitch()};route.clear();cue();notice('');mode('sit');
+   audio.play('chair');return true;
+  }
+  if(autoDoor(d))return true;
   if(!command&&canSwitchOff()){
    tvOn=false;audio.play('button',props.tv);return true;
   }
@@ -627,9 +662,9 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     mode('lastCall');send('너야?','out');
    }else if(stage==='vending'){
     if(machine.button(player,getPitch())!=='blue'){
-     audio.play('button');machine.wrong();notice('동그래가 그려진 파란 캔을 고르자.',3.2);return true;
+     machine.wrong();notice('동그래가 그려진 파란 캔을 고르자.',3.2);return true;
     }
-    spotCan();audio.play('can');hud.dropped(true);mode('vend');
+    spotCan();hud.dropped(true);mode('vend');
    }else{
     collecting=stage;mode('take');
     if(stage!=='book')audio.play(stage==='bag'?'zip':'button');
@@ -639,9 +674,8 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   }
   return !lift&&!d;
  }
- function takeClue(index,seconds){
+ function takeClue(){
   hud.collect(++clues);audio.play('pickup');
-  if(seconds){hud.inspect(index);inspectUntil=time+seconds;}
  }
  const ambush={x:15.68,y:.03,z:-13.12,r:'floor:lib-1f'};
  function startAmbush(){
@@ -651,18 +685,21 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  function pickup(){
   const item=at[collecting],t=ease(elapsed/.36);
   player.yaw=look.yaw+arc(towards(player,item)-look.yaw)*t;
-  setPitch(look.pitch+(Math.atan2(item.y+item.aim-player.y-1.57,gap(player,item))-look.pitch)*t);
+  const bag=collecting==='bag',card=collecting==='phone',listening=collecting==='earbud';
+  const rise=ease((elapsed-1.84)/.85);
+  if(collecting!=='book')bob=(bag||card?-.28:listening?-.06:-.21)*t*(1-rise);
+  const eyeDrop=listening||collecting==='club'?bob:0;
+  setPitch(look.pitch+(Math.atan2(item.y+item.aim-player.y-1.57-eyeDrop,gap(player,item))-look.pitch)*t);
   if(collecting==='book'){
-   if(!beat&&elapsed>.42){beat++;audio.play('page');}
-   if(beat===1&&elapsed>1.37){beat++;takeClue(1,0);}
+   if(!beat&&elapsed>.72){beat++;audio.play('page');}
+   if(beat===1&&elapsed>1.37){beat++;takeClue();}
    if(elapsed>=2.1){setPitch(-.12);read('note');}
    return;
   }
-  const bag=collecting==='bag',card=collecting==='phone',listening=collecting==='earbud';
-  const rise=ease((elapsed-1.84)/.85);
-  bob=(bag||card?-.28:listening?-.06:-.21)*t*(1-rise);
-  const handheld=listening||collecting==='club';
-  if(!beat&&elapsed>(handheld?1.68:bag?1.04:.84)){beat++;takeClue(clues,handheld?.99:1.55);}
+  if(collecting==='club'){
+   if(!beat&&elapsed>=1.55){beat++;sub('손목시계가 10시를 가리키고 있다.',2.05);}
+   if(beat===1&&elapsed>=3.8){beat++;takeClue();}
+  }else if(!beat&&elapsed>(listening?2.45:bag?2.26:2.37)){beat++;takeClue();}
   if(bag){
    const dest=route.targets.bag,retreat=ease((elapsed-.45)/.76);
    nav.advance(player,look.x+(dest.x-look.x)*retreat-player.x,look.z+(dest.z-look.z)*retreat-player.z,false);
@@ -677,7 +714,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    player.yaw+=angle*rise;
   }
   setPitch(getPitch()*(1-rise)-.08*rise);
-  if(elapsed<(bag?5.65:2.75))return;
+  if(elapsed<(bag?5.65:collecting==='club'?4.12:2.75))return;
   if(bag){
    stageTo('h1');startAmbush();
   }else if(card){
@@ -701,16 +738,17 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   canTime=time;audio.play('gross');sub('“기분 나쁘게 생겼잖아.”',2.08);
  }
  function soda(){
-  const t=elapsed;
-  const aim=ease(t/.32),bend=ease((t-.52)/.53)*(1-ease((t-1.22)/.68));
+  const t=Math.max(0,elapsed-.7);
+  const aim=ease(elapsed/.32),bend=ease((t-.52)/.53)*(1-ease((t-1.22)/.68));
   player.yaw=look.yaw+arc(towards(player,vending)-look.yaw)*aim;
   const target=Math.atan2(-.372-.59*bend+.11*ease((t-3.5)/.85),Math.max(.2,gap(player,vending)));
   setPitch(look.pitch+(target-look.pitch)*aim);
   bob=-.29*bend;
-  if(!beat&&t>2.2){beat++;takeClue(5,0);}
-  if(beat===1&&t>3.6){beat++;hud.dropped(false);hand(true);}
-  if(beat===2&&t>4.35){beat++;chat(['너 나 보여?','out'],'나 8호관 입구야','정문 쪽 엘베 타고 와');}
-  if(beat===3&&!texts.length&&!textWait){
+  if(!beat&&elapsed>=.3){beat++;audio.play('can');}
+  if(beat===1&&t>2.2){beat++;takeClue();}
+  if(beat===2&&t>3.6){beat++;hud.dropped(false);hand(true);}
+  if(beat===3&&t>4.35){beat++;chat(['너 나 보여?','out'],'나 8호관 입구야','정문 쪽 엘베 타고 와');}
+  if(beat===4&&!texts.length&&!textWait){
    hand(false);mode('walk');hud.interrupt();stageTo('fork');save();
   }
  }
@@ -865,9 +903,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     if(!barrier&&before>1.9&&monster.danger&&Math.floor(before*1.65)!==Math.floor(callDelay*1.65))audio.play('approach',monster.position);
    }
   }
-  if(stage==='escape'&&age>1.2&&r===route.targets.escape.r&&gap(player,route.targets.escape)<1.8){
-   route.clear();monster.hide();mode('fade');audio.play('impact');hud.danger(false);sub('');cue();
-  }
+  if(stage==='friend'||stage==='escape'||stage==='leave'||hallClosing)hallWalk();
  }
  function guide(dt,lift,d){
   let [label,,icon]=objectives[stage];
@@ -877,13 +913,13 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    hintTime+=dt;label=items[stage][0];
    if(hintTime-dt<tuning.hint&&hintTime>=tuning.hint)notice(items[stage][2],5);
   }
-  const can=canUse(stage);
+  const can=canUse(stage),sit=canSit();
   const aboard=lift&&lifts.inside(lift,player);
   // Only grant the aiming window once per ride, even if the player steps out.
   if(aboard&&!boarded&&!lifts.riding&&arrival<=0&&['h1','h6','down','fork'].includes(stage)){
    cue();boarded=true;liftGrace=Math.max(liftGrace,time+tuning.boarding+1.88+(touch.matches?.84:0));
   }
-  const hidden=search||lifts.riding||arrival>0||can||aboard;
+  const hidden=search||lifts.riding||arrival>0||can||aboard||sit;
   const boarding=stage==='h1'&&monster.position?.r==='floor:1h-1f';
   const reveal=settings.guidance||stage==='fork'&&player.r==='floor:6h-1f'||assist>0;
   const distance=route.update(player,boarding?'car':stage==='earbud'?'class':stage,time,hidden,reveal?1:ease(guideTime/.7));
@@ -898,6 +934,10 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(stage==='vending'&&player.r==='floor:6h-1f'&&!search)label='복도 안쪽 자판기 찾기';
   if(lifts.riding){label=objectives[stage][1]+' 이동 중';text='';}
   else if(arrival>0){label='엘리베이터에서 내리기';text='';}
+  else if(sit){button='앉아서 시험 보기';text='';}
+  else if(stage==='desk'&&gap(player,seat)<1.6){
+   label='책상 쪽으로 돌아보기';hud.turn(arc(towards(player,table)-player.yaw));
+  }
   else if(canSlipAside(lift)){label='엘리베이터 오른쪽 가림막';button='엘리베이터 옆 틈에 숨기';text='';}
   else if(desk){button=stage==='class'?'문 닫고 숨기':'책상 밑에 숨기';text='';}
   else if(sealDoor&&!lift){button='뒤쪽 문 닫기';}
@@ -909,7 +949,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    if(prompt.includes('호출')||prompt.endsWith('이동')||prompt==='닫힘 버튼 누르기'){
     button=prompt;label=objectives[stage][1]+' 이동';
    }else label=prompt;
-  }else if(d){
+  }else if(d&&!autoDoor(d)){
    button=lockedDoor(d)?'잠긴 쪽문':d.goal?(d.t<.6?'':'문 닫기'):'문 열기';
    if(!d.goal)text='';
   }
@@ -945,6 +985,106 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(beat===3&&t>=3.45){beat++;audio.play('throw');}
   if(t>=5.17){
    mode('walk');stageTo('escape');startEscape();save();
+  }
+ }
+ // Only the centre pair of B307 doors leads to the exam. The guide ends
+ // inside the hall, beyond the moving leaves, never at the old corridor.
+ function autoDoor(d){
+  if(!d)return false;
+  return d===glass&&['friend','escape','leave'].includes(stage)||
+   d===hallDoor&&['escape','leave'].includes(stage)||d===street&&stage==='leave';
+ }
+ function setDoor(d,open){
+  if(d&&!!d.goal!==open&&rig.toggle(d))door(d);
+ }
+ function hallWalk(){
+  for(const d of [glass,hallDoor,street]){
+   if(!autoDoor(d))continue;
+   const [x,y,z]=d.center;
+   if(Math.abs(player.y-y)<.7&&Math.hypot(player.x-x,player.z-z)<3.5)setDoor(d,true);
+  }
+  const depth=(player.x-inside.x)*Math.sin(seat.yaw)-(player.z-inside.z)*Math.cos(seat.yaw);
+  if(stage==='escape'&&player.r===inside.r&&inAuditorium(player)){
+   // Let the runner clear the swing before the door slams shut.
+   if(depth<-.25)return;
+   hallClosing=!!hallDoor;
+   monster.hide();barrier='';sealDoor=null;roaming=false;
+   stageTo('desk');audio.ending('quiet');
+   hud.danger(false);cue();sub('');notice('');runToggle=false;pressure=0;
+  }
+  if(hallClosing){
+   // A blocked leaf reverses. Let it clear the player before trying again.
+   const [x,y,z]=hallDoor.center;
+   if(hallDoor.goal&&depth>=-.25)rig.toggle(hallDoor);
+   if(!hallDoor.goal&&hallDoor.t===0){
+    hallClosing=false;shock=.31;
+    audio.play('hallSlam',{x,y:y+1,z});
+   }
+  }
+  if(stage==='leave'&&player.r===leave.r&&gap(player,leave)<1.55){
+   hud.record(playTime);
+   route.clear();look={yaw:player.yaw,pitch:getPitch()};mode('farewell');
+   audio.ending('listen');
+   audio.play('farewellHey');sub('“야.”',1.18);
+  }
+ }
+ function canSit(){
+  return stage==='desk'&&player.r===seat.r&&gap(player,seat)<1.6&&
+   Math.abs(arc(towards(player,table)-player.yaw))<1.32;
+ }
+ // Lean over the real sheet. Keep its width constant when the interactive
+ // print replaces it, including when the viewport changes during the exam.
+ function readDesk(amount){
+  deskFocus=amount;
+  const height=Math.max(.297/.86,.21/(.86*camera.aspect));
+  const fov=2*Math.atan(height/(2*.434))*180/Math.PI;
+  lens(walkFov+(fov-walkFov)*amount);
+ }
+ function sit(){
+  const u=ease(elapsed/.94),down=ease((elapsed-.43)/.78);
+  player.x=look.x+(seat.x-look.x)*u;player.z=look.z+(seat.z-look.z)*u;
+  player.yaw=look.yaw+arc(seat.yaw-look.yaw)*u;
+  bob=-.38*down;
+  readDesk(ease((elapsed-.87)/.88));
+  setPitch(look.pitch+(-.61-look.pitch)*u-.9*deskFocus);
+  if(elapsed>1.75){mode('exam');exam.start(attempts);}
+ }
+ function grade(result){
+  examDesk.print(result);
+  if(result.pass){mode('daybreak');audio.ending('morning');return;}
+  if(!result.marks[4])attempts++;
+  blackout=result.answers[4]===2&&!result.marks[4];
+  mode('failed');audio.play(blackout?'switch':'impact');
+ }
+ function daybreak(){
+  const t=elapsed,stand=ease((t-4.28)/1.08),turn=ease((t-5.21)/1.65);
+  scene.userData.nightGraduation=clamp(t/6);
+  if(beat<8&&t>=.15+beat*.66){beat++;audio.play('switch');}
+  if(beat===8&&t>=4.28){beat++;audio.play('chair');}
+  if(beat===9&&t>=6.25){beat++;setDoor(hallDoor,true);}
+  bob=-.38*(1-stand);
+  player.yaw=seat.yaw+.48*Math.sin(1.31*t)*ease(t/1.3)*(1-stand)+arc(towards(seat,inside)-seat.yaw)*turn;
+  readDesk(1-ease(t/.84));
+  setPitch(-.61-.9*deskFocus+1.05*ease((t-.34)/1.1)-.53*ease((t-2.65)/2.05));
+  if(t>7.21){stageTo('leave');mode('walk');stamina=1;fatigue=0;exhausted=false;}
+ }
+ function goodbye(){
+  const t=elapsed,turn=ease((t-.63)/1.49),sky=ease((t-8.17)/2.18);
+  const face=towards(player,wave);
+  player.yaw=look.yaw+arc(face-look.yaw)*turn+arc(-2.515-face)*sky;
+  setPitch(look.pitch+(-.077-look.pitch)*turn+.62*sky);
+  lens(walkFov-(walkFov-38)*turn*(1-sky));
+  monster.farewell(wave,player,t);
+  if(!beat&&t>3.04){beat++;audio.play('farewell');sub('“다음 학기에 보자.”',2.42);}
+  if(beat===1&&t>6.36){beat++;audio.ending('resume');setDoor(street,false);}
+  if(beat===2&&t>11.12){beat++;audio.play('bell');}
+  const fade=ease((t-17.27)/.82);
+  hud.graduation(ease((t-9.84)/1.18)*(1-fade),ease((t-11.22)/1.02)*(1-fade));
+  if(fade)hud.black(fade);
+  if(t>18.15){
+   monster.hide();audio.reset();audio.pause(true);resetWorld();lens(walkFov);
+   Object.assign(player,gate);setPitch(.06);stage='';delete viewport.dataset.mission;
+   scene.userData.nightGraduation=0;hud.clear();hud.collect(0,false);mode('title');
   }
  }
  function speed(shift){return crouching?1.45:!exhausted&&(shift||runToggle)?5.4:2.8;}
@@ -996,11 +1136,10 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   pace+=(clamp(actual/2.8)-pace)*(1-Math.exp(-dt*16));
   low+=((crouching?1:0)-low)*(1-Math.exp(-dt*12));
   bob=(.013+.009*lower)*pace*Math.sin(stride);
-  if(inspectUntil&&time>=inspectUntil){inspectUntil=0;hud.inspect(null);}
   if(canTime>=0&&(view==='vend'||view==='walk')&&stage==='vending'){
    if(!reply&&time-canTime>=2.18){reply++;chat('ㅋㅋㅋㅋㅋㅋ','귀엽지?');}
   }
-  if(view==='intro')intro();
+  if(view==='intro')intro(dt);
   else if(view==='texting'){
    if(!texts.length&&!textWait){hand(false);mode('walk');save();}
   }
@@ -1018,10 +1157,20 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     collecting='';setPitch(-.12);stageTo('hide');mode('walk');startLibraryChase();save();
    }
   }else if(view==='reveal')revealFriend();
-  else if(view==='fade'){
-   hud.black(ease(elapsed/.39));
-   if(elapsed>3.28){mode('over');hand(false);audio.reset();audio.pause(true);}
-  }else if(view==='catch'){
+  else if(view==='sit')sit();
+  else if(view==='exam'){bob=-.38;readDesk(1);exam.update(dt);}
+  else if(view==='failed'){
+   bob=-.38;readDesk(1-ease(elapsed/.47));setPitch(-.08-1.43*deskFocus);
+   if(blackout)hud.black(ease(elapsed/.1));
+   if(elapsed>(blackout?1.3:.59)){
+    hud.black(0);show(table);monster.catch();
+   }
+  }
+  else if(view==='daybreak')daybreak();
+  else if(view==='farewell')goodbye();
+  else if(view==='title')return;
+  else if(view==='catch'){
+   if(stage==='desk')bob=-.38;
    hud.black(ease((elapsed-2.72)/.18));
    if(elapsed>=3){monster.hide();mode('caught');audio.reset();audio.pause(true);}
   }else if(view==='walk'){
@@ -1044,8 +1193,8 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   const close=chasing?clamp((14-gap(player,monster.position))/13):0;
   pressure+=(close-pressure)*(1-Math.exp(-dt*5));
   scene.userData.nightPursuit=chasing?Object.assign(pursuit,monster.position,{close}):null;
-  const opening=view==='fold'?1.21-elapsed*1.61:
-   view==='read'&&reading==='note'?1.21:view==='take'&&collecting==='book'?elapsed:0;
+  const bookTime=view==='fold'?Math.max(0,1.92-elapsed*1.72):
+   view==='read'&&reading==='note'?1.92:view==='take'&&collecting==='book'?elapsed:0;
   scene.userData.nightLightTime=time;
   scene.userData.nightDip=Math.sin(Math.PI*voltage)*.61;
   if(view==='walk'){
@@ -1055,17 +1204,15 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   props.update({time,player,clues,tvOn,highlight:hintTime>=tuning.hint*2?stage:'',
    reach:collecting==='bag'&&view==='take'?elapsed:0,
    phoneReach:collecting==='phone'&&view==='take'?elapsed:0,
-   handle:stage==='link'&&doorSound?time-doorSound:0,
-   pull:ease((opening-.15)/.52),open:ease((opening-.61)/.55)});
+   handle:stage==='link'&&doorSound?time-doorSound:0,bookTime});
   rooms.glow(stage==='hide'&&!shelter&&view==='walk',time);
-  inventory.update({time,clues,stage,player,pickup:view==='take'?collecting:'',elapsed});
-  machine.update({time,elapsed:view==='vend'?elapsed:0,used:clues===6,
-   active:stage==='vending',reflected:view==='vend'&&elapsed>=5});
+  examDesk.update(stage==='escape'||stage==='desk'||stage==='leave',
+   view==='exam',view==='sit'?Math.sin(Math.PI*ease(elapsed/1.34)):view==='daybreak'?ease((elapsed-4.28)/.84):Number(stage==='leave'));
   field.update({dt,time,player,active:stage==='field'||stage==='vending',running,moving});
   const active=view==='reveal'?'reveal':stage==='friend'||stage==='escape'?stage:'';
   finale.update({time,player,active,elapsed,running,stride,pace,motion:true});
   const step=walkingBus?.stride??stride;
-  hud.stamina(stamina,exhausted);hud.move(time,step,walkingBus?clamp(walkingBus.speed/2.8):pace,lower,true,player.yaw,dt);
+  hud.stamina(stamina,exhausted);hud.move(time,lower,stride,dt);
   const danger=monster.danger&&!barrier&&!lifts.riding&&!shelter;
   hud.danger(danger,alertTime>0&&danger,pressure);
   audio.update(dt,{player,stride:step,speed:walkingBus?.speed??actual,fatigue,threat:barrier&&monster.mode==='chase'?'search':monster.mode,enemy:monster.position,riding:lifts.riding,
@@ -1073,7 +1220,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    tv:tvOn&&stage==='link'?officeTV:null,
    crying:stage==='friend'&&view==='walk'?corner:null,ringing:shelter?.ring&&!shelter.done?1-shelter.taps/7:0,
    finale:view==='reveal'&&elapsed>=2.7||stage==='escape'&&view==='walk',
-   quiet:['fade','over','catch','caught'].includes(view)||view==='reveal'&&elapsed<2.7});
+   quiet:['catch','caught'].includes(view)||view==='reveal'&&elapsed<2.7});
  }
  // Compiling programs alone does not upload vertex buffers and textures.
  // Touch the busiest views offscreen before the first playable frame.
@@ -1090,6 +1237,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   try{
    renderer.setRenderTarget(target);
    renderer.shadowMap.needsUpdate=false;
+   bus.prepare(renderer);
    draw(bus.update(0));
    bus.update(-1);
    draw(spots.start);
@@ -1118,7 +1266,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    const face=monster.reflection(renderer,0),portrait=()=>face;
    inventory=createCollection({scene,camera,mount:hud.bagMount,portrait});
    hud.thumbs(inventory.thumbnail);
-   machine=createVending({scene,model,camera,portrait});
+   machine=createVending({scene,model,camera,portrait,click:()=>audio.play('button')});
    await inventory.prepare();
    if(ended)return;
    prepareViews();
@@ -1126,20 +1274,45 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    else reset();
   },
   get locked(){return paused||view!=='walk'||!!shelter||lifts.riding;},
-  get frozen(){return paused||['loading','title','phone','read','over','caught'].includes(view);},
+  get lookLocked(){return this.locked&&!(lifts.canLook&&!paused&&view==='walk');},
+  get frozen(){return paused||['loading','title','phone','read','caught'].includes(view);},
   clock(dt){
-   if(paused||['title','loading','over','caught'].includes(view))return;
+   if(paused||['title','loading','caught'].includes(view))return;
+   if(view!=='farewell')playTime+=dt;
+   if(view==='intro'&&!atGate)return;
    phoneTime+=dt;hud.clock(phoneTime);
   },
-  lean(){if(view==='take')props.lean(camera,collecting,elapsed);},
+  lean(){
+   if(deskFocus){
+    camera.position.x+=.614*Math.sin(seat.yaw)*deskFocus;
+    camera.position.z-=.614*Math.cos(seat.yaw)*deskFocus;
+   }
+   if(view==='take'){
+    props.lean(camera,collecting,elapsed);
+    if(collecting==='club'||collecting==='earbud'){
+     const item=at[collecting],small=collecting==='earbud';
+     const t=elapsed+(small?.53:.29);
+     const lean=ease((t-.42)/.68)-ease((t-1.22)/.84);
+     camera.position.lerp({x:item.x,y:item.y+item.aim,z:item.z},(small?.32:.39)*lean);
+     camera.rotateX(.28*ease((t-1)/.86)*(1-ease((elapsed-1.84)/.85)));
+    }
+   }
+   if(view==='vend')machine.lean(elapsed);
+   // Resolve illustrated grips after the current frame's camera movement.
+   inventory?.update({time,clues,stage,player,pickup:view==='take'?collecting:'',elapsed});
+   machine?.update({time,elapsed:view==='vend'?elapsed:0,used:clues===6,
+    active:stage==='vending',reflected:view==='vend'&&elapsed>=5.7});
+  },
   get bob(){return bob;},get eye(){return shelter?.eye;},
   get preparingEscape(){return !paused&&view==='reveal'&&elapsed>=2.7;},
   settings,notice,
+  deskBlocks(x,z){return (stage==='desk'||stage==='leave')&&Math.hypot(x-table.x,z-table.z)<.55;},
   pause(){if(view!=='title'&&view!=='caught')pause(true);},
   speed,key,keyUp,update,interact:use,door(d){monster.hear(player);door(d);},blocked(){notice('문에서 한 걸음 물러나자.');},
   dispose(){
    ended=true;lifts.setNight(null);
-   for(const part of [bus,field,studyDoor,rooms,inventory,machine,finale,monster,route,props,audio,hud])part?.dispose();
+   for(const part of [bus,field,studyDoor,rooms,inventory,machine,finale,monster,route,props,examDesk,exam,audio,hud])part?.dispose();
+   delete scene.userData.nightGraduation;
    delete viewport.dataset.mission;
    delete scene.userData.nightLightTime;
    delete scene.userData.nightDip;

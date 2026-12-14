@@ -62,7 +62,7 @@ function lettering(body){
 
 // Metres, +X forward, +Z kerb side. The axle spacing and front overhang
 // follow the 10,995 mm low-floor city bus, with the tyres resting at y=0.
-export function createSeoulBus(){
+export function createSeoulBus(detailedInterior=false){
  const body=new Group(),wheels=[],doors=[];
  body.name='서울 간선 160';
  const radius=.465,front=3.1375,rear=-2.2625;
@@ -157,7 +157,12 @@ export function createSeoulBus(){
    box(0x173c61,x-.065,.805,1.246*s,.012,.929,.009);
   }
   // Interior railings and hanging straps visible through the glazing.
-  for(let i=0;i<6;i++)box(0xf9f6dc,-4.19+1.627*i,2.604,s*.676,1.32,.025,.063,0,lights);
+  for(let i=0;i<6;i++){
+   const x=-4.19+1.627*i;
+   if(detailedInterior)box(0xf8fcff,x,2.587,s*.357,.499,.036,.154,.017,lights);
+   else box(0xf9f6dc,x,2.604,s*.676,1.32,.025,.063,0,lights);
+  }
+  if(detailedInterior)continue;
   rod(ochre,-4.72,2.352,.533*s,3.622,2.352,.533*s,.024);
   for(const x of [-4.5,-2.71,-1.022,.615,2.15,3.592])rod(ochre,x,.562,.529*s,x,2.623,.529*s,.022);
   for(let i=0;i<10;i++){
@@ -242,12 +247,12 @@ export function createSeoulBus(){
    rod(0xc65038,side*.13,.446,-.047,side*.13,1.654,-.047,.023,solid);
    box(0x96c4ae,0,h-.292,.014,half-.19,.151,.011,0,solid);
    mesh('출입문',solid,metal,leaf);mesh('출입문 유리',panes,glass,leaf);
-   leaf.position.set(x,.378,1.21);body.add(leaf);doors.push({leaf,x,travel:half*side});
+   leaf.position.set(x,.378,1.21);body.add(leaf);doors.push({leaf,x,travel:half*side,front:centre>0});
   }
  }
  function setDoors(t){
-  for(const {leaf,x,travel} of doors){
-   if(x>0){
+  for(const {leaf,x,travel,front} of doors){
+   if(front){
     leaf.rotation.y=-Math.sign(travel)*t*pi/2;
     leaf.position.x=x+travel*(1-Math.cos(leaf.rotation.y))/2;
     leaf.position.z=1.21+travel*Math.sin(leaf.rotation.y)/2;

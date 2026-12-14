@@ -1,5 +1,5 @@
-import {Box3,CircleGeometry,CylinderGeometry,DirectionalLight,Euler,Group,HemisphereLight,
- MeshStandardMaterial,OrthographicCamera,PlaneGeometry,Quaternion,Scene,Vector3,WebGLRenderer} from 'three';
+import {AlwaysDepth,Box3,BoxGeometry,CircleGeometry,CylinderGeometry,DirectionalLight,Group,HemisphereLight,
+ MeshStandardMaterial,OrthographicCamera,PlaneGeometry,Quaternion,Scene,Sprite,SpriteMaterial,SRGBColorSpace,TextureLoader,Vector3,Vector4,WebGLRenderer} from 'three';
 import {backpack,diaryPage,group,halo,mesh,parts,studentId,texture} from './night-props.mjs';
 import {createSodaCan} from './night-vending.mjs';
 import {createHand} from './night-hand.mjs';
@@ -27,14 +27,13 @@ function earphone(){
  return {bud,shell:p.finish()};
 }
 
-// The hands have stopped at the same time as the first text message.
 function wristwatch(){
- const root=new Group(),leather=parts(root,{roughness:.72,emissive:0x090603});
- const metal=parts(root,{roughness:.24,metalness:.44,emissive:0x17171a});
+ const root=new Group(),leather=parts(root,{roughness:.72,emissive:0x2f170c});
+ const metal=parts(root,{roughness:.24,metalness:.44,emissive:0x3f4249});
  const steel=0xcacdd4,dark=0x495669,brass=0xe8c68a;
  for(const side of [-1,1]){
-  leather.box(0x5c2c1f,0,.0038,.064*side,.022,.006,.085,.0029);
-  leather.box(0x793d28,0,.006,.064*side,.020,.003,.083,.0015);
+  leather.add(new BoxGeometry(.022,.006,.085,1,1,12),0x5c2c1f,0,.0038,.064*side);
+  leather.add(new BoxGeometry(.020,.003,.083,1,1,12),0x793d28,0,.006,.064*side);
   for(const edge of [-1,1]){
    metal.box(steel,.012*edge,.007,.021*side,.003,.007,.014,.0014,.13*side);
    for(let j=0;j<16;j++)leather.box(0xcfab86,.0086*edge,.0075,(.028+.0048*j)*side,.0007,.00045,.0029);
@@ -57,24 +56,29 @@ function wristwatch(){
   c.fillStyle=sheen;c.fillRect(-256,-256,512,512);
   for(let i=0;i<60;i++){
    c.fillStyle=i%5?'#aabec5':'#ffefc7';
-   if(i%15===0)c.fillRect(-11,-246,22,45);
-   else if(i%5===0)c.fillRect(-7,-245,14,37);
+   if(i%15===0)c.fillRect(-10,-246,20,28);
+   else if(i%5===0)c.fillRect(-7,-245,14,24);
    else c.fillRect(-2,-245,4,14);
    c.rotate(Math.PI/30);
   }
-  c.textAlign='center';c.fillStyle='#f5e7bf';
-  c.font='bold 28px Georgia,serif';c.fillText('M I R A E',0,-110);
-  c.font='16px Arial';c.fillText('QUARTZ',0,138);
+  c.textAlign='center';c.textBaseline='middle';c.fillStyle='#fff5d1';
+  c.font='bold 48px Georgia,serif';
+  for(let i=1;i<=12;i++){
+   const angle=i*Math.PI/6;
+   c.fillText(i,181*Math.sin(angle),-181*Math.cos(angle));
+  }
+  c.font='bold 23px Georgia,serif';c.fillText('M I R A E',0,88);
+  c.font='14px Arial';c.fillText('QUARTZ',0,113);
   function pointer(a,w,l,color){
    c.save();c.rotate(a*Math.PI/30);c.fillStyle=color;
    c.fillRect(-w/2,-l,w,l+29);c.restore();
   }
-  pointer(8.08,19,116,'#efce93');pointer(37,12,188,'#fff7e4');pointer(13,5,211,'#ef6452');
+  pointer(50,23,139,'#ffcc72');pointer(0,16,155,'#fff7e4');pointer(0,6,220,'#ff604a');
   c.fillStyle='#e8c68a';c.beginPath();c.arc(0,0,14,0,Math.PI*2);c.fill();
  });
- const face=mesh(root,new CircleGeometry(.0201,48),new MeshStandardMaterial({map:dial,emissiveMap:dial,emissive:0x989898,roughness:.27}),0,.0117,0);
+ const face=mesh(root,new CircleGeometry(.0201,48),new MeshStandardMaterial({map:dial,emissiveMap:dial,emissive:0xdadada,roughness:.48}),0,.0117,0);
  face.rotation.x=-half;
- return root;
+ return {timepiece:root,dial};
 }
 
 function note(){
@@ -98,11 +102,90 @@ function note(){
  return paper;
 }
 
+// The reaching hand covers the prop before the grip changes below the frame.
+// Keep the final atlas cell and the live watch dial together during inspection.
+function heldClues(root,camera,dial){
+ const loader=new TextureLoader();
+ const film=['watch','earbud'].map(key=>{
+  const map=loader.load('./night-'+key+'-frames.webp');
+  map.colorSpace=SRGBColorSpace;
+  return map;
+ });
+ const lens={value:new Vector4()},extent={value:2};
+ const ink=new SpriteMaterial({map:film[0],transparent:true,alphaTest:.11,depthFunc:AlwaysDepth,
+  toneMapped:false,fog:false});
+ ink.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,{lens,extent,dial:{value:dial}});
+  shader.fragmentShader='uniform vec4 lens;uniform float extent;uniform sampler2D dial;\n'+
+   shader.fragmentShader.replace('#include <map_fragment>',`
+    vec2 uv=vec2(vMapUv.x,1.-vMapUv.y)*extent;
+    float run=.5*(uv.x+uv.y),across=uv.x-uv.y;
+    uv-=max(0.,max(uv.x,uv.y)-.965);
+    if(min(uv.x,uv.y)<.007)discard;
+    vec2 st=(uv+vec2(9.,4.))/vec2(10.,5.);
+    vec4 art=texture2D(map,vec2(st.x,1.-st.y));
+    // One continuous outline past the cuff, independent of the finger pose.
+    float sleeve=smoothstep(.705,.783,run),axis=abs(across+.045);
+    float radius=.271+.088*smoothstep(.71,1.31,run);
+    vec3 cloth=vec3(.022,.037,.079)*(1.08-.65*smoothstep(.0,radius,axis));
+    art=mix(art,vec4(cloth,1.-smoothstep(radius-.006,radius+.006,axis)),sleeve);
+    art.a=smoothstep(.12,.85,art.a);
+    diffuseColor*=art;
+    if(lens.z>0.){
+     vec2 p=uv*418.-lens.xy;
+     p/=lens.zw;
+     float r=length(p);
+     vec3 print=texture2D(dial,vec2(.5)+vec2(.5,-.5)*p).rgb;
+     // Keep the fingers in front of the rim.
+     float edge=(1.-smoothstep(.966,1.,r))*smoothstep(-.003,.009,art.b-art.r);
+     diffuseColor.rgb=mix(diffuseColor.rgb,print,edge*(1.-smoothstep(.033,.056,art.r)));
+    }
+   `);
+ };
+ const art=new Sprite(ink);
+ root.add(art);art.visible=false;art.frustumCulled=false;art.renderOrder=63;
+ art.name='한 손으로 들어 올리는 단서';
+ const sweep=createHand(root,'right',0xa9bacd),from=new Vector3(),eye=new Quaternion();
+ function hide(){sweep.hide();art.visible=false;}
+ function place(small,center,t){
+  const u=2*Math.tan(camera.fov*Math.PI/360);
+  const start=small?.08:.18,end=small?.76:1.07;
+  if(t>start&&t<end){
+   const w=1-ease(t,start,small?.5:.72),pull=ease(t,small?.52:.75,end);
+   from.copy(center).sub(camera.position).applyQuaternion(eye.copy(camera.quaternion).invert());
+   const h=-from.z*u;
+   from.x+=((small?-.133:-.158)+.40*w+.095*pull)*h;
+   from.y+=((small?.10:.12)-.84*w-.85*pull)*h;
+   from.multiplyScalar(-.185/from.z).applyQuaternion(camera.quaternion).add(camera.position);
+   sweep.place(camera,'point',1,0,from.x,from.y,from.z,
+    .185*u*((small?.51:.602)+.14*w+.15*pull),(small?-.1:-.064)+.26*w-.22*pull);
+  }
+  const up=small?.70:1.015;
+  if(t<up)return;
+  const lift=ease(t,up,small?1.24:1.665),w=1-lift,phase=Math.sin(lift*Math.PI);
+  const exit=small?ease(t,1.94,2.44):ease(t,3.17,3.78);
+  const unit=.18*u;
+  art.visible=true;
+  ink.map=film[Number(small)];
+  ink.color.setHex(small?0x7f9fc7:0xb0bfd2).multiplyScalar(.97);
+  if(small)lens.value.set(.109*418,.265*418,0,0);
+  else lens.value.set(151,187,49,50);
+  const width=Math.min(small?.61:.884,camera.aspect*1.48)*(1-.235*w-.094*exit);
+  ink.rotation=(small?.04:-.032)-.31*w+.105*phase-.21*exit;
+  art.position.set((small?.036:-.034)+.17*w+.13*exit-.035*phase,
+   (small?-.018:-.009)-.948*w-.95*exit+.036*phase,-1/u)
+   .multiplyScalar(unit).applyQuaternion(camera.quaternion).add(camera.position);
+  extent.value=Math.max(2,.88/width);
+  art.center.set(lens.value.x/(418*extent.value),1-lens.value.y/(418*extent.value));
+  art.scale.setScalar(extent.value*unit*width);
+ }
+ return {hide,place,dispose(){sweep.dispose();ink.dispose();for(const map of film)map.dispose();}};
+}
+
 function createPickups(scene,camera){
- const root=group(scene,'남겨진 물건'),{bud,shell}=earphone(),timepiece=wristwatch();
+ const root=group(scene,'남겨진 물건'),{bud,shell}=earphone(),{timepiece,dial}=wristwatch();
  root.add(bud,timepiece);
- const grip=createHand(root),hand=grip.root;
- const focus=new Vector3(),axis=new Vector3(),pose=new Euler(),angle=new Quaternion();
+ const held=heldClues(root,camera,dial);
  const items=[
   {id:'earbud',required:4,obj:bud,pos:earbud,center:new Vector3(earbud.x,13.761,earbud.z),w:.08,h:.062},
   {id:'club',required:5,obj:timepiece,pos:watch,center:new Vector3(watch.x,watch.y+.753,watch.z),w:.15,h:.29}
@@ -115,58 +198,34 @@ function createPickups(scene,camera){
   item.light=halo(contact,0,.001,0,w*spread,h*spread,0xf7e7b6,.13);
   item.contact=contact;
  }
- function relative(x,y,z){return focus.set(x,y,z).applyQuaternion(camera.quaternion).add(camera.position);}
  function update({time,player,clues,stage,pickup,elapsed}){
-  hand.visible=false;
+  held.hide();
   for(const {obj,pos,id,center,contact,required,light} of items){
    const small=id==='earbud',t=pickup===id?elapsed:0;
    const dist=Math.hypot(player.x-pos.x,player.z-pos.z);
-   obj.visible=t>0?t<1.65:clues<required&&player.r===pos.r&&dist<17;
-   contact.visible=obj.visible&&t<.58;
-   if(!obj.visible)continue;
-   obj.position.copy(center);
-   if(small)obj.rotation.set(-half,1.81,.23,'YXZ');
-   else obj.rotation.set(0,-half+.24,0);
-   contact.rotation.y=obj.rotation.y;
-   const pulse=.5+.5*Math.cos(time*3);
-   light.opacity=stage===id?.09+.18*pulse:0;
-   if(small){
-    const glow=stage===id?(1-ease(dist,1.1,4.4))*(1-ease(t,.33,.58)):0;
-    light.opacity=(light.opacity+.16*glow)*(1-ease(t,.33,.58));
-    shell.emissiveIntensity=.02+(.49+.32*pulse)*glow+.09*ease(t,.55,.9);
+   obj.visible=t<(small?.47:.68)&&clues<required&&player.r===pos.r&&dist<17;
+   contact.visible=obj.visible;
+   if(obj.visible){
+    obj.position.copy(center);obj.scale.setScalar(1);
+    if(small)obj.rotation.set(-half,1.81,.23,'YXZ');
+    else obj.rotation.set(0,-half+.24,0);
+    contact.rotation.y=obj.rotation.y;
    }
-   if(t<=.08)continue;
-   const reach=ease(t,.08,.52),lift=ease(t,.55,1.12),leave=ease(t,small?1.15:1.24,1.65);
-   // Lead the earbud out of frame to the right before it reaches the eye plane.
-   const target=small?relative(.018+.095*leave+.05*Math.sin(Math.PI*leave),-.012-.017*leave,-.296+.333*leave)
-    :relative(-.022+.31*leave,-.028-.5*leave,-.348+.032*leave);
-   obj.position.lerp(target,lift);obj.position.y+=.055*Math.sin(Math.PI*lift);
-   if(small)pose.set(-.2,.4-.42*leave,.52-.45*leave);
-   else pose.set(half+.28,.16-.22*lift+.10*Math.sin(Math.PI*leave),.18-.24*lift);
-   obj.quaternion.slerp(angle.setFromEuler(pose).premultiply(camera.quaternion),lift);
-   hand.visible=true;
-   grip.pose('pinch',.22+.78*ease(t,.29,.55));
-   // At contact the palm is angled to the tabletop, independent of the viewing pitch.
-   const pitch=Math.asin(axis.set(0,0,-1).applyQuaternion(camera.quaternion).y);
-   hand.quaternion.copy(camera.quaternion);
-   hand.rotateX((-.26-pitch)*(1-lift)+(small?.78:.67)*lift);
-   hand.rotateY(.29+(small?.25:.17)*lift+.15*Math.sin(Math.PI*reach));
-   hand.rotateZ(.45-(small?.64:.74)*lift+.2*leave);
-   hand.rotateX(-half);
-   // Keep the pinched fingertips on the stem or the leather strap as the wrist turns.
-   if(small)hand.position.set(.005,-.009,.004);
-   else hand.position.set(.002,.007-.0048*lift,-.0795);
-   hand.position.applyQuaternion(obj.quaternion).add(obj.position);
-   hand.position.sub(axis.set(-.036,.113,-.050).applyQuaternion(hand.quaternion));
-   hand.position.lerp(relative(.26,-.35,-.245),1-reach);
-   hand.position.y+=.11*Math.sin(Math.PI*reach);
-   const elbow=relative(.31,-.43+.14*lift,-.45+.46*lift);
-   grip.elbow(elbow.x,elbow.y,elbow.z);
+   if(t>0&&t<(small?2.44:3.78))held.place(small,center,t);
+   if(!obj.visible)continue;
+   const pulse=.5+.5*Math.cos(time*3);
+   const fade=1-ease(t,.32,.46);
+   light.opacity=stage===id?(.09+.18*pulse)*fade:0;
+   if(small){
+    const glow=stage===id?(1-ease(dist,1.1,4.4))*fade:0;
+    light.opacity+=.16*glow;
+    shell.emissiveIntensity=.02+(.49+.32*pulse)*glow;
+   }
   }
   // The campus renderer disables automatic scene matrix updates.
-  if(bud.visible||timepiece.visible)root.updateMatrixWorld(true);
+  if(bud.visible||timepiece.visible||pickup)root.updateMatrixWorld(true);
  }
- return {root,update,timepiece,grip};
+ return {root,update,timepiece,held};
 }
 
 const labels=[
@@ -174,7 +233,7 @@ const labels=[
  ['일기','도서관 4층','책 사이에 끼워 둔 친구의 일기 한 장'],
  ['학생증','광장 시계탑','줄이 끊긴 학생증'],
  ['이어폰','3호관 114호','한쪽만 남은 무선 이어폰'],
- ['손목시계','4호관 6층 동방','새벽 1시 37분에 멈춘 손목시계'],
+ ['손목시계','4호관 6층 동방','10시 정각에 멈춘 손목시계'],
  ['음료수','6호관 1층','동그래 블루소다']
 ];
 
@@ -314,7 +373,7 @@ function inspectBag(mount,portrait,{timepiece}){
 export function createCollection({scene,camera,mount,portrait}){
  const loose=createPickups(scene,camera),bag=inspectBag(mount,portrait,loose);
  return {open:bag.open,close:bag.close,prepare:bag.prepare,thumbnail:bag.thumbnail,update:loose.update,dispose(){
-  loose.grip.dispose();
+  loose.held.dispose();
   const resources=new Set();
   for(const root of [loose.root,bag.world])root.traverse(o=>{
    if(o.isMesh){resources.add(o.geometry);resources.add(o.material);if(o.material.map)resources.add(o.material.map);}

@@ -285,7 +285,7 @@ export function createLifts(model,nav,moved){
    const start=1-MathUtils.smoothstep(ride.time,.03,down?1.06:1.33);
    const end=MathUtils.smoothstep(ride.time,ride.duration-(down?1.08:1.55),ride.duration);
    const rear=down?.29:.09;
-   p.yaw=-a.yaw+rear+(Math.PI-rear)*(start+end);
+   if(!ride.freeLook)p.yaw=-a.yaw+rear+(Math.PI-rear)*(start+end);
    p.x+=(.65-a.depth*.55)*start+(.65-b.depth*.55)*end;p.z+=.16*(start+end);
   }
  }
@@ -332,7 +332,7 @@ export function createLifts(model,nav,moved){
   return true;
  }
  function step(dt,p){
-  let active=false,changed=false,arrived=null;
+  let active=false,changed=false,arrived=null,freeLook=false;
   for(const s of stops.values()){
    if(night&&nightStep(s,dt,p))active=true;
    if(s.t===s.goal)continue;
@@ -359,8 +359,9 @@ export function createLifts(model,nav,moved){
    }
    if(ride.time>=duration){
     const s=ride.to;
+    freeLook=!!ride.freeLook;
     park();
-    Object.assign(p,at(s,-s.depth*.55),{yaw:Math.PI-s.yaw});
+    Object.assign(p,at(s,-s.depth*.55),{yaw:ride.freeLook?p.yaw:Math.PI-s.yaw});
     delete p.portal;delete p.zone;delete p.floor;
     s.goal=1;ride=null;arrived=s;active=true;changed=true;
     if(night){s.hold=8;emit('arrive',s);emit('ding',s);emit('open',s);}
@@ -369,7 +370,7 @@ export function createLifts(model,nav,moved){
     changed=true;
    }
   }
-  return {changed,arrived,active:active||!!ride,travel:!!ride?.home};
+  return {changed,arrived,freeLook,active:active||!!ride,travel:!!ride?.home};
  }
  function reset(){
   park();ride=null;escapeTime=-1;called=false;
@@ -405,5 +406,8 @@ export function createLifts(model,nav,moved){
   if((offset<=0&&yAt>0&&yAt<s.height)||(offset>0&&offset<=.58&&yAt>.76&&yAt<1.68))
    return s.goal?'close':'open';
  }
- return {near,inside,blocks,step,action,use,hit,closeButton,targeted,reset,setNight,get level(){return ride?.level;},get riding(){return !!ride;}};
+ return {near,inside,blocks,step,action,use,hit,closeButton,targeted,reset,setNight,
+  get canLook(){return !!night&&ride?.from.id==='h4-6';},
+  look(){if(this.canLook)ride.freeLook=true;},
+  get level(){return ride?.level;},get riding(){return !!ride;}};
 }

@@ -4,8 +4,9 @@ import {glow} from './evening-lights-v60.mjs';
 // Keep the room volumes in their original texture slots. Repainting on a mode
 // change avoids a second set of volume textures on memory-limited phones.
 const circuits=new WeakMap();
+export const afterHours=scene=>!(scene.userData.nightGraduation>=.9);
 export function nightCircuit(model){
- if(!circuits.has(model))circuits.set(model,{enabled:{value:false},supply:{value:1},trail:{value:new Vector4(0,0,0,0)},refresh:[],halos:[],emitters:new Set()});
+ if(!circuits.has(model))circuits.set(model,{enabled:{value:false},graduation:{value:1},supply:{value:1},trail:{value:new Vector4(0,0,0,0)},refresh:[],halos:[],emitters:new Set()});
  return circuits.get(model);
 }
 
@@ -236,10 +237,13 @@ function keyLight(scene,sun){
  function update(eye,supply,now){
   light.intensity=0;
   if(motes)motes.visible=false;
-  for(const site of accents){
+  // The stage key reuses the small shadow map during the final sequence.
+  const stage=scene.userData.nightStageKey;
+  for(let i=stage?.[7]>0?-1:0;i<accents.length;i++){
+   const site=i<0?stage:accents[i];
    const [x,y,z,u,v,w,tint,power,reach,angle,range,weak]=site;
    const distance=Math.hypot(x-eye.x,y-eye.y,z-eye.z);
-   if(distance>=range||Math.abs(eye.y-y)>5)continue;
+   if(distance>=range||Math.abs(eye.y-y)>(i<0?6:5))continue;
    light.intensity=power*(weak?supply:1)*(1-MathUtils.smoothstep(distance,range*.63,range));
    if(motes&&distance<6){
     motes.visible=true;
@@ -304,8 +308,10 @@ export function midnight(scene,model,sky,sun){
  const outdoor=new Color(0x95bddb),indoor=new Color(0xa4c8dc);
  const street=new Color(0x566b87),floor=new Color(0x5d728a);
  const air=new Color(0x172e40),room=new Color(0x142633);
+ const dawnSky=new Color(0xf2f5ff),dawnGround=new Color(0xf0c69c),dawnAir=new Color(0xffe5cc);
+ const dawnSun=new Color(0xffdcaa);
  const trail=circuit.trail.value;
- let mist,dial,adapt=0,last,previous,restore=[],lastTime=0;
+ let mist,dial,adapt=0,last,previous,restore=[],lastTime=0,previousDawn;
  function switchOn(){
   mist??=haze(scene,circuit);
   dial??=clockDial(scene);
@@ -320,7 +326,7 @@ export function midnight(scene,model,sky,sun){
    if(!m||seen.has(m))return;
    seen.add(m);
    // The exterior lettering is restored by the evening switch itself.
-   if(m.isMeshBasicMaterial&&o.userData.dmuLettering&&m.map&&o.name!=='Fittings outside lettering'){
+   if(m.isMeshBasicMaterial&&o.userData.dmuLettering&&!o.userData.hallLighting&&m.map&&o.name!=='Fittings outside lettering'){
     const saved=m.color.clone();
     restore.push(()=>m.color.copy(saved));
     m.color.multiplyScalar(o.name.startsWith('Lift ')? .64:.22);
@@ -333,17 +339,22 @@ export function midnight(scene,model,sky,sun){
   restore.push(()=>{for(const o of casters)o.castShadow=false;});
  }
  function update(inside,eye,on=!!scene.userData.nightGame){
-  if(on!==circuit.enabled.value){
-   circuit.enabled.value=on;
-   if(on)switchOn();
+  const progress=scene.userData.nightGraduation||0;
+  circuit.graduation.value=on?progress:1;
+  // The normal interior bake can come back once the last bank is lit,
+  // before the doors reopen. Preserve the warm sky until the title cut.
+  const night=on&&afterHours(scene);
+  if(night!==circuit.enabled.value){
+   circuit.enabled.value=night;
+   if(night)switchOn();
    else{
     mist.visible=dial.visible=false;
     for(const fn of restore)fn();
-    restore=[];last=previous=undefined;lastTime=trail.w=0;
+    restore=[];lastTime=trail.w=0;
    }
-   for(const fn of circuit.refresh)fn(on);
+   for(const fn of circuit.refresh)fn(night);
   }
-  if(!on)return false;
+  if(!on){last=previous=previousDawn=undefined;return false;}
   const now=performance.now();
   // A partial voltage drop on one bank, with a slower return. Use the game
   // clock so pausing, disabling flash effects or leaving the tab stops it.
@@ -363,30 +374,31 @@ export function midnight(scene,model,sky,sun){
    if(trail.w<.002)trail.w=0;
   }
   const brownout=.45*MathUtils.smoothstep(phase,6.02,6.4)*(1-MathUtils.smoothstep(phase,6.53,7.44));
-  const supply=1-Math.max(brownout,scene.userData.nightDip||0);
-  if(circuit.supply.value!==supply){
+  const supply=progress>0?1:1-Math.max(brownout,scene.userData.nightDip||0);
+  if(night&&circuit.supply.value!==supply){
    circuit.supply.value=supply;mist.dimmer(supply);
   }
-  local.update(eye,supply,now);
+  const dawn=MathUtils.smoothstep(progress,.12,1);
+  if(night)local.update(eye,supply,now);
   if(last===undefined)adapt=Number(inside);
   else{
    const dt=Math.min(.1,(now-last)*.001);
    adapt+=(Number(inside)-adapt)*(1-Math.exp(-5.3*dt));
   }
   last=now;
-  if(Math.abs(previous-adapt)<.0001)return true;
-  previous=adapt;
-  scene.fog.color.lerpColors(air,room,adapt);
-  scene.fog.density=.018+.015*adapt;
-  sky.color.lerpColors(outdoor,indoor,adapt);
-  sky.groundColor.lerpColors(street,floor,adapt);
-  sky.intensity=.229+.088*adapt;
-  sun.color.setHex(0xb2ceff);
-  sun.intensity=.32-.15*adapt;
-  scene.environmentIntensity=.024+.005*adapt;
+  if(Math.abs(previous-adapt)<.0001&&previousDawn===dawn)return true;
+  previous=adapt;previousDawn=dawn;
+  scene.fog.color.lerpColors(air,room,adapt).lerp(dawnAir,dawn);
+  scene.fog.density=MathUtils.lerp(.018+.015*adapt,.004-.002*adapt,dawn);
+  sky.color.lerpColors(outdoor,indoor,adapt).lerp(dawnSky,dawn);
+  sky.groundColor.lerpColors(street,floor,adapt).lerp(dawnGround,dawn);
+  sky.intensity=MathUtils.lerp(.229+.088*adapt,1.08+.08*adapt,dawn);
+  sun.color.setHex(0xb2ceff).lerp(dawnSun,dawn);
+  sun.intensity=MathUtils.lerp(.32-.15*adapt,3.82-2.31*adapt,dawn);
+  scene.environmentIntensity=MathUtils.lerp(.024+.005*adapt,.46-.22*adapt,dawn);
   return true;
  }
- return {update,dispose(){
+ return {update,get dawn(){return previousDawn||0;},dispose(){
   update(false,null,false);
   local.dispose();
   if(mist){

@@ -64,7 +64,14 @@ def stage_integrated(root, revision):
         "ccc-level-up.jpg",
         "ccc-posters.webp",
         "context-sources.json", "index.html", "orbit.css", "walk.bin", "donggrae.glb", "structure.glb",
-        "night.css", "night-hand.png", "night-title.png", "night-audio.mp3", "night-book.webp", "night-clock.webp", "night-hall.webp",
+        "night.css", "night-exam.css", "night-title.png", "night-audio.mp3", "night-ending.mp3",
+        "night-book.webp", "night-clock.webp", "night-hall.webp", "night-hand.png",
+        "night-paper.webp", "night-writing.webp", "night-ink.woff2",
+        "night-backpack.webp", "night-diary-frames.webp", "night-card-frames.webp",
+        "night-handset.webp", "night-touch.webp",
+        "night-reach.webp", "night-release.webp", "night-sprint.webp", "night-sprint-left.webp",
+        "night-watch-frames.webp", "night-earbud-frames.webp",
+        "night-can-frames.webp", "night-point-frames.webp",
     }
     manifest = {}
     for row in (snap / "SHA256SUMS").read_text(encoding="utf-8").splitlines():

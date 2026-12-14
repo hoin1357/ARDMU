@@ -37,6 +37,7 @@ import {displayPlan,watchDisplayScale} from './zoom-quality.js';
 import {setupWalkControls} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
 import {lightCampus} from './daylight-v60.mjs';
+import {afterHours} from './night-light.mjs';
 import {finishInteriors} from './interior-surfaces-v60.mjs';
 import {finishRoomLights} from './interior-light-v60.mjs';
 import {eveningLights} from './evening-lights-v60.mjs';
@@ -53,6 +54,7 @@ const sky=new HemisphereLight(0xfffcef,0xb1c4bd,1.76);scene.add(sky);
 const sun=new DirectionalLight(0xfff9ec,1.52);sun.position.set(-115,195,114);scene.add(sun);
 let interiorLight=false,daylight;
 function lightRoom(inside){
+ if(scene.userData.nightGame&&scene.userData.evening!==afterHours(scene))applyEvening(afterHours(scene));
  if(daylight)return daylight.update(inside,cam);
  if(inside===interiorLight)return;
  interiorLight=inside;

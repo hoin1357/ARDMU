@@ -3,7 +3,15 @@
 // with a 100 ms fade. Korean dialogue and breath layers were generated offline
 // with Supertone Supertonic 2 (OpenRAIL-M, https://huggingface.co/Supertone/supertonic-2).
 // Neither model weights nor a network speech service are needed at runtime.
+// night-ending.mp3 uses the same M1 voice as 'welcome'. Piano and outdoor
+// ambience are separate loops so the music slider never mutes the courtyard.
+const endCues={
+ pen:[.096,.318],circle:[.510,.492],slash:[1.098,.346],paper:[1.540,.768],
+ chair:[2.404,1.284],switch:[4.072,.918],bell:[5.086,4.150],
+ farewellHey:[9.332,1.240],farewell:[10.668,2.259],dayair:[13.023,19.2],piano:[32.319,40.704]
+};
 const cues={
+ ...endCues,
  song:[.083,2.400],friend:[2.566,2.580],call:[5.229,2.550],lure:[5.229,.78],buzz:[7.862,.240],
  rattle:[8.185,.920],notify:[9.188,.440],comment:[9.711,.580],pickup:[10.374,.510],
  stone0:[10.967,.440],stone1:[11.490,.440],tile0:[12.013,.710],tile1:[12.806,.710],
@@ -26,19 +34,22 @@ const cues={
  officeJiggle:[184.872,1.635],classRing:[186.603,2.744],startle:[189.443,.578]
 };
 const volumeByCue={
+ pen:.227,circle:.347,slash:.328,paper:.23,chair:.223,switch:.294,
+ bell:.432,farewellHey:.75,farewell:.708,
  call:.83,friend:.72,drag:.24,snap:.48,mouth:.35,catch:.85,
  comment:.18,handle:.24,button:.16,slide:.27,motor:.16,ding:.2,zip:.24,
  page:.22,pickup:.12,impact:.69,can:.38,throw:.55,typing:.34,kick:.52,goal:.28,
  where:.49,going:.62,which:.49,beside:.63,hey:.62,welcome:.79,scream:.61,reveal:.76,
  gateBeep:.31,blocked:.62,clockLine:.73,gross:.67,clubAsk:.49,startle:.95,officeJiggle:1.02
 };
-const dialogue=new Set(['friend','hey','welcome','scream','typing','where','going','which','beside','clockLine','clubAsk','gross','startle']);
+const dialogue=new Set(['friend','hey','welcome','scream','typing','where','going','which','beside','clockLine','clubAsk','gross','startle','farewellHey','farewell']);
 const foreground=new Set([...dialogue,'impact','catch','comment','throw','reveal','snap']);
 const clamp=n=>Math.max(0,Math.min(1,n));
 const vary=(amount=.06)=>1+(Math.random()-.5)*2*amount;
 
 export function createNightAudio(){
  let context,bank,music,sfx,world,air,score,paused=false;
+ let endBank,endingMode='off';
  let musicLevel=.7,sfxLevel=.85;
  let time,step,side,heavySide,breath,pantTime,ringTime,echoTime,carTime,lastHeight;
  let rushing,approach,streetCar,ring,arrival,busStart,busRide,incoming;
@@ -81,11 +92,15 @@ export function createNightAudio(){
   music=bus(limiter,musicLevel);sfx=bus(limiter,sfxLevel);
   score=bus(music);world=bus(sfx);air=bus(world);
   reset();
-  fetch('./night-audio.mp3',{cache:'no-cache'}).then(r=>{
-   if(!r.ok)throw Error('night-audio '+r.status);
-   return r.arrayBuffer();
-  }).then(bytes=>ctx.decodeAudioData(bytes)).then(buffer=>{
-   if(context!==ctx)return;
+  async function load(file,ready){
+   try{
+    const response=await fetch(file,{cache:'no-cache'});
+    if(!response.ok)throw Error(file+' '+response.status);
+    const buffer=await ctx.decodeAudioData(await response.arrayBuffer());
+    if(context===ctx)ready(buffer);
+   }catch(err){if(context===ctx)console.warn('야간 음향을 읽지 못했습니다.',err);}
+  }
+  load('./night-audio.mp3',buffer=>{
    bank=buffer;
    for(const name of ['wind','vent','tube','drone']){
     beds[name]=voice(name,0,{loop:true,to:name==='drone'?score:air});
@@ -93,14 +108,19 @@ export function createNightAudio(){
    if(busStart!=null)startBus();
    if(arrival&&ctx.currentTime-arrival.time<.55)play(arrival.name,arrival.at);
    arrival=null;
-  }).catch(err=>{if(context===ctx)console.warn('야간 음향을 읽지 못했습니다.',err);});
+  });
+  load('./night-ending.mp3',buffer=>{
+   endBank=buffer;
+   ending(endingMode);
+  });
  }
  function pause(value){
   paused=value;
   if(context)(value?context.suspend():context.resume()).catch(()=>{});
  }
  function reset(){
-  for(const key of ['chase','escape','classRing','crying','anthem','tv'])delete beds[key];
+  endingMode='off';
+  for(const key of ['chase','escape','classRing','crying','anthem','tv','piano','dayair'])delete beds[key];
   const ambient=Object.values(beds);
   for(const v of playing)if(!ambient.includes(v))v.source.stop();
   for(const bed of ambient)mix(bed.gain,0,.025);
@@ -121,7 +141,7 @@ export function createNightAudio(){
   for(const k in beds)delete beds[k];
   listenerAt=pulse=pant=swell=glass=songLead=songTail=feet[0]=feet[1]=null;
   context.close().catch(()=>{});
-  bank=context=music=sfx=world=air=score=streetCar=ring=arrival=busStart=busRide=incoming=null;paused=false;
+  endBank=bank=context=music=sfx=world=air=score=streetCar=ring=arrival=busStart=busRide=incoming=null;paused=false;
  }
 
  // Positions are in walking-world metres. The listener turns with the player.
@@ -129,12 +149,12 @@ export function createNightAudio(){
  function voice(name,level,{at,pan=0,to=world,rate=1,delay=0,loop=false,cutoff,lowcut,skip=0}={}){
   const [offset,duration]=cues[name];
   const source=context.createBufferSource();
-  source.buffer=bank;source.playbackRate.value=rate;
+  source.buffer=endCues[name]?endBank:bank;source.playbackRate.value=rate;
   const gain=bus(to,level);
   let spatial;
   if(at){
    spatial=context.createPanner();spatial.panningModel='HRTF';
-   spatial.refDistance=name==='officeJiggle'?5.5:2.4;spatial.rolloffFactor=name==='rattle'?.53:.31;
+   spatial.refDistance=name.startsWith('farewell')?16:name==='officeJiggle'?5.5:2.4;spatial.rolloffFactor=name==='rattle'?.53:.31;
    const floor=name==='rattle'||name==='kick'||name.startsWith('stomp');
    const height=floor?.06:name==='crying'?.7:/^(handle|open|close)$/.test(name)?0:1.24;
    spatial.setPosition(at.x,at.y+height,at.z);
@@ -180,6 +200,28 @@ export function createNightAudio(){
   }else if(beds[name]){
    fadeOut(beds[name]);delete beds[name];
   }
+ }
+ function ending(mode){
+  endingMode=mode;
+  if(!context)return;
+  if(mode!=='off'){
+   // Close the pursuit mix as soon as the auditorium doors shut, even
+   // if the camera cut suspends the next walking update.
+   for(const key of ['chase','escape','classRing','crying','anthem','tv'])loop(key,false);
+   for(const v of [pulse,pant,swell,songLead,songTail,ring])fadeOut(v);
+   engaged=false;pressure=breath=0;
+   mix(world,1,.04);mix(air,0,.16);mix(score,0,.1);
+  }
+  if(!endBank)return;
+  const morning=mode==='morning'||mode==='listen'||mode==='resume';
+  loop('dayair',morning,0,sfx);loop('piano',morning,0,music);
+  if(!morning)return;
+  const listen=mode==='listen';
+  mix(beds.dayair.gain,listen?.018:.045,.6);
+  mix(beds.piano.gain,listen?0:.362,listen?.072:.38);
+  const rate=beds.piano.source.playbackRate;
+  rate.cancelScheduledValues(context.currentTime);
+  rate.setValueAtTime(listen?0:1,context.currentTime+(listen?.36:0));
  }
  // A step stays at its point of contact. Turning around changes which ear
  // hears the next one, without dragging the last foot across the floor.
@@ -264,7 +306,8 @@ export function createNightAudio(){
    return;
   }
   // On a slow connection keep the most recent cue, never drain a backlog.
-  if(!bank){arrival={name,at,time:now};return;}
+  if(endCues[name]&&!endBank)return;
+  if(!endCues[name]&&!bank){arrival={name,at,time:now};return;}
   const elapsed=now-(last.get(name)??-Infinity);
   if(elapsed<(name==='stomp'?.12:name==='message'?.26:.065))return;
   if(name==='clear'&&elapsed<4||name==='riser'&&elapsed<1.2||name==='glassHit'&&elapsed<.24)return;
@@ -302,6 +345,10 @@ export function createNightAudio(){
    releaseUntil=0;
   }
   // Foreground cues stay audible across the cut to silence at the ending.
+  if(name==='introMessage'){
+   voice('notify',.125,{to:sfx,pan:.12});
+   return;
+  }
   if(name==='message'||name==='buzz'||name==='doubleBuzz'){
    voice('buzz',.25,{pan:.17,to:sfx,rate:.88});
    voice('buzz',.22,{delay:.354,to:sfx,pan:.17,rate:.78});
@@ -333,6 +380,13 @@ export function createNightAudio(){
   if(name==='stomp'||name==='approach'){
    return footfall(at,name==='approach',elapsed);
   }
+  if(name==='hallSlam'){
+   // The close recording has 480 ms of hinge motion before the latch hits.
+   voice('close',.65,{at,to:sfx,skip:.478,rate:.87});
+   voice('impact',.43,{to:sfx,rate:.82,cutoff:420});
+   voice('close',.15,{at,to:sfx,skip:.478,delay:.122,rate:.76,cutoff:1100});
+   return;
+  }
   if(name==='doorOpen'||name==='doorClose'){
    const forced=rushing&&name==='doorOpen';
    voice(name==='doorOpen'?'open':'close',forced?.4:.22,{at,rate:forced?1.22:vary(.026)});
@@ -342,7 +396,7 @@ export function createNightAudio(){
   if(!cues[name])return;
   const fixed=foreground.has(name)||name==='ding'||name==='call'||name==='can'||name==='gateBeep'||name==='officeJiggle';
   const rate=name==='motor'?.82:name==='snap'?1.19:fixed?1:vary(.036);
-  voice(name,volumeByCue[name]??.2,{at,to:foreground.has(name)?sfx:world,rate});
+  voice(name,volumeByCue[name]??.2,{at,to:foreground.has(name)||endCues[name]?sfx:world,rate});
  }
  // Hold the breath through the first beat of the pass. The moving footsteps
  // return before the player exhales. Failed hides never play this release.
@@ -378,6 +432,12 @@ export function createNightAudio(){
   listener.setPosition(x,y+1.57,z);
   listener.setOrientation(Math.sin(yaw),0,-Math.cos(yaw),0,1,0);
   if(!bank)return;
+  const room=player.floor||player.zone||player.r||'';
+  const indoor=room.startsWith('floor:')||!!player.floor;
+  if(endingMode!=='off'){
+   if(!quiet)walkSounds(y,stride,speed,room,indoor);
+   return;
+  }
   if(!beds.classRing&&ringing>0&&!quiet)voice('buzz',.19,{to:sfx,pan:.15,rate:.86});
   const ringLevel=.91*ringing;
   loop('classRing',ringing>0&&!quiet,ringLevel,sfx);
@@ -391,8 +451,6 @@ export function createNightAudio(){
   mix(world,quiet?0:warning?.11:1,warning?.026:.055);
   if(quiet){engaged=false;pressure=0;return mix(score,0,.065);}
   time+=dt;
-  const room=player.floor||player.zone||player.r||'';
-  const indoor=room.startsWith('floor:')||!!player.floor;
   const chase=running&&!finale,searching=!riding&&!finale&&threat==='search';
   const watch=!riding&&(threat==='warning'||threat==='stare'&&distance<12);
   const close=clamp((8-distance)/7);
@@ -454,6 +512,15 @@ export function createNightAudio(){
   }else if(!phone&&ring){
    mix(ring.gain,0,.024);ring=null;
   }
+  walkSounds(y,stride,speed,room,indoor);
+  const effort=clamp((fatigue-.24)/.65);
+  breath+=(effort-breath)*(1-Math.exp(-dt/(effort>breath?.21:.77)));
+  if(breath>.06&&time>=pantTime&&!playing.has(pant)&&!talking&&!relief&&!warning&&!ringing&&!hidePhase){
+   pantTime=time+1.82-.79*breath;
+   pant=voice(breath>.55?'pant1':'pant0',.134*breath,{rate:(.84+.26*breath)*vary(.034)});
+  }
+ }
+ function walkSounds(y,stride,speed,room,indoor){
   const climbing=lastHeight!==null&&Math.abs(y-lastHeight)>.004;
   lastHeight=y;
   // Contact lands at the bottom of the same stride used for hand/camera bob.
@@ -465,12 +532,6 @@ export function createNightAudio(){
    voice(surface+side,.145+.087*run,{pan:side?.12:-.12,rate:vary()+run*.056});
   }
   step=land;
-  const effort=clamp((fatigue-.24)/.65);
-  breath+=(effort-breath)*(1-Math.exp(-dt/(effort>breath?.21:.77)));
-  if(breath>.06&&time>=pantTime&&!playing.has(pant)&&!talking&&!relief&&!warning&&!ringing&&!hidePhase){
-   pantTime=time+1.82-.79*breath;
-   pant=voice(breath>.55?'pant1':'pant0',.134*breath,{rate:(.84+.26*breath)*vary(.034)});
-  }
  }
- return {start,play,update,volume,pause,reset,dispose};
+ return {start,play,update,ending,volume,pause,reset,dispose};
 }

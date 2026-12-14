@@ -1,7 +1,7 @@
 import {
- AdditiveBlending,BoxGeometry,CanvasTexture,CylinderGeometry,Group,
+ AdditiveBlending,BoxGeometry,CanvasTexture,CircleGeometry,CylinderGeometry,ExtrudeGeometry,Group,Path,Shape,
  LatheGeometry,MathUtils,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,
- SRGBColorSpace,TorusGeometry,Vector2,Vector3
+ Quaternion,SRGBColorSpace,TorusGeometry,Vector2,Vector3
 } from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createHand} from './night-hand.mjs';
@@ -29,18 +29,37 @@ function disk(c,x,y,r,color){
  c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill();
 }
 
+// Meniscus, lower caustic and a pair of pin lights on each cold droplet.
+// Bake them into the print once so they rotate with the can in the bag.
+function condensation(c,w,h){
+ let seed=713;
+ const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const bead=document.createElement('canvas');bead.width=bead.height=64;
+ const ctx=bead.getContext('2d');
+ const g=ctx.createRadialGradient(34,42,0,32,31,24);
+ for(const [t,color] of [[0,'#ecfffeaf'],[.48,'#7bb9ef55'],[.8,'#07112945'],[.94,'#0107149e'],[1,'#acdfffaa']])g.addColorStop(t,color);
+ disk(ctx,32,33,25,'#0013318c');disk(ctx,32,31,24,g);
+ disk(ctx,23,19,5,'#f9ffff');disk(ctx,31,17,2,'#ffffff99');
+ for(let i=0;i<1850;i++){
+  const x=random()*w,y=random()*h,r=.55+Math.pow(random(),5)*6.2;
+  if(x>394&&x<629&&y>113&&y<441&&r>2.6&&random()<.86)continue;
+  const height=r*(.94+random()*.27);
+  c.drawImage(bead,x-r,y-height,2*r,2*height);
+ }
+}
+
 // Wrap the graphic around the actual cylinder. The face sits on its +Z meridian.
 function sodaPrint(face){
  return texture(1024,640,(c,w,h)=>{
   const bg=c.createLinearGradient(0,0,0,h);
-  bg.addColorStop(0,'#062956');bg.addColorStop(.18,'#005bb5');bg.addColorStop(.72,'#1a85dd');bg.addColorStop(1,'#032e75');
+  bg.addColorStop(0,'#03224b');bg.addColorStop(.18,'#005bb5');bg.addColorStop(.72,'#1a85dd');bg.addColorStop(1,'#032e75');
   c.fillStyle=bg;c.fillRect(0,0,w,h);
   for(let i=0;i<3;i++){
    c.fillStyle=['#68d8fa','#f8fcff','#054091'][i];c.beginPath();c.moveTo(0,h);
    for(let x=0;x<=w;x+=4)c.lineTo(x,472+i*28+Math.sin(x*Math.PI/256)*41);
    c.lineTo(w,h);c.fill();
   }
-  for(let i=1;i<90;i++){
+  for(let i=1;i<42;i++){
    const x=i*139%w,y=i*i*79%h,r=2+i%11;
    disk(c,x,y,r,'#b4eaff47');disk(c,x-1,y-1,r*.73,'#0f6baf88');disk(c,x-r*.5,y-r*.5,r*.22,'#f9ffff');
   }
@@ -61,14 +80,57 @@ function sodaPrint(face){
   c.fillStyle='#e2eaf0';c.fillRect(79,238,134,139);
   for(let i=0;i<111;i+=4){c.fillStyle='#142633';c.fillRect(90+i,248,1+i%3,101);}
   text(c,'8 809620 619521',146,362,12,'#142633');
-  const sheen=c.createLinearGradient(0,0,w,0);
-  for(const [t,col] of [[0,'#000e2440'],[.34,'#00051788'],[.403,'#b3e6ff36'],[.426,'#ffffff60'],[.46,'#ffffff0d'],[.555,'#03102600'],[.614,'#00091f99'],[.7,'#a2dbff30'],[1,'#000e2440']])sheen.addColorStop(t,col);
-  c.fillStyle=sheen;c.fillRect(0,0,w,h);
-  for(let i=1;i<550;i++){
-   const x=i*383%1024,y=i*i*17%641,r=.4+(i%13)**2*.016;
-   disk(c,x,y,r,'#011d5055');disk(c,x-.4,y-.6,r*.55,'#d3faffab');
+  c.lineWidth=1;c.strokeStyle='#f1f7ffe5';c.strokeRect(737,106,197,293);
+  text(c,'동그래 블루소다',836,131,20);
+  text(c,'탄산음료   |   250 mL',836,160,15);
+  for(let y=182;y<381;y+=10){
+   c.fillStyle='#daebf9a1';c.fillRect(749,y,153+(y*59%24),2);
   }
+  for(let y=1;y<h;y+=2){
+   c.fillStyle='rgba(0,14,45,'+(.037+.024*Math.sin(17.31*y))+')';c.fillRect(0,y,w,1);
+  }
+  condensation(c,w,h);
  });
+}
+
+// The bag has no HDR environment and the corridor is almost dark. Recreate
+// the two long strips in the cooler glass from the reflected view vector.
+function coating(material){
+ material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 ray=reflect(-geometryViewDir,normal);
+   float edge=pow(1.-saturate(dot(normal,geometryViewDir)),2.);
+   float strip=dot(ray,vec3(.69,.05,-.72));
+   float narrow=exp(-490.*strip*strip), wide=exp(-26.*strip*strip);
+   float right=exp(-155.*pow(abs(ray.x+.86*ray.z),2.));
+   float line=.52*narrow+.34*wide+.13*right+.18*edge;
+   vec3 light=vec3(.75,.89,1.);
+   #ifdef USE_MAP
+    float shade=saturate(normal.z+.22*normal.y-.23*normal.x);
+    outgoingLight=outgoingLight*(.34+.66*shade)+light*(line*.205+.042*edge);
+   #else
+    float band=.5+.5*sin(ray.y*8.+ray.x*4.);
+    float ambient=.045+.22*band+.13*saturate(ray.y)+.12*edge;
+    outgoingLight+=diffuseColor.rgb*(ambient+line)*light;
+   #endif
+   #include <opaque_fragment>`);
+ };
+ return material;
+}
+
+function lid(c,w,h){
+ const steel=c.createLinearGradient(45,0,w-10,h);
+ for(const [x,col] of [[0,'#727988'],[.31,'#a8b4c0'],[.43,'#f3f5f6'],[.69,'#87929c'],[1,'#53606d']])steel.addColorStop(x,col);
+ c.fillStyle=steel;c.fillRect(0,0,w,h);
+ c.translate(w/2,h/2);
+ for(let i=1;i<252;i++){
+  c.strokeStyle=i%3?'#ffffff1c':'#10162427';c.lineWidth=.5;
+  c.beginPath();c.arc(0,0,i,.11*i,.11*i+5.3);c.stroke();
+ }
+ c.lineWidth=4;c.strokeStyle='#273140';c.beginPath();c.arc(0,0,250,0,Math.PI*2);c.stroke();
+ c.fillStyle='#050d2066';c.shadowBlur=14;c.shadowColor='#010816';
+ c.beginPath();c.roundRect(-79,-170,166,252,72);c.fill();
+ c.shadowBlur=0;c.fillStyle='#8b97a7';c.beginPath();c.roundRect(-50,-148,103,80,41);c.fill();
 }
 
 export function createSodaCan(portrait,onReady){
@@ -80,22 +142,43 @@ export function createSodaCan(portrait,onReady){
   face.onload=()=>{const print=sodaPrint(face);map.image=print.image;map.needsUpdate=true;print.dispose();onReady?.();};
   face.src=url;
  }
- const alu=new MeshStandardMaterial({color:0xb3bdc1,metalness:.5,roughness:.32,emissive:0x60656b});
- const rim=new MeshStandardMaterial({color:0xe9f5ff,metalness:.4,roughness:.18,emissive:0x9da8b0});
- const ink=new MeshStandardMaterial({map,emissiveMap:map,emissive:0xcccccc,roughness:.33,metalness:.22});
- mesh(can,new CylinderGeometry(.0305,.0305,.115,64,1,true,-Math.PI),ink);
- for(const side of [-1,1]){
-  const neck=mesh(can,new CylinderGeometry(.0265,.0305,.008,48),alu,0,side*.0615);
-  if(side<0)neck.rotation.x=Math.PI;
-  mesh(can,new TorusGeometry(.0263,.0014,8,48),rim,0,side*.0655).rotation.x=half;
+ const alu=coating(new MeshStandardMaterial({color:0xbac5d0,metalness:.83,roughness:.32}));
+ const rim=coating(new MeshStandardMaterial({color:0xe8edf5,metalness:.88,roughness:.24}));
+ const ink=coating(new MeshStandardMaterial({map,emissiveMap:map,emissive:0xb1c2d2,roughness:.32,metalness:.26}));
+ const groove=basic({color:0x242d36});
+ mesh(can,new CylinderGeometry(.0305,.0305,.115,80,1,true,-Math.PI),ink);
+ // Turn the recessed base, double seam and scored lid in millimetres.
+ const lathe=(points,mat)=>mesh(can,new LatheGeometry(points.map(([r,y])=>new Vector2(r*.001,y*.001)),80),mat);
+ lathe([[0,-62.7],[14,-63.2],[21,-64.2],[23,-65.9],[24,-66.3],[25,-66.2],[25.7,-65.7],[26,-64.2],[27.5,-62.4],[30,-59.8],[30.5,-58.4],[30.5,-57.5]],alu);
+ lathe([[30.5,57.5],[30.5,58.5],[30.15,59.5],[27.6,62.8],[26.2,63.5],[26,65.1],[26.9,65.5],[27.2,66.2],[27,66.9],[26.5,67.2],[25.9,67.15],[25.4,66.5],[25,64.6],[24,63.85],[23,63.85],[22.6,64.35],[22.2,64.9],[21.8,65.1]],rim);
+ const stamp=texture(512,512,lid);
+ const plate=new MeshStandardMaterial({map:stamp,emissiveMap:stamp,emissive:0xb2b4bb,metalness:.65,roughness:.44});
+ mesh(can,new CircleGeometry(.02181,80).rotateX(-half),plate,0,.0651,0);
+ const seal=new TorusGeometry(.009,.00022,6,48).scale(1,1.12,1).rotateX(-half).translate(0,.06514,.010);
+ const recess=new TorusGeometry(.0234,.00034,6,72).rotateX(-half).translate(0,.064,0);
+ mesh(can,mergeGeometries([seal,recess]),groove);
+ const tab=new Shape();
+ tab.moveTo(7,-4);tab.quadraticCurveTo(7,-7,0,-7);tab.quadraticCurveTo(-7,-7,-7,-4);
+ tab.lineTo(-8,10);tab.bezierCurveTo(-8,18,8,18,8,10);tab.lineTo(7,-4);
+ for(const [y,rx,ry] of [[9.6,5.45,4.1],[.4,3.5,2.35]]){
+  const hole=new Path();hole.absellipse(0,y,rx,ry,0,Math.PI*2);tab.holes.push(hole);
  }
- mesh(can,new TorusGeometry(.0223,.00055,6,48),alu,0,.0656).rotation.x=half;
- mesh(can,new TorusGeometry(.009,.00048,6,24),rim,0,.0658,.01).rotation.x=half;
- const tab=mesh(can,new TorusGeometry(.0066,.00165,8,24),rim,0,.0668,-.007);
- tab.rotation.x=half;tab.scale.y=1.32;
- mesh(can,new CylinderGeometry(.0024,.0024,.0035,16),rim,0,.066,0);
+ const metal=new ExtrudeGeometry(tab,{depth:.6,bevelThickness:.22,bevelSize:.32,bevelSegments:2,curveSegments:12});
+ metal.scale(.001,.001,.001).rotateX(-half+.021).translate(0,.06565,0);
+ const pin=new CylinderGeometry(.00215,.00295,.00165,24).translate(0,.06587,0);
+ mesh(can,mergeGeometries([metal,pin.toNonIndexed()]),rim);
  return can;
 }
+
+// The shadow follows the thumb on the moving can only, never its shelf twin.
+function gripShade(c){
+ c.translate(156,141);c.scale(77,48);c.rotate(-.14);
+ const g=c.createRadialGradient(0,0,.31,0,0,1);
+ g.addColorStop(0,'#000b1bac');g.addColorStop(.58,'#02070e82');g.addColorStop(1,'#06102200');
+ c.fillStyle=g;c.fillRect(-1,-1,2,2);
+}
+
+const pressDelay=.7;
 
 function strip(c,w,h){
  c.fillStyle='#17202a';c.fillRect(0,0,w,h);
@@ -169,23 +252,7 @@ function spill(c,w,h){
  c.fillStyle=g;c.fillRect(0,0,w,h);
 }
 
-function grip(parent,camera,name){
- const hand=createHand(parent),root=hand.root,elbow=new Vector3();
- root.visible=false;
- if(name==='can')root.rotation.set(Math.PI,0,-half-.18,'ZXY');
- else root.rotation.x=-half;
- function place(visible,x,y,z,amount){
-  root.visible=visible;
-  if(!visible)return;
-  root.position.set(x,y,z);hand.pose(name,amount);
-  elbow.set(.26,-.43,-.095).applyQuaternion(camera.quaternion).add(camera.position);
-  parent.worldToLocal(elbow);
-  hand.elbow(elbow.x,elbow.y,elbow.z);
- }
- return {place,dispose:hand.dispose};
-}
-
-export function createVending({scene,camera,model,portrait}){
+export function createVending({scene,camera,model,portrait,click}){
  const bank=new Group();bank.name='6호관 후면 자판기';
  bank.position.set(vending.x,vending.y,vending.z);bank.rotation.y=angle;scene.add(bank);
  const sheet=(w,h,x,y,z,map,opts={})=>mesh(bank,new PlaneGeometry(w,h),basic({map,...opts}),x,y,z);
@@ -216,10 +283,12 @@ export function createVending({scene,camera,model,portrait}){
  mesh(flap,new BoxGeometry(.438,.12,.008),new MeshStandardMaterial({color:0x34404a,metalness:.48,roughness:.31}),0,-.06,0);
  mesh(bank,new BoxGeometry(.454,.019,.072),black,0,.255,-.002);
  const pickup=new Group();scene.add(pickup);pickup.visible=false;
- const grasp=grip(pickup,camera,'can'),press=grip(bank,camera,'point');
+ const shadow=mesh(pickup,new CylinderGeometry(.03056,.03056,.06,40,1,true,-.76,2.45),
+  basic({map:texture(256,256,gripShade),transparent:true,depthWrite:false}));
+ const grasp=createHand(pickup,'right',0x93acf0),press=createHand(bank,'right',0x92abe5);
  let can,lastTime=0,wrongAt=-10,reflectedAt=null,disposed=false;
  let selectedX=0,selectedY=0;
- const from=new Vector3(),to=new Vector3(),ray=new Vector3();
+ const from=new Vector3(),to=new Vector3(),ray=new Vector3(),viewRotation=new Quaternion();
  function aim(player,pitch,reach){
   if(player.r!==vending.r)return false;
   from.set(player.x,player.y+1.57,player.z).sub(bank.position).applyAxisAngle(up,-angle);
@@ -241,13 +310,15 @@ export function createVending({scene,camera,model,portrait}){
   return row===1&&Math.abs(x)<.1?'blue':'other';
  }
  function wrong(){wrongAt=lastTime;error.position.set(selectedX,selectedY,.024);}
- function update({time,elapsed,used,active,reflected=false}){
-  if(time<lastTime)wrongAt=-10;
+ function update({time,elapsed=0,used,active,reflected=false}){
+  if(time<lastTime||elapsed>0||!active)wrongAt=-10;
+  if(lastTime<wrongAt+.44&&time>=wrongAt+.44)click?.();
   lastTime=time;
-  const d=elapsed||0;
+  const d=Math.max(0,elapsed-pressDelay);
   bank.visible=Math.abs(camera.position.y-vending.y)<4&&camera.position.distanceToSquared(bank.position)<600;
-  // Inventory acquisition occurs while the can is still in the player's hand.
-  pickup.visible=d>.53&&d<3.8;
+  // Hide the can under the reaching hand until the new grip is below frame.
+  const inChute=d>.53&&d<1.035;
+  pickup.visible=inChute||d>=1.31&&d<3.6;
   if(!bank.visible&&!pickup.visible)return;
   if(!can){
    const url=portrait?.();
@@ -268,18 +339,23 @@ export function createVending({scene,camera,model,portrait}){
     img.src=url;
    }
   }
-  const lit=active&&!used&&d<.23;
+  const tap=elapsed>0?elapsed:time-wrongAt;
+  const lit=active&&!used&&elapsed<.57;
   highlight.material.opacity=lit?.33+.14*Math.sin(time*3.2):.04;
   blue.material.color.setScalar(lit?1:.18);
-  blue.position.z=.022-.005*smooth(0,.13,d)*(1-smooth(.13,.26,d));
-  error.visible=d===0&&time-wrongAt<.64;
-  error.material.opacity=2.8*(1-smooth(.16,.64,time-wrongAt));
+  blue.position.z=.022-.005*smooth(.41,.5,elapsed)*(1-smooth(.57,.66,elapsed));
+  error.visible=elapsed===0&&tap>.44&&tap<1.08;
+  error.material.opacity=2.8*(1-smooth(.6,1.08,tap));
   lcd.material.color.setScalar(error.visible?1:used?.1:.53);
   flap.rotation.x=1.46*smooth(.35,.56,d)*(1-smooth(1.14,1.48,d));
-  const tap=d>0?d:time-wrongAt;
-  const withdraw=1-smooth(0,.13,tap)+smooth(.13,.41,tap);
-  press.place(tap>0&&tap<.41,(d>0?0:error.position.x)+.043+.27*withdraw,
-   (d>0?vending.aim:error.position.y)-.63*withdraw,.193+.52*withdraw,1-.67*withdraw);
+  if(d<.45){
+   const reach=smooth(0,.47,tap)*(1-smooth(.56,1.04,tap));
+   press.place(camera,'point',reach,.5,elapsed>0?0:error.position.x,
+    elapsed>0?vending.aim:error.position.y,blue.position.z+.05*(1-reach),.284,-.06-.10*reach);
+  }else{
+   const reach=smooth(.47,1.02,d)*(1-smooth(1.04,1.32,d));
+   press.place(camera,'point',reach,0,-.127,.466,.041,.409,-.1);
+  }
   if(reflected&&reflectedAt===null)reflectedAt=time;
   if(!reflected)reflectedAt=null;
   const show=reflected?smooth(0,.49,time-reflectedAt):0;
@@ -289,22 +365,54 @@ export function createVending({scene,camera,model,portrait}){
   pane.material.opacity=.47+show*.47;
   bank.updateMatrixWorld(true);
   if(!pickup.visible)return;
-  const fall=Math.min(1,(d-.53)/.15),lift=smooth(1.01,1.81,d),lower=smooth(3.37,3.8,d);
-  const hop=Math.abs(Math.sin((d-.68)*25))*.021*(1-smooth(.68,.93,d));
-  const depth=Math.max(.222,.128/camera.aspect)/Math.tan(camera.fov*Math.PI/360)*.65;
-  from.set(.031*(1-fall),.296+.089*(1-fall*fall)+(d>.68?hop:0),-.009+.21*smooth(.98,1.28,d)).applyQuaternion(bank.quaternion).add(bank.position);
-  to.set(.001+.002*Math.sin(time*3),-.004-.28*lower+.002*Math.sin(time*4),-depth-.07*lower)
-   .applyQuaternion(camera.quaternion).add(camera.position);
-  pickup.position.lerpVectors(from,to,lift);
-  pickup.quaternion.copy(bank.quaternion).slerp(camera.quaternion,lift);
-  pickup.rotateZ(-half*(1-lift)-.054*lift+.02*lift*Math.sin(time*2));
-  const turn=1-smooth(1.28,2.13,d);
-  pickup.rotateX(.17*lift);
-  pickup.rotateY(-1.51*turn+.07*Math.sin(time*3.1));
-  can.rotation.y=-1.11*turn+.33*(1-fall);
-  const reach=1-smooth(.83,1.075,d);
-  grasp.place(d>.83,.078+.13*reach,-.038+.17*reach,-.049+.36*reach,smooth(.95,1.12,d));
+  shadow.visible=!inChute;
+  if(inChute){
+   grasp.hide();
+   const fall=Math.min(1,(d-.53)/.15);
+   const hop=Math.abs(Math.sin((d-.68)*25))*.021*(1-smooth(.68,.93,d));
+   const rollOut=.041*smooth(.66,.94,d);
+   pickup.position.set(.031*(1-fall),.296+.089*(1-fall*fall)+(d>.68?hop:0),-.009+rollOut)
+    .applyQuaternion(bank.quaternion).add(bank.position);
+   pickup.quaternion.copy(bank.quaternion);
+   pickup.rotateZ(-half);
+   can.rotation.y=-2.62+.33*(1-fall);
+  }else{
+   // The can, thumb and sleeve travel together with a fixed contact point.
+   const away=1-smooth(1.31,1.98,d)+smooth(3.22,3.6,d);
+   const depth=Math.max(.255,.143/camera.aspect)/Math.tan(camera.fov*Math.PI/360)*.65;
+   const travel=Math.max(.31,.19/camera.aspect);
+   const roll=-.054-.35*away;
+   pickup.position.set(.001+.09*away,-.004-travel*away,-depth-.07*away)
+    .applyQuaternion(camera.quaternion).add(camera.position);
+   pickup.quaternion.copy(camera.quaternion);
+   pickup.rotateZ(roll);
+   pickup.rotateX(.17);
+   can.rotation.y=0;
+   shadow.position.y=.035;
+   shadow.rotation.y=-.47;
+   grasp.place(camera,'can',1,1,.003,.035,-.004,.268,roll+.04);
+  }
   pickup.updateMatrixWorld(true);
+ }
+ // Keep the shoulders close to the machine through both reaches, then
+ // stand up once. The player's collision body stays at the original spot.
+ function lean(t){
+  const press=smooth(0,.47,t)*(1-smooth(1.54,1.86,t));
+  if(press){
+   to.set(0,1.42,.59).applyQuaternion(bank.quaternion).add(bank.position);
+   camera.position.lerp(to,press);
+   viewRotation.copy(camera.quaternion);
+   camera.lookAt(vending.x,vending.y+vending.aim,vending.z);
+   camera.quaternion.slerp(viewRotation,1-press);
+  }
+  t-=pressDelay;
+  const weight=smooth(.16,.82,t)*(1-smooth(1.17,1.78,t));
+  if(!weight)return;
+  to.set(0,.765,.52).applyQuaternion(bank.quaternion).add(bank.position);
+  camera.position.lerp(to,weight);
+  viewRotation.copy(camera.quaternion);
+  camera.lookAt(vending.x,vending.y+.33,vending.z);
+  camera.quaternion.slerp(viewRotation,1-weight);
  }
  function dispose(){
   disposed=true;
@@ -318,5 +426,5 @@ export function createVending({scene,camera,model,portrait}){
   }
   for(const asset of assets)asset.dispose();
  }
- return {update,button,seesBlue,wrong,dispose};
+ return {update,lean,button,seesBlue,wrong,dispose};
 }

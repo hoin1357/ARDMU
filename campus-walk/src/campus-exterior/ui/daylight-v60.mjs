@@ -14,7 +14,7 @@ function skyDome(renderer,direction,small){
  const tile=new DataTexture(bytes,256,256);
  tile.wrapS=tile.wrapT=RepeatWrapping;tile.minFilter=tile.magFilter=LinearFilter;tile.needsUpdate=true;
  const mat=new ShaderMaterial({
-  uniforms:{sunDir:{value:direction},grain:{value:tile},capture:{value:true},evening:{value:false},afterHours:{value:false}},
+  uniforms:{sunDir:{value:direction},grain:{value:tile},capture:{value:true},evening:{value:false},afterHours:{value:false},dawn:{value:0}},
   side:BackSide,depthWrite:false,defines:{OCTAVES:small?5:7},
   vertexShader:`
    varying vec3 ray;
@@ -28,6 +28,7 @@ function skyDome(renderer,direction,small){
    uniform bool capture;
    uniform sampler2D grain;
    uniform bool evening,afterHours;
+   uniform float dawn;
    vec4 noiseTile(vec2 p){
     vec2 f=fract(p);
     return texture2D(grain,(floor(p)+f*f*(3.-2.*f)+.5)/256.);
@@ -118,6 +119,7 @@ function skyDome(renderer,direction,small){
      high=vec3(.019,.22,.68);
     }
     vec3 c=mix(haze,high,1.-exp(-(evening?5.1:sunny?4.85:3.65)*h));
+    float veil=0.,silver=0.;
     if(h>.015){
      vec2 p=vec2(1.48,1.88)*d.xz/(h+.055)+vec2(9.2,5.8);
      float n=cloud(p);
@@ -125,6 +127,7 @@ function skyDome(renderer,direction,small){
      float k=smoothstep(.486,.744,cover)*smoothstep(.03,.13,h);
      float rim=smoothstep(.451,.633,cover)*(1.-k);
      float cirrus=smoothstep(.49,.69,cloud(turn*vec2(.168,.54)*p+8.));
+     veil=k;silver=rim+.2*cirrus;
      float s=max(0.,dot(d,sunDir));
      if(evening){
       vec3 lunar=normalize(vec3(.89,.436,-.135));
@@ -152,6 +155,17 @@ function skyDome(renderer,direction,small){
     if(afterHours){
      c*=vec3(.43,.58,.65);
      c=mix(vec3(.007,.018,.037),c,smoothstep(-.015,.18,h));
+     if(dawn>0.){
+      // Reuse the same cloud cover as the night sky, with low sunlight
+      // at the azimuth of the static campus shadow map.
+      vec3 east=normalize(vec3(sunDir.x,.32,sunDir.z));
+      float s=max(0.,dot(d,east));
+      vec3 morning=mix(vec3(1.,.65,.40),vec3(.103,.38,.77),1.-exp(-3.1*h));
+      morning=mix(morning,vec3(.95,.84,.78),veil*.82);
+      morning+=vec3(1.,.74,.4)*(.21*silver+.4*pow(s,10.)+.78*pow(s,196.)+5.*pow(s,5000.));
+      morning=mix(morning,vec3(.59,.53,.51),1.-smoothstep(-.04,.065,d.y));
+      c=mix(c,morning,dawn);
+     }
     }
     gl_FragColor=vec4(c,1.);
     #include <colorspace_fragment>
@@ -215,6 +229,7 @@ export function lightCampus(scene,model,renderer,sky,sun,small){
   update(inside,cam){
    const active=gameLight.update(inside,cam.position);
    env.cube.material.uniforms.afterHours.value=active;
+   env.cube.material.uniforms.dawn.value=gameLight.dawn;
    if(active){
     env.cube.material.uniforms.evening.value=true;
     lastRoom=undefined;
