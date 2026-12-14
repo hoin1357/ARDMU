@@ -21,9 +21,9 @@ poster.src=campusArt(eveningStart);
 <style>
 @font-face{font-family:Play;src:url(preview/play.woff2) format('woff2');font-weight:100 900;font-display:swap}
 *{box-sizing:border-box}
-:root{--blue:#1456f6;--ink:#102348;--soft:#415672;--paper:#fff;--rule:#dce5ee;--pad:clamp(24px,6.4vw,128px);scroll-behavior:smooth}
+:root{--blue:#1456f6;--ink:#102348;--soft:#415672;--paper:#fff;--pad:clamp(24px,6.4vw,128px);scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.45 Play,system-ui,"Malgun Gothic",sans-serif;letter-spacing:-.035em;word-break:keep-all}
-a,button,summary{color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a,button{color:inherit;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button{font:inherit;letter-spacing:inherit;background:none;border:0;padding:0}
 button,a{touch-action:manipulation}
 :focus-visible{outline:3px solid #e96600;outline-offset:5px}
@@ -43,14 +43,14 @@ svg{display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:ro
 .sky:before,.sky:after{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none}
 .sky:before{background:url(preview/sky.webp) center/100% 100% no-repeat}
 .sky:after{z-index:-1;background:linear-gradient(#ffffff4d,#ffffff35 43%,#ffffff0a 75%,var(--paper) 100%)}
-header,nav,.logo,.switch,.switch button,.actions,.btn,.campus-name,.hint,.buddy,.tag,.info,.links,footer,.place-name,.msg{display:flex;align-items:center}
+header,nav,.logo,.switch,.switch button,.actions,.btn,.campus-name,.hint,.buddy,.tag,footer,.place-name,.msg{display:flex;align-items:center}
 header{height:clamp(80px,7vw,112px);position:absolute;inset:0 0 auto;z-index:3;justify-content:space-between}
 .logo{font-weight:900;font-size:clamp(25px,2.05vw,36px);letter-spacing:-.058em;line-height:1;white-space:nowrap}
 .logo b{color:var(--blue);font-weight:inherit;margin-left:.17em}
 .logo svg{width:1.23em;margin-right:.27em;stroke:none}
 nav{gap:clamp(23px,2.7vw,55px);font-weight:720;font-size:clamp(15px,1.13vw,19px)}
 nav>a{display:flex;align-items:center;gap:5px;padding-block:10px;transition:color .18s}
-nav>a:hover,.info a:hover,.links a:hover{color:var(--blue)}
+nav>a:hover{color:var(--blue)}
 nav .icon{width:1em}
 .switch{gap:2px;padding:4px;border-radius:36px;background:#ffffff69;border:1px solid #ffffffa6;color:#344e70;font-size:.91em}
 .switch button{gap:6px;justify-content:center;border-radius:32px;min-width:4.7em;height:2.55em;transition:background .25s}
@@ -107,15 +107,8 @@ h2{font-size:clamp(32px,3.45vw,66px);font-weight:830;letter-spacing:-.065em;line
 #game p{font-size:clamp(15px,1.2vw,22px);margin-block:16px 32px;color:#d5dfed}
 #game b{display:block;color:#a4bcff;font-size:16px;margin-bottom:22px}
 #game .btn{width:fit-content;font-size:clamp(15px,1.14vw,21px)}
-.info,footer,.links{gap:16px 30px;flex-wrap:wrap}
-.info{padding-block:60px 38px;font-weight:680;font-size:18px}
-.info a,.links a{display:flex;gap:4px;align-items:center}
-.info svg{width:1em;height:1em}
-details,footer{border-top:1px solid var(--rule);font-size:15px;padding-block:22px}
-summary{width:fit-content;font-weight:680}
-.links{color:var(--soft);margin-top:22px}
-footer{justify-content:space-between;color:var(--soft);margin-bottom:24px}
-html.night{--paper:#0c152c;--ink:#f6f9ff;--blue:#85c2ff;--soft:#c4cfe3;--rule:#263653;color-scheme:dark}
+footer{justify-content:space-between;gap:16px 30px;flex-wrap:wrap;color:var(--soft);font-size:15px;padding-block:22px;margin-bottom:24px}
+html.night{--paper:#0c152c;--ink:#f6f9ff;--blue:#85c2ff;--soft:#c4cfe3;color-scheme:dark}
 .night .sky{background:#14254b}
 .night .sky:before{opacity:.29;mix-blend-mode:luminosity}
 .night .sky:after{background:radial-gradient(1px 1px at 21px 34px,#ffffffdb,transparent) 0 0/104px 129px,radial-gradient(1.5px 1.5px at 47px 61px,#c8eaff,transparent) 0 0/162px 161px,linear-gradient(#0c152ce8,#17287c55 52%,var(--paper))}
@@ -168,13 +161,12 @@ html.night{--paper:#0c152c;--ink:#f6f9ff;--blue:#85c2ff;--soft:#c4cfe3;--rule:#2
  .places small{font-size:14px}
  .frame{aspect-ratio:1.24;border-radius:14px}
  .frame time{font-size:12px;top:9px;left:9px;padding:4px 8px}
- .info{font-size:16px;gap:15px 22px;padding-block:36px 26px}
  #game{padding:34px 24px 42px;border-radius:22px}
  #game h2{font-size:clamp(24px,6.7vw,36px)}
  #game img,#game:before{width:100%}
  #game:before{background:linear-gradient(90deg,#07101efc,#07101e55)}
  #game p{max-width:17em;text-wrap:balance}
- footer,.links{font-size:14px;gap:15px}
+ footer{font-size:14px;gap:15px}
 }
 @media(max-width:480px){
  .logo{font-size:5vw}
@@ -280,16 +272,6 @@ html.night{--paper:#0c152c;--ink:#f6f9ff;--blue:#85c2ff;--soft:#c4cfe3;--rule:#2
   <p>새벽까지 과제하던 친구에게 메시지가 왔다.<br>“도서관 1층으로 와. 오기 전에 이거 꼭 읽어.”</p>
   <a class="btn" data-tour href="./campus-walk/?mode=night">게임 열기 <svg class="icon" aria-hidden="true"><use href="#arrow"/></svg></a>
  </section>
- <div class="info">
-  <a href="https://www.dongyang.ac.kr/" target="_blank" rel="noopener">학교 홈페이지 <svg aria-hidden="true"><use href="#out"/></svg></a>
-  <a href="https://ipsi.dongyang.ac.kr/" target="_blank" rel="noopener">입학 안내 <svg aria-hidden="true"><use href="#out"/></svg></a>
-  <a href="동양미래대 실내 구조도.html">실내 평면도 <svg aria-hidden="true"><use href="#arrow"/></svg></a>
- </div>
- <details id="more"><summary id="plans">평면도 및 자료실</summary>
-  <div class="links"><a href="동양미래대 실내 평면도.pdf">전체 평면도 PDF</a><a href="도서관 4층 평면도.png">도서관 4층 도면</a>
-   <a href="./campus-walk/structure.glb" download>구조 모델 GLB</a><a href="동양미래대 본교 캠퍼스/동양미래대 전체 캠퍼스.glb?v=db2ae6369e18" download>기존 캠퍼스 GLB</a><a href="./campus-walk/context-sources.json">지도 및 재질 출처</a><a href="./preview/OFL.txt">글꼴 라이선스</a>
-  </div>
- </details>
  <footer><span>PLAY DMU　·　동양미래대학교 비공식 3D 캠퍼스</span><a href="https://github.com/hoin1357/ARDMU">GitHub ↗</a></footer>
 </div>
 <script>
@@ -337,7 +319,6 @@ function complete(){
 for(const asset of [document.fonts.ready,background.decode(),document.querySelector('.buddy img').decode(),view.decode()]){
  asset.then(complete,complete);
 }
-if(['#more','#plans'].includes(location.hash))document.getElementById('more').open=true;
 </script>
 </body>
 </html>
