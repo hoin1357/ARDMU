@@ -1,3 +1,18 @@
 /동양미래대 본교 캠퍼스/캠퍼스 산책 (오프라인 원본).html
 __pycache__/
 *.pyc
+
+# Local photographs and field comparisons
+/.codex-attachments/**/*.jpg
+/undefinedwash*pic*.jpg
+/동양미래대 본교 캠퍼스/제작 소스/viewer/refs/*.jpg
+/동양미래대 본교 캠퍼스/제작 소스/viewer/thumbs/*.jpg
+/동양미래대 본교 캠퍼스/viewer-assets/img-*.jpg
+/1호관과 도서관 외관/광장 배치 대조.png
+/동양미래대 본교 캠퍼스/동그래 실제 보행 경로.jpg
+/동양미래대 본교 캠퍼스/사진과 질감 비교.jpg
+/동양미래대 본교 캠퍼스/산책로 사진 대조.png
+/동양미래대 본교 캠퍼스/순회 수정 미리보기.jpg
+/동양미래대 본교 캠퍼스/참고 자료/차량 정문 위성사진 대조.jpg
+/동양미래대 본교 캠퍼스/첨부 장면 미리보기.jpg
+/동양미래대 본교 캠퍼스/캠퍼스 배치 대조.png
