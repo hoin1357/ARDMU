@@ -138,8 +138,31 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
 .campus #orbitSelect .pin{position:absolute;left:14px;pointer-events:none}
 .campus #orbitSelect:after,#walkSelect summary:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-bottom:4px}
 .campus #orbitSelect:after{position:absolute;right:18px;pointer-events:none}
-.campus #building{appearance:none;display:block;width:174px;max-width:100%;min-width:0;padding:0 38px 0 41px;text-overflow:ellipsis;cursor:pointer;height:48px}
-.campus #building :is(option,optgroup){color:var(--panel-ink);background:var(--paper)}
+.campus #placeToggle{justify-content:flex-start;width:174px;max-width:100%;min-width:0;padding:0 38px 0 41px;height:48px;border-radius:12px}
+.campus #placeToggle span{overflow:hidden;text-overflow:ellipsis}
+.campus #orbitSelect:has(#placeToggle[aria-expanded=true]){color:var(--theme)}
+.campus #orbitSelect:has(#placeToggle[aria-expanded=true]):after{transform:rotate(225deg);margin:4px 0 0}
+.campus footer:has(#placeToggle[aria-expanded=true]){z-index:6}
+.campus #placeMenu{
+ position:absolute;bottom:calc(100% + 17px);left:-7px;width:288px;max-height:calc(100dvh - var(--pad-b) - var(--pad-t) - 86px);
+ overflow:auto;overscroll-behavior:contain;padding:9px;background:#fff;color:var(--panel-ink);border-radius:18px;box-shadow:var(--float)
+}
+.campus.evening #placeMenu{background:#101c35}
+.campus #placeMenu button{position:relative;border-radius:11px;min-height:46px;font-size:14px;touch-action:manipulation}
+.campus #placeMenu>button{background:none;width:100%;justify-content:flex-start;padding:0 34px 0 12px;gap:11px}
+.campus #placeMenu svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.campus #buildingGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:7px;padding-top:9px;border-top:1px solid var(--separator)}
+.campus #buildingGrid button{background:#6884ba12}
+.campus #placeMenu button[aria-current]{color:var(--theme);background:#4581ff22}
+.campus #placeMenu button[aria-current]:after{content:'';position:absolute;right:15px;width:10px;height:5px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
+.campus #buildingGrid button[aria-current]{gap:6px}
+.campus #buildingGrid button[aria-current]:after{position:static;width:8px;height:4px}
+@media(hover:hover){.campus #placeMenu button:hover{background:#4581ff2b;color:var(--theme)}}
+@media(max-height:400px){
+ .campus #placeMenu{max-height:calc(100dvh - var(--pad-b) - 80px);padding:6px}
+ .campus #placeMenu button{min-height:44px}
+ .campus #buildingGrid{margin-top:3px;padding-top:5px;gap:3px}
+}
 .campus .actions{gap:2px}
 .campus .actions button{height:48px;padding:0 16px}
 .campus #tags{order:-1;background:none;border-radius:12px}
@@ -176,8 +199,9 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
  .campus .brand>div,.campus #timeOfDay span,.campus #tags span{display:none}
  .campus:not(.walking) nav #nightGame:not([hidden]):after{margin-right:-10px}
  .campus:not(.walking) footer{padding:6px}
- .campus #building,.campus footer .actions button{height:46px;font-size:14px}
- .campus #building{padding:0 32px;width:154px}
+ .campus #placeToggle,.campus footer .actions button{height:46px;font-size:14px}
+ .campus #placeToggle{padding:0 32px;width:154px}
+ .campus #placeMenu{left:-6px;bottom:calc(100% + 15px)}
  .campus #orbitSelect .pin{left:8px}
  .campus #orbitSelect:after{right:13px}
  .campus #tags{padding:0;width:46px}
@@ -188,15 +212,20 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
 }
 @media(max-width:620px){
  .campus:not(.walking) footer{width:auto;left:var(--pad-l);right:var(--pad-r);transform:none}
- .campus #orbitSelect #building{width:100%}
+ .campus #placeToggle{width:100%}
+ .campus #placeMenu{width:calc(100vw - var(--pad-l) - var(--pad-r))}
  .campus .credits{bottom:calc(var(--pad-b) + 73px)}
  .campus #gestureHint{bottom:calc(var(--pad-b) + 74px);margin-left:21px;font-size:clamp(11px,3.2vw,13px);padding-left:11px}
+}
+/* Keep the bus stop visible above the toolbar on short, wide screens. */
+@media(orientation:landscape) and (min-width:540px) and (max-height:540px){
+ .campus #gestureHint{left:var(--pad-l);transform:none;margin-left:52px;font-size:12px}
 }
 @media(max-width:365px){
  .campus{--gutter:9px}
  .campus .brand{padding:0 9px}
  .campus .brand .seal{font-size:16px}
- .campus #building,.campus footer .actions button{font-size:13px}
+ .campus #placeToggle,.campus footer .actions button{font-size:13px}
  .campus:not(.walking) #toggleWalk:before{display:none}
  .campus:not(.walking) #toggleWalk{padding:0 10px}
 }

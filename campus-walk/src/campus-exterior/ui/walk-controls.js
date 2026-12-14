@@ -8,6 +8,7 @@ import {restorePlazaWalk} from './hq4-plaza-v40.mjs';
 import {libraryApproach} from './exterior-plaza-v54.mjs';
 import {gunzipSync} from 'three/addons/libs/fflate.module.js';
 import {createReviewWalk} from './walk-navigation.js';
+import {streetWalk} from './street-walk.mjs';
 import {extendWorldWalk} from './walk-world.js';
 import {createFlightCollision} from './flight-collision.mjs';
 import {createDoorRig} from './doors.js';
@@ -65,7 +66,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  let useUntil=0,eyeOffset=0,startStep=0;
  const liftDoors=el('liftDoors');
  const vector={go:[1,0],back:[-1,0],left:[0,-1],right:[0,1]};
- const moveSpeed=12,verticalSpeed=7;
+ const walkSpeed=6,flySpeed=12,verticalSpeed=7;
  const clip=(v,a,b)=>Math.min(b,Math.max(a,v));
  const valid=k=>nav?.starts[k];
  const updateURL=(active,key)=>{
@@ -76,7 +77,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   u.searchParams.delete('avatar');
   try{history.replaceState(null,'',u);}catch{}
  };
- let sampleExterior;
+ let sampleExterior,street;
+ const touchView=matchMedia('(pointer:coarse)');
  async function load(lobbies){
   if(nav)return nav;
   if(!loading)loading=(async()=>{
@@ -101,9 +103,15 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    viewport.dataset.h4PhotoWalk=String(!!data.base?.h4EntranceSlopeV42);
    rig=createDoorRig(data.doors??data.world?.doors??[],nodes=>{doorMoved?.(nodes);changed();},
     door=>walkAudio.play(door.leaves[0].slide?'open':'door'));
-   const ground=withHall8ExteriorStairs(createReviewWalk(data));
+   const ground=withHall8ExteriorStairs(createReviewWalk(data,()=>night||prior?null:street));
    const world=extendWorldWalk({...ground,sample(s,x,z,spawn){
     const h=sampleExterior?.(s,x,z);
+    // The stadium ramp rises through the last stretch of the sidewalk.
+    // Keep traffic and fence vetoes, then follow the higher tread.
+    if(street&&!night&&!prior&&s.r==='base'&&Number.isFinite(h)){
+     const ramp=street.height(x,z,s.y+.31,'deck');
+     if(ramp!==null&&ramp>h)return ramp;
+    }
     return h===undefined?ground.sample(s,x,z,spawn):h;
    }},data,{leafBlocked:(from,to)=>rig.blocks(from,to)});
    for(const d of rig.list()){const at=world.starts['entry-'+d.id];if(at)at.name=d.label+' · 문 밖';}
@@ -111,17 +119,20 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   })().catch(error=>{loading=null;throw error;});
   return nav=await loading;
  }
- function cameraBoom(f,z){
+ let cameraFloor=0;
+ function cameraBoom(f,z,slope){
   if(flight){
    const end={...state};
-   collision(end,state.x-f*2.9,state.y-Math.sin(pitch)*2.9,state.z-z*2.9,rig,false);
+   collision(end,state.x-f*2.9,state.y+slope*2.9,state.z-z*2.9,rig,false);
    return Math.hypot(end.x-state.x,end.z-state.z);
   }
-  // Sweep the existing capsule volume backwards in the player's layer.
-  // It stops the camera before jambs and shrinks to 1P at a tight wall.
+  // Each sweep already tests the jamb, moving leaf and individual risers.
+  // An open portal or a cumulative flight of steps is not a wall.
   const eye={...state};let d=0;
+  cameraFloor=state.y;
   for(let i=0;i<24;i++){
-   if(!nav.advance(eye,-f*.115,-z*.115,false)||eye.r!==state.r||Math.abs(eye.y-state.y)>.42)break;
+   if(!nav.advance(eye,-f*.115,-z*.115,false))break;
+   cameraFloor=eye.y;
    d+=.115;
   }
   return d;
@@ -130,15 +141,19 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   looking=false;
   if(gates?.approach(state)&&!night&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   const h=state.y+stepOffset+1.57+(night?night.bob+eyeOffset:0), c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
-  const d=avatar&&!lifts?.riding?cameraBoom(f,z):0,third=d>=.78;
+  const raised=avatar&&touchView.matches,slope=(raised ? .36 : 0)-Math.sin(pitch);
+  const d=avatar&&!lifts?.riding?cameraBoom(f,z,slope):0,third=d>=.78;
   const eye=night?.eye;
   if(eye){
    const c=Math.cos(eye.pitch);
    camera.position.set(eye.x,eye.y,eye.z);
    camera.lookAt(eye.x+c*Math.sin(eye.yaw),eye.y+Math.sin(eye.pitch),eye.z-c*Math.cos(eye.yaw));
   }else if(third){
-   const height=flight?1.57-Math.sin(pitch)*d:clip(1.61-Math.sin(pitch)*d,1.08,2.03);
-   camera.position.set(state.x-f*d,state.y+stepOffset+height,state.z-z*d);
+   const x=state.x-f*d,zCam=state.z-z*d,feet=state.y+stepOffset;
+   const height=flight?1.57+slope*d:clip(1.61+slope*d,1.08,raised?3:2.03);
+   // Looking down stairs, keep the lens above the tread behind the player.
+   const y=flight?feet+height:collision.cameraHeight(x,zCam,cameraFloor,Math.max(1.08,feet+height-cameraFloor));
+   camera.position.set(x,y,zCam);
    camera.lookAt(state.x+f*1.45*c,state.y+stepOffset+1.02+Math.sin(pitch)*1.45,state.z+z*1.45*c);
   }else{
    camera.position.set(state.x,h,state.z);camera.lookAt(state.x+f*c,h+Math.sin(pitch),state.z+z*c);
@@ -293,7 +308,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const moved=nav.advance(state,dx,dz);
   if(moved&&!night&&state.y!==y){
    if(Math.abs(state.y-y)>.42)stepOffset=stepVelocity=0;
-   else stepOffset=clip(stepOffset+y-state.y,-.36,.36);
+   else stepOffset=clip(stepOffset+y-state.y,-.55,.55);
   }
   if(moved&&!night&&Math.abs(state.x-x)+Math.abs(state.z-z)>.0005)walkAudio.step(state,state.y-y);
   if(moved)pushBall?.(state,state.x-x,state.z-z);
@@ -301,8 +316,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  function advanceFlight(f,d,u,dt){
   const sn=Math.sin(state.yaw),cs=Math.cos(state.yaw),b=flight.bounds;
-  const x=clip(state.x+(sn*f+cs*d)*moveSpeed*dt,b.minX,b.maxX),
-        z=clip(state.z+(-cs*f+sn*d)*moveSpeed*dt,b.minZ,b.maxZ),
+  const x=clip(state.x+(sn*f+cs*d)*flySpeed*dt,b.minX,b.maxX),
+        z=clip(state.z+(-cs*f+sn*d)*flySpeed*dt,b.minZ,b.maxZ),
         y=clip(state.y+u*verticalSpeed*dt,b.bottom,b.top);
   if(x===state.x&&y===state.y&&z===state.z)return false;
   return collision(state,x,y,z,rig);
@@ -310,7 +325,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function tap(k,ds=.18){
   if(!mode||!state||night?.locked)return;
   const [f,d]=vector[k];
-  if(flight?advanceFlight(f,d,0,ds/moveSpeed):advanceWalk(f,d,ds))aim();
+  if(flight?advanceFlight(f,d,0,ds/flySpeed):advanceWalk(f,d,ds))aim();
   if(stepOffset)startLoop();
  }
  function loop(t){
@@ -331,13 +346,13 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     // Let go to glide down. Looking up while moving must not cancel gravity.
     const y=state.y;
     flight.drop=Math.min(6,flight.drop+dt*20);
-    moved=advanceFlight(f,d,u<0?-1:-flight.drop/verticalSpeed,dt);
-    if(land(y))moved=true;
+    const descent=u<0?verticalSpeed:flight.drop;
+    moved=advanceFlight(f,d,-descent/verticalSpeed,dt);
+    if(land(y,state.y>y-descent*dt+.0001))moved=true;
     else flight.resting=!f&&!d&&state.y>=y-.0001;
    }else if(f||d||u)moved=advanceFlight(f,d,u,dt);
   }else if(f||d){
-   // Retain the original collision sampling density after increasing speed.
-   const dist=dt*(night?night.speed(sprint)*(.72+.28*startStep):moveSpeed),n=Math.max(1,Math.ceil(dist/.055));
+   const dist=dt*(night?night.speed(sprint)*(.72+.28*startStep):walkSpeed),n=Math.max(1,Math.ceil(dist/.055));
    for(let i=0;i<n;i++)moved=advanceWalk(f,d,dist/n)||moved;
   }
   const horizontal=Math.hypot(state.x-ax,state.z-az)>.003;
@@ -376,7 +391,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(!mode||night?.locked)return;
   const initial=!held.size&&!stick;held.set(source,k);
   if(initial&&!night){
-   if(flight){const [f,d,u]=directions();if(advanceFlight(f,d,u,u ? .028 : .052/moveSpeed))aim();}
+   if(flight){const [f,d,u]=directions();if(advanceFlight(f,d,u,u ? .028 : .052/flySpeed))aim();}
    else{const [f,d]=vector[k];if(advanceWalk(f,d,.052))aim();}
   }
   startLoop();
@@ -406,7 +421,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   flyButton.textContent=flight?'상승':'비행';
   viewport.dataset.locomotion=flight?'fly':'walk';
  }
- function land(previousY){
+ function land(previousY,contact){
   // Find the highest reachable surface below us, including the far side
   // of an open door. Sweep the descent before committing to its walk layer.
   const {x,y,z}=state;
@@ -416,7 +431,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    q.r=r;
    q.y=previousY+.1;
    const h=nav.sample(q,x,z,true);
-   if(!Number.isFinite(h)||h>previousY+.065||h<y-.015||landing&&h<landing.y+.02)continue;
+   // On a slope the uphill corner of the swept body touches first.
+   // Use the sweep tolerance only when the requested descent was blocked.
+   if(!Number.isFinite(h)||h>previousY+.065||h<y-(contact ? .065 : .015)||landing&&h<landing.y+.02)continue;
    q.y=h;
    if(rig.blocks(q,q)||![[.12,0],[-.12,0],[0,.12],[0,-.12]].every(([a,b])=>Number.isFinite(nav.sample(q,x+a,z+b,true))))continue;
    const end={...state};collision(end,x,h,z,rig,false);
@@ -505,7 +522,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    }
    // The night game shares the navigation data but supplies its own camera.
    const showPlayer=!structure&&!prior;
-   if(showPlayer)await donggrae.load();
+   if(showPlayer){
+    const streets=street||streetWalk(worldModel).catch(err=>console.warn('Street walk:',err));
+    await donggrae.load();
+    street=await streets;
+   }
    setAvatar(showPlayer);
    clear();mode=true;setControls(false);
    viewport.dataset.mode='walk';pad.hidden=false;flightControls.hidden=false;el('orbitHelp').hidden=true;el('orbitControls').hidden=true;

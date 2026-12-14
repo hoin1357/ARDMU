@@ -32,6 +32,7 @@ function streetWalk({group,surface},rows,axes){
   const a=axes[i],b=axes[i+1],fence=(i<49||i>54)&&i<=93;
   walkableQuad(surface,a(0,.024),b(0,.024),b(1,.143),a(1,.143),fence&&[a(.37),b(.37)]);
   walkableQuad(surface,a(1,.143),b(1,.143),b(4.94,.12),a(4.94,.12));
+  walkableQuad(surface,a(4.94,.12),b(4.94,.12),b(8.1,-.23),a(8.1,-.23));
  }
 }
 

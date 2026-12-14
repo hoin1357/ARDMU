@@ -207,17 +207,16 @@ function dust(light){
 
 function keyLight(scene,sun){
  const light=new SpotLight(0xffffff,0,4,.8,.68);
- const small=navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
- const shadow=light.shadow,size=small?384:768;
+ const shadow=light.shadow,size=768;
  shadow.mapSize.set(size,size);
  shadow.camera.userData.localFrustum=shadow.getFrustum();
  shadow.camera.near=.12;
- shadow.normalBias=.009;shadow.bias=-.00036;shadow.radius=small?1.25:2.4;
+ shadow.normalBias=.009;shadow.bias=-.00036;shadow.radius=2.4;
  shadow.intensity=.9;shadow.autoUpdate=false;
  light.castShadow=true;
  scene.add(light);
- const motes=small?null:dust(light);
- if(motes)scene.add(motes);
+ const motes=dust(light);
+ scene.add(motes);
  let active,previous=0;
  function enable(restore){
   // The daylight pass is a static campus-wide bake. Only update the small
@@ -232,12 +231,12 @@ function keyLight(scene,sun){
    sun.shadow.autoUpdate=auto;
    scene.onBeforeRender=before;
    light.intensity=0;active=null;shadow.needsUpdate=false;
-   if(motes)motes.visible=false;
+   motes.visible=false;
   });
  }
  function update(eye,supply,now){
   light.intensity=0;
-  if(motes)motes.visible=false;
+  motes.visible=false;
   // The stage key reuses the small shadow map during the final sequence.
   const stage=scene.userData.nightStageKey;
   for(let i=stage?.[7]>0?-1:0;i<accents.length;i++){
@@ -246,7 +245,7 @@ function keyLight(scene,sun){
    const distance=Math.hypot(x-eye.x,y-eye.y,z-eye.z);
    if(distance>=range||Math.abs(eye.y-y)>(i<0?6:5))continue;
    light.intensity=power*(weak?supply:1)*(1-MathUtils.smoothstep(distance,range*.63,range));
-   if(motes&&distance<6){
+   if(distance<6){
     motes.visible=true;
     motes.material.uniforms.power.value=light.intensity/power;
     motes.material.uniforms.clock.value=scene.userData.nightLightTime||0;
@@ -257,7 +256,7 @@ function keyLight(scene,sun){
     light.position.set(x,y,z);light.target.position.set(u,v,w);
     light.updateMatrixWorld();light.target.updateMatrixWorld();
    }
-   if(active!==site||now-previous>(small?170:100)){
+   if(active!==site||now-previous>100){
     shadow.needsUpdate=true;previous=now;
    }
    active=site;
@@ -267,7 +266,7 @@ function keyLight(scene,sun){
  }
  return {enable,update,dispose(){
   light.removeFromParent();light.dispose();
-  if(motes){motes.removeFromParent();motes.geometry.dispose();motes.material.dispose();}
+  motes.removeFromParent();motes.geometry.dispose();motes.material.dispose();
  }};
 }
 

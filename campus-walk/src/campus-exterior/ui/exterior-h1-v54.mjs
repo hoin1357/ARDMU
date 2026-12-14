@@ -91,6 +91,8 @@ function frontage(model,{box,group,block,surface}){
  box('exterior_96_96_72@1',0x606048,7.31,14.15,-.08,.32,5.72,8.36);
  block(7.31,14.15,5.54,8.36,-.3,1.2);
  for(let j=0;j<7;j++)shrub(7.84+j*.96,.32,6.28,.55,j);
+ // Back of the curved seating area, between the bench and the boundary wall.
+ for(let j=0;j<22;j++)shrub(17.35+j*.49,.9,10.81,.52+.11*Math.sin(j*1.7),j);
 }
 
 // V02 1–8 s. The folded gates park against the banner supports. Keep the

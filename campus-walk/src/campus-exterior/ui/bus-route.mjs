@@ -6,6 +6,9 @@ import {createTraffic,dwell} from './traffic.mjs';
 
 export function createBusRoute(scene,schedule){
  const {fleet,step,blocks,phase}=createTraffic();
+ // Anchor the opening view to the approach and crossing, never to a moving vehicle.
+ const {position,lane}=fleet[0];
+ const approach=[position.clone(),lane.road.getPointAt(lane.cross/lane.length)];
  const cars=createCars(scene,fleet.length-1);
  const signals=createTrafficSignals(scene);
  const {body,wheels,radius,brake,setDoors}=createSeoulBus();
@@ -31,8 +34,10 @@ export function createBusRoute(scene,schedule){
  function update(cam,frustum,walkPosition,zone){
   clearTimeout(timer);
   const eye=cam.position;
-  if(scene.userData.nightGame||document.hidden||eye.y>82||eye.z< -25&&eye.x<125||
-     zone?.startsWith('floor:')&&eye.z< -16){
+  // The same stretch of road stays populated when zooming out, changing
+  // building or flying over it. Only ground-level walks need a distance cap.
+  const overview=!cam.userData.walk||zone==='flight';
+  if(scene.userData.nightGame||document.hidden||zone?.startsWith('floor:')&&eye.z< -16){
    body.visible=false;previous=0;cars.begin();cars.end();return;
   }
   const walker=walkPosition?.split(',').map(Number);
@@ -52,7 +57,7 @@ export function createBusRoute(scene,schedule){
    let nearest=Infinity;
    for(let i=0;i<fleet.length;i++){
     const car=fleet[i],range=car.position.distanceToSquared(eye);
-    if(range>155*155)continue;
+    if(!overview&&range>310*310)continue;
     bounds.center.copy(car.position);bounds.center.y+=car.bus?1.68:.86;
     bounds.radius=car.bus?6.35:2.85;
     if(!frustum.intersectsSphere(bounds))continue;
@@ -70,5 +75,5 @@ export function createBusRoute(scene,schedule){
   tick(false);
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
- return {update,blocks:(x,y,z)=>!scene.userData.nightGame&&blocks(x,y,z)};
+ return {approach,update,blocks:(x,y,z)=>!scene.userData.nightGame&&blocks(x,y,z)};
 }

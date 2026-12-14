@@ -149,6 +149,47 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
  vec2 bump=(chip.rg-.5)*.19+(grit.rg-.5)*.075;
  float aa=max(.00045,max(length(dFdx(q)),length(dFdy(q))));
  float fade=1.-smoothstep(.025,.15,aa);
+ // The public pavement runs obliquely across several surveyed grades,
+ // including the former triangular dirt strips. Work in metres from the
+ // crossing kerb so the warning blocks and joints meet on both sides.
+ bool forecourt=false;
+ // The thin survey strip between the side street and the kerb is asphalt.
+ if(groundKind==${terrain}&&p.x>15.8&&p.x<37.1&&p.z>15.46+.17*p.x&&p.z<25.6&&p.y<.36){
+  kind=${asphalt};paint=vec3(.108,.106,.109);
+ }
+ if(p.x>15.1&&p.x<52.4&&p.y>.32&&p.y<.96&&p.z>(p.x<36.6?10.33:9.73-(p.x-40.)*.105)&&p.z<23.3){
+  vec2 curb=mat2(.864,-.504,-.504,-.864)*(p.xz-vec2(42.,19.79));
+  float u=curb.x,v=curb.y;
+  float verge=min(v,(17.28+.17*p.x-p.z)*.986);
+  bool square=p.x<29.&&p.z>11.53;
+  if((groundKind==${plaza}||groundKind==${landing}||groundKind==${terrain}||groundKind==${soil})&&
+     (verge>-.25||groundKind==${plaza})&&!(p.x<29.&&p.z<11.53)){
+   kind=${plaza};forecourt=true;
+   q=square?mat2(.984,-.178,.178,.984)*(p.xz-vec2(22.14,14.415)):p.xz;
+   paint=vec3(.372,.365,.34);
+   if(square&&min(abs(q.x-3.39),abs(q.y-2.52))<.3)paint=vec3(.22,.236,.222);
+   if(!square&&min(abs(p.x-37.92-.14*(p.z-10.)),abs(p.x-44.03-.14*(p.z-10.)))<.245)paint=vec3(.275,.162,.125);
+   if(verge<2.47){
+    q=v<verge+.01?curb:mat2(.986,-.168,.168,.986)*p.xz;
+    paint=verge<.15?vec3(.465,.451,.423):vec3(.17,.191,.219);
+    if(verge>.32&&mod(floor(q.x/.3),4.)==0.&&mod(floor(q.y/.3),4.)==1.)paint=vec3(.38,.39,.38);
+   }
+   // Ribbed guide strips, studded junctions and the two wide warning
+   // pads at the lowered kerb. Keep the signal and lamp bases clear.
+   float along=verge-2.32,entry=p.x-42.15;
+   float spur=min(abs(u+1.1),abs(u-5.58));
+   bool walk=u> -5.8&&u<8.72;
+   bool gate=abs(entry)<.134&&v>2.28;
+   bool studs=walk&&((v>.22&&v<.72&&abs(u-2.56)>.73)||
+     (abs(along)<.36&&(spur<.38||abs(entry)<.38))||
+     (abs(v-1.36)<.15&&abs(mod(u+.16,1.8)-.9)<.15));
+   if(studs||abs(along)<.14||gate||(spur<.14&&v>.34&&v<2.4)){
+    vec2 rib=fract(q/.06)-.5;
+    float ridge=studs?length(rib):abs(fract((gate?entry:spur<.14&&v<2.4?u:along)/.064)-.5);
+    paint=vec3(.9,.478,.036)*(1.+.22*fade*(.5-smoothstep(.16,.36,ridge)));
+   }
+  }
+ }
  if(kind==${lawn}||kind==${turf}){
   // V06, V17, V24. Muted blue-green artificial turf, dry patches in
   // the actual grass. Keep all existing stripe and boundary geometry.
@@ -193,7 +234,7 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   bool plank=kind==${deck};
   bool field=kind==${path};
   if(weave && p.x< -60. && p.z< -110.)paint*=vec3(.85,.72,.74);
-  vec2 pitch=vec2(.20);
+  vec2 pitch=vec2(forecourt?.30:.20);
   if(plank)pitch=vec2(1.86,.133);
   if(kind==${landing})pitch=vec2(.54,.30);
   if(kind==${alley})pitch=vec2(.116);
@@ -202,7 +243,7 @@ void shadeGround(inout vec3 paint,inout vec3 normal,inout float rough,vec3 p){
   // V17 00:15. Larger squares continue beneath the yellow hatching.
   bool lane=kind==${plaza}&&abs(p.x-9.89)<3.391&&abs(p.z+48.5)<8.981;
   if(lane){pitch=vec2(.30);q+=vec2(-9.89,48.5);}
-  else if(!west&&!hall5)q-=vec2(63.2,-52.65);
+  else if(!west&&!hall5&&!forecourt)q-=vec2(63.2,-52.65);
   if(weave){
    if(mod(dot(floor(q/pitch),vec2(1.)),2.)<1.)pitch.x*=.5;
    else pitch.y*=.5;

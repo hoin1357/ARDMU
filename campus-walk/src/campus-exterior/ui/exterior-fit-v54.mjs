@@ -1,4 +1,4 @@
-import {Mesh,MeshStandardMaterial,Uint16BufferAttribute} from 'three';
+import {DoubleSide,Float32BufferAttribute,Mesh,MeshStandardMaterial,Uint16BufferAttribute} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createTools} from './exterior-tools-v54.mjs';
 import {fitHall1} from './exterior-h1-v54.mjs';
@@ -41,26 +41,41 @@ import {fitCuPier} from './h8-pier-v59.mjs';
 // remaining plain painted fittings can share a draw per neighbourhood.
 // Keep the metre-space transforms and the collision index built at bindModel.
 export function batchPaint(model){
- const group=model.getObjectByName('Exterior survey v54');
- const paint=new MeshStandardMaterial({roughness:.9,vertexColors:true});
+ batchTiles(model.getObjectByName('Exterior survey v54'),new MeshStandardMaterial({roughness:.9,vertexColors:true}));
+ batchTiles(model.getObjectByName('DMU_EXTERIOR'),new MeshStandardMaterial({roughness:.92,side:DoubleSide,vertexColors:true}));
+}
+function batchTiles(group,paint){
+ const shell=group.name==='DMU_EXTERIOR';
  const tiles=new Map();
  for(const o of group.children){
   if(!o.isMesh||o.isInstancedMesh||o.children.length||!o.visible||o.layers.mask!==1||
-     o.renderOrder||Object.keys(o.userData).length)continue;
+     o.renderOrder||Object.keys(o.userData).some(key=>!shell||key!=='name'))continue;
   const g=o.geometry,m=o.material;
-  if(!g.index||!g.attributes.normal||!g.attributes.uv||g.attributes.color||g.drawRange.count!==Infinity||
-     !m.isMeshStandardMaterial||m.roughness!==.9||m.metalness||m.transparent||m.side!==paint.side||
+  if(!g.index||!g.attributes.normal||g.attributes.color||g.drawRange.count!==Infinity||
+     !m.isMeshStandardMaterial||m.roughness!==paint.roughness||m.metalness||m.transparent||m.side!==paint.side||
+     !m.depthWrite||m.polygonOffset||m.flatShading||!m.visible||
      m.map||m.normalMap||m.bumpMap||m.emissive.getHex()||m.onBeforeCompile!==paint.onBeforeCompile)continue;
+  // Leave large shells individually cullable, as well as named visibility panels.
+  if(shell){
+   if(!o.name.startsWith('exterior_')||g.index.count>6000||o.matrix.determinant()<0)continue;
+  }else if(!g.attributes.uv)continue;
   if(!g.boundingSphere)g.computeBoundingSphere();
   const {x,z}=g.boundingSphere.center.clone().applyMatrix4(o.matrix);
-  const key=Math.floor(x/48)+','+Math.floor(z/48);
+  const key=Math.floor(x/48)+','+Math.floor(z/48)+','+g.attributes.normal.array.constructor.name;
   if(!tiles.has(key))tiles.set(key,[]);
   tiles.get(key).push(o);
  }
  for(const [key,items] of tiles){
   if(items.length<2)continue;
   const batch=mergeGeometries(items.map(o=>{
-   const g=o.geometry.clone().applyMatrix4(o.matrix);
+   const g=o.geometry.clone(),p=g.attributes.position;
+   // Transform quantized GLB coordinates in metres without rounding back to integers.
+   if(!(p.array instanceof Float32Array)){
+    const pos=new Float32BufferAttribute(p.count*3,3);
+    for(let i=0;i<p.count;i++)pos.setXYZ(i,p.getX(i),p.getY(i),p.getZ(i));
+    g.setAttribute('position',pos);
+   }
+   g.applyMatrix4(o.matrix);
    // Linear RGB, 16 bits to preserve dark metals. Plain paint needs no UVs.
    g.deleteAttribute('uv');
    const {r,g:green,b}=o.material.color;

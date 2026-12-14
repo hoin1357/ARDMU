@@ -1,3 +1,4 @@
+import {streetLettering} from './street-lettering.mjs';
 import {BufferGeometry,CanvasTexture,Float32BufferAttribute,Mesh,MeshStandardMaterial,SRGBColorSpace} from 'three';
 import {fitGocheokShops} from './gocheok-shops.mjs';
 import {buildings} from './context-wall-layout.mjs';
@@ -57,10 +58,7 @@ function makeAtlas(){
    rect(0,9,107,9,hex(band));rect(405,9,107,9,hex(band));
    for(const x of [98,389])rect(x,18,25,9,hex(band));
   }
-  ctx.font=(i===0?'italic ':'')+'900 38px "Malgun Gothic",Arial,sans-serif';
-  ctx.translate(256,0);ctx.scale((i===0?248:i===19?452:i===20?392:330)/ctx.measureText(text).width,1);
-  ctx.fillStyle=ink;ctx.textAlign='center';ctx.lineWidth=.55;ctx.strokeStyle=ink;
-  ctx.strokeText(text,0,37);ctx.fillText(text,0,37);ctx.restore();
+  ctx.restore();
  });
  // Four window displays behind the aluminium sashes. Keep a gutter for mipmaps.
  let seed=63;
@@ -120,7 +118,7 @@ function makeAtlas(){
 }
 
 export function fitShoppingStreet(ex,edge,night){
- const positions=[],uv=[],indices=[];
+ const positions=[],uv=[],indices=[],letters=streetLettering();
  function wall(x,z,X,Z,y){
   const {box,length:w,c,s}=edge(x,z,X,Z,y);
   function face(u,h,v,width,height,left,top,W,H){
@@ -136,6 +134,12 @@ export function fitShoppingStreet(ex,edge,night){
    box(u,h,-.141,width,height,.284,boards[k][1]);
    if(k===0)face(u,h,-.295,width-.032,height-.022,0,176,1024,132);
    else face(u,h,-.295,width-.032,height-.022,k%2*512,Math.floor(k/2)*44,512,44);
+   const [text,,ink]=boards[k];
+   if(text){
+    const half=width*(k===0?.27:.49);
+    const point=(t,v)=>[x+t*c+.295*s,y+v,z+t*s-.295*c];
+    letters.draw(point(u+half,h+height*.12),point(u-half,h+height*.12),point(u+half,h+height),text,ink);
+   }
    box(u,h+height,-.16,width+.04,.042,.355,0x797770);
   }
   function shops(keys,H=2.24){
@@ -183,6 +187,7 @@ export function fitShoppingStreet(ex,edge,night){
   for(let i=0;i<8;i++)box((i+.5)*w/8,0,.131,.115,.93,.17,0x456373);
  }
 
+ letters.finish(ex);
  const geometry=new BufferGeometry();
  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
  geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));

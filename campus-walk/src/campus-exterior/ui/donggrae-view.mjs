@@ -1,5 +1,6 @@
 import {AnimationMixer,Box3,Group} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {walkStepSeconds} from './walk-audio.mjs';
 
 // This is the same already-public character used in the original campus walk.
 // Never give it a second walk state or collision map.
@@ -23,6 +24,7 @@ export function createDonggraeView(scene){
    root.add(asset);
    mixer=new AnimationMixer(asset);
    actions=Object.fromEntries([...anims].map(([name,clip])=>[name,mixer.clipAction(clip)]));
+   actions.walk.setDuration(2*walkStepSeconds);
   })().catch(e=>{loading=null;throw e;});
   return loading;
  }
@@ -39,7 +41,7 @@ export function createDonggraeView(scene){
   }
   // Travel animation updates with the movement loop. A stopped viewer does
   // not need to keep re-rendering the entire campus just to animate an idle.
-  mixer.update(next==='walk'?Math.min(.1,last?(now-last)*.001:.016)*1.17:0);
+  mixer.update(next==='walk'?Math.min(.1,last?(now-last)*.001:.016):0);
   root.updateMatrixWorld(true);last=now;return true;
  }
  return {load,hide,show};

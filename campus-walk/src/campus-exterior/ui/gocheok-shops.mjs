@@ -1,3 +1,4 @@
+import {streetLettering} from './street-lettering.mjs';
 import {BufferGeometry,CanvasTexture,Color,Float32BufferAttribute,Mesh,MeshLambertMaterial,SRGBColorSpace} from 'three';
 import {buildings} from './context-wall-layout.mjs';
 import nativeRoofs from './roof-native-v38.mjs';
@@ -5,14 +6,14 @@ import {shopTop} from './gocheok-roofs.mjs';
 
 // 경인로47길. Kakao Roadview, Aug 2026 (survey numbers below), Skyview
 // and Seoul R37. The source images are visual references only. The atlas
-// contains opaque paint, shop displays and lettering, including the glass.
+// contains opaque paint and shop displays. The letters are separate vector outlines.
 function streetAtlas(){
- const canvas=document.createElement('canvas'),scale=matchMedia('(pointer:coarse)').matches?1:1.25;
- canvas.width=2048*scale;canvas.height=1024*scale;
+ const canvas=document.createElement('canvas'),scale=1.25;
+ canvas.width=2048*scale;canvas.height=512*scale;
  const c=canvas.getContext('2d');
  c.scale(scale,scale);
  const rect=(x,y,w,h,col)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
- const tile=(x,y,w,h)=>[(x+3)/2048,1-(y+h-3)/1024,(x+w-3)/2048,1-(y+3)/1024];
+ const tile=(x,y,w,h)=>[(x+3)/2048,1-(y+h-3)/512,(x+w-3)/2048,1-(y+3)/512];
  let seed=47;
  const random=()=>((seed=seed*16807%2147483647)/2147483647);
  const paper='#f4f0e5',iron='#29292a';
@@ -132,52 +133,30 @@ function streetAtlas(){
   rect(0,0,256,7,'#1414177d');rect(0,150,256,7,trim);
   c.restore();c.restore();
  }
- let x=0,y=360;
- function lettering(text,bg,ink,aspect){
-  const [a,b='']=text.split('|');
-  c.font='bold 26px Arial,"Malgun Gothic",sans-serif';
-  const w1=c.measureText(a).width,w2=c.measureText(b).width;
-  const width=Math.ceil(Math.max(96,Math.min(320,Math.max(aspect*21,(w1+w2)*1.13)))/4)*4;
-  if(x+width>(y+44>896?1920:2048)){x=0;y+=44;}
-  // Keep the board colour on the face and use the atlas alpha as ink
-  // coverage. A faint ink backing preserves RGB during interpolation.
-  const region=[...tile(x,y,width,44),bg];
-  c.globalAlpha=1/16;rect(x,y,width,44,ink);c.globalAlpha=1;
-  c.save();c.translate(x+width/2,y+22);
-  c.scale(Math.min(1.25*width/(38*aspect),(width-16)/(w1+w2)),aspect<2.3?.88:1.02);
-  c.textBaseline='middle';
-  const left=-(w1+w2)/2;
-  c.fillStyle=ink;c.fillText(a,left,1);
-  if(b){
-   c.fillStyle=({'GS':'#5cc3e9',"MOM’S ":'#f6b52d','baskin ':'#ac295d','별난':'#db7b24','본죽':'#e8dfbe','MEGA ':'#ecb72b'})[a]||paper;
-   c.fillText(b,left+w1,1);
-  }
-  c.restore();x+=width+4;
-  return region;
- }
  // Reserve the bottom-right corner for the shrubs opposite the shops.
- const foliage=tile(1920,896,128,128);
- rect(1920,896,128,128,'#757575');
+ const foliage=tile(1920,384,128,128);
+ rect(1920,384,128,128,'#757575');
  for(let j=0;j<1900;j++){
   const v=Math.floor(80+random()*174);
-  rect(1921+random()*122,897+random()*123,2+random()*4,1+random()*3,'rgb('+v+','+v+','+v+')');
+  rect(1921+random()*122,385+random()*123,2+random()*4,1+random()*3,'rgb('+v+','+v+','+v+')');
  }
  const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=8;
- return {map,brick,stone,solid,panes,shop,lettering,foliage};
+ return {map,brick,stone,solid,panes,shop,foliage};
 }
 
 // Each run is measured left to right as seen from the street. Positive d
 // projects towards the viewer. Keep the narrow passages between runs clear.
 export function fitGocheokShops(ex){
- const A=streetAtlas(),positions=[],uv=[],colors=[],indices=[],tint=new Color();
+ const letters=streetLettering(),A=streetAtlas(),positions=[],uv=[],colors=[],indices=[],tint=new Color();
  const white='#f5f2e9',ink='#232427',red='#ae2635',yellow='#ffbe30',silver='#aaa59d',wood='#553b2d';
  function face(p,q,r,s,tile=A.solid,col='#ffffff'){
-  const i=positions.length/3,[l,b,u,t,board]=tile;
+  const i=positions.length/3,[l,b,u,t]=tile;
   positions.push(...p,...q,...r,...s);uv.push(l,b,u,b,u,t,l,t);
-  tint.set(board??col);
-  for(let k=0;k<4;k++)colors.push(tint.r,tint.g,tint.b,board?0:1);
+  tint.set(col);
+  for(let k=0;k<4;k++)colors.push(tint.r,tint.g,tint.b);
   indices.push(i,i+1,i+2,i,i+2,i+3);
  }
+ const accents={GS:'#5cc3e9',"MOM’S ":'#f6b52d','baskin ':'#ac295d','별난':'#db7b24','본죽':'#e8dfbe','MEGA ':'#ecb72b'};
  function wall([x,z],[X,Z],base,top,body,skin=A.stone,offset=.035,depth=.06){
   const w=Math.hypot(X-x,Z-z),c=(X-x)/w,s=(Z-z)/w,H=top-base;
   const pt=(u,y,d)=>[x+c*u-s*(d+offset),base+y,z+s*u+c*(d+offset)];
@@ -198,7 +177,9 @@ export function fitGocheokShops(ex){
   }
   panel(0,w,H-.12,.14,.09,silver);
   function sign(a,b,y,h,text,bg=ink,fg=white,d=.24){
-   panel(a*w+.025,b*w-.025,y,h,d,'#fff',A.lettering(text,bg,fg,(b-a)*w/h),.008,bg);
+   const l=a*w+.025,r=b*w-.025;
+   panel(l,r,y,h,d,bg,A.solid,.008,bg);
+   letters.draw(pt(l,y,d),pt(r,y,d),pt(l,y+h,d),text,fg,accents[text.split('|')[0]]||white);
   }
   function windows(a,b,y,h,n,frame=0,margin=.07){
    const start=a*w,step=(b-a)*w/n;
@@ -238,12 +219,11 @@ export function fitGocheokShops(ex){
   }
   function blade(u,y,label,bg,fg){
    const a=w*u,height=Math.min(3,label.length*.49+.18),d=.82;
-   const tile=A.lettering(label,bg,fg,height/d);
    panel(a-.067,a+.067,y,height,d,bg);
    for(const k of [-1,1]){
     const v=a+k*.071,L=k>0?d:.055,R=k>0?.055:d;
     // Turn the long strip on end for a perpendicular projecting sign.
-    face(pt(v,y+height,L),pt(v,y,L),pt(v,y,R),pt(v,y+height,R),tile);
+    letters.draw(pt(v,y+height,L),pt(v,y,L),pt(v,y+height,R),label,fg,accents[label.split('|')[0]]||white);
    }
   }
   return {w,H,sign,plane,panel,windows,stores,awning,blade};
@@ -503,21 +483,10 @@ export function fitGocheokShops(ex){
  const geometry=new BufferGeometry();
  geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
  geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
- geometry.setAttribute('color',new Float32BufferAttribute(colors,4));
+ geometry.setAttribute('color',new Float32BufferAttribute(colors,3));
  geometry.setIndex(indices);geometry.computeVertexNormals();
- // Tighten the ink edges at walking distance while retaining filtered
- // lettering in the aerial view. Cabinet fronts and blade signs share it.
  const material=new MeshLambertMaterial({map:A.map,vertexColors:true});
- material.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
-   float ink=clamp((diffuseColor.a*16.-1.)/15.,0.,1.);
-   vec2 footprint=fwidth(vMapUv)*vec2(textureSize(map,0));
-   float edge=clamp(.72*fwidth(ink),.12,.5);
-   float coverage=mix(smoothstep(.46-edge,.46+edge,ink),ink,smoothstep(1.5,5.,max(footprint.x,footprint.y)));
-   if(vColor.a<.5) diffuseColor=vec4(mix(vColor.rgb,diffuseColor.rgb,coverage),1.);
-   else diffuseColor.rgb*=vColor.rgb;
-  `);
- };
+ letters.finish(ex);
  const mesh=new Mesh(geometry,material);
  mesh.name='경인로47길 · 상가 입면';mesh.userData.dmuLettering=true;
  mesh.receiveShadow=true;ex.add(mesh);

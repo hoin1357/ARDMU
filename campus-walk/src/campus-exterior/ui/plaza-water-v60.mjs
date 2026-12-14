@@ -146,8 +146,7 @@ function caution(group){
 }
 
 function waterSurface(renderer,schedule){
- const small=renderer.capabilities.maxTextureSize<8192||navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
- const r=new Reflector(new PlaneGeometry(right-left,back-front),{textureWidth:small?384:768,textureHeight:small?256:512,multisample:0,clipBias:.0001});
+ const r=new Reflector(new PlaneGeometry(right-left,back-front),{textureWidth:768,textureHeight:512,multisample:0,clipBias:.0001});
  r.name='한볕뜰 · 잔물결';r.rotation.x=-Math.PI/2;r.position.set((right+left)/2,level,(front+back)/2);
  r.userData.dmuLettering=true;
  const m=r.material;

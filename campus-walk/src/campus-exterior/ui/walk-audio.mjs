@@ -1,12 +1,13 @@
 // Eight seconds of campus foley, cut from night-audio.mp3. The walking
 // viewer never needs to download or decode the game's music and dialogue.
+export const walkStepSeconds=.5;
 const cues={
- stone:[0,.5,.29],tile:[1,.5,.29],stair:[2,.5,.29],
+ stone:[0,.5,.16],tile:[1,.5,.16],stair:[2,.5,.16],
  door:[3,1,.35],open:[4,1,.30],close:[5,1,.36],ding:[6,2,.22]
 };
 
 export function createWalkAudio(){
- let bytes,context,bank,session=0,nextStep=0,side=0;
+ let bytes,context,bank,stepFilter,session=0,nextStep=0,side=0;
  const playing=new Set();
  function preload(){
   bytes??=fetch('./walk-audio.mp3').then(response=>{
@@ -32,9 +33,23 @@ export function createWalkAudio(){
    const [offset,duration,volume]=cues[name];
    const source=context.createBufferSource(),gain=context.createGain();
    source.buffer=buffer;
-   if(foot!==undefined)source.playbackRate.value=.96+Math.random()*.08;
-   gain.gain.value=volume;
-   source.connect(gain).connect(context.destination);
+   if(foot!==undefined){
+    if(!stepFilter){
+     stepFilter=context.createBiquadFilter();
+     stepFilter.type='lowpass';stepFilter.frequency.value=1650;stepFilter.Q.value=-3;
+     stepFilter.connect(context.destination);
+    }
+    source.playbackRate.value=.94+Math.random()*.06;
+    // Ease in over the heel strike at 20–45 ms, keeping the softer tail.
+    const start=context.currentTime;
+    gain.gain.setValueAtTime(0,start);
+    gain.gain.linearRampToValueAtTime(volume,start+.09);
+    gain.connect(stepFilter);
+   }else{
+    gain.gain.value=volume;
+    gain.connect(context.destination);
+   }
+   source.connect(gain);
    playing.add(source);
    source.onended=()=>{playing.delete(source);source.disconnect();gain.disconnect();};
    source.start(0,offset+(foot||0)*duration,duration);
@@ -42,9 +57,8 @@ export function createWalkAudio(){
  }
  function step(p,dy){
   if(!context||context.currentTime<nextStep)return;
-  // Two footfalls per 0.833 s Walk cycle, played at 1.17x.
   if(context.currentTime-nextStep>.1)nextStep=context.currentTime;
-  nextStep+=.356;
+  nextStep+=walkStepSeconds;
   const room=p.floor||p.zone||p.r||'';
   const floor=Math.abs(dy)>.012||room.includes('stair')?'stair':room.startsWith('floor:')?'tile':'stone';
   play(floor,side);side^=1;

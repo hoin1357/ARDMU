@@ -33,7 +33,7 @@ function lenses(){
 export function fitTrafficSignals(model,{block}){
  const lamps=[[],[],[],[],[]];
  for(const [x,y,z,angle,arm] of [
-  [50.46,.636,14.69,-33,true],[42.34,.453,21.59,-42,false],
+  [50.46,.636,14.69,-33,true],[43.81,.595,17.92,-42,false],
   [68.514,-.101,48.493,132,true],[72.131,.089,44.854,146,false]
  ]){
   block(x-.18,x+.18,z-.18,z+.18,y-.2,y+2.5);

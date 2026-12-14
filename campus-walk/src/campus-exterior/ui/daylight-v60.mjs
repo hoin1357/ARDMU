@@ -7,7 +7,7 @@ import {midnight} from './night-light.mjs';
 // V06 and V17. Two layers of broken cloud with a clearer upper sky.
 // A small, repeatable noise tile supplies detail even when looking straight
 // up. The low resolution cubemap is only needed for material reflections.
-function skyDome(renderer,direction,small){
+function skyDome(renderer,direction){
  const bytes=new Uint8Array(256*256*4);
  let seed=29572;
  for(let i=0;i<bytes.length;i++)bytes[i]=(seed=Math.imul(seed,1664525)+1013904223>>>0)>>>24;
@@ -15,7 +15,7 @@ function skyDome(renderer,direction,small){
  tile.wrapS=tile.wrapT=RepeatWrapping;tile.minFilter=tile.magFilter=LinearFilter;tile.needsUpdate=true;
  const mat=new ShaderMaterial({
   uniforms:{sunDir:{value:direction},grain:{value:tile},capture:{value:true},evening:{value:false},afterHours:{value:false},dawn:{value:0}},
-  side:BackSide,depthWrite:false,defines:{OCTAVES:small?5:7},
+  side:BackSide,depthWrite:false,defines:{OCTAVES:7},
   vertexShader:`
    varying vec3 ray;
    void main(){
@@ -178,7 +178,7 @@ function skyDome(renderer,direction,small){
  const sky=new Scene();
  sky.add(cube);
  const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
- const target=new WebGLCubeRenderTarget(small?128:256,{type:hdr?HalfFloatType:UnsignedByteType,depthBuffer:false});
+ const target=new WebGLCubeRenderTarget(256,{type:hdr?HalfFloatType:UnsignedByteType,depthBuffer:false});
  // Keep the shared reflection probe neutral for interiors and night scenes.
  new CubeCamera(.1,5,target).update(renderer,sky);
  mat.uniforms.capture.value=false;
@@ -187,9 +187,9 @@ function skyDome(renderer,direction,small){
  }};
 }
 
-export function lightCampus(scene,model,renderer,sky,sun,small){
+export function lightCampus(scene,model,renderer,sky,sun){
  const direction=new Vector3(-.55,.89,.76).normalize();
- const env=skyDome(renderer,direction,small);
+ const env=skyDome(renderer,direction);
  if(env.texture.type===HalfFloatType)scene.environment=env.texture;
  scene.background=null;scene.add(env.cube);
  scene.fog=new FogExp2(0xcadbe6,.00162);
@@ -200,12 +200,12 @@ export function lightCampus(scene,model,renderer,sky,sun,small){
  // Fixed projection, independent of the floor masks and the camera frustum.
  // The sun remains in place during a doorway crossing. Never rebake a
  // campus-wide shadow when a single door or lift starts to move.
- const size=Math.min(renderer.capabilities.maxTextureSize,small?1536:4096);
+ const size=Math.min(renderer.capabilities.maxTextureSize,4096);
  const sm=sun.shadow;
  sm.mapSize.set(size,size);
  Object.assign(sm.camera,{left:-199,right:199,top:179,bottom:-179,near:12,far:690});
  sm.camera.updateProjectionMatrix();
- sm.bias=small?-.00048:-.00023;sm.normalBias=.052;sm.radius=1.25;
+ sm.bias=-.00023;sm.normalBias=.052;sm.radius=1.25;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;
  renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
  sun.castShadow=true;

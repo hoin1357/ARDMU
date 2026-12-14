@@ -3,7 +3,7 @@ const dd=(x,z,a,b)=>{
  const dx=b[0]-a[0],dz=b[2]-a[2],l=dx*dx+dz*dz,t=l?Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[2])*dz)/l)):0;
  return (x-a[0]-t*dx)**2+(z-a[2]-t*dz)**2;
 };
-export function createReviewWalk(data){
+export function createReviewWalk(data,getStreet){
  if(data?.version!==2)throw Error('Invalid outdoor walk data');
  const base=createWalkSurface({collisionData:data.base}), disk=.22, starts=data.route.starts;
  const paths=data.route.network.flatMap(({w,p})=>p.slice(1).map((b,i)=>({a:p[i],b,r:w*w})));
@@ -78,8 +78,10 @@ export function createReviewWalk(data){
    return y;
   }
   if(near(x,z)||nearCourt(x,z))return null; // select the surveyed 6–7 path explicitly, not the obsolete baseline here
-  const y=base.height(x,z,state.y+e);
-  if(y===null||y<state.y-d||base.blocked(x,z,y,disk))return null;
+  const street=getStreet?.();
+  let y=base.height(x,z,state.y+e);
+  if(street&&(y===null||y<state.y-d))y=street.height(x,z,state.y+e);
+  if(y===null||y<state.y-d||base.blocked(x,z,y,disk)||street?.blocked(x,z,y,disk))return null;
   return y;
  }
  function spawn(key){

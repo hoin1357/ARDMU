@@ -399,7 +399,7 @@ function dressTwigs(shell,lobes,cluster){
   }
  }
  // Beside the front gate this entire tree was left without its crown.
- cluster(p.set(35.15,6.32,15.38),span.set(3.06,2.68,3.2),0x99743d,false,1.1,320);
+ cluster(p.set(34.45,6.215,12.6),span.set(2.81,2.68,2.85),0x99743d,false,1.1,320);
 }
 
 // P42, P44 and V13 00:52–59. Follow the surveyed canopy surface, including
@@ -450,6 +450,10 @@ export function finishVegetation(model){
   n.y+=.38;n.normalize();
   if(corner.crossVectors(u,v).dot(n)<0)u.negate();
   const variant=pine?2:[0,1,3][Math.floor(r()*3)];
+  // Leave both faces of the angled gate notices clear of the overhanging
+  // tree on the campus side. Include the half-diagonal of each leaf card.
+  if(p.x>35.5&&p.x<45.1&&p.y>2.4&&p.y<6.6&&
+     Math.abs(p.z-8.785+.106*(p.x-40.275))<s*.72+.06)return;
   const first=pos.length/3;
   for(let l=0;l<4;l++){
    const right=l&1,top=l>>1;

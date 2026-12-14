@@ -29,6 +29,21 @@ function rearGlazing(exterior,{cut}){
   [-49.668,-47.564],[-45.828,-43.724],[-41.844,-39.740],[-38.044,-35.940]];
  cut(exterior.getObjectByName('exterior_192_192_180@1'),
   ...lights.map(([z,Z])=>[-66.313,16.442,z,-66.311,18.018,Z]));
+ // Hall 5: on the five inclined lights the small bottom pane intersects
+ // a full-height sheet. Keep the sheet and the separate horizontal rail.
+ const glass=exterior.getObjectByName('exterior_108_132_144@1');
+ const {index,attributes:{position}}=glass.geometry,p=new Vector3();
+ for(let i=0;i<index.count;i+=3){
+  let lo=Infinity,hi=-Infinity;
+  for(let j=0;j<3;j++){
+   p.fromBufferAttribute(position,index.getX(i+j)).applyMatrix4(glass.matrixWorld);
+   if(p.x< -40||p.x> -21||p.z< -112||p.z> -106){hi=Infinity;break;}
+   lo=Math.min(lo,p.y);hi=Math.max(hi,p.y);
+  }
+  if(Math.abs(lo-20.698)<.003&&Math.abs(hi-21.57)<.003)
+   index.setX(i+1,index.getX(i)).setX(i+2,index.getX(i));
+ }
+ index.needsUpdate=true;
 }
 
 // Plaza side. The entry and stair bays interrupt the regular window grid.

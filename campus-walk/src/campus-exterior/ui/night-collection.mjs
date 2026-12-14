@@ -268,7 +268,7 @@ function inspectBag(mount,portrait,{timepiece}){
  function draw(w,h){
   if(!renderer){
    renderer=new WebGLRenderer({canvas,alpha:true,antialias:true});
-   renderer.setPixelRatio(Math.min(2,Math.max(1.5,devicePixelRatio)));
+   renderer.setPixelRatio(Math.max(1.5,devicePixelRatio));
   }
   if(!w)w=h=640/renderer.getPixelRatio();
   const ratio=renderer.getPixelRatio();

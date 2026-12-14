@@ -16,6 +16,11 @@ export function h1Approach(s,x,z){
 }
 
 export function fitH1EntranceWalk(data){
+ // The replacement benches and the two relocated trunks use the live
+ // forecourt collision shapes. Keep the original three west stools.
+ data.base.solids=data.base.solids.filter(([,,poly])=>!poly.every(([x,z])=>
+  (x>22.55&&x<25.12&&z>14.15&&z<16.42)||
+  (x>31.2&&x<31.6&&z>16&&z<16.4)||(x>34.9&&x<35.4&&z>15.3&&z<15.75)));
  const nav=data.worldNav,h=nav.floors['1h-1f'],l=nav.floors['lib-1f'];
  data.doors=data.doors.filter(d=>d.id!=='hq1-link-2');
  nav.portals=nav.portals.filter(p=>p.id!=='hq1-link-2');

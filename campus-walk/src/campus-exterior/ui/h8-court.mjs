@@ -9,7 +9,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // grazing light, fixings and panel seams into the two wall sheets.
 function lining(span,H,s){
  const canvas=document.createElement('canvas');
- const w=canvas.width=navigator.deviceMemory<=4?1536:2560,h=canvas.height=Math.round(w*H/span);
+ const w=canvas.width=2560,h=canvas.height=Math.round(w*H/span);
  const c=canvas.getContext('2d',{alpha:false}),k=w/span;
  let seed=139;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

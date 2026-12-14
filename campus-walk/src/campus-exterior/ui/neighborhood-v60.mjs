@@ -1,4 +1,5 @@
-import {BoxGeometry,CanvasTexture,Color,InstancedMesh,Matrix4,Mesh,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,Vector4} from 'three';
+import {streetLettering} from './street-lettering.mjs';
+import {BoxGeometry,Color,InstancedMesh,Matrix4,MeshStandardMaterial,Vector4} from 'three';
 import {buildings} from './context-wall-layout.mjs';
 import {nativeWallPlan} from './native-wall-layout-v38.mjs';
 import {fitShoppingStreet} from './gyeongin-fronts-v63.mjs';
@@ -6,7 +7,7 @@ import {fitShopRoofs} from './gocheok-roofs.mjs';
 import {fitGocheokLane} from './gocheok-lane.mjs';
 
 // P47/48: the stairwell windows are shorter than the living-room windows.
-// The actual occupancy, blinds and individual condensers are illustrative.
+// Occupancy varies at night. Daytime glass follows the reflected skyline.
 // The registered facade UVs are two bays by two storeys, including the returns.
 const windows=`
  uniform float townNight;
@@ -50,16 +51,16 @@ const windows=`
   float rail=abs(fract(uv.x*paneCount+.5)-.5)/paneCount;
   float sash=(1.-smoothstep(.004,.012+aa.x,rail))*min(1.,.022/aa.x);
   if(apartment==2.)sash=max(sash,1.-smoothstep(.009,.016+aa.y,abs(uv.y-.41)));
-  float blind=smoothstep(.53+.65*b,.57+.65*b,uv.y);
-  float pane=cityHash(seed*4.+floor(uv.x*paneCount));
-  vec3 glass=mix(vec3(.012,.018,.031),vec3(.125,.21,.22),r*.71+pane*.29);
-  glass=mix(glass,vec3(.32,.323,.29),blind*.74);
-  glass*=.65+.35*smoothstep(.0,.127,1.-uv.y);
+  vec3 ray=normalize(p-cameraPosition);
+  vec3 n=inverseTransformDirection(viewNormal,viewMatrix);
+  float sky=smoothstep(-.36,.52,reflect(ray,n).y);
+  vec3 glass=mix(vec3(.046,.076,.094),vec3(.13,.205,.27),sky);
+  glass*=.82+.18*smoothstep(.0,.127,1.-uv.y);
   vec3 frame=apartment>0.?vec3(.71,.704,.67):vec3(.26,.27,.26);
   color=mix(color,mix(glass,frame,sash),windowMask);
   color=mix(color,frame,trim*min(1.,.036/pix));
-  float lit=step(.64,b)*(.31+.55*r)*(1.-sash)*(1.-blind*.68);
-  light+=mix(vec3(1.,.573,.253),vec3(.77,.85,.97),step(.7,r))*lit*windowMask*townNight;
+  float lit=step(.64,b)*(.31+.34*r)*(1.-sash);
+  light+=vec3(1.,.81,.63)*lit*windowMask*townNight;
   return windowMask*(1.-sash);
  }`;
 
@@ -199,13 +200,9 @@ export function finishNeighborhood(model){
    const {box,length:w,c,s}=edge(x,z,b[0]/1e4,b[2]/1e4,y);
    box(w/2,0,.1,w,.49,.21,0xd1d0c9);
    if(kind===20){
-    const canvas=document.createElement('canvas');canvas.width=256;canvas.height=108;
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#314e76';ctx.font='bold 94px Arial';ctx.textAlign='center';ctx.fillText('104',128,89);
-    const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;
-    const sign=new Mesh(new PlaneGeometry(5.7,2.4),new MeshStandardMaterial({map,alphaTest:.4}));
-    sign.name='농구장 맞은편 104동';sign.userData.dmuLettering=true;
-    sign.position.set(x+c*w*.5+s*.042,y-6.8,z+s*w*.5-c*.042);sign.rotation.y=Math.atan2(s,-c);ex.add(sign);
+    const letters=streetLettering(),point=(u,h)=>[x+c*u+s*.042,y+h,z+s*u-c*.042];
+    letters.draw(point(w*.5+2.85,-8),point(w*.5-2.85,-8),point(w*.5+2.85,-5.6),'104',0x314e76);
+    letters.finish(ex);
    }
    if(kind===22&&w>24){
     // Stairhead profile visible above the parapets in P47 and P48.

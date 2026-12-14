@@ -25,7 +25,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {gunzipSync} from 'three/addons/libs/fflate.module.js';
-import {campusHomeDirection,campusHomeFit,overviewOpeningDistance} from './campus-framing.js';
+import {campusHomeDirection,campusHomeFit,fitBusApproach,overviewOpeningDistance} from './campus-framing.js';
 import {applyNeighborhoodSurfaces} from './neighborhood-surfaces.mjs';
 import roofLayout from './roof-layout.mjs';
 import {applyAnyangcheonV38} from './anyangcheon-v38.mjs';
@@ -33,7 +33,7 @@ import {applyDomeDetail} from './dome-detail-v38.mjs';
 import {SoftwareOrbit} from './software.js';
 import {bindNeighborhoodLegend} from './neighborhood-legend.js';
 import {coverageFromSurfaces} from './neighborhood-coverage.mjs';
-import {displayPlan,watchDisplayScale} from './zoom-quality.js';
+import {displayPlan,renderLimit,watchDisplayScale} from './zoom-quality.js';
 import {setupWalkControls,setViewData} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
 import {lightCampus} from './daylight-v60.mjs';
@@ -66,7 +66,6 @@ function lightRoom(inside){
 }
 const structure=q.has('structure'),perspective=new PerspectiveCamera(45,1,.05,1400);
 if(!structure)document.body.classList.add('campus');
-const smallGPU=navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
 let applyEvening,wasEvening;
 function setupEvening(update){
  const button=$('timeOfDay');
@@ -151,7 +150,7 @@ function fixedParts(node,inside){
   if(inside&&!o.material.transparent){
    if(!g.boundingSphere)g.computeBoundingSphere();
    const radius=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
-   if(radius<18)reach=(smallGPU?18:25)+radius*2;
+   if(radius<18)reach=25+radius*2;
    // Keep the entrance closed visually even from the opposite stage.
    if(o.parent.userData.dmuMovingDoor?.startsWith('h8-b307-'))reach=40;
   }
@@ -222,7 +221,7 @@ function renderWorld(){
  for(const {node,box,parts} of floorBoxes){
   node.visible=drawFrustum.intersectsBox(box)&&(!(hall1Room==='atrium'||hall1Room==='lounge')||node.userData.dmuFloor!=='1h-4f');
   if(!node.visible||!parts||canvasFallback)continue;
-  if(box.distanceToPoint(cam.position)>(smallGPU?85:115)){node.visible=false;continue;}
+  if(box.distanceToPoint(cam.position)>115){node.visible=false;continue;}
   cull(parts);
  }
  setViewData(v,'h3OutsideWindowClear',h23Photo?.update(cam.userData.walk,zone)??false);
@@ -240,7 +239,7 @@ function renderWorld(){
 const campusPolarLimit=Math.PI*.485;
 const orbitLabel='캠퍼스 3D 모형. 드래그로 이동, 오른쪽 드래그나 방향키로 회전, 휠로 확대. 터치 화면에서는 한 손가락으로 회전하고 두 손가락으로 이동하거나 확대할 수 있어.';
 const dirHome=new Vector3(.76,.88,1.13).normalize(),co=new Vector3(),right=new Vector3(),up=new Vector3(),dv=new Vector3();
-function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).disabled=off;select.disabled=off||bounds.size===0;$('tags').disabled=off||bounds.size===0;}
+function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).disabled=off;select.disabled=$('placeToggle').disabled=off||bounds.size===0;$('tags').disabled=off||bounds.size===0;}
 // Simulate before drawing in the same frame. Input, doors and street traffic
 // can all invalidate that frame without queuing a second campus render.
 let dirty=false;
@@ -263,6 +262,7 @@ function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHei
 function init(sw=false){
  let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure,alpha:false,powerPreference:'high-performance'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
  if(sw)r=new SoftwareOrbit();
+ const maxEdge=sw?Infinity:renderLimit(r);
  renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label',orbitLabel);stage.replaceChildren(cv);
  orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
  orbit.mouseButtons.LEFT=MOUSE.PAN;orbit.mouseButtons.RIGHT=MOUSE.ROTATE;
@@ -273,9 +273,8 @@ function init(sw=false){
  resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;
  if(cam.isOrthographicCamera){cam.left=-cam.top*cam.aspect;cam.right=-cam.left;}
  cam.updateProjectionMatrix();if(sw)r.setSize(w,h);else{
-  const p=displayPlan(w,h,false,r.capabilities.maxTextureSize);
-  const ratio=smallGPU&&!structure?Math.min(p.ratio,1.6,Math.sqrt(1150000/(w*h))):p.ratio;
-  r.setDrawingBufferSize(w,h,ratio);
+  const p=displayPlan(w,h,false,maxEdge);
+  if(cv.width!==p.width||cv.height!==p.height||r.getPixelRatio()!==p.ratio)r.setDrawingBufferSize(w,h,p.ratio);
  }if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus'&&!openingFrame,openingFrame);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
 }
 function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;daylight?.dispose();daylight=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();interiorViewMasks?.reset();h1PlazaFacing?.reset();h23Photo?.reset();renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
@@ -297,15 +296,72 @@ function indexBounds(data){
  }
  spots=new Map();
  const sections=document.createElement('optgroup');
- sections.label=structure?'연결부와 촬영 지점':'이번 수정한 곳';
+ sections.label='연결부와 촬영 지점';
  for(const [id,r] of Object.entries(data?.__views||{})){
   if(!validVec(r.eye)||!validVec(r.target)||!r.label)continue;
-  spots.set(id,r);sections.append(new Option(r.label,id));
+  spots.set(id,r);
+  if(structure)sections.append(new Option(r.label,id));
  }
- if(sectionCount())select.add(sections);
+ if(sections.children.length)select.add(sections);
+ if(!structure)setupPlaceMenu();
  neighborhoodLegend.setDetailViews(spots);
  disable(!ready);
- function sectionCount(){return sections.children.length;}
+}
+// The public menu shows destinations only. Keep survey viewpoints addressable by URL.
+function setupPlaceMenu(){
+ const picker=$('orbitSelect'),toggle=$('placeToggle'),menu=$('placeMenu'),grid=$('buildingGrid');
+ select.hidden=true;toggle.hidden=false;
+ menu.querySelector('[data-place=all]').hidden=!contextBox;
+ for(const {id,label} of bounds.values()){
+  const button=document.createElement('button');
+  button.type='button';button.dataset.place=id;button.textContent=label;grid.append(button);
+ }
+ const items=[...menu.querySelectorAll('button:not([hidden])')];
+ function open(on){
+  menu.hidden=!on;toggle.setAttribute('aria-expanded',String(on));
+  if(on){
+   document.querySelector('.credits').open=false;
+   const current=menu.querySelector('[aria-current]');
+   if(current)current.scrollIntoView({block:'nearest'});
+  }
+ }
+ toggle.onclick=()=>open(menu.hidden);
+ menu.onclick=e=>{
+  const item=e.target.closest('[data-place]');
+  if(!item)return;
+  open(false);focus(item.dataset.place);toggle.focus({preventScroll:true});
+ };
+ function dismiss(e){if(!menu.hidden&&!picker.contains(e.target))open(false);}
+ document.addEventListener('pointerdown',dismiss);
+ document.addEventListener('focusin',dismiss);
+ picker.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!menu.hidden){
+   e.preventDefault();open(false);toggle.focus({preventScroll:true});return;
+  }
+  const i=items.indexOf(e.target),inGrid=grid.contains(e.target);
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  if(menu.hidden&&!['ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();
+  if(i<0){
+   open(true);
+   (menu.querySelector('[aria-current]')||items[0]).focus();return;
+  }
+  const next={ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:inGrid?Math.max(items.length-grid.childElementCount-1,i-3):i-1,
+   ArrowDown:i+(inGrid?3:1),Home:0,End:items.length-1};
+  items[clamp(next[e.key],0,items.length-1)].focus();
+ });
+}
+function showPlace(id){
+ select.value=id;
+ if(structure)return;
+ const title=id==='all'?'주변 거리':bounds.get(id)?.label||spots.get(id)?.label||'캠퍼스 전체';
+ const toggle=$('placeToggle');
+ toggle.firstElementChild.textContent=title;
+ toggle.setAttribute('aria-label','장소 선택, '+title);
+ for(const button of $('placeMenu').querySelectorAll('button')){
+  if(button.dataset.place===id)button.setAttribute('aria-current','location');
+  else button.removeAttribute('aria-current');
+ }
 }
 // Measure touch controls when their layout changes, never during a drag.
 const touch=matchMedia('(pointer:coarse)');
@@ -364,7 +420,7 @@ function fitNewLandmark(id) {
 }
 function focus(id,preserve=false,opening=false){if(!world)return;
  if(cam.isOrthographicCamera){
-  selected=bounds.has(id)?id:'campus';select.value=selected;v.dataset.focus=selected;
+  selected=bounds.has(id)?id:'campus';showPlace(selected);v.dataset.focus=selected;
   const row=bounds.get(selected),box=row?.box||world,size=box.getSize(new Vector3());
   $('place').textContent=(row?.label||'캠퍼스 전체')+' · 배치도';
   const half=Math.max(size.z,size.x/cam.aspect)*.54;
@@ -378,7 +434,7 @@ function focus(id,preserve=false,opening=false){if(!world)return;
  openingFrame=opening&&!detail&&(id==='all'||id==='campus');
  orbit.maxPolarAngle=detail?.lowAngle===true?Math.PI*.67:campusPolarLimit;
  if(detail){
-  selected=id;select.value=id;$('place').textContent=detail.label;v.dataset.focus=id;
+  selected=id;showPlace(id);$('place').textContent=detail.label;v.dataset.focus=id;
   orbit.target.set(...detail.target);cam.position.set(...detail.eye);
   cam.fov=Number.isFinite(detail.fov)?MathUtils.clamp(detail.fov,32,65):45;
   orbit.minDistance=.8;orbit.maxDistance=Math.max(120,boxRadius*6);cam.near=.055;cam.far=Math.max(700,boxRadius*10);
@@ -387,10 +443,11 @@ function focus(id,preserve=false,opening=false){if(!world)return;
  cam.fov=45;
  const row=bounds.get(id),wide=Boolean(!row&&id==='all'&&contextBox);
  const box=row?.box||(wide?contextBox.clone().union(campusBox):bounds.size>1?campusBox:world);
- selected=row?id:wide?'all':'campus';select.value=selected;
+ selected=row?id:wide?'all':'campus';showPlace(selected);
  $('place').textContent=row?.label||(wide?'캠퍼스와 주변 거리':'캠퍼스 전체');v.dataset.focus=selected;
  const isCampus=!row&&!wide&&bounds.size>1;
- const center=box.getCenter(new Vector3()),off=preserve?cam.position.clone().sub(orbit.target).normalize():row?dirHome.clone():isCampus?campusHomeDirection(cam.aspect):(cam.aspect<.95?new Vector3(1.15,1.30,.43):new Vector3(.46,1.18,1.16)).normalize();
+ const approach=isCampus&&streetBus?.approach;
+ const center=box.getCenter(new Vector3()),off=preserve?cam.position.clone().sub(orbit.target).normalize():row?dirHome.clone():isCampus?campusHomeDirection(cam.aspect,approach):(cam.aspect<.95?new Vector3(1.15,1.30,.43):new Vector3(.46,1.18,1.16)).normalize();
  if(off.lengthSq()<.8)off.copy(dirHome);right.crossVectors(new Vector3(0,1,0),off).normalize();up.crossVectors(off,right).normalize();
  const tanV=Math.tan(MathUtils.degToRad(cam.fov/2)),tanH=tanV*cam.aspect;let need=1;
  const fit= isCampus ? campusHomeFit([...bounds.values()].map(b=>b.box),center,off,right,up,tanV,cam.aspect) : null;
@@ -402,7 +459,9 @@ function focus(id,preserve=false,opening=false){if(!world)return;
  const extentDistance=Math.max(Math.max(1,extent.min.distanceTo(extent.max))*.36,need*1.095),fullDistance=fit?fit.distance:extentDistance;
  if(fit)center.copy(fit.center);
  let distance=structure&&isCampus?fullDistance*1.11:fullDistance;
- if(openingFrame&&(isCampus||wide)){
+ if(approach){
+   distance=fitBusApproach([...bounds.values()].map(b=>b.anchor),approach,center,off,right,up,tanV,cam.aspect,stage.clientHeight);
+ }else if(openingFrame&&(isCampus||wide)){
    if(wide&&!domeBounds.isEmpty()){
      // Fit the actual stadium outline and campus rather than centring the
      // rectangular map tile, which truncates the dome at this magnification.
@@ -718,7 +777,7 @@ async function showStructure(){
   await finishRoomLights(model,pause);
   await phase(85,'하늘과 햇빛을 준비하고 있어.');
   const setOutdoor=eveningLights(model);
-  daylight=lightCampus(scene,model,renderer,sky,sun,smallGPU);
+  daylight=lightCampus(scene,model,renderer,sky,sun);
   setupEvening(night=>{
    windows.value=neighborhood.value=Number(night);
    setOutdoor(night);
@@ -753,7 +812,7 @@ async function showStructure(){
  if(canvasFallback)renderer.prepare(model);
  else{
   await phase(90,'화면에 빛과 그림자를 입히고 있어.');
-  doorDraw=makeDoorDrawCache(renderer,smallGPU,schedule);
+  doorDraw=makeDoorDrawCache(renderer);
   await doorDraw.compile(scene,cam,pause);
   await phase(94,'건물 안팎을 미리 그리고 있어.');
   if(scene.userData.nightGame)walkControl.prepareNight();

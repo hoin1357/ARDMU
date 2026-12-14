@@ -1,4 +1,4 @@
-import {Box3,Ray,Vector3} from 'three';
+import {Box3,Ray,Triangle,Vector3} from 'three';
 
 // The resident model has over two million triangles. Index short, consecutive
 // runs of faces so the index can share the loaded vertex and index buffers.
@@ -121,5 +121,24 @@ export async function createFlightCollision(model,pause){
   state.x=start.x;state.y=start.y;state.z=start.z;return true;
  }
  move.blockedLine=blockedLine;
+ // Ease under nearby lintels before the lens reaches their edge. The
+ // vertical ray still provides a hard limit for sloping ceilings.
+ const ceiling=new Triangle(a,b,c);
+ move.cameraHeight=(x,z,feet,height)=>{
+  let y=feet+height;
+  if(height<=1.4)return y;
+  const reach=height>1.8?1.35:0;
+  ray.origin.set(x,feet+1.25,z);ray.direction.set(0,1,0);
+  box.min.set(x-reach,feet+1.25,z-reach);box.max.set(x+reach,y+.16,z+reach);
+  visit(()=>{
+   if(ray.intersectTriangle(a,b,c,false,point))y=Math.min(y,point.y-.16);
+   else if(reach&&a.y>feet+1.9&&a.y<y+.16&&Math.abs(a.y-b.y)+Math.abs(a.y-c.y)<.001){
+    ceiling.closestPointToPoint(ray.origin,point);
+    const t=Math.hypot(point.x-x,point.z-z)/reach;
+    if(t<1)y=Math.min(y,a.y-.16+(feet+height-a.y+.16)*t*t*(3-2*t));
+   }
+  });
+  return y;
+ };
  return move;
 }

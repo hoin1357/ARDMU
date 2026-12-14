@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f6faff">
 <title>PLAY DMU · 동양미래대학교 3D 캠퍼스</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23164f44'/%3E%3Cpath d='m4 14 12-7 12 7-12 7-12-7Zm4 4v5l8 4 8-4v-5' fill='none' stroke='%23f2f7e7' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./orbit.css?v=play5">
+<link rel="stylesheet" href="./orbit.css?v=play7">
 <link rel="stylesheet" href="./night.css?v=night-29">
 <link rel="stylesheet" href="./night-exam.css?v=7">
 </head>
@@ -72,7 +72,20 @@
   <div id="walkStatus" class="walk-status" role="status" hidden></div>
 </section>
 <footer>
-  <div class="selectwrap" id="orbitSelect"><svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg><label for="building">장소 선택</label><select id="building" disabled><option value="all">캠퍼스 전체</option></select></div>
+  <div class="selectwrap" id="orbitSelect">
+    <svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+    <label for="building">장소 선택</label><select id="building" disabled><option value="all">캠퍼스 전체</option></select>
+    <button type="button" id="placeToggle" aria-controls="placeMenu" aria-expanded="false" hidden disabled><span>캠퍼스 전체</span></button>
+    <div id="placeMenu" role="group" aria-label="장소 선택" hidden>
+      <button type="button" data-place="campus">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5zM6 11v6q6 4.5 12 0v-6M22 9v7"/></svg>캠퍼스 전체
+      </button>
+      <button type="button" data-place="all">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.5 6 6-2.5 7 2.5 6-2.5V18l-6 2.5-7-2.5-6 2.5zM8.5 3.5V18m7-12v14.5"/></svg>주변 거리까지 전체 보기
+      </button>
+      <div id="buildingGrid" role="group" aria-label="건물"></div>
+    </div>
+  </div>
   <details id="walkSelect" hidden>
     <summary><svg class="pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>출발 위치</summary>
     <div id="walkStart">
@@ -142,5 +155,5 @@
   return new Response(response.body.pipeThrough(meter)).arrayBuffer();
  })().catch(error=>error);
 </script>
-<script defer src="./app.js?v=play50" onerror="document.getElementById('loading-msg').textContent='뷰어를 받지 못했어. 인터넷 연결을 확인해 줘.';document.getElementById('retry').hidden=false"></script>
+<script defer src="./app.js?v=play57" onerror="document.getElementById('loading-msg').textContent='뷰어를 받지 못했어. 인터넷 연결을 확인해 줘.';document.getElementById('retry').hidden=false"></script>
 </body></html>

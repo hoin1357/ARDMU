@@ -1,10 +1,11 @@
 import {BoxGeometry,Group,Mesh,MeshStandardMaterial} from 'three';
+import {SpatialGrid} from './walk-surface.js';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
 
 // Work in the same metre frame as the walk surface, including on rotated wings.
 export function createTools(model){
  model.updateMatrixWorld(true);
- const group=new Group(),materials=new Map(),blocks=[],surfaces=[];
+ const group=new Group(),materials=new Map(),blocks=new SpatialGrid(),surfaces=new SpatialGrid();
  group.name='Exterior survey v54';
  group.matrix.copy(model.matrixWorld).invert();group.matrixAutoUpdate=false;
  model.add(group);group.updateMatrixWorld(true);
@@ -21,15 +22,15 @@ export function createTools(model){
   if(geometry)mesh.geometry=geometry;
   return affected||0;
  }
- function block(x,X,z,Z,low,high){blocks.push({x,X,z,Z,low,high});}
- function surface(x,X,z,Z,low,high,height){surfaces.push({x,X,z,Z,low,high,height});}
+ function block(x,X,z,Z,low,high){blocks.insert(x-.22,z-.22,X+.22,Z+.22,{x,X,z,Z,low,high});}
+ function surface(x,X,z,Z,low,high,height){surfaces.insert(x,z,X,Z,{x,X,z,Z,low,high,height});}
  function sample(s,x,z){
-  for(const b of blocks){
+  for(const b of blocks.lookup(x,z)){
    if(s.y<b.low||s.y>b.high)continue;
    const dx=Math.max(0,b.x-x,x-b.X),dz=Math.max(0,b.z-z,z-b.Z);
    if(dx*dx+dz*dz<.22*.22)return null;
   }
-  for(const f of surfaces){
+  for(const f of surfaces.lookup(x,z)){
    if(s.y<f.low||s.y>f.high||x<f.x||x>f.X||z<f.z||z>f.Z)continue;
    const h=f.height(x,z);
    if(h!==undefined)return h;

@@ -21,18 +21,20 @@ async function loadAtlas(renderer,pixels){
 function renderBridge(group){
  const layout=P.bridge, U=layout.u,V=layout.v,A=layout.start;let pos=[],col=[];const color=new Color(),pal=new Map();
  const rgb=(hex)=>{if(!pal.has(hex))pal.set(hex,new Color(hex).toArray());return pal.get(hex);};
- const seenFaces=new Set();
- function tri(a,b,c,k){
+ const seenFaces=new Set(),walkFaces=[];
+ function tri(a,b,c,k,walk=false){
   const u=b.map((v,i)=>v-a[i]),v0=c.map((v,i)=>v-a[i]),n=[u[1]*v0[2]-u[2]*v0[1],u[2]*v0[0]-u[0]*v0[2],u[0]*v0[1]-u[1]*v0[0]];
   if(n[0]*n[0]+n[1]*n[1]+n[2]*n[2]<1e-14)return;
   const faceKey=[a,b,c].map(p=>p.map(v=>Math.round(v*1000)).join(',')).sort().join('|');
   if(seenFaces.has(faceKey))return;seenFaces.add(faceKey);
-  pos.push(...a,...b,...c);let v=rgb(k);col.push(...v,...v,...v);}function quad(a,b,c,d,k){tri(a,b,c,k);tri(a,c,d,k);}
+  if(walk)walkFaces.push(pos.length/3);
+  pos.push(...a,...b,...c);let v=rgb(k);col.push(...v,...v,...v);}
+ function quad(a,b,c,d,k,walk=false){tri(a,b,c,k,walk);tri(a,c,d,k,walk);}
  const h=s=>1.16+.17*s/203+.41*Math.sin(s/203*Math.PI);
  const pt=(s,v,d)=>[A[0]+U[0]*s+V[0]*v,h(s)+d,A[1]+U[1]*s+V[1]*v];
  const edge=v=>{const x=clamp(v-layout.edgeStart,0,layout.edgeLength.length-1),i=Math.floor(x),d=x-i;return layout.edgeLength[i]*(1-d)+layout.edgeLength[Math.min(i+1,layout.edgeLength.length-1)]*d;};
  const lim=(s,v)=>Math.min(Math.max(0,s),edge(v));
- function strip(s0,s1,v0,v1,y0,y1,k){if(s0>=edge(v0)&&s0>=edge(v1))return;quad(pt(lim(s0,v0),v0,y0),pt(lim(s0,v1),v1,y1),pt(lim(s1,v1),v1,y1),pt(lim(s1,v0),v0,y0),k);}
+ function strip(s0,s1,v0,v1,y0,y1,k,paving=false){if(s0>=edge(v0)&&s0>=edge(v1))return;quad(pt(lim(s0,v0),v0,y0),pt(lim(s0,v1),v1,y1),pt(lim(s1,v1),v1,y1),pt(lim(s1,v0),v0,y0),k,paving);}
  const asphalt='#798080', curb='#c0b9a7',walk='#aaa99a',dark='#566266',fascia='#a3aaa4',post='#727d78', metal='#566865';
  // Mark road paint in the same mesh as the asphalt. No coplanar decal triangles.
  const widths=[-23.2,-18.35,-18.15,-17.72,-17.54,17.54,17.72,18.15,18.35,29.3];
@@ -42,7 +44,7 @@ function renderBridge(group){
    let white=false;for(let i=1;i<5;i++)if(Math.abs(av-(.61+i*(17.05-.61)/5))<.08)white=true;return [0,white&&dash?'#b8bab2':asphalt];}
  const sm=[0];for(let s=0;s<204;s+=11)sm.push(s+4.6,s+11);sm.sort((a,b)=>a-b);
  for(let j=1;j<sm.length;j++){const a=sm[j-1],b=sm[j];if(b===a)continue;const dash=(a+b)*.5%11<4.61;
-  let prev=null;for(let i=1;i<widths.length;i++){const v=widths[i-1],v1=widths[i],t=typ((v+v1)/2,dash);strip(a,b,v,v1,t[0],t[0],t[1]);if(prev!==null&&t[0]!==prev)strip(a,b,v,v,prev,t[0],curb);prev=t[0];}
+  let prev=null;for(let i=1;i<widths.length;i++){const v=widths[i-1],v1=widths[i],t=typ((v+v1)/2,dash);strip(a,b,v,v1,t[0],t[0],t[1],true);if(prev!==null&&t[0]!==prev)strip(a,b,v,v,prev,t[0],curb);prev=t[0];}
   strip(a,b,29.3,29.3,.17,-.94,fascia);strip(a,b,-23.2,-23.2,-.94,.17,fascia);strip(a,b,-23.2,29.3,-.94,-.94,dark);
  }
  function beam(s0,s1,v0,v1,d0,d1,k){strip(s0,s1,v0,v1,d1,d1,k);strip(s0,s1,v0,v1,d0,d0,k);strip(s0,s1,v0,v0,d0,d1,k);strip(s0,s1,v1,v1,d1,d0,k);
@@ -72,7 +74,7 @@ function renderBridge(group){
  const topPg=pg.map(([x,z])=>[x,deckY(z),z]);
  const rectWall=(a,b,bottomA,bottomB,topA,topB,k)=>quad([a[0],bottomA,a[1]],[b[0],bottomB,b[1]],[b[0],topB,b[1]],[a[0],topA,a[1]],k);
  const fs=ShapeUtils.triangulateShape(pg.map(p=>new Vector2(...p)),[]);
- for(const [aa,bb,cc]of fs){const a=topPg[aa],b=topPg[bb],c=topPg[cc];tri(a,c,b,'#c0b8a7');tri([a[0],a[1]-.58,a[2]],[b[0],b[1]-.58,b[2]],[c[0],c[1]-.58,c[2]],'#85857b');}
+ for(const [aa,bb,cc]of fs){const a=topPg[aa],b=topPg[bb],c=topPg[cc];tri(a,c,b,'#c0b8a7',true);tri([a[0],a[1]-.58,a[2]],[b[0],b[1]-.58,b[2]],[c[0],c[1]-.58,c[2]],'#85857b');}
  for(let i=0;i<pg.length;i++){
   const a=pg[i],b=pg[(i+1)%pg.length],ay=deckY(a[1]),by=deckY(b[1]);rectWall(a,b,ay-.58,by-.58,ay,by,'#a6a396');
   // Archive east-bank view shows repeated open semicircular bays below the plaza.
@@ -91,7 +93,7 @@ function renderBridge(group){
   const yy=lengths.map(l=>yStart+(yEnd-yStart)*l/ss),offsets=points.map((p,i)=>{
    const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b[0]-a[0],dz=b[1]-a[1],h=Math.hypot(dx,dz);return [-dz/h,dx/h];});
   const aa=(i,sgn,dy)=>[points[i][0]+sgn*offsets[i][0],yy[i]+dy,points[i][1]+sgn*offsets[i][1]];
-  for(let i=1;i<points.length;i++){const j=i-1;quad(aa(j,-w/2,0),aa(j,w/2,0),aa(i,w/2,0),aa(i,-w/2,0),'#b3b0a1');quad(aa(j,-w/2,-.50),aa(i,-w/2,-.50),aa(i,w/2,-.50),aa(j,w/2,-.50),'#79817e');
+  for(let i=1;i<points.length;i++){const j=i-1;quad(aa(j,-w/2,0),aa(j,w/2,0),aa(i,w/2,0),aa(i,-w/2,0),'#b3b0a1',true);quad(aa(j,-w/2,-.50),aa(i,-w/2,-.50),aa(i,w/2,-.50),aa(j,w/2,-.50),'#79817e');
    for(const sign of [-1,1]){const w0=sign*w/2;quad(aa(j,w0,-.50),aa(i,w0,-.50),aa(i,w0,0),aa(j,w0,0),'#969e98');quad(aa(j,w0,.76),aa(i,w0,.76),aa(i,w0,.92),aa(j,w0,.92),'#6e817b');quad(aa(j,w0,.39),aa(i,w0,.39),aa(i,w0,.47),aa(j,w0,.47),'#768580');
     const n=Math.ceil((lengths[i]-lengths[j])/3.8),lo=aa(j,w0,0),hi=aa(i,w0,0);for(let l=0;l<n;l++){const f=(l+.35)/n,x=lo[0]+(hi[0]-lo[0])*f,z=lo[2]+(hi[2]-lo[2])*f,y=lo[1]+(hi[1]-lo[1])*f;column(x,z,.066,.066,y,y+.9,'#7f8c84');}}
    const count=Math.floor((lengths[i]-lengths[j])/21);for(let l=0;l<count;l++){const f=(l+.5)/count,x=points[j][0]+(points[i][0]-points[j][0])*f,z=points[j][1]+(points[i][1]-points[j][1])*f,y=yy[j]+(yy[i]-yy[j])*f;if(y>2.0)column(x,z,.48,.57,-6.48,y-.47,'#9da79f');}
@@ -100,7 +102,7 @@ function renderBridge(group){
  ramp(layout.skywalk,deckY(layout.skywalk[0][1])+.035,h(layout.rampConnectionS)+.21,3.45);
  ramp(layout.stadiumRamp,-.45,deckY(layout.stadiumRamp.at(-1)[1])+.025,3.45);
 
- function baked(name){if(!pos.length)return;const g=new BufferGeometry();g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('color',new Float32BufferAttribute(col,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new Mesh(g,new MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.9,side:DoubleSide}));m.name=name;group.add(m);const ct=pos.length/9;pos=[];col=[];return ct;}
+ function baked(name){if(!pos.length)return;const g=new BufferGeometry();g.userData.walkFaces=walkFaces;g.setAttribute('position',new Float32BufferAttribute(pos,3));g.setAttribute('color',new Float32BufferAttribute(col,3));g.computeVertexNormals();g.computeBoundingSphere();const m=new Mesh(g,new MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.9,side:DoubleSide}));m.name=name;group.add(m);const ct=pos.length/9;pos=[];col=[];return ct;}
  return baked('고척교 · 차도·보도와 난간, 교각 / 하천 징검다리');
 }
 export async function applyAnyangcheonV38(model,renderer,{testPixels}={}){

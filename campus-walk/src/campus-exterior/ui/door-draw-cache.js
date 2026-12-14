@@ -3,6 +3,7 @@
 // keeps the moving leaf hidden behind the real jamb, wall and furniture.
 import {Scene,OrthographicCamera,Mesh,PlaneGeometry,ShaderMaterial,WebGLRenderTarget,DepthTexture,UnsignedIntType,AlwaysDepth,NoBlending,NearestFilter,LinearFilter,SRGBColorSpace,Vector2,Matrix4} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {renderLimit} from './zoom-quality.js';
 import {shadeView,viewParams,viewUniforms} from './contact-light-v60.mjs';
 const STATIC=0,MOVING=1;
 // Hardware on a single hinge moves as one. Keep the pivot itself, glass,
@@ -37,19 +38,21 @@ export function prepareMovingLayers(scene,model,camera){
   o.traverse(c=>{if(c.isMesh)c.layers.set(MOVING);});
  });
 }
-function sceneBuffer(w,h,magFilter){
- const target=new WebGLRenderTarget(w,h,{minFilter:NearestFilter,magFilter,depthBuffer:true,stencilBuffer:false});
+function sceneBuffer(w,h){
+ const target=new WebGLRenderTarget(w,h,{minFilter:LinearFilter,magFilter:LinearFilter,depthBuffer:true,stencilBuffer:false});
  target.texture.colorSpace=SRGBColorSpace;target.depthTexture=new DepthTexture(w,h,UnsignedIntType);
  target.depthTexture.minFilter=target.depthTexture.magFilter=NearestFilter;
  return target;
 }
-export function makeDoorDrawCache(renderer,small,schedule){
+export function makeDoorDrawCache(renderer){
  const copyScene=new Scene(),copyCamera=new OrthographicCamera(-1,1,1,-1,0,1);
- const full=sceneBuffer(1,1,NearestFilter);
- let fast=null,slow=0,last=0,settle;
- const material=new ShaderMaterial({uniforms:{c:{value:full.texture},z:{value:full.depthTexture},...viewUniforms()},depthWrite:true,depthTest:true,depthFunc:AlwaysDepth,blending:NoBlending,
+ const target=sceneBuffer(1,1),maxEdge=renderLimit(renderer);
+ // Resolve colour and depth once before the lighting pass. Preserve this
+ // sample count while moving and when the physical viewport changes.
+ target.samples=Math.min(4,renderer.capabilities.maxSamples);
+ const material=new ShaderMaterial({uniforms:{c:{value:target.texture},z:{value:target.depthTexture},...viewUniforms()},depthWrite:true,depthTest:true,depthFunc:AlwaysDepth,blending:NoBlending,
   vertexShader:'varying vec2 uvC; void main(){uvC=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  defines:small?{REDUCED_SAMPLES:1}:{},fragmentShader:shadeView});
+  fragmentShader:shadeView});
  const quad=new Mesh(new PlaneGeometry(2,2),material);quad.frustumCulled=false;copyScene.add(quad);
  const size=new Vector2(),previous=new Matrix4();let valid=false;
  // compileAsync links the shaders but leaves textures and vertex buffers
@@ -62,7 +65,7 @@ export function makeDoorDrawCache(renderer,small,schedule){
   view.position.y+=radius*2;
   view.rotation.set(-Math.PI/2,0,0);
   view.aspect=1;view.fov=70;view.far=radius*4;view.updateProjectionMatrix();
-  renderer.setRenderTarget(full);
+  renderer.setRenderTarget(target);
   try{renderer.render(scene,view);}
   finally{renderer.setRenderTarget(prev);}
  }
@@ -72,7 +75,7 @@ export function makeDoorDrawCache(renderer,small,schedule){
   const prev=renderer.getRenderTarget();
   let linked;
   try{
-   renderer.setRenderTarget(full);
+   renderer.setRenderTarget(target);
    linked=renderer.compileAsync(scene,cam);
   }finally{renderer.setRenderTarget(prev);}
   // Upload the campus atlases in small batches while shader linking runs.
@@ -83,7 +86,11 @@ export function makeDoorDrawCache(renderer,small,schedule){
    if(map?.isTexture&&!map.isRenderTargetTexture&&map.image?.width)maps.add(map);
   });
   let last=performance.now();
+  const filtering=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   for(const map of maps){
+   if(map.generateMipmaps&&map.anisotropy<filtering){
+    map.anisotropy=filtering;map.needsUpdate=true;
+   }
    renderer.initTexture(map);
    if(performance.now()-last>24){await pause();last=performance.now();}
   }
@@ -96,27 +103,17 @@ export function makeDoorDrawCache(renderer,small,schedule){
  }
  function draw(scene,cam,vp,eligible,zone=''){
   renderer.getDrawingBufferSize(size);
-  const pixels=size.x*size.y;
-  if(full.width!==size.x||full.height!==size.y){
-   // Only multisample the scene target. The screen receives a resolved quad.
-   full.samples=!small&&pixels<=2100000?Math.min(pixels>1200000?2:4,renderer.capabilities.maxSamples):0;
-   full.setSize(size.x,size.y);valid=false;
-   fast?.dispose();fast=null;slow=last=0;
+  const moved=!previous.equals(vp);
+  // Sample thin geometry more densely. Only the extra samples are bounded
+  // by 4K and 3x CSS density. The lighting pass stays at native resolution.
+  const scale=Math.min(2,3/renderer.getPixelRatio(),maxEdge/Math.max(size.x,size.y),
+   Math.sqrt(3840*2160/(size.x*size.y)));
+  // Near 1:1, keep texel centres aligned instead of interpolating sharp edges.
+  const factor=scale>=1.25?scale:1;
+  const w=Math.floor(size.x*factor),h=Math.floor(size.y*factor);
+  if(target.width!==w||target.height!==h){
+   target.setSize(w,h);valid=false;
   }
-  // Ignore isolated stalls and idle time. After sustained slow frames,
-  // reuse a smaller buffer until the camera stops, then restore full size.
-  const now=performance.now(),dt=now-last,moved=!previous.equals(vp);
-  last=now;
-  if(!moved||dt>150)slow=0;
-  else if(slow<14)slow=Math.max(0,slow+(dt>23?1:-1));
-  let target=full;
-  if(slow>=14&&pixels>480000){
-   fast??=sceneBuffer(Math.max(1,Math.floor(size.x*.8)),Math.max(1,Math.floor(size.y*.8)),LinearFilter);
-   target=fast;
-   size.set(target.width,target.height);
-   clearTimeout(settle);settle=setTimeout(schedule,160);
-  }
-  material.uniforms.c.value=target.texture;material.uniforms.z.value=target.depthTexture;
   viewParams(material.uniforms,cam,size,zone);
   const prev=renderer.getRenderTarget(),clear=renderer.autoClear,bg=scene.background,mask=cam.layers.mask;
   try{
@@ -124,7 +121,7 @@ export function makeDoorDrawCache(renderer,small,schedule){
    if(!eligible||!valid||moved){
     if(eligible)cam.layers.set(STATIC);
     renderer.setRenderTarget(target);renderer.render(scene,cam);
-    previous.copy(vp);valid=eligible&&target===full;
+    previous.copy(vp);valid=eligible;
    }
    renderer.setRenderTarget(prev);renderer.render(copyScene,copyCamera);
    if(!eligible)return false;
@@ -134,5 +131,5 @@ export function makeDoorDrawCache(renderer,small,schedule){
   }
   return true;
  }
- return {compile,warm,draw,invalidate(){valid=false;},dispose(){clearTimeout(settle);fast?.dispose();full.dispose();quad.geometry.dispose();material.dispose();}};
+ return {compile,warm,draw,invalidate(){valid=false;},dispose(){target.dispose();quad.geometry.dispose();material.dispose();}};
 }

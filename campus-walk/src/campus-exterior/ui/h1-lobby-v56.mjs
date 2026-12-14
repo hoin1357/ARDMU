@@ -17,7 +17,8 @@ export function fitH1Lobby(model,{box,cut,group}){
  // V14 47–50 s. The clear passage goes straight from the desk pier to
  // Blue Cube and room 103. Both faces are solid up to those openings.
  cut(part(19),[48.537,.01,-20.51,53.60,.16,-18.59]);
- box('H1 gallery return',0x85929f,48.23,53.32,.03,3.55,corner,corner+.14);
+ // Recess the end into the existing white pier instead of sharing its face.
+ box('H1 gallery return',0x85929f,48.24,53.32,.03,3.55,corner,corner+.14);
  box('H1 gallery toe',0x55595d,48.23,53.32,.031,.136,corner-.01,corner);
  box('H1 lounge return',part(21).material,48.537,53.703,.03,3.55,-19.77,-19.54);
  box('H1 lounge toe',0x232528,48.54,53.703,.031,.136,-19.54,-19.528);

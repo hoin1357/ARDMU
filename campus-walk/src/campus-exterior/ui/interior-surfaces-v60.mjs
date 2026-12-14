@@ -54,8 +54,11 @@ function swatches(){
      // V04 00:07–13. Dark brown binder, small angular pale chips.
      // Keep the chips flush so they diffuse the light instead of glinting.
      const fleck=noise(u+.002*pore,v+.002*cloud,64)+.17*fine;
-     value=chip>.322?195+52*chip:fleck>.33?129+40*fleck:chip<-.245?54:79+chip*32;
-     value+=fine*22+10*cloud;
+     // Soften the chip boundaries: a hard cutoff produces isolated bright
+     // texels that flash as the camera travels along the corridor.
+     const light=Math.max(0,Math.min(1,(chip-.245)/.17));
+     const pale=Math.max(0,Math.min(1,(fleck-.25)/.16));
+     value=82+chip*48+76*light*light+42*pale*pale+fine*10+10*cloud;
      rough=248;
     }
     if(!coarse){
@@ -212,6 +215,17 @@ function project(mesh,floor,kind,w,h){
  g.setAttribute('uv',coords);
 }
 
+// The original plan has flush metal jambs on the same plane as the wall.
+// Give the trim a small depth priority without moving any door or collider.
+function frameDepth(shader){
+ shader.fragmentShader=shader.fragmentShader.replace('#include <logdepthbuf_fragment>',`
+  #include <logdepthbuf_fragment>
+  #ifdef USE_LOGARITHMIC_DEPTH_BUFFER
+   gl_FragDepth=max(0.,gl_FragDepth-.000004);
+  #endif
+ `);
+}
+
 export function finishInteriors(model){
  const maps=swatches(),coatings=new Map(),mapped=new Set();
  let count=0;
@@ -230,6 +244,7 @@ export function finishInteriors(model){
     material=base.clone();
     if(color!=null)material.color.setHex(color);
     Object.assign(material,maps(kind),{roughness:Math.min(1,rough*1.18),metalness,bumpScale});
+    if(base.name==='Plan frame')material.onBeforeCompile=frameDepth;
     coatings.set(key,material);
    }
    if(!mapped.has(mesh.geometry)){

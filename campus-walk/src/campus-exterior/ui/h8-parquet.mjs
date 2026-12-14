@@ -6,7 +6,7 @@ import {hallFlux} from './h8-trusses.mjs';
 // to right as seen from the entrance. All drawing coordinates are in metres.
 function boards(depth,width,lamps,random){
  const canvas=document.createElement('canvas');
- canvas.width=canvas.height=navigator.deviceMemory<=4?1024:1536;
+ canvas.width=canvas.height=1536;
  const c=canvas.getContext('2d',{alpha:false}),w=width/2,d=depth/2;
  c.scale(canvas.width/depth,canvas.height/width);
  c.fillStyle='#cba572';c.fillRect(0,0,depth,width);

@@ -1,7 +1,11 @@
 // Fit the *occupied* campus rather than the empty corners of the rectangular
 // neighbourhood. Perspective is kept: points toward the camera need more room.
 import {Vector3,MathUtils} from 'three';
-export function campusHomeDirection(aspect) {
+export function campusHomeDirection(aspect,approach) {
+  if(approach&&aspect>=.95){
+    const along=approach[0].clone().sub(approach[1]);
+    return new Vector3(-along.z,0,along.x).normalize().setY(.88).normalize();
+  }
   // Keep the long axis of the campus horizontal on a big display, and turn it
   // lengthwise on a phone. The 17° portrait bearing also keeps Hall 7 clear
   // of the top-right controls. A continuous turn avoids a jump on foldables.
@@ -25,6 +29,34 @@ export function campusHomeFit(boxes,target,off,right,up,tanV,aspect) {
   const center=target.clone().addScaledVector(right,(posX-negX)*tanX/2)
                              .addScaledVector(up,(posY-negY)*tanY/2);
   return {center,distance};
+}
+
+// Position the bus lane above the bottom controls and leave the roof labels
+// below the header. Solve the two perspective bounds in camera space.
+export function fitBusApproach(anchors,approach,target,off,right,up,tanV,aspect,height){
+  // Reserve at least 100 px for the desktop toolbar and the bus in short windows.
+  const bottom=tanV*MathUtils.clamp(1-200/height,.25,.66);
+  const top=tanV*.86,side=tanV*aspect*.90;
+  let upper=-Infinity,lower=Infinity,left=-Infinity,rightmost=-Infinity;
+  const p=new Vector3();
+  for(const point of [...anchors,...approach]){
+    p.copy(point).sub(target);
+    const z=p.dot(off),y=p.dot(up);
+    upper=Math.max(upper,y+z*top);
+    lower=Math.min(lower,y-z*bottom);
+    const u=p.dot(right)/side;
+    left=Math.max(left,z-u);rightmost=Math.max(rightmost,z+u);
+  }
+  // In portrait the road runs along the left edge. Include the crossing
+  // without sacrificing the opposite row of buildings to the narrow crop.
+  const portrait=aspect<.95;
+  if(portrait)target.addScaledVector(right,(rightmost-left)*side/2);
+  const distance=Math.max(portrait?(left+rightmost)/2:Math.max(left,rightmost),(upper-lower)/(top+bottom));
+  // Slide the pivot back along the sightline to retain its campus height.
+  const shift=lower+distance*bottom,slide=shift*up.y/off.y;
+  target.addScaledVector(up,shift).addScaledVector(off,-slide);
+  // Leave space for both carriageways, including the lanes below the stop.
+  return (distance+slide)*(portrait?1.12:1.22);
 }
 
 // Startup gets its own camera pose; pressing Full view still fits the original

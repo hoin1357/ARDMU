@@ -1,167 +1,164 @@
 import {BufferAttribute,Vector3} from 'three';
 
-// The opaque envelope batches contain thousands of different sized lights.
-// Measure each vertical rectangle in metres, retaining its original index
-// buffer and the separate transparent faces cut for the occupied floors.
-function paneCoordinates(o){
+// Measure in the plane of the glass. The inclined rear windows of Hall 5
+// move in both X and Z as they rise. A world-axis bounding box shears the
+// sash, and measuring each clipped triangle separately splits the lighting.
+function paneCoordinates(o,accept){
  const g=o.geometry,p=g.attributes.position,idx=g.index?.array;
  const pane=new BufferAttribute(new Float32Array(p.count*4),4);
- const points=[new Vector3(),new Vector3(),new Vector3()];
- const id=i=>idx?idx[i]:i;
+ const origin=new BufferAttribute(new Int16Array(p.count*2),2);
+ const parent=new Int32Array(p.count).fill(-1),faces=[];
+ const a=new Vector3(),b=new Vector3(),c=new Vector3(),n=new Vector3();
+ const point=(v,i)=>v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld);
+ function root(i){
+  while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}
+  return i;
+ }
+ // Flat faces in the survey share indices within each pane. Edge caps
+ // and adjacent panes have separate normals and vertices.
  for(let i=0;i<(idx?.length??p.count);i+=3){
-  for(let k=0;k<3;k++)points[k].fromBufferAttribute(p,id(i+k)).applyMatrix4(o.matrixWorld);
-  const [a,b,c]=points;
-  const x=Math.min(a.x,b.x,c.x),z=Math.min(a.z,b.z,c.z),y=Math.min(a.y,b.y,c.y);
-  const dx=Math.max(a.x,b.x,c.x)-x,dz=Math.max(a.z,b.z,c.z)-z;
-  const w=Math.hypot(dx,dz),h=Math.max(a.y,b.y,c.y)-y;
+  const u=idx?idx[i]:i,v=idx?idx[i+1]:i+1,w=idx?idx[i+2]:i+2;
+  point(a,u);point(b,v);point(c,w);
+  if(accept&&!accept(a))continue;
+  n.crossVectors(b.sub(a),c.sub(a));
+  const area=Math.hypot(n.x,n.z);
+  if(area<.00001||Math.abs(n.y)>area)continue;
+  for(const j of [u,v,w])if(parent[j]<0)parent[j]=j;
+  const k=root(u);
+  parent[root(v)]=parent[root(w)]=k;
+  const axis=(Math.abs(n.z)>Math.abs(n.x)?Math.sign(n.z):-Math.sign(n.x))/area;
+  faces.push({u,dx:n.z*axis,dz:-n.x*axis,area});
+ }
+ const spans=[];
+ for(const f of faces){
+  const k=root(f.u);
+  if(!spans[k]||f.area>spans[k].area)spans[k]=f;
+ }
+ for(let i=0;i<p.count;i++)if(parent[i]>=0){
+  const f=spans[root(i)];
+  point(a,i);
+  const x=f.dx*a.x+f.dz*a.z;
+  f.x=Math.min(f.x??Infinity,x);f.X=Math.max(f.X??-Infinity,x);
+  f.y=Math.min(f.y??Infinity,a.y);f.Y=Math.max(f.Y??-Infinity,a.y);
+  pane.setXY(i,x,a.y);
+ }
+ const curved=o.name.includes('H7 stair glazing');
+ for(let i=0;i<p.count;i++)if(parent[i]>=0){
+  const f=spans[root(i)],w=f.X-f.x,h=f.Y-f.y;
   if(w<.17||h<.18)continue;
-  for(let k=0;k<3;k++){
-   const q=points[k];
-   pane.setXYZW(id(i+k),dx>dz?(q.x-x)/dx:(q.z-z)/dz,(q.y-y)/h,w,h);
-  }
+  // A single origin in centimetres keeps the room switch independent
+  // of interpolated normals, triangle winding and the camera position.
+  origin.setXY(i,Math.round(100*f.x),Math.round(100*f.y));
+  if(curved&&h>17)pane.setXYZW(i,g.attributes.uv.getX(i),g.attributes.uv.getY(i),2*Math.PI*1.88,h);
+  else pane.setXYZW(i,(pane.getX(i)-f.x)/w,(pane.getY(i)-f.y)/h,w,h);
  }
  g.setAttribute('paneMetric',pane);
+ g.setAttribute('paneOrigin',origin);
 }
 
 const varying=`
 varying vec4 vPane;
-varying vec3 vPanePoint;
+varying vec2 vPaneOrigin;
 `;
 
-// A reflected ray can meet the opposite elevation before it reaches the
-// environment. Use the model's long facade spans as cheap reflection proxies.
+// One continuous sky/ground reflection on both sides of a building.
+// Reflecting the view ray keeps adjacent panes aligned at every angle.
 const reflection=`
 uniform float windowEvening;
+vec3 glassSky(vec3 ray,vec3 n){
+ vec3 r=reflect(ray,n);
+ float horizon=smoothstep(-.27,.4,r.y);
+ float rim=pow(1.-clamp(abs(dot(n,ray)),0.,1.),4.);
+ return mix(vec3(.042,.076,.096),vec3(.27,.416,.52),horizon)*(.48+.4*rim);
+}
+`;
+
+// A continuous reflection covers an entire elevation. Only the lamps
+// behind the glass vary by room, with one switch per group of windows.
+const finish=`
+ if(vPane.z>.16&&vPane.w>.17){
+  vec3 p=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+  vec3 n=inverseTransformDirection(normal,viewMatrix);
+  vec3 ray=normalize(p-cameraPosition);
+  vec2 count=max(vec2(1.),floor(vPane.zw/vec2(1.52,3.63)+.5));
+  vec2 size=vPane.zw/count;
+  vec2 xy=fract(vPane.xy*count)*size;
+  vec2 edge=min(xy,size-xy);
+  float d=min(edge.x,edge.y);
+  float pixel=clamp(length(fwidth(p)),.001,.22);
+  float reveal=smoothstep(.0,.12,edge.x)*smoothstep(.0,.21,edge.y);
+  vec3 reflection=glassSky(ray,n);
+  vec3 room=vec3(.012,.022,.03)*(.65+.35*reveal);
+  float light=dot(totalDiffuse,vec3(.2126,.7152,.0722));
+  vec3 result=room+reflection*(.84+.16*reveal)+light*.13+totalSpecular*.38;
+  // Opaque spandrel panels between floors share the glass tint, but
+  // never light up like occupied rooms.
+  if(windowSpandrel)result=reflection*.64+vec3(.042,.061,.075)+light*.12;
+  if(windowEvening>.001){
+   vec3 night=result*.085+totalSpecular*.24;
+   if(!windowSpandrel){
+    vec2 mid=vPaneOrigin+(floor(vPane.xy*count)+.5)*size;
+    if(vPane.z<5.5)mid.x=vPaneOrigin.x+vPane.z*.5;
+    float centre=mid.x,level=mid.y;
+    // Hall 1 has different floor heights on the front and rear.
+    float storey=p.z> -39.?(p.x>62.?(p.z< -35.?(level-13.7)/3.9:(level-13.7)/4.71):(level-.29)/4.33):
+     (p.x>64.?(level-11.)/3.4:p.x< -67.?(level-12.6)/3.78:(level-12.88)/3.03);
+    vec2 roomId=vec2(centre/5.7,storey);
+    // Match the surveyed Hall 6 bay grid, including the smaller opening
+    // lights, instead of switching halfway across a row of four panes.
+    if(p.x< -67.&&p.z< -94.){
+     vec2 h6=mat2(.9752,-.22133,.22133,.9752)*(p.xz+vec2(69.623,104.911));
+     if(h6.x> -90.&&h6.x<.5&&h6.y> -9.&&h6.y<11.)
+      roomId=h6.y>0.?vec2((h6.x+89.81)/6.012,(level-12.73)/3.832):
+        vec2((h6.x+88.86)/5.89,(level-12.73)/3.76);
+    }
+    vec3 lights=windowRandom(floor(roomId)+vec2(15.,82.));
+    float ceiling=smoothstep(size.y+.14,size.y+.44,xy.y+3.3*ray.y/max(.15,-dot(ray,n)));
+    vec3 lamp=vec3(1.,.81,.63);
+    night+=lamp*step(.47,lights.x)*(.21+.13*ceiling)*(.67+.33*reveal)*(.82+.26*lights.z);
+   }
+   result=mix(result,night,windowEvening);
+  }
+  float frame=(1.-smoothstep(.016-pixel*.5,.016+pixel*.5,d))*min(1.,.04/pixel);
+  float seal=(1.-smoothstep(.03-pixel*.5,.03+pixel*.5,d))*min(1.,.06/pixel);
+  outgoingLight=mix(result*(1.-.54*seal),vec3(.052,.066,.077)*(1.-.89*windowEvening)+light*.21,frame);
+ }
+`;
+
+const roomLight=`
+uniform bool windowSpandrel;
 vec3 windowRandom(vec2 seed){
  vec3 h=fract(vec3(seed.xyx)*vec3(.1031,.1030,.0973));
  h+=dot(h,h.yzx+33.33);
  return fract((h.xxy+h.yzz)*h.zyx);
 }
-void elevation(inout vec3 hit, vec3 p, vec3 r, vec4 span, float height){
- vec2 axis=span.zw-span.xy, n=vec2(-axis.y,axis.x);
- float den=dot(n,r.xz);
- if(abs(den)<.001)return;
- float t=dot(n,span.xy-p.xz)/den;
- if(t<=1.4||t>=hit.x)return;
- vec3 q=p+r*t;
- float a=dot(q.xz-span.xy,axis)/dot(axis,axis);
- if(q.y<height&&q.y>0.&&a>0.&&a<1.)
-  hit=vec3(t,a*length(axis),height-q.y);
-}
-vec3 reflectedCampus(vec3 p,vec3 r,vec3 sky){
- vec3 hit=vec3(200.,0.,0.);
- elevation(hit,p,r,vec4(-41.,-68.,60.,-68.),29.);
- elevation(hit,p,r,vec4(-46.,-85.,-46.,-26.),33.);
- elevation(hit,p,r,vec4(67.,-84.,98.,-84.),29.);
- elevation(hit,p,r,vec4(98.,-84.,104.,-51.),29.);
- elevation(hit,p,r,vec4(0.,-28.,62.,-28.),27.);
- elevation(hit,p,r,vec4(62.,-37.,94.,-37.),42.);
- elevation(hit,p,r,vec4(-159.,-115.,-72.,-95.),33.);
- elevation(hit,p,r,vec4(-120.,-41.,-83.,-33.),16.);
- vec2 cell=abs(fract(hit.yz/vec2(1.76,3.65))-.5);
- float band=1.-smoothstep(.24,.32,cell.y);
- float glass=band*(1.-smoothstep(.41,.49,cell.x));
- vec3 opposite=mix(vec3(.22,.23,.22),vec3(.042,.064,.073),glass);
- return mix(sky,opposite,smoothstep(0.,.47,hit.z)*.86);
-}
-`;
-
-// P23–29 / P44 / R05 / R08: the top ribbon has darker spandrels,
-// with pale blinds and occasional recessed fluorescent strips behind it.
-const finish=`
- if(vPane.z>.16&&vPane.w>.17){
-  vec3 p=vPanePoint;
-  vec3 n=inverseTransformDirection(normal,viewMatrix);
-  vec2 tangent=normalize(vec2(n.z,-n.x)+vec2(.00001));
-  tangent*=abs(n.z)>abs(n.x)?sign(n.z):-sign(n.x);
-  vec2 count=max(vec2(1.),floor(vPane.zw/vec2(1.52,3.63)+.5));
-  vec2 size=vPane.zw/count;
-  vec2 uv=fract(vPane.xy*count),xy=uv*size;
-  vec2 edge=min(xy,size-xy);
-  float d=min(edge.x,edge.y);
-  float pixel=clamp(length(fwidth(p)),.001,.22);
-  float centre=dot(p.xz,tangent)+size.x*.5-xy.x;
-  vec2 seed=floor(vec2(centre,p.y-xy.y)*4.+.5);
-  vec3 rnd=windowRandom(seed);
-  vec3 ray=normalize(p-cameraPosition);
-  vec2 slope=vec2(dot(ray.xz,tangent),ray.y)/max(.15,-dot(ray,n));
-  vec3 reflected=reflect(ray,n);
-  reflected.y+=(rnd.x-.5)*.008+(uv.y-.5)*.006;
-  // Louvres and ceiling are offset from the window, not painted on the glass.
-  float blindY=xy.y+.1*slope.y;
-  float hem=blindY-(rnd.y*1.45-.15)*size.y;
-  float shade=smoothstep(-pixel,pixel,hem);
-  float slat=sin(blindY*152.)*.055*(1.-smoothstep(.012,.048,pixel));
-  float depth=(size.y-xy.y+.21)/max(.01,slope.y);
-  vec2 grid=abs(fract(vec2((centre+xy.x-size.x*.5+slope.x*depth)/2.8,depth/2.3))-.5);
-  float lamp=(1.-smoothstep(.19,.24,grid.x))*(1.-smoothstep(.022,.054,grid.y));
-  lamp*=step(.85,size.y)*(1.-smoothstep(3.,6.,depth));
-  float h2=step(64.,p.x)*step(p.z,-48.)*step(20.,p.y);
-  float spandrel=h2*(1.-step(22.51,p.y)+step(24.42,p.y))*step(p.y,26.06);
-  vec3 room=mix(vec3(.009,.017,.018),vec3(.059,.105,.104),rnd.z*.6);
-  room+=vec3(.40,.45,.40)*lamp*step(.55,rnd.x);
-  vec3 blind=vec3(.105,.17,.16)*(.62+.53*rnd.x+slat+.73*h2);
-  room=mix(room,blind,shade);
-  // P23, P26–29. The reveal shifts with the observer. Keep the existing
-  // glass at the front and place the jamb, sill and blind rail behind it.
-  if(p.x> -168.&&p.x<116.&&p.z> -193.&&p.z<0.&&(p.z< -20.||p.x> -3.)&&(p.z> -122.||p.x< -67.)){
-   vec2 inset=xy+.092*slope;
-   vec2 sides=min(inset,size-inset);
-   float revealDepth=min(sides.x,sides.y);
-   float inner=smoothstep(-pixel,pixel,revealDepth);
-   float rail=1.-smoothstep(.009,.018+pixel,abs(hem));
-   room*=vec3(.89,.84,.89)*(1.-.39*rail*min(1.,.036/pixel));
-   vec3 lining=mix(vec3(.018,.026,.026),vec3(.115,.138,.139),step(inset.y,0.));
-   room=mix(lining,room,inner);
-  }
-  room=mix(room,vec3(.023,.029,.039),spandrel*.96);
-  float reveal=smoothstep(.0,.18,edge.x)*smoothstep(.0,.24,size.y-xy.y);
-  room*=.48+.52*reveal;
-  vec3 sky=vec3(.16,.22,.25)*smoothstep(-.28,.45,reflected.y);
-  vec3 bounce=reflectedCampus(p,reflected,sky);
-  float rim=pow(saturate(1.-abs(dot(n,ray))),4.);
-  vec3 result=room+totalDiffuse*.25+totalSpecular*.61+bounce*(.17+.39*rim);
-  if(windowEvening>.001){
-   // One switch and colour temperature per room. The smaller opening
-   // below the main light belongs to the same room, including in flight.
-   float level=p.y-xy.y+size.y*.5;
-   float storey=p.z> -39.?(p.x>62.?(level-13.7)/4.71:(level-.29)/4.33):
-    (p.x>64.?(level-11.)/3.4:p.x< -67.?(level-12.6)/3.78:(level-12.88)/3.03);
-   vec3 lights=windowRandom(floor(vec2(centre/5.7,storey))+vec2(15.,82.));
-   float on=step(.47,lights.x)*(1.-spandrel);
-   vec3 lampColor=mix(vec3(1.,.59,.29),vec3(.82,.91,1.),smoothstep(.3,.64,lights.y));
-   float ceiling=smoothstep(size.y+.14,size.y+.44,xy.y+3.3*slope.y);
-   float inside=mix(.32+.35*ceiling+lamp*1.2,.5+slat,shade);
-   inside*=(.47+.53*reveal)*(.39+.47*lights.z)*(.87+.16*rnd.x);
-   vec3 night=totalSpecular*.72+bounce*.018+totalDiffuse*.13+vec3(.003,.005,.008);
-   result=mix(result,night+lampColor*inside*on,windowEvening);
-  }
-  // Anti-aliased anodised edge and dark compression seal.
-  float frame=(1.-smoothstep(.012-pixel*.5,.012+pixel*.5,d))*min(1.,.035/pixel);
-  float seal=(1.-smoothstep(.029-pixel*.5,.029+pixel*.5,d))*min(1.,.06/pixel);
-  outgoingLight=mix(result*(1.-.68*seal),vec3(.075,.086,.088)*(1.-.89*windowEvening)+totalDiffuse*.7,frame);
- }
 `;
 
 function windowShader(shader){
- shader.vertexShader='attribute vec4 paneMetric;\n'+varying+shader.vertexShader.replace('#include <begin_vertex>',
-  '#include <begin_vertex>\nvPane=paneMetric;vPanePoint=(modelMatrix*vec4(transformed,1.)).xyz;');
- shader.fragmentShader=varying+reflection+shader.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
+ shader.vertexShader='attribute vec4 paneMetric;\nattribute vec2 paneOrigin;\n'+varying+shader.vertexShader.replace('#include <begin_vertex>',
+  '#include <begin_vertex>\nvPane=paneMetric;vPaneOrigin=paneOrigin*.01;');
+ shader.fragmentShader=varying+reflection+roomLight+shader.fragmentShader.replace('#include <opaque_fragment>',finish+'\n#include <opaque_fragment>');
 }
 
-// Entrance glass keeps its real sight line, alpha and lettering. It reflects
-// the opposite facade without the blinds or room proxy used upstairs.
+// Transparent entrance and corridor panes retain their alpha and real interiors.
 function clearShader(shader){
  shader.fragmentShader=reflection+shader.fragmentShader.replace('#include <opaque_fragment>',`
-  vec3 p=cameraPosition-(vec4(vViewPosition,0.)*viewMatrix).xyz;
+  vec3 ray=normalize(-(vec4(vViewPosition,0.)*viewMatrix).xyz);
   vec3 n=inverseTransformDirection(normal,viewMatrix);
-  vec3 r=reflect(normalize(p-cameraPosition),n);
-  vec3 sky=mix(vec3(.065,.079,.082),vec3(.44,.59,.71),smoothstep(-.04,.3,r.y));
-  vec3 reflection=reflectedCampus(p,r,sky);
-  outgoingLight=totalDiffuse*.16+totalSpecular+reflection*mix(.76,.10,windowEvening)+totalEmissiveRadiance;
+  outgoingLight=totalDiffuse*.13+totalSpecular*.62+glassSky(ray,n)*mix(1.62,.21,windowEvening)+totalEmissiveRadiance;
   #include <opaque_fragment>
  `);
 }
+
+// Extra batches on the rear elevations. Restrict mixed colours to the
+// actual windows so the straps on Hall 4 and the street posts stay metal.
+const rearGlass={
+ '60_72_72':p=>p.x< -66.32&&p.x> -66.4&&p.y>19,
+ '72_96_96':p=>p.x< -70&&p.z> -41&&p.z< -15&&p.y<14,
+ '48_72_72':p=>p.x<61&&p.z< -67&&p.z> -69,
+};
+const glazing=/exterior_(108_132_144|84_108_108|132_180_180|156_192_192|36_60_60|60_48_48|84_120_120|84_144_132|156_180_180|72_108_108|72_120_120|96_132_144|96_144_144|72_96_108)@1|H23 photo h2-|H3 bridge upper panes|H7 (stair|bridge) glazing|(?:House pane|Shop window|Street window)$/;
+const spandrel=/exterior_(156_180_168|204_216_204|228_204_168)@1|H23 photo h2-(upper|lower)/;
 
 export function finishWindows(model){
  model.updateMatrixWorld(true);
@@ -170,7 +167,12 @@ export function finishWindows(model){
   shader.uniforms.windowEvening=evening;
   compile(shader);
  };
- const clear=bind(clearShader),windows=bind(windowShader);
+ const clear=bind(clearShader);
+ const paneShader=opaque=>bind(shader=>{
+  shader.uniforms.windowSpandrel={value:opaque};
+  windowShader(shader);
+ });
+ const windows=paneShader(false),panels=paneShader(true);
  model.traverse(o=>{
   const m=o.material;
   if(!o.isMesh||!m?.isMeshStandardMaterial||m.map||o.userData.dmuLettering)return;
@@ -183,12 +185,15 @@ export function finishWindows(model){
      m.customProgramCacheKey=()=>'survey-clear-60';
     }
    }
-  }else if(/exterior_(108_132_144|84_108_108|132_180_180|156_192_192)@1|H23 photo h2-|H3 bridge upper panes|H7 (stair|bridge) glazing/.test(o.name)){
-   paneCoordinates(o);
+  }else{
+   const accept=rearGlass[o.name.match(/^exterior_(\d+_\d+_\d+)@1$/)?.[1]];
+   const panel=spandrel.test(o.name);
+   if(!accept&&!panel&&!glazing.test(o.name))return;
+   paneCoordinates(o,accept);
    const pane=o.material=m.clone();
-   pane.onBeforeCompile=windows;
+   pane.onBeforeCompile=panel?panels:windows;
    pane.customProgramCacheKey=()=>'survey-windows-60';
-   pane.roughness=.15;pane.metalness=.64;
+   if(!accept){pane.color.setHex(0x637e90);pane.roughness=.22;pane.metalness=.54;}
   }
  });
  return evening;

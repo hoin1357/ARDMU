@@ -6,7 +6,7 @@ import {fitStreetFronts} from './street-fronts-v63.mjs';
 // Keep the surveyed street and roof polygons. The trees obscure the rear
 // footprints, so the party walls, roof heights and rear court are estimates.
 export function fitStreetEdge(model,{box,cut,group,block,surface}){
- fitStreetFronts(model,{box,group,block,surface});
+ fitStreetFronts(model,{box,group,block,surface,cut});
  const stone=0xaaa69b,glass=0x45595c,metal=0x696d68,trim=0xd2cbb8;
  function edge(name,color,x,z,X,Z,y,Y,d){
   const a=(x+X)/2,b=(z+Z)/2,w=Math.hypot(X-x,Z-z)/2;

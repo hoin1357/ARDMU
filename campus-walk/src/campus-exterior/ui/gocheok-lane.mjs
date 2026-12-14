@@ -6,7 +6,7 @@ const along=x=>.22*x+14;
 const island=[[-63.3,11.6],[-62.5,10.9],[-40,16.1],[-39.8,16.8],[-61.9,25.3],[-63,24.6]];
 function roadPaint(){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
- const px=matchMedia('(pointer:coarse)').matches?12:16;
+ const px=16;
  canvas.width=216*px;canvas.height=42*px;
  const pale='#faf8ef',gold='#f6be31';
  function path(points){
@@ -153,6 +153,7 @@ export function fitGocheokLane(model){
   tri([-55,refuge(-55,16.5),16.5],q,p);
   quad(p,q,foot(q),foot(p),0);
  }
+ const pavingCount=xyz.length/3;
  // The heart-shaped marker and the open ball frame at the fork, reduced
  // to flat bands. The relief and the lettering are too small at this scale.
  function pedestal(x,z,h,H,r,R,col,aspect=1,n=6){
@@ -187,6 +188,7 @@ export function fitGocheokLane(model){
   quad(ring(i,2.77),ring(i+1,2.77),ring(i+1,2.89),ring(i,2.89),3);
  }
  const geo=new BufferGeometry();
+ geo.userData.walkFaces=Array.from({length:pavingCount/3},(_,i)=>i*3);
  geo.setAttribute('position',new Float32BufferAttribute(xyz,3));geo.setAttribute('uv',new Float32BufferAttribute(uv,2));
  geo.computeVertexNormals();
  const material=new MeshLambertMaterial({map,color:road.material.color,side:DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});

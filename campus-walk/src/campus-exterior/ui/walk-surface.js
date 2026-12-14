@@ -6,7 +6,7 @@ const footOffsets=[[1,0],[-1,0],[0,1],[0,-1],
   [Math.SQRT1_2,Math.SQRT1_2],[-Math.SQRT1_2,Math.SQRT1_2],
   [Math.SQRT1_2,-Math.SQRT1_2],[-Math.SQRT1_2,-Math.SQRT1_2]];
 
-class SpatialGrid {
+export class SpatialGrid {
   constructor() {
     this.rows = new Map();
   }

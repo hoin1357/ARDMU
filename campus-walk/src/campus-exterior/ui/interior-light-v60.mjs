@@ -29,11 +29,11 @@ function fixtures(mesh){
 // Bake once per storey. Short radii distinguish the close pairs at the
 // entrances from broad strip lights. The extra height axis keeps light on the
 // walls and furniture at the correct level and isolates overlapping floors.
-function field(box,small,circuit){
+function field(box,circuit){
  const size=box.getSize(new Vector3()),origin=box.min;
- const density=small?2.25:3.2;
+ const density=3.2;
  const nx=Math.min(252,Math.ceil(size.x*density)),nz=Math.min(252,Math.ceil(size.z*density));
- const ny=Math.min(small?9:12,Math.ceil(size.y*(small?1.55:1.85)));
+ const ny=Math.min(12,Math.ceil(size.y*1.85));
  const step=size.clone().divide(new Vector3(nx,ny,nz));
  const bytes=new Uint8Array(nx*nz*ny*4),map=new Data3DTexture(bytes,nx,nz,ny);
  map.minFilter=map.magFilter=LinearFilter;
@@ -87,9 +87,8 @@ const aisles={
  '3h-1f':[-10,-79,66,12,21,16.14,0,.58,.9],
  '6h-1f':[-155,-128,81,25,15,15.5,0,.38,1.55]
 };
-function reflectedLights(meshes,settings,small,night=false){
- const [x,z,w,h,resolution,y,y2,strength,bias]=settings;
- const ppm=small?Math.ceil(resolution*.68):resolution;
+function reflectedLights(meshes,settings,night=false){
+ const [x,z,w,h,ppm,y,y2,strength,bias]=settings;
  const canvas=document.createElement('canvas');
  canvas.width=w*ppm;canvas.height=h*ppm;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
@@ -172,7 +171,6 @@ function lampColor(id,name){
 }
 
 export async function finishRoomLights(model,pause){
- const small=navigator.deviceMemory<=4||matchMedia('(pointer:coarse)').matches;
  const circuit=nightCircuit(model);
  model.updateMatrixWorld(true);
  const floors=[];
@@ -194,7 +192,7 @@ export async function finishRoomLights(model,pause){
    else if(!m.emissive.getHex()&&m.metalness<.55&&m.roughness>.08)surfaces.add(m);
   });
   if(!lamps.length)continue;
-  const {light,uniforms}=field(new Box3().setFromObject(floor),small,circuit);
+  const {light,uniforms}=field(new Box3().setFromObject(floor),circuit);
   for(const mesh of lamps){
    const m=mesh.material,color=new Color(lampColor(id,m.name));
    m.emissive.copy(color);m.emissiveIntensity=1.55;
@@ -227,11 +225,11 @@ export async function finishRoomLights(model,pause){
   // the timber pier and the glass doors on the other side of the soffit.
   if(id==='inside8f1')for(let i=-2;i<=2;i++)light(-103.39+i*1.1,2.62,-47.22+i*.25,new Color(0x9e8dff),.7,1.06,4.8,.3);
   if(aisles[id]){
-   Object.assign(uniforms,reflectedLights(lamps,aisles[id],small));
+   Object.assign(uniforms,reflectedLights(lamps,aisles[id]));
    const day=uniforms.fixtureMask.value.image.data;
    let night;
    circuit.refresh.push(on=>{
-    if(on)night??=reflectedLights(lamps,aisles[id],small,true).fixtureMask.value.image.data;
+    if(on)night??=reflectedLights(lamps,aisles[id],true).fixtureMask.value.image.data;
     uniforms.fixtureMask.value.image.data=on?night:day;
     uniforms.fixtureMask.value.needsUpdate=true;
    });

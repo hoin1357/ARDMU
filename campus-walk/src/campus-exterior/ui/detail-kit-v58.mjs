@@ -1,5 +1,6 @@
 import {BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {streetLettering} from './street-lettering.mjs';
 
 // The cases face local +X. Reuse the same print on the club door.
 const posterSheet=new PlaneGeometry(.65,.65*1280/1019).rotateY(Math.PI/2);
@@ -51,7 +52,7 @@ export function bulletins(group,items){
 // The room origin and yaw use the same metre frame as survey-fit.
 export function details(model,id,[x,y,z,a=0]=[0,0,0]){
  const parent=id?model.getObjectByName('DMU_FLOOR_'+id):model;
- const group=new Group(),parts=[],labels=[];
+ const group=new Group(),parts=[],labels=[],outside=id?null:streetLettering();
  group.name='Fittings '+(id||'outside');
  group.matrix.copy(parent.matrixWorld).invert().multiply(new Matrix4().makeRotationY(-a*Math.PI/180).setPosition(x,y,z));
  group.matrixAutoUpdate=false;parent.add(group);
@@ -77,8 +78,17 @@ export function details(model,id,[x,y,z,a=0]=[0,0,0]){
  }
  // The face normal starts at +Z. Yaw in radians, just like a Three mesh.
  function sign(x,y,z,yaw,w,h,text,fg=0xffffff,bg,target=group,roll=0){
+  if(outside&&target===group){
+   const c=Math.cos(roll),s=Math.sin(roll);
+   function corner(a,b){
+    const u=(a*w*c-b*h*s)*.5;
+    return [x+Math.cos(yaw)*u,y+(a*w*s+b*h*c)*.5,z-Math.sin(yaw)*u];
+   }
+   outside.draw(corner(-1,-1),corner(1,-1),corner(-1,1),String(text),fg,fg,bg);
+   return;
+  }
   const lines=String(text).split('\n');
-  const scale=Math.min(52*lines.length/h,768/w,768/h)*labelScale;
+  const scale=Math.min(52*lines.length/h,768/w,768/h);
   const W=Math.ceil(w*scale),H=Math.ceil(h*scale);
   labels.push({x,y,z,yaw,w,h,lines,fg,bg,W,H,target,roll});
  }
@@ -87,7 +97,8 @@ export function details(model,id,[x,y,z,a=0]=[0,0,0]){
    const g=mergeGeometries(parts.map(o=>{o.updateMatrix();return o.geometry.applyMatrix4(o.matrix);}));
    const mesh=new Mesh(g,solid);mesh.name=group.name+' objects';group.add(mesh);
   }
-  // Pack printed faces together. The original photographs stay off the client.
+  outside?.finish(group);
+  // Pack interior and moving-door labels together.
   group.updateWorldMatrix(true,false);
   labels.sort((a,b)=>b.H-a.H);
   while(labels.length)printSheet(model,group,labels);
@@ -96,7 +107,6 @@ export function details(model,id,[x,y,z,a=0]=[0,0,0]){
 }
 const solid=new MeshStandardMaterial({vertexColors:true,roughness:.9});
 const ink=n=>'#'+n.toString(16).padStart(6,'0');
-const labelScale=(globalThis.navigator?.deviceMemory<=4||globalThis.matchMedia?.('(pointer:coarse)').matches) ? .68 : 1;
 const sheets=new WeakMap(),size=1024,gutter=5;
 function newSheet(model){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
