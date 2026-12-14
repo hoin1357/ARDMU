@@ -34,7 +34,7 @@ import {SoftwareOrbit} from './software.js';
 import {bindNeighborhoodLegend} from './neighborhood-legend.js';
 import {coverageFromSurfaces} from './neighborhood-coverage.mjs';
 import {displayPlan,watchDisplayScale} from './zoom-quality.js';
-import {setupWalkControls} from './walk-controls.js';
+import {setupWalkControls,setViewData} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
 import {lightCampus} from './daylight-v60.mjs';
 import {afterHours} from './night-light.mjs';
@@ -225,20 +225,20 @@ function renderWorld(){
   if(box.distanceToPoint(cam.position)>(smallGPU?85:115)){node.visible=false;continue;}
   cull(parts);
  }
- v.dataset.h3OutsideWindowClear=String(h23Photo?.update(cam.userData.walk,zone)??false);
- v.dataset.h1PlazaFacingOutside=String(h1PlazaFacing?.update(cam.userData.walk,zone)??false);
+ setViewData(v,'h3OutsideWindowClear',h23Photo?.update(cam.userData.walk,zone)??false);
+ setViewData(v,'h1PlazaFacingOutside',h1PlazaFacing?.update(cam.userData.walk,zone)??false);
  const hall1Inside=cam.userData.walk&&(zone==='floor:1h-1f'||zone==='floor:1h-4f'||zone==='floor:lib-1f');
  if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=!hall1Inside;hall1AtriumSkin.lounge.visible=!hall1Inside;}
- v.dataset.interiorV41Hidden=String(interiorViewMasks?.update(cam.userData.walk,zone,cam.position)||0);
+ setViewData(v,'interiorV41Hidden',interiorViewMasks?.update(cam.userData.walk,zone,cam.position)||0);
  exteriorFit?.updateHall6(cam.userData.walk&&zone==='floor:6h-1f');
- v.dataset.hall1AtriumRestored=String(!!hall1Room);v.dataset.hall1ReviewRoom=hall1Room||'';
- v.dataset.hall4RearOutsideFragmentsHidden=String(hall4RearRestore?.update(cam.userData.walk,zone,cam.position)||0);
+ setViewData(v,'hall1AtriumRestored',!!hall1Room);setViewData(v,'hall1ReviewRoom',hall1Room||'');
+ setViewData(v,'hall4RearOutsideFragmentsHidden',hall4RearRestore?.update(cam.userData.walk,zone,cam.position)||0);
  const eligible=!scene.userData.nightGame&&!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
- if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible,cam.userData.walk&&zone||'');v.dataset.doorDraw=used?'cached-color-depth':'scene';}
+ if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible,cam.userData.walk&&zone||'');setViewData(v,'doorDraw',used?'cached-color-depth':'scene');}
  else renderer.render(scene,cam,eligible);
 }
 const campusPolarLimit=Math.PI*.485;
-const orbitLabel='캠퍼스 3D 모형. 드래그로 이동, 오른쪽 드래그나 방향키로 회전, 휠로 확대. 터치 화면에서는 두 손가락으로 확대하거나 회전할 수 있어.';
+const orbitLabel='캠퍼스 3D 모형. 드래그로 이동, 오른쪽 드래그나 방향키로 회전, 휠로 확대. 터치 화면에서는 한 손가락으로 회전하고 두 손가락으로 이동하거나 확대할 수 있어.';
 const dirHome=new Vector3(.76,.88,1.13).normalize(),co=new Vector3(),right=new Vector3(),up=new Vector3(),dv=new Vector3();
 function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).disabled=off;select.disabled=off||bounds.size===0;$('tags').disabled=off||bounds.size===0;}
 // Simulate before drawing in the same frame. Input, doors and street traffic
@@ -266,7 +266,8 @@ function init(sw=false){
  renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label',orbitLabel);stage.replaceChildren(cv);
  orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
  orbit.mouseButtons.LEFT=MOUSE.PAN;orbit.mouseButtons.RIGHT=MOUSE.ROTATE;
- orbit.touches.ONE=TOUCH.PAN;orbit.touches.TWO=TOUCH.DOLLY_ROTATE;
+ orbit.touches.ONE=structure?TOUCH.PAN:TOUCH.ROTATE;
+ orbit.touches.TWO=structure?TOUCH.DOLLY_ROTATE:TOUCH.DOLLY_PAN;
  orbit.addEventListener('change',schedule);orbit.addEventListener('start',()=>{autoFrame=false;});
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
  resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;
@@ -308,9 +309,19 @@ function indexBounds(data){
 }
 // Measure touch controls when their layout changes, never during a drag.
 const touch=matchMedia('(pointer:coarse)');
+const hint=$('gestureHint');
+if(!structure&&touch.matches){
+ let dismissed=false;
+ try{dismissed=localStorage.getItem('dmu-orbit-gestures')==='1';}catch{}
+ hint.hidden=dismissed;
+ hint.querySelector('button').onclick=()=>{
+  hint.hidden=true;
+  try{localStorage.setItem('dmu-orbit-gestures','1');}catch{}
+ };
+}
 let reserved=[];
 if(touch.matches){
- const controls=[...document.querySelectorAll('.brand,nav,#orbitControls,.legend,#neighborhoodLegend,footer,.credits,#orbitHelp')];
+ const controls=[...document.querySelectorAll('.brand,nav,#orbitControls,.legend,#neighborhoodLegend,footer,.credits,#orbitHelp,#gestureHint')];
  const layout=new ResizeObserver(()=>{
   if(walkControl.active())return;
   const {left,top}=stage.getBoundingClientRect();
@@ -323,7 +334,7 @@ if(touch.matches){
  });
  for(const el of [stage,...controls])layout.observe(el);
 }
-function labels(){if(walkControl.active()){layer.hidden=true;return;}v.dataset.eye=cam.position.toArray().map(x=>x.toFixed(2)).join(',');v.dataset.distance=cam.position.distanceTo(orbit.target).toFixed(2);layer.hidden=!tags||structure&&spots.has(selected);if(layer.hidden||!bounds.size)return;cam.updateMatrixWorld();const placed=touch.matches?reserved.slice():[];const [w,h]=dims();
+function labels(){if(walkControl.active()){layer.toggleAttribute('hidden',true);return;}v.dataset.eye=cam.position.toArray().map(x=>x.toFixed(2)).join(',');v.dataset.distance=cam.position.distanceTo(orbit.target).toFixed(2);layer.hidden=!tags||structure&&spots.has(selected);if(layer.hidden||!bounds.size)return;cam.updateMatrixWorld();const placed=touch.matches?reserved.slice():[];const [w,h]=dims();
  const arr=[];for(const row of bounds.values()){const pr=row.anchor.clone().project(cam);if(pr.z>1||pr.z< -1||pr.x<-.95||pr.x>.95||pr.y<-.92||pr.y>.95){row.el.hidden=true;continue;}const x=(.5+.5*pr.x)*w,y=(.5-.5*pr.y)*h;arr.push({row,x,y,z:pr.z});}
  arr.sort((a,b)=>(a.row.id===selected?-2:0)-(b.row.id===selected?-2:0)||a.z-b.z);
  for(const point of arr){

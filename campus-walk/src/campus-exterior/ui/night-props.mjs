@@ -718,5 +718,5 @@ export function createNightProps({scene,model,camera}){
   rattle(0);restore();monitor.dispose();
   root.traverse(o=>{if(o.isMesh){o.geometry.dispose();o.material.map?.dispose();o.material.dispose();}});
  }
- return {positions,tv,television:monitor.television,update,lean,dispose};
+ return {positions,tv,television:monitor.television,update,lean,dispose,frames:hands.map(hand=>hand.map).filter(Boolean)};
 }

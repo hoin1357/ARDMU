@@ -989,6 +989,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   const tv=canSwitchOff();
   if(stage==='bag'&&found&&!search)label='도서관 창가 맨 끝 책상 찾기';
   if(stage==='phone'&&player.r==='base'&&!search)label='잔디광장 시계탑으로 이동';
+  if(stage==='field'&&touch.matches)label=player.r==='base'?'운동장 한가운데로 이동':'뒷문으로 나가기';
   if(stage==='vending'&&player.r==='floor:6h-1f'&&!search)label='복도 안쪽 자판기 찾기';
   if(lifts.riding){label=objectives[stage][1]+' 이동 중';text='';}
   else if(arrival>0){label='엘리베이터에서 내리기';text='';}
@@ -1017,6 +1018,12 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    if(stage==='bag'&&dist>1.88)label='창가 책상에 더 가까이 가기';
   }
   if(stage==='h1'&&!found&&barrier!=='gate'){label='도서관 개찰구로 이동';text='';icon='door';}
+  if(stage==='h1'&&lifts.rightOpen&&!aboard&&!lifts.riding&&!lift){
+   label='오른쪽 빈 칸으로 들어가기';text='';
+  }
+  if(aboard&&touch.matches&&!lifts.riding&&!button&&arrival<=0){
+   label=Math.cos(player.yaw+lift.yaw)>0?'뒤돌아 승강기 문 보기':'문 오른쪽 닫힘 버튼 터치';
+  }
   if(!aboard&&!lifts.riding&&monster.danger&&!boarding&&!desk&&!button&&exhausted)text='숨 고르기';
   hud.goal(label,text,icon);hud.buttons(button,runToggle);
  }
@@ -1346,6 +1353,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   shrub.update(stage==='escape'&&view==='walk'&&hits<total,!!cover,time);
   finale.update({time,player,active,elapsed,running,stride,pace:swing>=0||cover||view==='catch'?0:pace,motion:true});
   const step=walkingBus?.stride??stride;
+  viewport.classList.toggle('ng-still',!!shelter||!!cover||lifts.riding);
   hud.stamina(stamina,exhausted);hud.move(time,lower,stride,dt);
   const danger=monster.danger&&!barrier&&!lifts.riding&&!shelter;
   hud.danger(danger,alertTime>0&&danger,pressure);
@@ -1379,6 +1387,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    draw({x:72.8,y:spots.h1.y,z:-22},Math.PI/2);
    draw(spots.h3);
    draw(spots.phone,Math.PI/2);
+   machine.prepare(()=>draw({...spots.vending,pitch:-.31}));
    finale.update({time:0,player,active:'friend'});
    draw(spots.lift8,Math.PI);
   }finally{
@@ -1401,8 +1410,19 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    inventory=createCollection({scene,camera,mount:hud.bagMount,portrait});
    hud.thumbs(inventory.thumbnail);
    machine=createVending({scene,model,camera,portrait,click:()=>audio.play('button')});
+   // Start decoding the final hand sequences while the bag previews render.
+   finale.update({time:0,player,active:'friend'});
+   finale.update({time:0,player,active:''});
    await inventory.prepare();
    if(ended)return;
+   // Upload the first-person frames before input starts. Yield between
+   // atlases so that the loading indicator can keep painting.
+   for(const map of [...props.frames,...inventory.frames,...finale.frames]){
+    if(!map.image)continue;
+    renderer.initTexture(map);
+    await new Promise(resolve=>setTimeout(resolve,0));
+    if(ended)return;
+   }
    // A direct launch compiles the whole scene before uploading the views.
    // In an already open viewer the campus programs are resident.
    if(viewport.dataset.state==='ready')prepareViews();
@@ -1455,6 +1475,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   speed,key,keyUp,update,interact:use,door(d){monster.hear(player);door(d);},blocked(){notice('문에서 한 걸음 물러나자.');},
   dispose(){
    ended=true;lifts.setNight(null);
+   viewport.classList.remove('ng-still');
    for(const part of [bus,field,studyDoor,rooms,inventory,machine,plank,shrub,finale,monster,route,props,examDesk,exam,audio,hud])part?.dispose();
    delete scene.userData.nightGraduation;
    delete viewport.dataset.mission;

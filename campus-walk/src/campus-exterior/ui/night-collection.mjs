@@ -179,7 +179,7 @@ function heldClues(root,camera,dial){
   art.center.set(lens.value.x/(418*extent.value),1-lens.value.y/(418*extent.value));
   art.scale.setScalar(extent.value*unit*width);
  }
- return {hide,place,dispose(){sweep.dispose();ink.dispose();for(const map of film)map.dispose();}};
+ return {hide,place,frames:[...film,...Object.values(sweep.maps)],dispose(){sweep.dispose();ink.dispose();for(const map of film)map.dispose();}};
 }
 
 function createPickups(scene,camera){
@@ -372,7 +372,7 @@ function inspectBag(mount,portrait,{timepiece}){
 
 export function createCollection({scene,camera,mount,portrait}){
  const loose=createPickups(scene,camera),bag=inspectBag(mount,portrait,loose);
- return {open:bag.open,close:bag.close,prepare:bag.prepare,thumbnail:bag.thumbnail,update:loose.update,dispose(){
+ return {open:bag.open,close:bag.close,prepare:bag.prepare,frames:loose.held.frames,thumbnail:bag.thumbnail,update:loose.update,dispose(){
   loose.held.dispose();
   const resources=new Set();
   for(const root of [loose.root,bag.world])root.traverse(o=>{

@@ -394,20 +394,32 @@ export function createLifts(model,nav,moved,walkSound){
    if(s.indicators){s.indicators.call.visible=false;s.indicators.level(null);}
   }
  }
- const ray=new Raycaster(),uv=new Vector2();
+ const ray=new Raycaster(),uv=new Vector2(),keyCenter=new Vector3();
  function closeButton(s){
   return s.indicators.button.getWorldPosition(new Vector3());
  }
  function targeted(s,p,camera){
   return inside(s,p)&&hit(s,p,camera)==='close';
  }
- function hit(s,p,camera,rect,x,y){
+ function hit(s,p,camera,rect,x,y,touch=false){
   if(ride)return;
   camera.updateMatrixWorld();
   ray.setFromCamera(rect?uv.set(2*(x-rect.left)/rect.width-1,1-2*(y-rect.top)/rect.height):uv.set(0,0),camera);
   const inCab=inside(s,p);
   // Keyboard, locked mouse and direct taps use the same visible key face.
-  if(night&&inCab)return s!==left&&ray.intersectObject(s.indicators.button,false).length?'close':undefined;
+  if(night&&inCab){
+   if(s===left)return;
+   const key=s.indicators.button;
+   if(ray.intersectObject(key,false).length)return 'close';
+   // Keep direct finger taps usable when the key projects to a few pixels.
+   // Aiming with the crosshair still requires the actual button face.
+   if(touch&&rect){
+    key.getWorldPosition(keyCenter).project(camera);
+    if(Math.abs(keyCenter.z)<=1&&Math.abs(keyCenter.x)<=1&&Math.abs(keyCenter.y)<=1&&
+       Math.hypot((keyCenter.x-uv.x)*rect.width/2,(keyCenter.y-uv.y)*rect.height/2)<=22)return 'close';
+   }
+   return;
+  }
   // Test the opening in sill coordinates. The moving leaves and the
   // surveyed call button can be in different render layers.
   const {origin:o,direction:v}=ray.ray;
@@ -421,6 +433,7 @@ export function createLifts(model,nav,moved,walkSound){
    return s.goal?'close':'open';
  }
  return {near,inside,blocks,step,action,use,hit,closeButton,targeted,reset,setNight,
+  get rightOpen(){return !!right?.goal;},
   get canLook(){return !!night&&ride?.from.id==='h4-6';},
   look(){if(this.canLook)ride.freeLook=true;},
   get level(){return ride?.level;},get riding(){return !!ride;}};

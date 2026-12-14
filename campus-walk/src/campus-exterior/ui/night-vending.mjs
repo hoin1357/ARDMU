@@ -286,7 +286,28 @@ export function createVending({scene,camera,model,portrait,click}){
  const shadow=mesh(pickup,new CylinderGeometry(.03056,.03056,.06,40,1,true,-.76,2.45),
   basic({map:texture(256,256,gripShade),transparent:true,depthWrite:false}));
  const grasp=createHand(pickup,'right',0x93acf0),press=createHand(bank,'right',0x92abe5);
- let can,lastTime=0,wrongAt=-10,reflectedAt=null,disposed=false;
+ let lastTime=0,wrongAt=-10,reflectedAt=null,disposed=false;
+ // Decode the can print alongside the collection thumbnails, before the chase.
+ const url=portrait?.(),can=createSodaCan(()=>url);
+ pickup.add(can);
+ const sample=can.clone();
+ sample.scale.setScalar(1.29);
+ sample.position.set(0,vending.aim+.10,-.044);
+ bank.add(sample);
+ if(url){
+  const img=new Image();
+  img.onload=()=>{
+   if(disposed)return;
+   reflection.material.map=texture(512,512,c=>{c.translate(512,0);c.scale(-1,1);c.drawImage(img,0,0,512,512);});
+   reflection.material.needsUpdate=true;
+  };
+  img.src=url;
+ }
+ function prepare(draw){
+  const visible=bank.visible;
+  bank.visible=true;reflection.visible=!!reflection.material.map;
+  try{draw();}finally{bank.visible=visible;reflection.visible=false;}
+ }
  let selectedX=0,selectedY=0;
  const from=new Vector3(),to=new Vector3(),ray=new Vector3(),viewRotation=new Quaternion();
  function aim(player,pitch,reach){
@@ -320,25 +341,6 @@ export function createVending({scene,camera,model,portrait,click}){
   const inChute=d>.53&&d<1.035;
   pickup.visible=inChute||d>=1.31&&d<3.6;
   if(!bank.visible&&!pickup.visible)return;
-  if(!can){
-   const url=portrait?.();
-   can=createSodaCan(()=>url);pickup.add(can);
-   // A vending display uses a fixed sample, independent of the can falling
-   // into the chute. Share its print, including the asynchronously loaded face.
-   const sample=can.clone();
-   sample.scale.setScalar(1.29);
-   sample.position.set(0,vending.aim+.10,-.044);
-   bank.add(sample);
-   if(url){
-    const img=new Image();
-    img.onload=()=>{
-     if(disposed)return;
-     reflection.material.map=texture(512,512,c=>{c.translate(512,0);c.scale(-1,1);c.drawImage(img,0,0,512,512);});
-     reflection.material.needsUpdate=true;
-    };
-    img.src=url;
-   }
-  }
   const tap=elapsed>0?elapsed:time-wrongAt;
   const lit=active&&!used&&elapsed<.57;
   highlight.material.opacity=lit?.33+.14*Math.sin(time*3.2):.04;
@@ -426,5 +428,5 @@ export function createVending({scene,camera,model,portrait,click}){
   }
   for(const asset of assets)asset.dispose();
  }
- return {update,lean,button,seesBlue,wrong,dispose};
+ return {update,prepare,lean,button,seesBlue,wrong,dispose};
 }

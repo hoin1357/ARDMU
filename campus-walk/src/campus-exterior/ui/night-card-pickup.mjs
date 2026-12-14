@@ -53,5 +53,5 @@ export function createCardPickup(id){
   material.rotation=MathUtils.clamp(angle,-.31,.29)*reach+.24*(1-reach)-.103*sweep;
   pose.value.set(held?49:4,held?.106:-.045,extent);
  }
- return {draw,dispose(){hand.removeFromParent();map.dispose();material.dispose();}};
+ return {draw,map,dispose(){hand.removeFromParent();map.dispose();material.dispose();}};
 }

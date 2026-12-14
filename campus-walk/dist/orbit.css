@@ -13,8 +13,6 @@
 .flight-controls{position:absolute;z-index:3;right:max(15px,env(safe-area-inset-right));bottom:14px;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
 .flight-controls button{min-width:80px;min-height:43px;background:#f7fcf4ee;border-color:#8ca99e;touch-action:none;font-size:13px;font-weight:750;padding:6px 10px;white-space:nowrap;box-shadow:0 2px 5px #16362d40}
 .flight-controls #toggleFlight[aria-pressed=true]{background:#185afa;color:white;border-color:#e1f2e8}
-.flight-vertical{display:flex;gap:5px}
-.flight-vertical button{min-width:62px}
 .walk-status{position:absolute;z-index:2;bottom:14px;left:50%;transform:translateX(-50%);border-radius:8px;padding:6px 9px;background:#fafbf8ee;color:#34554b;font-size:12px;max-width:min(49%,490px);width:max-content;pointer-events:none;text-align:center}
 @media(max-width:560px){.walk-pad{--stick-size:96px;left:max(10px,env(safe-area-inset-left))}.walk-status{bottom:117px;max-width:calc(100% - 28px);font-size:10px}.actions{gap:4px}.actions button{padding:0 6px;font-size:12px}.selectwrap select{max-width:40vw}.selectwrap#reviewSelect select{max-width:48vw}.selectwrap#reviewSelect label{display:none}}
 @media(max-height:410px) and (max-width:560px){.walk-status{bottom:14px;max-width:calc(100% - 230px)}}
@@ -101,75 +99,157 @@ header h1{font-size:18px}
 @media(max-height:410px){.lift-doors:not([hidden])~.walk-status{bottom:12px;max-width:calc(100% - 230px)}}
 
 /* The public viewer uses the whole viewport. The structure review keeps its toolbars. */
-.campus :is(.legend,#orbitHelp){display:none}
+@font-face{font-family:Play;src:url(../preview/play.woff2) format("woff2");font-weight:100 900;font-display:swap}
+body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
+.campus{
+ --panel:#fffffff7;--panel-ink:#14213c;--theme:#185afa;--separator:#dfe5ef;--float:0 3px 15px #0b22421c;
+ --gutter:22px;--pad-l:max(var(--gutter),env(safe-area-inset-left));--pad-r:max(var(--gutter),env(safe-area-inset-right));
+ --pad-t:max(var(--gutter),env(safe-area-inset-top));--pad-b:max(22px,env(safe-area-inset-bottom))
+}
+.campus.evening{--panel:#101c35f7;--panel-ink:#f6f8ff;--theme:#8bb9ff;--separator:#394661}
+.campus :is(.legend,#orbitHelp,#orbitControls,#neighborhoodLegend,#all,.eyebrow,footer label,.credits summary span){display:none}
 .campus #stage canvas:focus-visible{outline:none}
-.campus:not(.walking) :is(header,footer){
- position:absolute;left:0;right:0;border:none;background:none;pointer-events:none;color:white
+.campus:not(.night-game) :is(header,footer,.credits,.marker,#gestureHint,.flight-controls,.door-action,.walk-status,.lift-doors){
+ font-family:Play,system-ui,"Apple SD Gothic Neo",sans-serif;font-weight:700;letter-spacing:-.035em;color:var(--panel-ink)
 }
-.campus header{top:0}
-.campus:not(.walking) footer{bottom:calc(23px + env(safe-area-inset-bottom));padding-block:0;min-height:44px}
-.campus :is(header,footer) :is(a,button,select,label){pointer-events:auto}
-.campus:not(.walking) :is(.brand,.eyebrow,#nightGame,#timeOfDay,.seal,#orbitControls button,.marker,footer,.neighborhood-legend>summary,.credits:not([open])){
- background:none;color:white;border-color:#ffffffba;box-shadow:none;
- text-shadow:0 1px 3px #091a33,0 0 5px #091a33;filter:drop-shadow(0 1px 1.5px #041428bd)
+.campus :is(header,footer) :is(button,select,summary),.campus .seal,.campus #gestureHint button{
+ display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;cursor:pointer;
+ font-weight:700;font-size:15px;letter-spacing:inherit;color:inherit;min-height:44px;white-space:nowrap
 }
-.campus:not(.walking) footer :is(#toggleWalk,button,select){background:none;color:inherit;border:0;border-radius:0;border-bottom:1px solid #ffffffbc;font-weight:700;text-shadow:inherit}
-.campus #building{color-scheme:dark;max-width:min(34vw,285px)}
-.campus #building :is(option,optgroup){color:white;background:#15233b}
-.campus #orbitControls,.campus .neighborhood-legend{top:calc(64px + env(safe-area-inset-top))}
-.campus .marker{font-size:13px;letter-spacing:-.025em;border:0;padding:4px}
-.campus:not(.walking) :is(.marker.is-active,#tags[aria-pressed=true]){color:#ffed9d}
-.campus:not(.walking) :is(button:not(:disabled),a,summary):hover{text-decoration:underline;text-underline-offset:4px}
-.campus .credits{position:absolute;bottom:0;left:0;right:0;z-index:4;border:0;padding-bottom:env(safe-area-inset-bottom)}
-.campus .credits:not([open]){right:auto}
-.campus .credits[open]{background:#10223af5;color:#eef6ff}
-.campus .credits[open] a{color:inherit}
-.campus .walk-status{bottom:84px}
-@media(max-width:660px){
- .campus #building{max-width:100%;padding:0}
- .campus .credits summary{padding-inline:10px}
- .campus #orbitControls,.campus .neighborhood-legend{top:calc(55px + env(safe-area-inset-top))}
+.campus :is(.pin,#tags svg,.credits svg){width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;flex:none}
+.campus:not(.night-game) :is(.brand,nav,.marker,#gestureHint,.credits,#walkSelect summary,#walkStart,#doorAction,#liftDoors button,#toggleFlight,.walk-status),
+.campus:not(.walking) footer,.walking:not(.night-game) #toggleWalk{background:var(--panel);border-radius:18px;border:0;color:var(--panel-ink);box-shadow:var(--float)}
+.campus header{position:absolute;inset:var(--pad-t) var(--pad-r) auto var(--pad-l);padding:0;background:none;border:none;pointer-events:none}
+.campus header>*{pointer-events:auto}
+.campus .brand{height:54px;gap:14px;padding:0 18px}
+.campus .brand h1{padding-left:14px;border-left:1px solid var(--separator);font-size:15px;letter-spacing:-.04em}
+.campus .brand .seal{width:auto;height:auto;gap:6px;font-weight:900;font-size:22px;letter-spacing:-.058em;padding:0}
+.campus .seal svg{width:1.23em;height:1.23em}
+.campus .seal b{font-weight:inherit;color:var(--theme)}
+.campus nav{padding:5px;gap:0}
+.campus nav :is(#timeOfDay,#nightGame){background:none;color:inherit;border:0;padding:0 14px;font-size:15px;gap:8px;min-height:44px}
+.campus nav :is(#timeOfDay,#nightGame) svg{color:inherit;width:21px;height:21px}
+.campus:not(.walking) nav #nightGame:not([hidden]):after{content:'';width:1px;height:22px;background:var(--separator);margin:0 -14px 0 6px}
+.campus:not(.walking) footer{
+ position:absolute;left:50%;bottom:var(--pad-b);transform:translateX(-50%);min-height:0;
+ flex-wrap:nowrap;width:max-content;max-width:calc(100% - var(--pad-l) - var(--pad-r));padding:7px;gap:3px
 }
-/* Keep the campus visible through the walking controls, even in evening mode. */
-.walking :is(header,.credits,.legend),.walking #walkSelect:not([open])~.actions{display:none}
-.walking footer{
- position:absolute;inset:max(12px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) auto max(20px,env(safe-area-inset-left));
- align-items:flex-start;justify-content:space-between;min-height:0;padding:0;border:none;background:transparent;pointer-events:none
+.campus #orbitSelect{position:relative;min-width:0;flex:1;gap:0}
+.campus #orbitSelect .pin{position:absolute;left:14px;pointer-events:none}
+.campus #orbitSelect:after,#walkSelect summary:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-bottom:4px}
+.campus #orbitSelect:after{position:absolute;right:18px;pointer-events:none}
+.campus #building{appearance:none;display:block;width:174px;max-width:100%;min-width:0;padding:0 38px 0 41px;text-overflow:ellipsis;cursor:pointer;height:48px}
+.campus #building :is(option,optgroup){color:var(--panel-ink);background:var(--paper)}
+.campus .actions{gap:2px}
+.campus .actions button{height:48px;padding:0 16px}
+.campus #tags{order:-1;background:none;border-radius:12px}
+.campus #tags:before{content:'';width:1px;height:22px;background:var(--separator);margin:0 10px 0 -16px}
+.campus #tags[aria-pressed=true]{color:var(--theme)}
+.campus:not(.walking) #toggleWalk{background:#185afa;color:white;padding:0 20px 0 12px;border-radius:14px;font-weight:760}
+.campus:not(.walking) #toggleWalk:before{content:'';width:32px;height:32px;background:url(../preview/donggrae.webp) center/contain no-repeat}
+.campus:not(.walking) #markers .marker{font-size:12px;line-height:1.25;min-width:0;min-height:0;padding:4px 9px;border-radius:20px;box-shadow:0 2px 5px #15203924}
+.campus:not(.walking) #markers .marker.is-active{background:#185afa;color:white}
+.campus .credits{position:absolute;bottom:var(--pad-b);left:var(--pad-l);z-index:5;padding:0;max-width:min(460px,100% - var(--pad-r) - var(--pad-l));max-height:65dvh;overscroll-behavior:contain}
+.campus .credits:not([open]){border-radius:50%}
+.campus .credits summary{display:grid;place-items:center;list-style:none;width:44px;height:44px;padding:0;cursor:pointer}
+.campus .credits summary:before,.campus .credits summary::-webkit-details-marker{display:none}
+.campus .credits[open] summary{position:sticky;top:0;background:var(--panel);width:100%;justify-content:start;padding:0 14px}
+.campus .credits[open] summary:after{content:'닫기 ×';position:absolute;right:16px;font-size:14px}
+.campus .credits p{font-weight:500}
+.campus .credits a{background:none;color:var(--theme)}
+#gestureHint{position:absolute;bottom:calc(var(--pad-b) + 76px);left:50%;transform:translateX(-50%);display:flex;align-items:center;z-index:3;white-space:nowrap;font-size:13px;padding-left:14px}
+.campus #gestureHint button{width:44px;font-size:20px}
+.walking #gestureHint{display:none}
+@media(hover:hover){
+ .campus nav button:hover,.campus footer button:hover,.campus .seal:hover{color:var(--theme)}
+ .campus:not(.walking) #toggleWalk:hover{background:#1149cb}
+ .campus:not(.walking) #markers .marker:hover{background:var(--theme);color:var(--paper)}
 }
+@media(max-width:700px),(pointer:coarse){
+ .campus{--gutter:13px}
+ .campus .brand,.campus nav{height:46px;border-radius:16px}
+ .campus .brand{padding:0 13px}
+ .campus .brand .seal{font-size:18px}
+ .campus nav{padding:1px 3px}
+ .campus nav :is(#timeOfDay,#nightGame){padding:0 10px;font-size:14px}
+ .campus nav #timeOfDay{width:45px;padding:0}
+ .campus .brand>div,.campus #timeOfDay span,.campus #tags span{display:none}
+ .campus:not(.walking) nav #nightGame:not([hidden]):after{margin-right:-10px}
+ .campus:not(.walking) footer{padding:6px}
+ .campus #building,.campus footer .actions button{height:46px;font-size:14px}
+ .campus #building{padding:0 32px;width:154px}
+ .campus #orbitSelect .pin{left:8px}
+ .campus #orbitSelect:after{right:13px}
+ .campus #tags{padding:0;width:46px}
+ .campus #tags:before{position:absolute;transform:translateX(-22px);margin:0}
+ .campus:not(.walking) #toggleWalk{padding:0 12px 0 8px;gap:5px}
+ .campus:not(.walking) #markers .marker{font-size:11px;padding:4px 8px;touch-action:manipulation}
+ .campus .marker:after{content:'';position:absolute;inset:-7px -2px}
+}
+@media(max-width:620px){
+ .campus:not(.walking) footer{width:auto;left:var(--pad-l);right:var(--pad-r);transform:none}
+ .campus #orbitSelect #building{width:100%}
+ .campus .credits{bottom:calc(var(--pad-b) + 73px)}
+ .campus #gestureHint{bottom:calc(var(--pad-b) + 74px);margin-left:21px;font-size:clamp(11px,3.2vw,13px);padding-left:11px}
+}
+@media(max-width:365px){
+ .campus{--gutter:9px}
+ .campus .brand{padding:0 9px}
+ .campus .brand .seal{font-size:16px}
+ .campus #building,.campus footer .actions button{font-size:13px}
+ .campus:not(.walking) #toggleWalk:before{display:none}
+ .campus:not(.walking) #toggleWalk{padding:0 10px}
+}
+.walking :is(header,.credits,.legend){display:none}
+.walking footer{position:absolute;inset:var(--pad-t) var(--pad-r) auto var(--pad-l);align-items:flex-start;justify-content:space-between;min-height:0;padding:0;border:0;background:none;pointer-events:none}
 .walking footer>*{pointer-events:auto}
-.walking:not(.night-game) :is(#walkSelect,#toggleWalk,#doorAction,#liftDoors button,#flightControls button,#walkPad,#walkPad button,.walk-thumb,.walk-status){
- background:none;color:white;border-color:currentColor;box-shadow:none;
- text-shadow:0 1px 3px #091a33,0 0 5px #091a33;filter:drop-shadow(0 1px 1.5px #041428bd)
-}
-#walkSelect{width:110px;user-select:none;-webkit-tap-highlight-color:transparent}
-#walkSelect summary,#walkStart button,.walking #toggleWalk{
- display:flex;align-items:center;justify-content:space-between;min-height:42px;padding:0 3px;
- font-size:15px;letter-spacing:-.03em;font-weight:700;cursor:pointer;list-style:none;
- border:0;border-bottom:1px solid #ffffffbc;border-radius:0
-}
+.walking:not(.night-game) #walkSelect{width:139px;user-select:none}
+.walking:not(.night-game) #walkSelect summary,.walking:not(.night-game) #toggleWalk{height:46px;padding:0 14px;gap:9px;font-size:14px}
 #walkSelect summary::-webkit-details-marker{display:none}
-#walkSelect summary:after{content:"";width:7px;height:7px;margin:0 4px 4px 0;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
-#walkSelect[open] summary:after{transform:rotate(225deg);margin-bottom:-3px}
-#walkStart button{width:100%;font-size:14px;border-bottom-color:#ffffff73}
-#walkStart button[aria-current=true]:after{content:"";width:5px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:4px}
-.walking #walkSelect button,.walking #walkSelect button:hover{color:inherit;background:none;text-shadow:inherit}
-.walking #walkSelect :is(summary,button):hover,.walking #toggleWalk:hover{border-bottom-color:white;text-decoration:underline;text-underline-offset:4px}
-.walking :is(summary,button):focus-visible{outline:2px solid white;outline-offset:1px}
+#walkSelect[open] summary:after{transform:rotate(225deg);margin:5px 0 0}
+.walking #walkStart{width:218px;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:8px;margin-top:7px;max-height:calc(100dvh - var(--pad-t) - var(--pad-b) - 54px);overflow:auto;overscroll-behavior:contain}
+.walking #walkStart button{font-size:14px;min-height:44px;padding:0 5px}
+.walking #walkStart button[aria-current=true]{color:var(--theme);background:#4581ff1a}
+.walking #walkStart button:hover{background:#4581ff24}
 .walking #doorAction:after{content:none}
-.walking :is(#doorAction,#liftDoors button,#flightControls button){border-width:1px;border-radius:22px}
-.walking :is(#walkPad,#flightControls){bottom:max(16px,env(safe-area-inset-bottom))}
-.walking #doorAction{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 52px)}
-.walking [data-locomotion=fly] #doorAction,.walking #liftDoors{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 104px)}
+.walking #walkPad button{background:none}
+.walking:not(.night-game) #doorAction{bottom:22px;min-height:48px}
+.walking:not(.night-game) #liftDoors{bottom:78px}
+.walking .walk-status{bottom:85px}
 @media(pointer:fine) and (hover:hover){
  .walking:not(.night-game) :is(#flightControls,#walkPad){display:none}
- .walking #viewer #doorAction{bottom:22px}
- .walking #liftDoors{bottom:78px}
 }
-@media(max-height:450px){
- #walkStart{display:grid;grid-template-columns:repeat(2,100px);column-gap:16px}
- #walkSelect summary,#walkStart button,.walking #toggleWalk{min-height:36px}
+@media(pointer:coarse){
+ .walking:not(.night-game) header{display:flex;left:auto}
+ .walking :is(.brand,#nightGame,#timeOfDay span){display:none}
+ .walking:not(.night-game) footer{right:calc(var(--pad-r) + 58px)}
+ .walking:not(.night-game) #walkPad{
+  --stick-size:104px;right:var(--pad-r);left:auto;bottom:var(--pad-b);
+  background:#ffffff63;box-shadow:none;border:1px solid #ffffffca
+ }
+ .walking:not(.night-game) #walkPad button{color:white;box-shadow:none}
+ .walking:not(.night-game) .walk-thumb{background:#185afa;border:4px solid white;box-shadow:none}
+ /* One action slot. The current target takes priority until lift-off. */
+ .walking:not(.night-game) #viewer[data-locomotion=fly] #doorAction,
+ .walking:not(.night-game) #viewer[data-locomotion=walk]:has(#doorAction:not([hidden])) #flightControls{display:none}
+ .walking:not(.night-game) :is(#flightControls,#doorAction,#liftDoors){left:var(--pad-l);right:auto}
+ .walking:not(.night-game) :is(#flightControls,#doorAction){bottom:calc(var(--pad-b) + 14px)}
+ .walking:not(.night-game) :is(#doorAction,#toggleFlight){
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-size:14px;min-height:74px;min-width:82px;padding:9px 12px;max-width:calc(100vw - var(--pad-l) - var(--pad-r) - 118px);
+  touch-action:none;user-select:none;-webkit-touch-callout:none
+ }
+ .walking :is(#doorAction,#toggleFlight):before{content:'';width:21px;height:21px;background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' fill='none'%3E%3Cpath d='M2 12 21 3l-8 19-3-8Z'/%3E%3C/svg%3E") center/contain no-repeat}
+ .walking #doorAction:before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' fill='none'%3E%3Cpath d='M4 21h16M6 20V3h12v17M14 12h1'/%3E%3C/svg%3E")}
+ .walking:not(.night-game) #toggleFlight:active,.walking:not(.night-game) #doorAction:active{background:#185afa;color:white}
+ .walking:not(.night-game) #liftDoors{bottom:calc(var(--pad-b) + 96px)}
+ .walking:not(.night-game) .walk-status{bottom:calc(var(--pad-b) + 148px);font-size:13px}
 }
-
+@media(max-width:365px){
+ .walking:not(.night-game) #walkSelect{width:119px}
+ .walking:not(.night-game) #walkSelect summary,.walking:not(.night-game) #toggleWalk{padding:0 10px;gap:6px}
+}
 /* Keep touch targets clear of the camera cutout and the home indicator. */
 @media(pointer:coarse){
  body{
@@ -193,57 +273,7 @@ header h1{font-size:18px}
  .credits summary:before{content:"▸"}
  .credits[open] summary:before{content:"▾"}
  .credits summary::-webkit-details-marker{display:none}
- .campus:not(.walking) header{background:linear-gradient(#06122794,transparent)}
- .campus:not(.walking) footer{bottom:calc(34px + env(safe-area-inset-bottom));gap:6px;flex-wrap:nowrap;filter:none}
- .campus:not(.walking) footer:before{
-  content:"";position:absolute;inset:-24px 0 calc(-34px - env(safe-area-inset-bottom));z-index:-1;
-  background:linear-gradient(transparent,#061227a8 36%,#061227be)
- }
- .campus:not(.walking) footer label,.campus:not(.walking) #timeOfDay span{display:none}
- .campus:not(.walking) footer .selectwrap{min-width:0;flex:1}
- .campus:not(.walking) footer #building{width:100%;max-width:100%;text-overflow:ellipsis;padding-left:6px}
- .campus:not(.walking) :is(#timeOfDay,#nightGame),.walking #timeOfDay{
-  min-width:44px;min-height:44px;justify-content:center;background:var(--glass);color:white;
-  border:1px solid #ffffff80;border-radius:12px;font-size:13px;filter:none
- }
- .campus #timeOfDay{padding:0}
- .campus #timeOfDay svg{width:20px;height:20px}
- .campus:not(.walking) :is(#orbitControls button,.neighborhood-legend>summary){
-  background:var(--glass);border:1px solid #ffffff69;filter:none;border-radius:12px
- }
- .campus #orbitControls,.campus .neighborhood-legend{top:calc(var(--edge-t) + 52px)}
- .campus .neighborhood-legend{left:var(--edge-l);max-width:min(18.5rem,calc(100% - var(--edge-l) - var(--edge-r) - 56px))}
- .campus .neighborhood-legend>summary{padding:12px 10px;font-size:12px;min-height:44px}
- .neighborhood-panel{max-height:min(22rem,calc(100dvh - var(--edge-t) - var(--edge-b) - 174px))}
- .neighborhood-panel #showNeighborhood,.neighborhood-panel .landmark-actions button,.neighborhood-panel a{min-height:44px}
- .campus:not(.walking) .marker{filter:none;text-shadow:0 1px 3px #000,0 0 4px #041428,0 0 8px #041428}
- .campus .credits summary{padding-inline:var(--edge-l) var(--edge-r)}
 
- /* The return action and lighting switch remain available while walking. */
- .walking:not(.night-game) header{
-  display:flex;position:absolute;inset:var(--edge-t) var(--edge-r) auto auto;
-  padding:0;border:0;background:none
- }
- .walking :is(.brand,#nightGame,#timeOfDay span){display:none}
- .walking:not(.night-game) footer{inset:var(--edge-t) calc(var(--edge-r) + 51px) auto var(--edge-l)}
- .walking:not(.night-game) #walkSelect~.actions{display:flex}
- .walking:not(.night-game) :is(#walkPad,#flightControls button,#doorAction,#liftDoors button,.walk-status){
-  background:var(--glass);border-color:#ffffffa6;filter:none
- }
- .walking:not(.night-game) .walk-thumb{background:#eef7ff47;filter:none}
- .walking:not(.night-game) #walkSelect{width:112px;filter:none}
- .walking:not(.night-game) :is(#walkSelect summary,#toggleWalk,#walkStart){
-  min-height:44px;background:#0a192fbc;border:1px solid #ffffff80;border-radius:12px;
-  padding:0 12px;font-size:14px;filter:none
- }
- .walking #walkStart{
-  width:216px;display:grid;grid-template-columns:repeat(2,1fr);column-gap:10px;
-  margin-top:6px;max-height:calc(100dvh - var(--edge-t) - var(--edge-b) - 56px);overflow:auto
- }
- .walking #walkStart button{min-height:44px;font-size:13px}
- .walking #walkStart button:nth-last-child(-n+2){border:0}
- .walking #walkStart button[aria-current=true]{color:#ffed9d}
- .walking .walk-status{bottom:calc(var(--edge-b) + 162px);font-size:13px}
 }
 @media(pointer:coarse) and (max-width:1024px){
  /* The full-view icon already performs the same action. */

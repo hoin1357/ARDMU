@@ -112,5 +112,5 @@ export function createHand(parent,side='right',tint=0x99a8bb){
   for(const art of [palm,thumb])if(art){art.sprite.removeFromParent();art.sprite.material.dispose();}
   if(!--owners)for(const key in maps){maps[key].dispose();delete maps[key];}
  }
- return {place,hide,dispose};
+ return {place,hide,dispose,maps};
 }

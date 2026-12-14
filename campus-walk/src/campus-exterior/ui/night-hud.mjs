@@ -436,11 +436,12 @@ export function createNightHud(viewport,action,settings,profiles){
   viewport.classList.toggle('ng-paused',yes);
  }
  function turn(a){
-  el('turn').hidden=Math.abs(a)<1.15;
-  style('angle',a.toFixed(2)+'rad');
+  const hidden=Math.abs(a)<1.15;
+  el('turn').toggleAttribute('hidden',hidden);
+  if(!hidden)style('angle',a.toFixed(2)+'rad');
  }
  function wave(a){
-  el('wave').hidden=a==null;
+  el('wave').toggleAttribute('hidden',a==null);
   if(a!=null)style('pan',Math.round(26*Math.sin(a))+'vw');
  }
  function call(text,live=false){
@@ -475,8 +476,8 @@ export function createNightHud(viewport,action,settings,profiles){
   target(s){if(destination!==s){destination=s;paint();}},
   back(){detail='';paint();},get zoom(){return !!detail;},
   buttons(str,run){
-   const b=el('use');b.hidden=!str;change(b,str);
-   el('run').setAttribute('aria-pressed',String(run));
+   const b=el('use'),toggle=el('run');b.toggleAttribute('hidden',!str);change(b,str);
+   if(toggle.getAttribute('aria-pressed')!==String(run))toggle.setAttribute('aria-pressed',String(run));
    root.classList.toggle('ng-reach',!!str);
    root.classList.toggle('ng-running',run);
   },
@@ -486,7 +487,8 @@ export function createNightHud(viewport,action,settings,profiles){
   },
   sub(str){change(el('sub'),str);},notice(str){change(el('notice'),str);},
   stamina(v,tired=false){
-   el('stamina').hidden=v>=.999;el('stamina div').style.transform='scaleX('+v+')';
+   el('stamina').toggleAttribute('hidden',v>=.999);
+   if(v<.999)el('stamina div').style.transform='scaleX('+v+')';
    root.classList.toggle('ng-spent',tired);
   },
   black(v){style('black',v);},

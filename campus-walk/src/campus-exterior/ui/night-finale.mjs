@@ -359,7 +359,7 @@ function firstPerson(root,camera){
   if(t>=3.45||escape)fly(escape?1.3:t-3.45);
   view.updateWorldMatrix(true,true);
  }
- return {view,reset,show};
+ return {view,reset,show,frames:[reachHand,releaseHand,...runners].map(hand=>hand.pic.material.map)};
 }
 
 export function createFinale({scene,camera,monster}){
@@ -392,5 +392,5 @@ export function createFinale({scene,camera,monster}){
   root.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.map)maps.add(o.material.map);o.material.dispose();}});
   for(const map of maps)map.dispose();
  }
- return {update,dispose};
+ return {update,dispose,get frames(){return pov?.frames||[];}};
 }
