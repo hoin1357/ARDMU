@@ -184,10 +184,9 @@ export function detailH8(model){
   ['guide',-.311,1.52,-39.62,side,.19],
   ['light',-.311,1.546,-38.885,side,.41,.63],
   ['dark',-.311,1.546,-38.46,side,.41,.63],
-  ['note',-.311,1.52,-37.88,side,.19],
-  // P72. The incoming class flags fade into the white history panel.
-  ['flags',3.624,1.521,-28.526,side,1.393,1.354]
+  ['note',-.311,1.52,-37.88,side,.19]
  ]);
+ historyDisplay(floor,group);
  for(const [z,label] of [[1.47,'MEN'],[3.28,'WOMEN']])sign(8.238,1.398,z,side,.128,.028,label,paper);
  // V12 1:58. A third cabinet sits below the notice beside the timeline.
  for(const [x,z,a] of [[8.217,1.088,side],[-5.312,-36.587,0],[3.658,-29.593,side]]){
@@ -287,6 +286,32 @@ export function detailH8(model){
  upper.sign(.896,.65,.1,0,.076,.39,'소\n화\n전',ink);
  upper.tileGrid(-2.18,1.04,.06,3.21,.002,.61,.61,0x635b54,.005);
  upper.finish();
+}
+
+// P71/P72 and V12 01:49–52. Keep the three white backings and 18 mm joints.
+// The 35 entries follow the exhibit's dates, with fine print reconstructed
+// from the university chronology and Dongyang newspaper no. 268, pp. 28–31.
+function historyDisplay(floor,group){
+ for(const key of ['117_4','118_4','119_3','120_4'])
+  floor.getObjectByName('geometry_'+key).visible=false;
+ const pos=[],uv=[],indices=[];
+ for(let i=0;i<3;i++){
+  const z=-29.261+4.1*i,end=z+4.082,n=i*4;
+  pos.push(3.624,.846,z, 3.624,.846,end, 3.624,2.196,end, 3.624,2.196,z);
+  // The artwork is stacked vertically in a square atlas with bleed margins.
+  const u=7/4096,v=1-(7+1365*i)/4096,b=v-1350/4096;
+  uv.push(u,b,1-u,b,1-u,v,u,v);
+  indices.push(n,n+1,n+2,n,n+2,n+3);
+ }
+ const g=new BufferGeometry();
+ g.setAttribute('position',new Float32BufferAttribute(pos,3));
+ g.setAttribute('uv',new Float32BufferAttribute(uv,2));
+ g.setIndex(indices);
+ const map=new TextureLoader().load('h8-history.webp');
+ map.colorSpace=SRGBColorSpace;map.anisotropy=8;
+ const board=new Mesh(g,new MeshBasicMaterial({map,color:0xeeeeec}));
+ board.name='8호관 · 60년 역사의 힘으로 미래를 그리다';
+ board.userData.dmuLettering=true;group.add(board);
 }
 
 function atriumGarden(group,box){

@@ -48,6 +48,10 @@ export function fitStudy({part,node,cut,box},windowGlass){
  part(['136_6','137_6'].map(key),new Matrix4().makeTranslation(14.67,0,.46)
   .multiply(new Matrix4().makeScale(.64,1,1)).multiply(new Matrix4().makeTranslation(-14.72,0,0)));
  move(['142_5','144_6'],(x,z)=>x>16&&x<20.5&&z>-12.35&&z<-11.8,0,.19);
+ // Move the four reading tables one grid cell off the west windows.
+ // Tuck the chairs at the side counter in to retain the end passage.
+ move(['94_7','142_5','143_5','144_6'],(x,z)=>x>15.78&&x<20.68&&z>-12.4&&z<-1.33,.24,0);
+ move(['142_5','144_6'],(x,z)=>x>21&&x<21.6&&z>-13.38&&z<-10.6,.22,0);
  // Shift the aisle-side jamb, including its liner, rail and lintel.
  move(['187_6','191_6','192_6','94_7'],(x,z)=>x>22.26&&x<22.6&&z>-14.1&&z<-13.8,0,.48);
  move(['143_5'],(x,z)=>x>21.58&&x<22.34&&Math.abs(z+13.46)<.01,0,.10);
@@ -63,8 +67,8 @@ export function fitStudy({part,node,cut,box},windowGlass){
  // Continue the same floor around the planter and under the reading tables.
  const deck=key('143_5');
  box(deck,14.06,14.60,-15.56,-14.09,-.01,.003);
- box(deck,14.60,22.43,-15.655,-7.70,-.01,.003);
- box(deck,14.63,33.93,-7.70,1.24,-.01,.003);
+ box(deck,14.60,22.43,-15.655,-7.48,-.01,.003);
+ box(deck,14.63,33.93,-7.48,1.24,-.01,.003);
  box(wall,13.94,14.06,-15.56,-14.04,0,2.45);
  box(wall,14.06,14.59,-14.09,-14.04,0,2.41);
  box(wall,13.94,14.59,-15.56,-14.04,2.41,2.49);
@@ -98,23 +102,33 @@ export function fitStudy({part,node,cut,box},windowGlass){
  // clear of the walk line all the way to the far end of the long desk.
  // Move the counter legs first. They share a batch with the mullions,
  // which would fall into the counter selection after their own move.
- move(['94_7','142_5','143_5','144_6'],(x,z)=>x>23.1&&x<33.12&&z>-8.32&&z<-7.08,0,.67);
- move(['94_7'],(x,z)=>x>22.36&&x<33.98&&z>-8.56&&z<-8.36,0,.76);
- move(['92_7','93_7'],(x,z)=>Math.abs(z+8.46)<.01,0,.76);
+ const counter=(x,z)=>x>23.1&&x<33.12&&z>-8.32&&z<-7.08;
+ move(['94_7','143_5'],counter,0,.89);
+ move(['142_5','144_6'],counter,0,.77);
+ move(['94_7'],(x,z)=>x>22.36&&x<33.98&&z>-8.56&&z<-8.36,0,.98);
+ move(['92_7','93_7'],(x,z)=>Math.abs(z+8.46)<.01,0,.98);
+ // The swivel chairs at the stair and the three perpendicular tables
+ // share four material batches. Move each entire seat, including wheels.
+ const seats=['145_6','146_5','147_6','148_6'];
+ move(seats,(x,z)=>x>29.9&&x<33.2&&z>-10.05&&z<-9,0,-.17);
+ adjust(seats,(x,z)=>x>23.9&&x<32.6&&z>-6.16&&z<-1.36,v=>{
+  const table=25.03+3.2*Math.round((v.x-25.03)/3.2);
+  v.x+=Math.sign(table-v.x)*.18;
+ });
  const clear=windowGlass(node(key('97_7'))),blue=clear.clone();
  // V14 00:11–13, V26 00:42–45. Fade the blue privacy film towards
  // eye level using the existing panels and no extra texture or mesh.
  blue.name='D-Study privacy film';blue.vertexColors=true;
  blue.color.setHex(0xffffff);blue.opacity=1;
  cut(key('97_7'),[22.39,33.97,.03,3,-14.07,-8.41]);
- for(const [x,X,z,Z] of [[22.42,22.44,-13.56,-7.70],[22.44,33.93,-7.71,-7.69]]){
+ for(const [x,X,z,Z] of [[22.42,22.44,-13.56,-7.48],[22.44,33.93,-7.49,-7.47]]){
   const film=box(blue,x,X,z,Z,.07,1.53),p=film.geometry.attributes.position,colors=[];
   for(let i=0;i<p.count;i++)colors.push(...(p.getY(i)<0?[.009,.019,.091,.97]:[.32,.47,.66,.2]));
   film.geometry.setAttribute('color',new Float32BufferAttribute(colors,4));
   film.userData.dmuGlass=true;
   box(clear,x,X,z,Z,1.53,2.96);
  }
- box(wall,33.88,33.99,-8.47,-7.67,0,3.02);
+ box(wall,33.88,33.99,-8.47,-7.45,0,3.02);
  for(const id of ['96_6','98_7'])cut(key(id),[22.52,22.84,-.04,3.08,-10.66,-9.85]);
  box(wall,22.475,22.52,-10.63,-9.88,0,3.05);
 
@@ -131,6 +145,15 @@ export function fitStudy({part,node,cut,box},windowGlass){
  // Preserve the lower film when glassCentre finishes the clear panes.
  frost.name='Office privacy film';frost.color.setHex(0xd0dfdb);frost.opacity=.68;
  box(frost,35.606,35.618,-7.91,-2.13,.045,.91).userData.dmuGlass=true;
+
+ // Keep the stair and lift landings fixed. Break the bench opposite
+ // the lift and end its return before the entrance gates.
+ for(const [id,y,Y] of [['196_6',.008,.39],['197_6',.39,.455]]){
+  node(key(id)).visible=false;
+  box(key(id),24.83,28.40,-15.007,-14.581,y,Y);
+  box(key(id),31.96,33.68,-15.007,-14.581,y,Y);
+  box(key(id),33.68,34.01,-15.007,-13.91,y,Y);
+ }
 }
 
 // Each deep timber tread spans two of the short steps after the first.
@@ -173,15 +196,27 @@ export const studyWalk=[
  [15.48,17.62,-17.96,-15.93,false],
  [22.82,28.93,-16.81,-15.31,true],
  [22.82,23.04,-16.29,-15.74,false],
- [22.82,24.37,-15.39,-8.01,true],
- [22.22,34.13,-8.01,-7.44,false],
+ // Lift waiting area and the turn from the entrance gates.
+ [28.72,31.65,-15.4,-14.86,true],
+ [33.96,34.31,-13.57,-12.35,true],
+ [22.82,24.37,-15.39,-7.76,true],
+ [22.22,34.13,-7.75,-7.44,false],
  [23.00,33.29,-7.52,-6.18,false],
- [24.33,29.26,-9.49,-7.99,true],
- [29.22,33.60,-9.16,-7.99,true],
+ [24.33,33.60,-9.49,-7.76,true],
  [33.60,34.73,-9.16,-8.68,true],
+ // Close the extra row of cells at the two returns of the glass.
+ [22.22,22.59,-8.49,-7.74,false],
+ [33.70,34.17,-8.54,-7.74,false],
+ // Window aisle, opposite desk ends, and the two chair aisles.
+ [15.72,15.83,-12.13,-1.48,true],
+ [21.01,21.13,-12.81,-10.16,true],
+ ...[-11.26,-8.56,-5.56,-2.66].map(z=>[20.69,21,z-.85,z+.85,false]),
+ [26.32,27.10,-6.13,-1.39,true],
+ [29.44,30.22,-6.13,-1.39,true],
  // The closed office door, two orchid pots, booklet stand and antenna.
  [35.28,36.83,-9.73,1.15,false],
- [34.86,35.29,-9.46,-7.9,false],
+ [34.2,35.01,-9.45,-7.12,true],
+ [35.02,35.29,-9.46,-8.08,false],
  [34.88,35.29,-6.95,-5.94,false],
  [34.89,35.29,-1.63,-.99,false]
 ];

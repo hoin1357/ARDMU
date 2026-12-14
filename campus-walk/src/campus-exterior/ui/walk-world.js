@@ -139,6 +139,7 @@ export function extendWorldWalk(exterior,data,opts={}){
    ['lib-1f',.03,'review-lib-study','도서관 1층 · D-Study 입구',24.12,-14.46,-Math.PI/2,-.12],
    ['lib-1f',.03,'review-lib-pr','도서관 1층 · 학생홍보센터',34.21,-8.91,2.2,-.09],
    ['lib-1f',.03,'review-lib-gate','도서관 1층 · 출입 게이트',34.52,-13.26,Math.PI/2,-.31],
+   ['lib-1f',.03,'review-lib-awards','도서관 1층 · 동그래 옆 진열장',36.55,-17.82,Math.PI/2,-.29],
    ['lib-1f',.03,'review-lib-wc','도서관 1층 · D-Study 화장실 입구',17.58,-14.38,-1.05,-.12],
    ['1h-4f',13.5151,'review-lib4-link','1호관 4층 · 도서관 연결문',39.10,-18.59,-Math.PI/2,-.06],
    ['3h-1f',13,'review-h3-west','3호관 1층 · 4호관 쪽 복도 끝',-37.55,-77.28,-Math.PI/2,-.05],
@@ -151,6 +152,7 @@ export function extendWorldWalk(exterior,data,opts={}){
    ['inside8f1',1.24,'review-h8-subway-stair','8호관 1층 · 서브웨이 맞은편 계단',-91.856,-39.40,-1.344,-.15],
    ['inside8f1',-.75,'review-h8-wc','8호관 1층 · 서브웨이 맞은편 화장실',-98.855,-37.178,2.38,-.176],
    ['inside8f1',-.75,'review-h8-stair','8호관 1층 · 강당 앞 큰 계단',-96.118,-65.303,-1.237,-.025],
+   ['inside8f1',-.75,'review-h8-history','8호관 1층 · 개교 60주년 연혁판',-98.343,-64.821,2.338,-.048],
    ['inside8f1',-.75,'review-h8-hall-lift','8호관 1층 · 강당 쪽 승강기',-99.519,-74.309,.24,-.12],
    ['inside8f1',-.75,'review-h8-corner','8호관 1층 · 큰 계단 뒤 유리벽',-103.491,-71.377,-1.02,-.1],
    ['inside8f1',-.75,'review-h8-passage','8호관 1층 · 강당 옆 복도',-103.113,-75.457,-1.34,-.095]

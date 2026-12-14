@@ -1,6 +1,6 @@
 import {details} from './detail-kit-v58.mjs';
 import {lobbyPosts,lawnPosts} from './library-gates-v64.mjs';
-import {BoxGeometry,CylinderGeometry,Mesh,MeshStandardMaterial,PlaneGeometry,TorusGeometry,Vector3} from 'three';
+import {BoxGeometry,BufferGeometry,CylinderGeometry,Float32BufferAttribute,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader,TorusGeometry,Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ivory=0xe6e0d2, ink=0x22272b, red=0xbc3345, blue=0x374970, metal=0x959c9f;
@@ -40,7 +40,7 @@ function studentCenter(box,sign){
  // description of the student promotion office on the glass.
  front(-8.271,1.497,.416,.091,'디자인홍보실');
  for(const [z,h,r] of [[-9.02,.39,.143],[-8.43,.58,.107]]){
-  const x=35.31;
+  const x=35.41;
   box(white,x-r,x+r,z-r,z+r,.043,h);
   box(0x4b3b30,x-r+.02,x+r-.02,z-r+.02,z+r-.02,h,h+.009);
   for(let j=-1;j<=1;j++){
@@ -164,9 +164,9 @@ function studyDesks(box){
    for(const b of [a-.075,a,a+.075])part(0x1b1a19,b-.019,b+.019,-.018,.018,.784,.787);
   }
  }
- for(const z of [-11.26,-8.56,-5.56,-2.66])row(15.83,z,4,1.2);
+ for(const z of [-11.26,-8.56,-5.56,-2.66])row(16.07,z,4,1.2);
  for(const x of [25.03,28.23,31.43])row(x,-6.16,4,1.2,true);
- row(23.23,-7.36,7,1.4);
+ row(23.23,-7.14,7,1.4);
  row(22.11,-13.35,3,.96,true);
 
  // V26 00:32–34. Trailing leaves between the glass and the side counter.
@@ -246,18 +246,65 @@ function terrace(model,box,sign){
  sign(35.19,2.378,1.072,Math.PI,.322,.227,'출구  →',0xffffff,0x079178);
 }
 
+// V26 00:06–08, 00:14–16. Keep the sloped frames, acrylic and stands.
+// The small HiVE and RISE captions are reconstructed from project records.
+function libraryPlaques(group){
+ for(const id of ['240_5','241_5','242_5','244_5','250_3','251_3','252_3','254_4','255_4','256_4'])
+  group.parent.getObjectByName('geometry_'+id).visible=false;
+ // Centre z, width, bottom and top y, corresponding x at the face of each frame.
+ const faces=[
+  [-18.73,.259,1.298,1.535,38.0315,38.0765],
+  [-18.30,.310,1.298,1.528,38.0316,38.0764],
+  [-17.83,.296,1.298,1.529,38.0316,38.0764],
+  [-17.44,.191,1.298,1.571,38.0313,38.0767],
+  [-17.03,.305,1.298,1.521,38.0316,38.0764],
+  [-18.71,.260,.804,1.123,38.0312,38.0768],
+  [-18.25,.3417,.79265,1.13435,38.0325,38.0815],
+  [-17.92,.226,.796,1.056,38.033,38.081],
+  [-17.66,.218,.796,1.053,38.033,38.081],
+  [-17.33,.299,.804,1.070,38.0314,38.0766],
+  [-16.88,.270,.804,1.128,38.0311,38.0769]
+ ];
+ const pos=[],uv=[],indices=[];
+ faces.forEach(([z,w,y,Y,x,X],i)=>{
+  const a=z-w/2,b=z+w/2,n=4*i;
+  // The round medallion has a raised rim.
+  const offset=i===6?.0075:.002;
+  x-=offset;X-=offset;
+  pos.push(x,y,a, x,y,b, X,Y,b, X,Y,a);
+  const u=(i%4*512+6)/2048,v=1-(Math.floor(i/4)*512+6)/1536;
+  const U=u+500/2048,V=v-500/1536;
+  uv.push(u,V,U,V,U,v,u,v);
+  indices.push(n,n+1,n+2,n,n+2,n+3);
+ });
+ const g=new BufferGeometry();
+ g.setAttribute('position',new Float32BufferAttribute(pos,3));
+ g.setAttribute('uv',new Float32BufferAttribute(uv,2));
+ g.setIndex(indices);
+ const map=new TextureLoader().load('library-plaques.webp');
+ map.colorSpace=SRGBColorSpace;map.anisotropy=4;
+ const print=new Mesh(g,new MeshBasicMaterial({map,alphaTest:.2}));
+ print.name='도서관 1층 · 동그래 옆 진열장';
+ print.userData.dmuLettering=true;group.add(print);
+}
+
 function study(model){
- const {box,sign,tileGrid,finish}=details(model,'lib-1f');
+ const {box,sign,tileGrid,finish,group}=details(model,'lib-1f');
+ // The exterior sill crossed the closed service door into the case aisle.
+ // Retract only the indoor edge, keeping the outside end in place.
+ const sill=model.getObjectByName('exterior_168_168_156@1');
+ const p=sill.geometry.attributes.position,v=new Vector3(),inv=sill.matrixWorld.clone().invert();
+ for(let i=0;i<p.count;i++){
+  v.fromBufferAttribute(p,i).applyMatrix4(sill.matrixWorld);
+  if(v.x<36.56||v.x>37.10||Math.abs(v.y-.824)>.01||Math.abs(v.z+18.004)>.01)continue;
+  v.z=-19.86;v.applyMatrix4(inv);
+  p.setXYZ(i,v.x,v.y,v.z);
+ }
+ p.needsUpdate=true;
  studentCenter(box,sign);
  studyDesks(box);
  terrace(model,box,sign);
- // V26 00:06–08, 00:14–16. The lit case and the digital display have
- // different content. Use the legible headings only, leaving fine print
- // and dates off the small plaques.
- const gold=0xefda9c;
- sign(38.026,1.408,-17.03,-half,.287,.194,'LINC 3.0\n동양미래대학교',gold,0x1c2946);
- sign(38.025,.961,-16.88,-half,.249,.285,'대한민국\n혁신전문대학\n동양미래대학교',gold,0x211e22);
- sign(38.026,.939,-17.33,-half,.252,.082,'동양미래대학교',gold,0x203568);
+ libraryPlaques(group);
  const screenBlue=0x263ea7;
  box(screenBlue,31.549,32.55,-19.529,-19.525,1.258,1.914);
  sign(32.049,1.793,-19.52,0,.564,.097,'2학기 기말고사',ivory);
@@ -313,8 +360,8 @@ function study(model){
  sign(11.608,1.72,-16.211,half,.47,.252,'WC',ivory);
  // Square tiles stop at the wood threshold and at the dark vending bay.
  tileGrid(22.43,34.43,-17.1,-15.02,.032,.6,.6,0xc3bfb7);
- tileGrid(22.43,24.71,-15.02,-7.7,.032,.6,.6,0xc3bfb7);
- tileGrid(24.71,34.43,-9.78,-7.7,.032,.6,.6,0xc3bfb7);
+ tileGrid(22.43,24.71,-15.02,-7.48,.032,.6,.6,0xc3bfb7);
+ tileGrid(24.71,34.43,-9.78,-7.48,.032,.6,.6,0xc3bfb7);
  tileGrid(34.43,38.51,-16.2,-11,.032,.6,.6,0xbebcb6);
  for(const [x,X,z] of [[22.49,25.03,-17.104],[26.24,29.16,-17.104],[35.17,36.29,-16.164]]){
   for(let u=x;u<X;u+=.9)box(0xc6c3b9,u,u+.004,z-.004,z,.12,3.025);
