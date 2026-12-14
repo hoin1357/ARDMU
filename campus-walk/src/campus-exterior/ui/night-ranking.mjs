@@ -1,6 +1,6 @@
 const endpoint='https://ardmu-night-ranks.hyunien.chatgpt.site/api/scores';
 const bonus=[0,2000,4000];
-const points=({seconds,attempts,difficulty})=>Math.max(0,10000+bonus[difficulty]-seconds-300*(attempts-1));
+const points=({seconds,attempts,difficulty})=>Math.max(0,bonus[difficulty]-seconds-300*(attempts-1));
 function duration(seconds){
  const parts=[Math.floor(seconds/60)%60,seconds%60];
  if(seconds>=3600)parts.unshift(Math.floor(seconds/3600));
@@ -36,7 +36,7 @@ export function createNightRanking(cover,levels,finish){
    <button hidden class="ng-reload" type="button">다시 불러오기</button>
    <details class="ng-formula">
     <summary>점수 계산 방법</summary>
-    <p>기본 10,000점에 난이도 보너스를 더하고, 1초당 1점과 재도전 1회당 300점을 뺍니다. 최저 점수는 0점입니다.</p>
+    <p>기본 0점에 난이도 보너스를 더하고, 1초당 1점과 재도전 1회당 300점을 뺍니다. 최저 점수는 0점입니다.</p>
     <p>보너스는 플레이 중 가장 낮은 난이도가 기준입니다. 이야기 0점 · 표준 2,000점 · 악몽 4,000점</p>
     <p>동점이면 걸린 시간이 짧은 순, 도전 횟수가 적은 순, 먼저 등록한 순으로 정합니다.</p>
    </details>
