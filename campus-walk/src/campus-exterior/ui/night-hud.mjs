@@ -157,7 +157,7 @@ export function createNightHud(viewport,action,settings,profiles){
  root.querySelector('.ng-home').href=document.querySelector('a.seal').href;
  const el=k=>root.querySelector('.ng-'+k),hand=el('hand'),screen=el('screen'),content=el('content'),tabs=el('tabs');
  const rig=createPhoneHand(el('grip'),screen);
- const ranking=createNightRanking(el('graduation'),levels,()=>action('finish'));
+ const ranking=createNightRanking(el('graduation'),el('title .ng-options'),action);
  let angle=0;
  const activePhone=['phone','read','walk','intro'];
  const bagMount=el('bag');
@@ -468,7 +468,8 @@ export function createNightHud(viewport,action,settings,profiles){
    root.classList.toggle('ng-spent',tired);
   },
   black(v){style('black',v);},
-  record(seconds,attempts=1,difficulty=settings.difficulty){ranking.record(seconds,attempts,difficulty);},
+  askName:ranking.askName,
+  record:ranking.record,
   showResults:ranking.showResults,
   graduation(white=0,ink=0){
    const cover=el('graduation');

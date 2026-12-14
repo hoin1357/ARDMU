@@ -411,7 +411,8 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(a==='exit')return exit();
   if(a==='settings')return configure();
   if(a==='pause')return pause(!paused);
-  if(a==='start'||a==='restart'||a==='retry'){audio.start();reset(a==='retry'?checkpoint:null);return;}
+  if(a==='start'&&view==='title'&&!paused){hud.askName();return;}
+  if(a==='begin'||a==='restart'||a==='retry'){audio.start();reset(a==='retry'?checkpoint:null);return;}
   if(paused)return;
   if(a==='back')return hud.back();
   if(view==='intro'){

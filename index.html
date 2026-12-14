@@ -176,8 +176,14 @@ html.night{--paper:#0c152c;--ink:#f6f9ff;--blue:#85c2ff;--soft:#c4cfe3;--rule:#2
  #game p{max-width:17em;text-wrap:balance}
  footer,.links{font-size:14px;gap:15px}
 }
+@media(max-width:480px){
+ .logo{font-size:5vw}
+ nav{font-size:14px;gap:12px}
+ .switch button{min-width:3.25em}
+}
 @media(max-width:380px){
- nav{gap:10px}.switch button{min-width:3.35em}
+ nav{gap:9px;font-size:min(14px,4vw)}.switch button{min-width:2.5em}
+ .switch .icon{display:none}
  .actions{gap:7px}.btn{padding:0 1em}
  .intro{padding-block:86px 104px}
  .buddy .tag{padding:9px 11px;font-size:12px}
@@ -213,6 +219,7 @@ html.night{--paper:#0c152c;--ink:#f6f9ff;--blue:#85c2ff;--soft:#c4cfe3;--rule:#2
   <nav aria-label="메인 메뉴">
    <a href="#places">캠퍼스 탐험</a>
    <a data-tour href="./campus-walk/?mode=night" class="game-link" aria-label="공포게임 야, 나 좀 데리러 와 열기">공포게임</a>
+   <a class="game-link" href="./ranking/">랭킹 보기</a>
    <a href="https://www.dongyang.ac.kr/" target="_blank" rel="noopener">학교 소개 <svg class="icon" aria-hidden="true"><use href="#out"/></svg></a>
    <div class="switch" role="group" aria-label="캠퍼스 시간대">
     <button type="button" data-time="day" aria-pressed="true"><svg viewBox="0 0 24 24" class="icon sun" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v2.5M12 20.5V23M1 12h2.5M20.5 12H23M4.2 4.2 6 6m12 12 1.8 1.8m-15.6 0L6 18M18 6l1.8-1.8"/></svg>낮</button>
