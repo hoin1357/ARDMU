@@ -2,6 +2,8 @@ import {BoxGeometry,CanvasTexture,Color,InstancedMesh,Matrix4,Mesh,MeshStandardM
 import {buildings} from './context-wall-layout.mjs';
 import {nativeWallPlan} from './native-wall-layout-v38.mjs';
 import {fitShoppingStreet} from './gyeongin-fronts-v63.mjs';
+import {fitShopRoofs} from './gocheok-roofs.mjs';
+import {fitGocheokLane} from './gocheok-lane.mjs';
 
 // P47/48: the stairwell windows are shorter than the living-room windows.
 // The actual occupancy, blinds and individual condensers are illustrative.
@@ -146,8 +148,9 @@ export function finishNeighborhood(model){
  }
  const roofs=ex.userData.v36Roofs;
  const eligible=new Set([...(roofs?.sampledRoofIds||[]),...(roofs?.estimatedRoofIds||[])]);
+ const shopRoofs=fitShopRoofs(ex);
  for(const [id,low,high,,rings] of buildings){
-  if(!eligible.has(id)||rings.length!==1||high-low<4100)continue;
+  if(!eligible.has(id)||shopRoofs.has(id)||rings.length!==1||high-low<4100)continue;
   const ring=rings[0].map(([x,z])=>[x*.01,z*.01]);
   if(ring.some(([x,z])=>x< -310||x>185||z< -320||z>166))continue;
   const area=ring.reduce((a,[x,z],i)=>{const [X,Z]=ring[(i+1)%ring.length];return a+x*Z-X*z;},0);
@@ -231,6 +234,7 @@ export function finishNeighborhood(model){
   }
  }
  fitShoppingStreet(ex,edge,night);
+ fitGocheokLane(model);
  const mesh=new InstancedMesh(new BoxGeometry(),new MeshStandardMaterial({roughness:.76}),parts.length);
  const mat=new Matrix4(),tint=new Color();
  parts.forEach(([x,y,z,c,s,w,h,d,color],i)=>{

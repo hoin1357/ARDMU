@@ -539,7 +539,7 @@ async function showStructure(){
  await pause();
  init(q.get('renderer')==='canvas'||q.get('renderer')==='canvas2d');
  const navReady=!structure&&walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
- const opts=!structure&&fetch('./buildings.json?v=unified-v39').then(r=>r.ok?r.json():{}).catch(()=>({}));
+ const opts=!structure&&fetch('./buildings.json?v=shops47').then(r=>r.ok?r.json():{}).catch(()=>({}));
  const bytes=await readGLB();await phase(42,'건물과 나무를 배치하고 있어.');
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
  const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);
