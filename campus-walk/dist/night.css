@@ -18,9 +18,9 @@ body.night-game{background:#020407;color:#eff6fd}
  color:var(--ng-ash);letter-spacing:-.022em;position:absolute;inset:0;pointer-events:none;isolation:isolate;z-index:5;
  user-select:none;-webkit-user-select:none;word-break:keep-all;overflow:clip;
 }
-#night button{pointer-events:auto;font:inherit;color:inherit;white-space:nowrap;touch-action:manipulation;letter-spacing:inherit;border:none;background:none;padding:0;border-radius:0}
+#night button,#night :where(.ng-options) a{pointer-events:auto;font:inherit;color:inherit;white-space:nowrap;touch-action:manipulation;letter-spacing:inherit;border:none;background:none;padding:0;border-radius:0}
 #night button:hover,#night button:focus-visible{color:white}
-#night :is(input,button):focus-visible{outline:1px solid var(--ng-ice);outline-offset:4px}
+#night :is(input,button,a):focus-visible{outline:1px solid var(--ng-ice);outline-offset:4px}
 #night :is(p,h2,h3,figure){margin:0}
 .ng-shade,.ng-play,.ng-focus,.ng-settings,.ng-off,.ng-cover,.ng-grain{position:absolute;inset:0}
 .ng-shade{background:radial-gradient(ellipse 82% 78% at 50% 47%,transparent 47%,#01030860 84%,#000b),linear-gradient(#02060b75,transparent 22%,transparent 74%,#03071048)}
@@ -291,10 +291,10 @@ body.night-game{background:#020407;color:#eff6fd}
 .ng-headphones{display:flex;align-items:center;gap:.85em;position:absolute;right:4vw;bottom:5vh;color:#e4e5df9c;font-size:clamp(11px,.98vw,15px)}
 #night .ng-headphones svg{width:1.25em;height:1.25em}
 #night:not([data-view=title]) .ng-headphones{display:none}
-#night .ng-options button{position:relative;display:flex;width:100%;text-align:left;align-items:center;padding:.64em .5em .64em 1.65em;font-size:1.1em;font-weight:500;letter-spacing:.035em;color:#d7d6d0bd;transition:color .2s,translate .2s}
-#night .ng-options button:before{content:"";position:absolute;left:3px;width:.39em;height:.39em;rotate:45deg;background:#9badaf6e;transition:background .25s,box-shadow .25s}
-#night .ng-options:not(:has(button:is(:hover,:focus-visible))) button:first-child,#night .ng-options button:is(:hover,:focus-visible){color:var(--ng-ash);text-shadow:0 0 14px #fff3;translate:.18em 0}
-#night .ng-options:not(:has(button:is(:hover,:focus-visible))) button:first-child:before,#night .ng-options button:is(:hover,:focus-visible):before{background:var(--ng-red);box-shadow:0 0 9px #f547339e}
+#night .ng-options :is(button,a){position:relative;display:flex;width:100%;text-align:left;text-decoration:none;align-items:center;padding:.64em .5em .64em 1.65em;font-size:1.1em;font-weight:500;letter-spacing:.035em;color:#d7d6d0bd;transition:color .2s,translate .2s}
+#night .ng-options :is(button,a):before{content:"";position:absolute;left:3px;width:.39em;height:.39em;rotate:45deg;background:#9badaf6e;transition:background .25s,box-shadow .25s}
+#night .ng-options:not(:has(:hover,:focus-visible)) button:first-child,#night .ng-options :is(button,a):is(:hover,:focus-visible){color:var(--ng-ash);text-shadow:0 0 14px #fff3;translate:.18em 0}
+#night .ng-options:not(:has(:hover,:focus-visible)) button:first-child:before,#night .ng-options :is(button,a):is(:hover,:focus-visible):before{background:var(--ng-red);box-shadow:0 0 9px #f547339e}
 #night[data-view=caught] .ng-cover{background:radial-gradient(ellipse at 22% 46%,#4218146b,transparent 66%)}
 .ng-settings{background:linear-gradient(98deg,#06090cf2,#080d12cc 70%,#04060ad9);backdrop-filter:blur(12px);justify-content:space-between;gap:6vw;padding:6vh 12vw;animation:ng-appear .18s both}
 .ng-settings section{min-width:32%;margin:auto 0}
@@ -302,7 +302,7 @@ body.night-game{background:#020407;color:#eff6fd}
 #night .ng-settings h2{font:500 clamp(40px,4.5vw,85px)/1.4 var(--ng-serif);letter-spacing:-.05em;margin:.28em 0 .94em}
 #night .ng-settings h3{font-size:.84em;font-weight:600;letter-spacing:.1em;color:#bccacf;margin:0 0 1.1em;padding-bottom:.85em;border-bottom:1px solid #d3e2ea45}
 #night .ng-settings label+h3{margin-top:2.65em}
-#night:is([data-view=title],[data-view=caught]) .ng-settings .ng-options button:not([data-do=pause]){display:none}
+#night:is([data-view=title],[data-view=caught]) .ng-settings .ng-options :is(button,a):not([data-do=pause]){display:none}
 .ng-levels{display:flex;border:1px solid #c2d4df45;border-radius:3px;overflow:hidden}
 #night .ng-levels button{flex:1;color:#c0c6c9;min-height:41px;font-size:.96em;letter-spacing:.045em}
 #night .ng-levels button:hover{background:#cbdbe215}
@@ -375,7 +375,7 @@ body.night-game{background:#020407;color:#eff6fd}
  .ng-settings section.ng-controls{width:100%}
  #night .ng-settings h2{margin:.16em 0 .42em;font-size:34px}
  #night .ng-settings label+h3{margin-top:1.75em}
- #night .ng-options button{padding-block:.52em}
+ #night .ng-options :is(button,a){padding-block:.52em}
  .ng-headphones{left:9vw;bottom:6vh}
  #night:has(.ng-raised) .ng-inventory{visibility:hidden}
 }
@@ -404,7 +404,7 @@ body.night-game{background:#020407;color:#eff6fd}
  .ng-settings label{padding:.23em 0}
  #night .ng-settings label+h3{margin-top:1em}
  #night .ng-settings h3{margin-bottom:.65em;padding-bottom:.5em}
- #night .ng-options button{padding-block:.44em}
+ #night .ng-options :is(button,a){padding-block:.44em}
  .ng-heading{margin:3vh 0 3.8vh}
  .ng-heading img{width:51vh}
  #night .ng-headphones{display:none}
@@ -449,7 +449,7 @@ body.night-game{background:#020407;color:#eff6fd}
 /* Light coming in from the street gradually replaces the night vignette. */
 #viewer[data-mission=leave] #night :is(.ng-shade,.ng-grain){opacity:.1;transition:opacity 1.3s}
 #night .ng-graduation{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;overflow:auto;overscroll-behavior:contain;padding:max(20px,3vh,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right)) max(20px,3vh,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 40%,#fffef9,#faf6ee);color:#25211d;text-align:center;pointer-events:auto;touch-action:pan-y;--red:#a03929;--muted:#72695e;--rule:#d9d2c7}
-#night .ng-graduation[hidden],#night .ng-graduation [hidden],#night[data-view=result] :is(.ng-pause,.ng-sub),#night .ng-board-only~.ng-cover,#night .ng-board-only :is(.ng-salute,.ng-my-record){display:none}
+#night .ng-graduation[hidden],#night .ng-graduation [hidden],#night[data-view=result] :is(.ng-pause,.ng-sub){display:none}
 #night .ng-report{width:min(100%,45em);margin:auto;flex:none;font-size:clamp(14px,1.93vmin,20px);font-variant-numeric:tabular-nums;outline:none}
 #night .ng-salute strong{font:500 clamp(42px,7.8vmin,104px)/1.2 var(--ng-serif);letter-spacing:.38em;padding-left:.38em}
 #night .ng-salute p{font:500 clamp(14px,2.05vmin,27px)/1.6 var(--ng-serif);letter-spacing:.075em;margin:.72em 0 0}
@@ -470,11 +470,9 @@ body.night-game{background:#020407;color:#eff6fd}
 #night .ng-record-status{margin:1em 0 0;color:var(--red);font-weight:650;overflow-wrap:anywhere}
 #night .ng-record-status:empty{display:none}
 #night .ng-board-title{display:flex;align-items:baseline;justify-content:space-between;margin:1.65em 0 .52em}
-#night .ng-board-only .ng-board-title{margin-top:0}
 #night .ng-board-title h2{font:700 1.2em/1.4 var(--ng-serif);letter-spacing:.025em;margin:0}
 #night .ng-board-title span{font-size:max(.83em,12px);color:var(--muted)}
 #night .ng-rank-list{position:relative;max-height:clamp(142px,24vh,18em);overflow:auto;scrollbar-width:thin;scrollbar-color:#b6ad9d transparent;border-top:1px solid #5f574d;border-bottom:1px solid var(--rule)}
-#night .ng-board-only .ng-rank-list{max-height:60vh}
 #night .ng-ranking{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;margin:0;line-height:1.5;text-align:center;font-size:.93em;color:inherit}
 #night .ng-ranking :is(th,td){padding:.55em .25em;font-weight:500;white-space:nowrap}
 #night .ng-ranking th{position:sticky;top:0;background:#f2eee5;color:#635a50;font-size:.94em}

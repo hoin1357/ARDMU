@@ -1,6 +1,7 @@
-const endpoint='https://ardmu-night-ranks.hyunien.chatgpt.site/api/scores';
-const bonus=[0,2000,4000];
-const points=({seconds,attempts,difficulty})=>Math.max(0,bonus[difficulty]-seconds-300*(attempts-1));
+export const rankingUrl='https://ardmu-night-ranks.hyunien.chatgpt.site/';
+const endpoint=rankingUrl+'api/scores';
+// Graduation requires all six clues and a passing exam.
+const points=({seconds,attempts,difficulty})=>Math.max(0,6*500+1000+90*difficulty-seconds-120*(attempts-1));
 function duration(seconds){
  const parts=[Math.floor(seconds/60)%60,seconds%60];
  if(seconds>=3600)parts.unshift(Math.floor(seconds/3600));
@@ -36,8 +37,9 @@ export function createNightRanking(cover,levels,finish){
    <button hidden class="ng-reload" type="button">다시 불러오기</button>
    <details class="ng-formula">
     <summary>점수 계산 방법</summary>
-    <p>기본 0점에 난이도 보너스를 더하고, 1초당 1점과 재도전 1회당 300점을 뺍니다. 최저 점수는 0점입니다.</p>
-    <p>보너스는 플레이 중 가장 낮은 난이도가 기준입니다. 이야기 0점 · 표준 2,000점 · 악몽 4,000점</p>
+    <p>기본 0점에서 단서 6개를 모으면 개당 500점, 기말고사를 통과하면 1,000점을 얻습니다.</p>
+    <p>플레이 중 가장 낮은 난이도로 보너스를 정합니다. 이야기 0점 · 표준 90점 · 악몽 180점</p>
+    <p>1초당 1점, 재도전 1회당 120점을 뺍니다. 첫 도전은 감점이 없고 최저 점수는 0점입니다.</p>
     <p>동점이면 걸린 시간이 짧은 순, 도전 횟수가 적은 순, 먼저 등록한 순으로 정합니다.</p>
    </details>
    <button type="button" class="ng-return">타이틀로 돌아가기</button>
@@ -136,28 +138,15 @@ export function createNightRanking(cover,levels,finish){
    body.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:780});
   }
  }
- function showTable(){
-  cover.hidden=false;cover.style.opacity=get('report').style.opacity=1;
-  cover.classList.add('ng-board-only');show();
- }
  function clear(){
-  cover.hidden=true;body.hidden=true;cover.classList.remove('ng-board-only');
+  cover.hidden=true;body.hidden=true;
   request?.abort();request=null;input.readOnly=false;submit.disabled=false;submit.textContent='기록 등록';
   current=null;input.value='';form.hidden=false;composing=false;
  }
- function leave(){
-  if(!cover.classList.contains('ng-board-only'))return finish();
-  clear();cover.parentElement.querySelector('[data-do=ranking]')?.focus({preventScroll:true});
- }
- back.onclick=leave;
+ back.onclick=finish;
  input.addEventListener('compositionstart',()=>{composing=true;});
  input.addEventListener('compositionend',()=>{composing=false;});
- cover.onkeydown=e=>{
-  e.stopPropagation();
-  if(e.key==='Escape'&&!e.isComposing&&!composing&&cover.classList.contains('ng-board-only')){
-   e.preventDefault();leave();
-  }
- };
+ cover.onkeydown=e=>e.stopPropagation();
  form.onsubmit=e=>{
   e.preventDefault();
   if(!current||composing||form.hidden||submit.disabled)return;
@@ -168,5 +157,5 @@ export function createNightRanking(cover,levels,finish){
   }
   scores({...current,name});
  };
- return {record,showResults,showTable,clear};
+ return {record,showResults,clear};
 }

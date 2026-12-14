@@ -1,6 +1,6 @@
 import {diaryLines,diaryPage} from './night-props.mjs';
 import {createPhoneHand} from './night-phone-hand.mjs';
-import {createNightRanking} from './night-ranking.mjs';
+import {createNightRanking,rankingUrl} from './night-ranking.mjs';
 
 const glyph={
  bag:'M8 6V4Q8 2 10 2H14Q16 2 16 4V6M5 9Q5 5 9 5H15Q19 5 19 9V20Q19 22 17 22H7Q5 22 5 20ZM8 19V13H16V19ZM9 9H15',
@@ -193,7 +193,6 @@ export function createNightHud(viewport,action,settings,profiles){
  });
  root.onclick=e=>{
   const hit=e.target.closest('button');
-  if(hit?.dataset.do==='ranking'){ranking.showTable();return;}
   if(hit?.hasAttribute('data-level')){settings.difficulty=+hit.dataset.level;reflectSettings();action('settings');return;}
   if(hit?.hasAttribute('data-replies')){content.scrollTop=el('tip').offsetTop;return;}
   if(hit?.dataset.photo){detail=hit.dataset.photo;paint();return;}
@@ -288,7 +287,7 @@ export function createNightHud(viewport,action,settings,profiles){
    el('heading').innerHTML=mode==='caught'?'<h2>잡혔다<span>.</span></h2>':title;
    el('title time').textContent=mode==='caught'?recentTime:clockAt(0);
    el('options').innerHTML=mode==='loading'?'<p>정문으로 가는 중…</p>':
-    (mode==='caught'?btn('retry','직전 구간부터'):btn('start','게임 시작')+btn('ranking','순위표'))+
+    (mode==='caught'?btn('retry','직전 구간부터'):btn('start','게임 시작')+`<a data-do="ranking" href="${rankingUrl}">랭킹 보기</a>`)+
     btn('pause','환경 설정<span class="ng-level"></span>')+btn('exit','캠퍼스로 돌아가기');
    reflectSettings();
   }
