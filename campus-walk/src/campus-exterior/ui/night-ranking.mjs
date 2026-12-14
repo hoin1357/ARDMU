@@ -1,5 +1,5 @@
-export const rankingUrl='https://ardmu-night-ranks.hyunien.chatgpt.site/';
-const endpoint=rankingUrl+'api/scores';
+export const rankingUrl='../ranking/';
+const endpoint='https://ardmu-night-ranks.hyunien.chatgpt.site/api/scores';
 // Graduation requires all six clues and a passing exam.
 const points=({seconds,attempts,difficulty})=>Math.max(0,6*500+1000+90*difficulty-seconds-120*(attempts-1));
 function duration(seconds){
@@ -9,8 +9,12 @@ function duration(seconds){
 }
 
 export function createNightRanking(cover,levels,finish){
+ const laurel=`<svg viewBox="0 0 50 72" aria-hidden="true">
+  <path fill="none" stroke="currentColor" d="M48 69Q9 56 12 19"/>
+  <path d="M12 22Q6 11 16 1Q17 13 12 22M12 33Q2 28 2 15Q12 21 12 33M14 32Q15 21 26 17Q24 28 14 32M18 46Q5 43 1 31Q14 34 18 46M18 44Q16 33 27 27Q27 38 18 44M28 57Q14 58 6 46Q22 47 28 57M27 55Q22 43 32 35Q34 48 27 55M41 66Q26 71 15 61Q28 59 41 66M40 64Q31 55 38 43Q45 52 40 64"/>
+ </svg>`;
  cover.innerHTML=`<div class="ng-report" tabindex="-1">
-  <div class="ng-salute"><strong>종강</strong><p>한 학기 동안 수고하셨습니다.</p></div>
+  <div class="ng-salute"><strong>${laurel}종강${laurel}</strong><p>한 학기 동안 수고하셨습니다.</p></div>
   <div class="ng-report-body" hidden>
    <div class="ng-my-record">
     <dl class="ng-record">
@@ -35,13 +39,6 @@ export function createNightRanking(cover,levels,finish){
     </table>
    </div>
    <button hidden class="ng-reload" type="button">다시 불러오기</button>
-   <details class="ng-formula">
-    <summary>점수 계산 방법</summary>
-    <p>기본 0점에서 단서 6개를 모으면 개당 500점, 기말고사를 통과하면 1,000점을 얻습니다.</p>
-    <p>플레이 중 가장 낮은 난이도로 보너스를 정합니다. 이야기 0점 · 표준 90점 · 악몽 180점</p>
-    <p>1초당 1점, 재도전 1회당 120점을 뺍니다. 첫 도전은 감점이 없고 최저 점수는 0점입니다.</p>
-    <p>동점이면 걸린 시간이 짧은 순, 도전 횟수가 적은 순, 먼저 등록한 순으로 정합니다.</p>
-   </details>
    <button type="button" class="ng-return">타이틀로 돌아가기</button>
   </div>
  </div>`;
@@ -66,14 +63,17 @@ export function createNightRanking(cover,levels,finish){
   let selected;
   rows.slice(0,50).forEach(r=>{
    const row=table.insertRow();
-   const values=[r.rank,r.name,levels[r.difficulty],r.attempts+'회',duration(r.seconds),r.score.toLocaleString('ko-KR')];
-   for(const value of values)row.insertCell().textContent=value;
-   row.cells[1].appendChild(document.createElement('small')).textContent=values[2]+' · '+values[3];
+   row.insertCell().appendChild(document.createElement('span')).textContent=r.rank;
+   const level=levels[r.difficulty],attempts=r.attempts+'회';
+   for(const value of [r.name,level,attempts,duration(r.seconds),r.score.toLocaleString('ko-KR')])row.insertCell().textContent=value;
+   row.cells[1].appendChild(document.createElement('small')).textContent=level+' · '+attempts;
    if(r.rank===entry?.rank){
     row.setAttribute('aria-current','true');selected=row;
    }
   });
-  if(selected)list.scrollTop=selected.offsetTop-(list.clientHeight-selected.offsetHeight)/2;
+  if(selected&&selected.offsetTop+selected.offsetHeight>list.clientHeight){
+   list.scrollTop=selected.offsetTop+selected.offsetHeight-list.clientHeight;
+  }
   if(entry)back.focus({preventScroll:true});
  }
  async function scores(run){
@@ -116,7 +116,7 @@ export function createNightRanking(cover,levels,finish){
  }
  retry.onclick=()=>{get('report').focus({preventScroll:true});scores();};
  function show(){
-  body.hidden=false;get('formula').open=false;
+  body.hidden=false;
   status.textContent='';cover.scrollTop=0;
   get('board-title span').textContent='상위 50위';
   scores();

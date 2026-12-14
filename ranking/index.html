@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1531">
+<meta name="robots" content="noindex">
+<title>종강 순위표 · 야, 나 좀 데리러 와</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--gold:#ffdb58;--pale:#b5c6ea;--line:#9fb9ef25}
+body{margin:0;min-height:100svh;background:#091229;color:#f7faff;font:500 16px/1.5 "Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em;word-break:keep-all}
+body:before,body:after{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:min(850px,100vh);pointer-events:none}
+body:before{background:radial-gradient(ellipse at 70% 28%,#314e9c75,transparent 47%),linear-gradient(#0c1531,#152b5b 49%,#091229)}
+body:after{background:url(../preview/sky.webp) center 32%/cover;mix-blend-mode:luminosity;opacity:.17;mask-image:linear-gradient(#0000,#000 45%,transparent 94%)}
+main{width:min(1060px,89%);margin:auto;padding:28px 0 68px}
+header,.logo,.play,.caption,.count{display:flex;align-items:center}
+header{justify-content:space-between;position:relative;z-index:1}
+a{color:inherit;text-decoration:none}
+a:focus-visible{outline:3px solid #9abaff;outline-offset:5px}
+.logo{font-size:25px;font-weight:900;letter-spacing:-.055em;line-height:1}
+.logo svg{width:1.17em;margin-right:.3em}
+.logo b{font-weight:inherit;color:#86adff;margin-left:.19em}
+.play{gap:9px;padding:12px 21px;border-radius:30px;background:var(--gold);color:#14203d;font-weight:800;box-shadow:0 4px 0 #b27b2b,0 7px 23px #060e2447;transition:background .18s,transform .18s}
+.play svg{width:15px;fill:currentColor}
+.play:hover{background:#ffe888;transform:translateY(-2px)}
+.play:active{transform:translateY(2px);box-shadow:0 2px 0 #b27b2b}
+.hero{display:flex;align-items:center;position:relative;isolation:isolate;min-height:clamp(250px,24.5vw,319px);padding:26px 0 29px 1%}
+h1,p{margin:0}
+.caption{gap:.5em;color:#ccddff;font-weight:650;font-size:clamp(16px,1.5vw,20px)}
+.caption svg{width:1.3em;fill:#92baff}
+h1{font-size:clamp(56px,6.3vw,84px);letter-spacing:-.064em;line-height:1.12;font-weight:900;margin:.14em 0 .45em}
+h1 span{position:relative;color:var(--gold)}
+h1 svg{position:absolute;width:106%;left:-3%;bottom:-.095em;fill:#ffcb33}
+.count{font-size:17px;color:var(--pale);gap:.63em;font-variant-numeric:tabular-nums}
+.count strong{color:#fff;font-weight:750}
+.count i{width:4px;height:4px;border-radius:50%;background:#849ccb}
+.art{position:absolute;inset:0 2.5% 0 auto;width:46%;z-index:-1;display:grid;place-items:center}
+.art img{width:100%;position:absolute;filter:drop-shadow(0 22px 17px #02091f70)}
+.plane{position:absolute;left:-13%;top:12%;width:41%}
+.stars{position:absolute;inset:0 0 0 -2%;width:104%;height:100%;z-index:-2;fill:#d4e6ff}
+.board{background:#111f40eb;border:1px solid #a6c7ff36;box-shadow:0 22px 70px #04091c4d;border-radius:24px;overflow:clip}
+table{width:100%;table-layout:fixed;border-spacing:0;text-align:center;font-variant-numeric:tabular-nums}
+th,td{padding:14px 6px}
+thead th{position:sticky;top:0;z-index:1;background:#243963;color:#dce7ff;font-size:15px;font-weight:650;padding-block:17px}
+tr>:first-child{width:12%}
+tr>:nth-child(2){text-align:left;width:29%;overflow-wrap:anywhere}
+tr>:last-child:not(:first-child){text-align:right;padding-right:4.5%;width:18%}
+tbody tr+tr>*{border-top:1px solid var(--line)}
+tbody tr:hover{background:#a9c9ff0c}
+tbody th{font-size:18px;font-weight:700}
+tbody small{display:none}
+tbody td{color:#c4d2ef;font-size:17px}
+tbody td:last-child:not(:first-child){color:var(--gold);font-size:21px;font-weight:800}
+.place{display:inline-grid;place-items:center;width:32px;line-height:32px;font-weight:750}
+tr:nth-child(1) .place{--metal:#ffda58;--edge:#b36b14}
+tr:nth-child(2) .place{--metal:#e1ebfc;--edge:#7586ab}
+tr:nth-child(3) .place{--metal:#ffb482;--edge:#ad6040}
+tr:nth-child(-n+3) .place{position:relative;border-radius:50%;color:#20283b;background:var(--metal);box-shadow:inset 0 0 0 2px #ffffff66,0 2px 0 var(--edge);font-weight:900}
+tr:nth-child(-n+3) .place:before{content:"";position:absolute;inset:4px;border:1px solid var(--edge);border-radius:50%;opacity:.53}
+.empty{color:#c4d2ef;padding:clamp(38px,6vh,70px) 16px clamp(46px,7vh,88px);text-align:center}
+.empty strong{display:block;color:#f2f6ff;font-size:21px;font-weight:700}
+.empty p{font-size:16px;margin-top:5px}
+.empty button{cursor:pointer;margin-top:14px;background:#253d71;color:white;border:1px solid #6586be;border-radius:24px;padding:10px 20px;font:inherit}
+.mascot{width:104px;margin:0 auto 24px;filter:drop-shadow(0 13px 9px #02091f66)}
+.mascot:not([hidden]){display:block}
+@media(max-width:800px){
+ main{width:92%}
+ .hero{min-height:225px}
+ .count{font-size:15px}
+ tr>:nth-child(2){width:24%}
+ .plane{left:-4%;top:16%}
+}
+@media(max-width:660px){
+ main{padding:19px 0 36px}
+ .logo{font-size:20px}
+ .play{font-size:14px;padding:9px 14px;gap:6px;box-shadow:0 3px 0 #b27b2b}
+ .play svg{width:12px}
+ .hero{min-height:0;padding:31px 0 19px;flex-direction:column;text-align:center}
+ h1{font-size:clamp(40px,10.5vw,58px);margin:.2em 0 .37em}
+ .caption,.count{justify-content:center;font-size:14px}
+ .art{position:relative;width:min(86%,330px);aspect-ratio:1.65;right:auto;margin-top:9px}
+ .plane{top:5%;left:-6%;width:38%}
+ .board{border-radius:18px}
+ .stars{top:auto;bottom:2%;height:45%}
+ .empty{padding:30px 10px 36px}
+ .mascot{width:80px;margin-bottom:16px}
+ .empty strong{font-size:18px}
+ .empty p{font-size:14px}
+ th,td{padding:12px 3px}
+ thead th{padding-block:13px;font-size:14px}
+ tr>:first-child{width:15%}
+ tr>:nth-child(2){width:36%}
+ tr>:nth-child(3),tr>:nth-child(4){display:none}
+ tr>:last-child:not(:first-child){width:23%;padding-right:4%}
+ tbody th{font-size:16px}
+ tbody td{font-size:14px}
+ tbody td:last-child:not(:first-child){font-size:17px}
+ tbody small{display:block;font-size:13px;font-weight:500;margin-top:2px;color:#a5b9e1}
+ .place{width:26px;line-height:26px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<main>
+ <header>
+  <a href="../?time=evening" class="logo" aria-label="PLAY DMU 홈">
+   <svg viewBox="0 0 44 44" aria-hidden="true"><path fill="#ffdb34" d="M13 10Q13 3 21 7L41 19Q47 23 41 27L21 39Q13 43 13 36Z"/><path fill="#397bff" d="M2 7Q2 0 10 4L35 18Q42 22 35 26L10 40Q2 44 2 37Z"/><path fill="#fff" d="M13 15Q13 13 15 14L26 21Q28 22 26 23L15 30Q13 31 13 29Z"/></svg>
+   PLAY <b>DMU</b>
+  </a>
+  <a class="play" href="../campus-walk/?mode=night"><svg aria-hidden="true" viewBox="0 0 16 18"><path d="M1 2Q1 0 3 1l12 7q2 1 0 2L3 17q-2 1-2-1Z"/></svg>게임 시작하기</a>
+ </header>
+ <div class="hero">
+  <div>
+   <p class="caption"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2C-1 2-3 16 6 19L5 23L11 20C27 21 28 2 12 2M6 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M11 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M16 11a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0"/></svg>야, 나 좀 데리러 와</p>
+   <h1>종강 <span>순위표<svg viewBox="0 0 314 26" aria-hidden="true"><path d="M2 15Q81-3 242 4Q292 5 311 14Q314 18 304 19Q186 11 25 25L12 22L4 24Z"/></svg></span></h1>
+   <p class="count"><span>전체 <strong id="count">–</strong>건</span><i></i>상위 50위</p>
+  </div>
+  <div class="art" aria-hidden="true">
+   <img src="../preview/island-night.webp?v=3" alt="" fetchpriority="high">
+   <svg viewBox="0 0 350 115" class="plane">
+    <path d="M1 75q48 11 84 0c53-16 33-70-2-45-35 26 8 102 95 52q22-13 63-26" stroke="#d3eaff" stroke-width="3" stroke-dasharray="6 10" fill="none"/>
+    <path fill="#ffb31d" d="m246 32 99-25-62 66-10-26Z"/><path fill="#ffda33" d="M246 32 345 7l-68 36Z"/><path d="m277 43 68-36-49 49-13 17Z" fill="#e78a14"/><path fill="#ffcf2d" d="M285 48 345 7l-27 68Z"/>
+   </svg>
+  </div>
+  <svg viewBox="0 0 1080 310" class="stars" aria-hidden="true">
+   <defs><path id="star" d="M0-12Q1-1 11 0Q1 1 0 12Q-1 1-11 0Q-1-1 0-12"/></defs>
+   <use href="#star" x="435" y="70"/><use href="#star" x="558" y="213" fill="#ffde75"/><use href="#star" x="1041" y="169"/><use href="#star" x="800" y="16"/>
+   <path d="M213 9h.1M30 265h.1M289 52h.1M54 41h.1M443 227h.1M485 274h.1M539 117h.1M1030 105h.1M1001 253h.1M925 18h.1M720 38h.1M263 213h.1" stroke="#adc8ff" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+ </div>
+ <section class="board" aria-label="전체 순위">
+  <table>
+   <thead><tr><th>순위</th><th>이름</th><th>난이도</th><th>도전 횟수</th><th>걸린 시간</th><th>총점</th></tr></thead>
+   <tbody></tbody>
+  </table>
+  <div class="empty" role="status">
+    <img class="mascot" src="../preview/donggrae.webp" alt="" hidden>
+    <strong>순위표를 불러오고 있어요</strong>
+    <p hidden>첫 번째로 종강해 보세요!</p>
+    <button hidden type="button">다시 불러오기</button>
+  </div>
+ </section>
+</main>
+<script>
+const body=document.querySelector('tbody'), notice=document.querySelector('.empty');
+const message=notice.querySelector('strong'), retry=notice.querySelector('button');
+const levels=['이야기','표준','악몽'];
+
+function duration(seconds){
+ const parts=[Math.floor(seconds/60)%60,seconds%60];
+ if(seconds>=3600)parts.unshift(Math.floor(seconds/3600));
+ return parts.map(n=>String(n).padStart(2,'0')).join(':');
+}
+
+function renderRow(record){
+ const row=document.createElement('tr');
+ const level=levels[record.difficulty], attempts=record.attempts+'회';
+ const medal=row.insertCell().appendChild(document.createElement('span'));
+ medal.className='place';
+ medal.textContent=record.rank;
+ const name=row.appendChild(document.createElement('th'));
+ name.scope='row';
+ name.textContent=record.name;
+ name.appendChild(document.createElement('small')).textContent=level+' · '+attempts;
+ for(const value of [level,attempts,duration(record.seconds),record.score.toLocaleString('ko-KR')]){
+  row.insertCell().textContent=value;
+ }
+ return row;
+}
+
+async function loadScores(){
+ retry.hidden=true;
+ message.textContent='순위표를 불러오고 있어요';
+ try{
+  const result=await fetch('https://ardmu-night-ranks.hyunien.chatgpt.site/api/scores',{
+   cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)
+  });
+  if(!result.ok)throw Error();
+  const {rows,total}=await result.json();
+  if(!Array.isArray(rows)||!Number.isSafeInteger(total))throw Error();
+  body.replaceChildren(...rows.slice(0,50).map(renderRow));
+  document.getElementById('count').textContent=total.toLocaleString('ko-KR');
+  if(rows.length)notice.hidden=true;
+  else{
+   notice.querySelector('.mascot').hidden=false;
+   message.textContent='아직 등록된 기록이 없어요';
+   notice.querySelector('p').hidden=false;
+  }
+ }catch{
+  message.textContent='순위표를 불러오지 못했어요';
+  retry.hidden=false;
+ }
+}
+retry.onclick=loadScores;
+loadScores();
+</script>
+</body>
+</html>

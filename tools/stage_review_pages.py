@@ -43,6 +43,8 @@ def stage(root, revision):
     dest = root / REVIEW / "dist"
     shutil.copytree(snap / "dist", dest)
     shutil.copyfile(ROOT / "index.html", root / "index.html")
+    (root / "ranking").mkdir(exist_ok=True)
+    shutil.copyfile(ROOT / "ranking" / "index.html", root / "ranking" / "index.html")
     (root / "preview").mkdir(exist_ok=True)
     for name in ("day.webp", "evening.webp", "plaza.webp", "water.webp", "lobby.webp",
                  "library.webp", "island-day.webp", "island-night.webp", "sky.webp",
