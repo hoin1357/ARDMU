@@ -130,6 +130,7 @@ export function extendWorldWalk(exterior,data,opts={}){
  }
  for(const [id,level,key,name,x,z,yaw,pitch=0] of [
    ...(spec.washrooms||[]),
+   ...(spec.auditorium||[]),
    ['1h-1f',.03,'review-hq-atrium','1호관 1층 · 함께 확인한 홀',43.99,-12.55,Math.atan2(2.88,3.065),.40],
    ['1h-1f',.03,'review-hq-doors','1호관 1층 · 도서관과 정문',44.21,-16.66,-2.33,-.07],
    ['1h-1f',.03,'review-hq-lounge','1호관 1층 · 검정 의자 라운지',61.83,-22.05,2.69194102,.06],

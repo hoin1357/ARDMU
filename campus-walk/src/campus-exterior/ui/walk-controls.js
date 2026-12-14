@@ -23,6 +23,7 @@ import {fitH1LobbyWalk} from './h1-lobby-v56.mjs';
 import {fitH1EntranceWalk,h1Approach} from './h1-entrance-v56.mjs';
 import {fitH8StairWalk} from './h8-stair-v56.mjs';
 import {fitH8AtmWalk} from './h8-atm-v57.mjs';
+import {fitAuditorium,walkAuditorium,inAuditorium} from './h8-auditorium.mjs';
 import {walkCuPier} from './h8-pier-v59.mjs';
 import {fitWashrooms,registerWashrooms} from './washroom-fit-v60.mjs';
 
@@ -85,6 +86,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     fitH8StairWalk(data);
     fitH8AtmWalk(data);
     walkCuPier(data);
+    walkAuditorium(data);
     fitH6LobbyWalk(data);
     registerWashrooms(data);
    }
@@ -145,7 +147,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const zone=state.floor||state.zone||(typeof state.r==='string'&&!['base','route'].includes(state.r)?state.r:null);
   const sharedLobby=structure&&zone==='floor:lib-1f'&&state.x>=36.83&&state.x<=43.63&&state.z>=-14.84&&state.z<=-10.95;
   const indoor=zone?.startsWith('floor:')&&(structure||zone.endsWith('-lobby')||zone.startsWith('floor:wc-'))&&nav.starts['floor-review-'+zone.slice(6)];
-  const adjusted=sharedLobby?'1호관·도서관 1층 공용 로비':indoor?indoor.name.replace(' · 층별 검토',''):floorLabel(zone);
+  const adjusted=!structure&&zone==='floor:inside8f1'&&inAuditorium(state)?'8호관 1층 · 대강당':sharedLobby?'1호관·도서관 1층 공용 로비':indoor?indoor.name.replace(' · 층별 검토',''):floorLabel(zone);
   const placeName=lifts?.level?'4호관 '+lifts.level+'층':adjusted||(!structure&&!/^floor-review-\dh-lobby$/.test(selected)&&nav.starts[selected]?.name)||'캠퍼스 외부';
   const place=flight?(avatar?'동그래 자유 비행':'캠퍼스 자유 비행'):placeName+(avatar?' · 동그래':' · 1인칭');
   if(el('place').textContent!==place)el('place').textContent=place;
@@ -729,7 +731,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  async function bindModel(model,pause){
   worldModel=model;
   if(!nav||!rig)return false;
-  if(!structure)fitWashrooms(model);
+  if(!structure){fitWashrooms(model);fitAuditorium(model);}
   rig.bind(model);
   if(!structure){
    lifts=createLifts(model,nav,doorMoved);

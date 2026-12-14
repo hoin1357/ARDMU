@@ -59,7 +59,7 @@ export function grid(data,id,origin,rects){
 
 // Preserve the original glass, frames and lettering when the export has
 // combined fixed walls and movable doors into the same material batches.
-function splitLeaves(node,group,origin,keys,names,select){
+export function splitLeaves(node,group,origin,keys,names,select){
  const inv=frame(origin).invert(),p=new Vector3(),v=new Vector3();
  const leaves=names.map(name=>{
   const leaf=new Group();leaf.name=name;group.add(leaf);return leaf;

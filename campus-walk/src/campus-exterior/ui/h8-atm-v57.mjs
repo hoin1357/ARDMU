@@ -98,8 +98,6 @@ export function fitH8AtmWalk(data){
   [-.54,7.64,-9.74,-4.36,true],[-1.035,jamb+.26,-9.67,-7.25],
   [hall8RightCentre+.825,edge+.26,-9.66,-8.85],[bankWall-.26,edge+.26,-9.44,-7.24],
   [2.21+hall8KioskOffset,3.23+hall8KioskOffset,-7.45,-6.73],[3.11,4.44,-7.45,-6.5],
-  [returnX-.27,7.7,-9.78,-8.9],[7.61,8.25,-8.93,-4.84],[7.42,7.69,-9,-8.11],
-  // V12 2:51. Programme stand between the last two auditorium piers.
-  [-3.99,-3.34,-23.11,-19.69]
+  [returnX-.27,7.7,-9.78,-8.9],[7.61,8.25,-8.93,-4.84],[7.42,7.69,-9,-8.11]
  ]);
 }

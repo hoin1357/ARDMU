@@ -64,9 +64,6 @@ export function detailH8(model){
   sign(x+(i?.544:-.544),1.39,-9.146,0,.69,.081,'DONGYANG MIRAE',paper,null,door);
   sign(x+(i?.544:-.544),1.333,-9.146,0,.48,.039,'U N I V E R S I T Y',paper,null,door);
  }
- // V12 1:56 and 2:51. The freestanding programme is in the final
- // recessed bay. Only the heading is legible from the hall.
- programme(box,sign);
  // V12 2:44. The planter has a dark reveal beneath a projecting stone cap.
  box(0x48403c,-3.712,-.14,-29.49,-29.37,.248,.268);
  box(0xb7ab9d,-3.719,-.134,-29.49,-29.36,.268,.287);
@@ -86,11 +83,6 @@ export function detailH8(model){
  box(0x836957,-1.27,-.183,-32.026,-31.986,.241,1.345);
  for(const key of ['897','898'])floor.getObjectByName('geometry_'+key).visible=false;
  atriumGarden(group,box);
- // P77. A small no-entry disc and two lines on each centre leaf.
- for(const z of [-16.45,-17.97]){
-  sign(-5.986,1.51,z+.038,-side,.074,.074,'⊖',red);
-  for(const h of [1.498,1.52])box(steel,-5.992,-5.988,z-.07,z-.006,h,h+.009);
- }
  // P80. The glass panels already show the salad, wrap and soup artwork.
  // Add the two posters at the door and the adjacent shop identifier.
  const yellow=0xffc72c,green=0x165039;
@@ -279,46 +271,6 @@ export function detailH8(model){
  upper.finish();
 }
 
-function programme(box,sign){
- const steel=0x5c6265,edge=0x959798;
- box(0xe2ded3,-4.15,-3.19,-23.025,-19.785,.004,.008);
- box(0x353a3e,-4.12,-3.22,-22.995,-19.815,.008,.012);
- box(0xcdd341,-3.664,-3.63,-22.741,-20.059,.182,2.689);
- for(const z of [-22.819,-19.981]){
-  for(const x of [-3.773,-3.635])for(const d of [-.062,.062])
-   box(steel,x-.011,x+.011,z+d-.011,z+d+.011,.012,2.725);
-  for(let i=0;i<13;i++){
-   const y=.167+.194*i;
-   box(edge,-3.641,-3.629,z-.008,z+.008,y-.115,y+.115).rotation.x=(i%2?1:-1)*.568;
-   box(steel,-3.71,-3.698,z-.006,z+.006,y-.119,y+.119).rotation.z=(i%2?1:-1)*.618;
-  }
-  for(const d of [-.09,.09])for(const y of [.021,.163])
-   box(steel,-4.001,-3.4,z+d-.011,z+d+.011,y,y+.019);
-  for(const x of [-3.991,-3.8,-3.59,-3.41])
-   box(edge,x-.012,x+.012,z-.098,z+.098,.027,.16);
- }
- for(const y of [.028,.147,2.704])for(const x of [-3.773,-3.635])
-  box(steel,x-.011,x+.011,-22.892,-19.908,y,y+.022);
- for(const z of [-22.421,-21.4,-20.379]){
-  box(steel,-3.76,-3.445,z-.012,z+.012,2.693,2.718);
-  box(steel,-3.5,-3.415,z-.067,z+.067,2.655,2.722).rotation.z=.45;
-  box(0xffffde,-3.496,-3.429,z-.058,z+.058,2.64,2.655).rotation.z=.45;
- }
- sign(-3.625,2.542,-20.648,Math.PI/2,.963,.181,'G-valley',0x233543);
- for(const z of [-22.047,-20.753]){
-  box(0xeff0e4,-3.631,-3.624,z-.612,z+.612,.266,2.304);
-  box(0x439da2,-3.624,-3.619,z-.56,z+.56,2.143,2.194);
-  for(let i=0;i<4;i++){
-   const y=1.78-i*.43;
-   box(i%2?0x9ebe55:0x478bb3,-3.624,-3.618,z+.463,z+.549,y,y+.308);
-   for(let j=0;j<5;j++)box(j?0xadb7b6:0x57727b,-3.624,-3.62,z-.489+(3*j+i)%4*.093,z+.393,y+.26-j*.053,y+.28-j*.053);
-  }
- }
- box(0x918c75,-3.619,-3.613,-22.759,-20.041,1.384,1.39);
-}
-
-// V12 2:10 and 2:44. Folded broad leaves under the flight, small ground
-// cover and clusters of pink flowers at the stone edge, in one floor mesh.
 function atriumGarden(group,box){
  const pos=[],rgb=[],indices=[],color=new Color();
  let seed=87;

@@ -40,58 +40,59 @@ function hall6Windows(model){
 }
 
 // P80, V12 at the west entrance. The long view behind the glass
-// continues to the order counter. Unseen back-of-house depths are estimates.
+// continues to the order counter. In the B307 plan both shops start
+// at x=987 px. The back walls are at 704 and 813 px, at ~.061 m/px.
 function sandwichShop(shop,{box,sign,tileGrid}){
  const dark=0x262a2b,oak=0xb6824f,stone=0xa9927d;
  shop.remove('geometry_234_4','overhead_238',
   ...[209,210,211,212,213,215,218].map(k=>'geometry_'+k+'_5'),'geometry_340_2','geometry_341_2');
  // Reuse the existing glazed counter, tray inserts and menu artwork.
- const move=new Matrix4().makeTranslation(-7.25,0,0);
+ const move=new Matrix4().makeTranslation(-11.79,0,0);
  shop.part(['geometry_233_5',...[306,307,308,309,310,311,312,313,314,315,316,317]
   .map(k=>'geometry_'+k+'_'+([311,312].includes(k)?2:3))],move);
- box(0xdad6c7,-16.76,-7.36,-4.485,-4.355,.01,2.87);
- box(stone,-16.72,-4,-4.355,.83,-.025,.016);
- tileGrid(-16.7,-4,-4.35,.83,.017,.85,.2,0x715c4a,.003);
- box(0x454546,-16.73,-4,-4.4,.85,2.865,2.88);
- for(let i=1;i<=4;i++)shop.part(['overhead_214'],new Matrix4().makeTranslation(-2.45*i,0,0),true);
- for(let u=-16.6;u< -4;u+=.815)box(dark,u,u+.035,-4.4,.86,2.815,2.867);
- box(0xddd8bb,-16.7,-16.18,-4.31,.66,.02,.91);
- box(0x565353,-16.71,-16.15,-4.31,.66,.91,.97);
- box(dark,-14.39,-14.33,-3.3,-.29,1.89,2.87);
+ box(0xdad6c7,-21.24,-7.36,-4.485,-4.355,.01,2.87);
+ box(stone,-21.24,-4,-4.355,.83,-.025,.016);
+ tileGrid(-21.23,-4,-4.35,.83,.017,.85,.2,0x715c4a,.003);
+ box(0x454546,-21.24,-4,-4.4,.85,2.865,2.88);
+ for(let i=1;i<=6;i++)shop.part(['overhead_214'],new Matrix4().makeTranslation(-2.42*i,0,0),true);
+ for(let u=-21.14;u< -4;u+=.815)box(dark,u,u+.035,-4.4,.86,2.815,2.867);
+ box(0xddd8bb,-21.21,-20.72,-4.31,.66,.02,.91);
+ box(0x565353,-21.22,-20.69,-4.31,.66,.91,.97);
+ box(dark,-18.93,-18.87,-3.3,-.29,1.89,2.87);
  for(const [i,title] of ['SANDWICH','SALAD','SIDES','DRINKS'].entries()){
   const z=-.795-.67*i;
-  sign(-14.267,2.31,z,Math.PI/2,.61,.1,title,0xffcf48,0x124e39);
-  box(0xe9dec5,-14.275,-14.268,z-.305,z+.305,1.99,2.25);
-  for(let j=0;j<4;j++)box(0x6a6453,-14.268,-14.262,z-.22,z+.22-.02*j,2.03+j*.054,2.044+j*.054);
+  sign(-18.807,2.31,z,Math.PI/2,.61,.1,title,0xffcf48,0x124e39);
+  box(0xe9dec5,-18.815,-18.808,z-.305,z+.305,1.99,2.25);
+  for(let j=0;j<4;j++)box(0x6a6453,-18.808,-18.802,z-.22,z+.22-.02*j,2.03+j*.054,2.044+j*.054);
  }
  for(const [i,color] of [0x889555,0xab4a3a,0xe9d690,0x6a914a,0xd89b64,0x6f9341].entries()){
   const z=-.44-i*.32;
-  box(0xb9bdba,-14.30,-13.91,z-.16,z+.14,.95,.964);
-  box(color,-14.25,-13.95,z-.13,z+.11,.964,.981);
+  box(0xb9bdba,-18.84,-18.45,z-.16,z+.14,.95,.964);
+  box(color,-18.79,-18.49,z-.13,z+.11,.964,.981);
  }
- box(dark,-14.23,-13.9,-3.08,-2.67,.952,1.04);
- box(dark,-14.14,-14.05,-3.06,-2.69,1.02,1.29);
- box(0x759794,-14.05,-14.04,-3.03,-2.72,1.07,1.26);
+ box(dark,-18.77,-18.44,-3.08,-2.67,.952,1.04);
+ box(dark,-18.68,-18.59,-3.06,-2.69,1.02,1.29);
+ box(0x759794,-18.59,-18.58,-3.03,-2.72,1.07,1.26);
  // The dispenser sits to the right when facing the menu from the entrance.
- box(dark,-14.62,-13.87,-4.24,-3.36,.02,1.84);
- box(0x9b9b90,-13.87,-13.82,-4.21,-3.39,.96,1.53);
- box(0x282a2a,-13.87,-13.69,-4.24,-3.36,1.47,1.85);
- box(0xa92b22,-13.69,-13.68,-4.21,-3.39,1.65,1.81);
- box(0x636868,-13.87,-13.6,-4.24,-3.36,.88,.94);
+ box(dark,-19.16,-18.41,-4.24,-3.36,.02,1.84);
+ box(0x9b9b90,-18.41,-18.36,-4.21,-3.39,.96,1.53);
+ box(0x282a2a,-18.41,-18.23,-4.24,-3.36,1.47,1.85);
+ box(0xa92b22,-18.23,-18.22,-4.21,-3.39,1.65,1.81);
+ box(0x636868,-18.41,-18.14,-4.24,-3.36,.88,.94);
  for(const [i,c] of [0xc53226,0xb64c28,0xe99a33,0x1f754d,0x205f8c,0x23969c].entries()){
   const z=-4.19+i*.132;
-  box(c,-13.69,-13.678,z,z+.115,1.49,1.61);
-  box(0x252728,-13.798,-13.738,z+.023,z+.091,1.376,1.48);
-  box(0x454541,-13.826,-13.812,z+.028,z+.086,1.205,1.43);
+  box(c,-18.23,-18.218,z,z+.115,1.49,1.61);
+  box(0x252728,-18.338,-18.278,z+.023,z+.091,1.376,1.48);
+  box(0x454541,-18.366,-18.352,z+.028,z+.086,1.205,1.43);
  }
  // A window rail, freestanding two-seat tables and the upholstered wall bench.
- box(oak,-11.72,-5.03,.16,.75,.948,1);
- for(const u of [-11.64,-8.45,-5.17])box(dark,u,u+.065,.24,.68,.01,.952);
- for(let u=-11.2;u< -5;u+=.86)stool(box,u,-.125,.65,dark);
- box(0x724729,-11.35,-4.61,-4.34,-3.77,.01,.415);
- box(0x453f3c,-11.36,-4.6,-4.34,-4.23,.41,.972);
- for(let u=-11.35;u< -4.64;u+=.75)box(0x544d46,u,u+.742,-4.24,-3.75,.411,.49);
- for(const u of [-6.12,-8.3,-10.48]){
+ box(oak,-16.26,-5.03,.16,.75,.948,1);
+ for(const u of [-16.18,-13.94,-11.64,-8.45,-5.17])box(dark,u,u+.065,.24,.68,.01,.952);
+ for(let u=-15.5;u< -5;u+=.86)stool(box,u,-.125,.65,dark);
+ box(0x724729,-15.85,-4.61,-4.34,-3.77,.01,.415);
+ box(0x453f3c,-15.86,-4.6,-4.34,-4.23,.41,.972);
+ for(let u=-15.85;u< -4.64;u+=.75)box(0x544d46,u,u+.742,-4.24,-3.75,.411,.49);
+ for(const u of [-6.12,-8.3,-10.48,-12.66,-14.84]){
   for(const z of [-3.59,-2.11]){
    box(oak,u-.43,u+.43,z-.315,z+.315,.716,.764);
    box(dark,u-.044,u+.044,z-.044,z+.044,.02,.716);
@@ -116,47 +117,45 @@ function convenienceShop(shop,{box,tileGrid}){
  const ivory=0xe3e0d6,lime=0x95c83e,dark=0x3a3b3d,glass=0x556475;
  shop.remove('geometry_53_6','overhead_54','geometry_76_6');
  // Refit the original stock and shelving against the back wall at full height.
- const cooler=new Matrix4().makeTranslation(-10.31,0,-12.84)
+ const cooler=new Matrix4().makeTranslation(-14.41,0,-9.35)
   .multiply(new Matrix4().makeScale(.678,1,1))
   .multiply(new Matrix4().makeTranslation(10.21,0,8.005));
  shop.part(['56_6','57_6','58_5','62_6','63_6','64_6','65_6','66_6','67_6','68_5','69_6',
   '78_6','79_6','80_6','81_5','82_5','83_5','84_5','86_5'].map(k=>'geometry_'+k),cooler);
- for(const [x,X,z,Z] of [[-10.43,-4.575,-9.46,-6.54],[-10.43,-6.33,-12.94,-9.46]]){
-  box(0xc5c8bf,x,X,z,Z,-.045,.014);
-  tileGrid(x,X,z,Z,.016,.6,.6,0x969992,.004);
-  box(ivory,x,X,z,Z,2.591,2.66);
- }
- box(ivory,-10.41,-10.29,-12.93,-6.56,0,2.62);
- box(ivory,-10.4,-6.33,-12.96,-12.84,0,2.62);
- box(ivory,-6.46,-6.33,-12.93,-9.35,0,2.62);
- box(ivory,-6.42,-4.58,-9.46,-9.35,0,2.62);
+ box(0xc5c8bf,-14.58,-4.575,-9.46,-6.54,-.045,.014);
+ tileGrid(-14.57,-4.575,-9.45,-6.54,.016,.6,.6,0x969992,.004);
+ box(ivory,-14.58,-4.575,-9.46,-6.54,2.591,2.66);
+ box(ivory,-14.58,-14.46,-9.46,-6.54,0,2.62);
+ box(ivory,-14.46,-10.34,-6.65,-6.54,0,2.62);
+ box(ivory,-14.46,-4.58,-9.46,-9.35,0,2.62);
  box(ivory,-4.63,-4.53,-9.43,-7.71,0,2.62);
- box(lime,-10.3,-6.47,-12.83,-12.39,1.91,2.04);
- for(const dz of [1.46,2.92,4.38]){
-  const lamps=new Matrix4().makeTranslation(-3.63,-.012,-dz).multiply(new Matrix4().makeScale(.668,1,1));
+ box(lime,-14.41,-10.63,-9.34,-8.9,1.91,2.04);
+ for(const [dx,dz] of [[-5.87,0],[-5.87,1.46],[-1.09,1.46]]){
+  const lamps=new Matrix4().makeTranslation(dx,-.012,-dz).multiply(new Matrix4().makeScale(.86,1,1));
   shop.part(['overhead_55'],lamps,true);
  }
- shop.part(['overhead_55'],new Matrix4().makeTranslation(-.17,-.012,0));
- // Meal counter and stools along the entire left wall.
- box(0xc8a67f,-10.295,-9.82,-12.14,-6.62,.756,.808);
- for(let i=0;i<6;i++){
-  const z=-7.152-i*.87;
-  box(0x777973,-10.289,-9.9,z-.352,z-.302,.01,.76);
-  box(0x76726c,-10.286,-10.26,z-.096,z+.096,.895,.967);
-  stool(box,-9.56,z,.481,i%2?lime:0x77538d);
+ shop.part(['overhead_55'],new Matrix4().makeTranslation(-1.09,-.012,0).multiply(new Matrix4().makeScale(.86,1,1)));
+ // The back of the CU is a straight bay along the auditorium wall.
+ // Run the counter and gondola lengthwise to retain both aisles.
+ box(0xc8a67f,-14.44,-10.72,-7.10,-6.65,.756,.808);
+ for(let i=0;i<5;i++){
+  const x=-14.07+i*.74;
+  box(0x777973,x-.344,x-.294,-7.05,-6.65,.01,.76);
+  box(0x76726c,x-.096,x+.096,-6.68,-6.65,.895,.967);
+  stool(box,x,-7.35,.481,i%2?lime:0x77538d);
  }
  // Left and right shelf faces share one batch with the existing fittings.
  const colors=[0xc04939,0xaa9150,0x405c38,0x866286,0x51848b,0xf2e9cf,0xd99833];
- box(0xb1ada3,-8,-7.83,-10.79,-7.83,.03,1.417);
+ box(0xb1ada3,-9.72,-6.76,-8.04,-7.87,.03,1.417);
  for(let j=0;j<4;j++){
   const y=.138+j*.329;
-  box(ivory,-8.31,-7.51,-10.79,-7.83,y-.035,y);
+  box(ivory,-9.72,-6.76,-8.35,-7.55,y-.035,y);
   for(const side of [-1,1]){
-   const x=side<0?-8.27:-7.79;
+   const z=side<0?-8.31:-7.83;
    for(let k=0;k<16;k++){
-    const z=-10.754+.182*k,h=.154+((j+k*3)%5)*.022;
-    box(colors[(j*5+(k>>1)+(side+1))%7],x,x+.233,z,z+.156,y,y+h);
-    box(0xe2dcc6,x-.003,x+.236,z+.015,z+.141,y+.064,y+.104);
+    const x=-9.684+.182*k,h=.154+((j+k*3)%5)*.022;
+    box(colors[(j*5+(k>>1)+(side+1))%7],x,x+.156,z,z+.233,y,y+h);
+    box(0xe2dcc6,x+.015,x+.141,z-.003,z+.236,y+.064,y+.104);
    }
   }
  }
@@ -190,9 +189,10 @@ function hall8Shops(model){
  const cuts=bays.map(([x,X])=>[x,X,.12,3.29,-.04,1.50]);
  for(const name of ['exterior_84_108_108@1','exterior_168_168_156@1'])
   shop.cut(model.getObjectByName(name),...cuts);
- shop.cut(model.getObjectByName('H8_1F_preserved_exterior_infill'),[-16.73,-1.82,.012,2.88,-4.5,1.5]);
+ shop.cut(model.getObjectByName('H8_1F_preserved_exterior_infill'),[-16.73,-1.82,.012,2.88,-4.5,1.5],
+  [-21.24,-16.72,.012,2.88,-4.44,.78],[-14.56,-6.41,.012,2.65,-9.45,-6.57]);
  // Clear the partitions that used to end both shops just behind the glass.
- const shops=[[-7.42,-4.22,-.02,2.87,-4.4,.29],[-10.38,-6.41,-.02,2.65,-9.62,-8.2]];
+ const shops=[[-7.42,-4.22,-.02,2.87,-4.4,.29],[-10.59,-6.41,-.02,2.65,-9.45,-6.61]];
  shop.cut('geometry_219_5',...shops,[8.78,9.1,.002,3.1,-8.72,-5.46]);
  shop.cut('geometry_148_5',...shops);
  // V12 01:31–01:33, behind the KB kiosk return. The obsolete wall
@@ -214,7 +214,9 @@ function hall8Shops(model){
  box(0xc7bdab,-16.76,-10.42,-4.55,.01,-.03,.013);
  box(0xded9cd,-16.76,-10.42,-4.55,.01,2.87,2.94);
  box(0xdad6c7,-16.76,-10.42,-4.58,-4.46,.01,2.87);
- box(0xdad6c7,-16.82,-16.71,-4.58,1.37,.01,2.87);
+ box(0xdad6c7,-21.24,-21.13,-4.48,.8,.01,2.87);
+ box(0xdad6c7,-21.24,-16.71,.72,.79,.01,2.87);
+ box(0xdad6c7,-16.82,-16.71,.72,1.37,.01,2.87);
  box(0xdad6c7,-1.86,-1.79,.12,1.37,.01,2.87);
  box(0x465356,-16.72,-1.79,1.31,1.375,2.86,3.32);
  sign(-10.895,3.914,2.7,0,.613,.37,'SUB',0xffc72c);

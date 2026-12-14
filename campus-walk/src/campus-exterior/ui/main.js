@@ -143,6 +143,8 @@ function fixedParts(node,inside){
    if(!g.boundingSphere)g.computeBoundingSphere();
    const radius=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
    if(radius<18)reach=(smallGPU?18:25)+radius*2;
+   // Keep the entrance closed visually even from the opposite stage.
+   if(o.parent.userData.dmuMovingDoor?.startsWith('h8-b307-'))reach=40;
   }
   parts.push({layers:o.layers,bounds,reach});
  });
