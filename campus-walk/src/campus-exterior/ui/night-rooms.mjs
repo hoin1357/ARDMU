@@ -175,7 +175,7 @@ function seminarRoom(root){
  finish();
 }
 
-export function createNightRooms({scene,model,nav}){
+export function createNightRooms({scene,model,nav,camera}){
  const walk=registerClassroom(nav),restore=uncoverDoor(model);
  const root=group(scene,'야간 은신처'),hinge=seminarDoor(root),restoreScreen=screen(root,nav);
  seminarRoom(root);
@@ -184,8 +184,9 @@ export function createNightRooms({scene,model,nav}){
  // Only the long counter and its three supports are in this survey batch.
  // Share its exact surface so the warm hint never bleeds onto other furniture.
  const table=model.getObjectByName('DMU_FLOOR_lib-4f').getObjectByName('geometry_264_5');
+ const bias=camera.reversedDepth?1:-1;
  const sheen=new Mesh(table.geometry,new MeshBasicMaterial({color:0xffbd72,transparent:true,depthWrite:false,
-  blending:AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+  blending:AdditiveBlending,polygonOffset:true,polygonOffsetFactor:bias,polygonOffsetUnits:bias}));
  sheen.visible=false;table.add(sheen);sheen.updateWorldMatrix(true,false);
  // The opening between the near end panel and divider is where E works.
  // Let light spill from under that bay onto the aisle, even at the pulse's low point.

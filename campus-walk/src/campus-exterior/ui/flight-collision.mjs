@@ -38,10 +38,18 @@ export async function createFlightCollision(model,pause){
 
  // Narrow-phase callbacks consume a,b,c directly. Recheck the mesh flag for
  // split indoor/outdoor surfaces whose visibility changes between views.
- function visit(test){
+ const nearby=new Box3(),candidates=[];
+ function visit(test,includeHidden=false){
   const {min:l,max:h}=box;
-  for(const g of chunks){
-   if(!g.mesh.visible||!g.bounds.intersectsBox(box))continue;
+  // Most camera and flight probes stay within a few metres of the last
+  // one. Reuse their broad phase only while it encloses the entire sweep.
+  if(!nearby.containsBox(box)){
+   nearby.copy(box).expandByScalar(5);
+   candidates.length=0;
+   for(const g of chunks)if(g.bounds.intersectsBox(nearby))candidates.push(g);
+  }
+  for(const g of candidates){
+   if((!includeHidden&&!g.mesh.visible)||!g.bounds.intersectsBox(box))continue;
    const r=g.ranges;
    for(let k=0,start=0;k<r.length;k+=6,start+=run){
     if(r[k]>h.x||r[k+3]<l.x||r[k+1]>h.y||r[k+4]<l.y||r[k+2]>h.z||r[k+5]<l.z)continue;
@@ -51,7 +59,7 @@ export async function createFlightCollision(model,pause){
      if(Math.min(a.x,b.x,c.x)>h.x||Math.max(a.x,b.x,c.x)<l.x||
         Math.min(a.y,b.y,c.y)>h.y||Math.max(a.y,b.y,c.y)<l.y||
         Math.min(a.z,b.z,c.z)>h.z||Math.max(a.z,b.z,c.z)<l.z)continue;
-     if(test())return true;
+     if(test(g.mesh))return true;
     }
    }
   }
@@ -124,20 +132,30 @@ export async function createFlightCollision(model,pause){
  // Ease under nearby lintels before the lens reaches their edge. The
  // vertical ray still provides a hard limit for sloping ceilings.
  const ceiling=new Triangle(a,b,c);
+ const headroom=new Box3(),margin=new Vector3(3,.3,3),ceilings=[];
  move.cameraHeight=(x,z,feet,height)=>{
   let y=feet+height;
   if(height<=1.4)return y;
   const reach=height>1.8?1.35:0;
   ray.origin.set(x,feet+1.25,z);ray.direction.set(0,1,0);
   box.min.set(x-reach,feet+1.25,z-reach);box.max.set(x+reach,y+.16,z+reach);
-  visit(()=>{
+  // A turning camera repeatedly probes the same patch of ceiling. Record
+  // its world triangles once, but still test the current visibility mask.
+  if(!headroom.containsBox(box)){
+   headroom.copy(box).expandByVector(margin);
+   box.copy(headroom);ceilings.length=0;
+   visit(mesh=>{ceilings.push({mesh,a:a.clone(),b:b.clone(),c:c.clone()});},true);
+  }
+  for(const face of ceilings){
+   if(!face.mesh.visible)continue;
+   a.copy(face.a);b.copy(face.b);c.copy(face.c);
    if(ray.intersectTriangle(a,b,c,false,point))y=Math.min(y,point.y-.16);
    else if(reach&&a.y>feet+1.9&&a.y<y+.16&&Math.abs(a.y-b.y)+Math.abs(a.y-c.y)<.001){
     ceiling.closestPointToPoint(ray.origin,point);
     const t=Math.hypot(point.x-x,point.z-z)/reach;
     if(t<1)y=Math.min(y,a.y-.16+(feet+height-a.y+.16)*t*t*(3-2*t));
    }
-  });
+  }
   return y;
  };
  return move;

@@ -81,7 +81,7 @@ function shadeWindows(o,kind,night){
 
 export function finishNeighborhood(model){
  const night={value:0},ex=model.getObjectByName('DMU_EXTERIOR');
- if(!ex)return night;
+ if(!ex)return ()=>{};
  // Skip all registered street photography and the solid party-wall materials.
  ex.traverse(o=>{
   if(!o.isMesh||!o.userData.dmuContextWallsInferred)return;
@@ -242,5 +242,8 @@ export function finishNeighborhood(model){
  mesh.userData.dmuLettering=true;
  mesh.castShadow=mesh.receiveShadow=true;
  ex.add(mesh);
- return night;
+ return (evening,low)=>{
+  night.value=Number(evening);
+  mesh.visible=!low;
+ };
 }

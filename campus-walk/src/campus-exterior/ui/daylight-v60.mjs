@@ -21,6 +21,9 @@ function skyDome(renderer,direction){
    void main(){
     ray=position;
     gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
+    #ifdef USE_REVERSED_DEPTH_BUFFER
+     gl_Position.z=0.;
+    #endif
    }`,
   fragmentShader:`
    varying vec3 ray;
@@ -190,7 +193,6 @@ function skyDome(renderer,direction){
 export function lightCampus(scene,model,renderer,sky,sun){
  const direction=new Vector3(-.55,.89,.76).normalize();
  const env=skyDome(renderer,direction);
- if(env.texture.type===HalfFloatType)scene.environment=env.texture;
  scene.background=null;scene.add(env.cube);
  scene.fog=new FogExp2(0xcadbe6,.00162);
  sun.color.setHex(0xfff0d9);
@@ -206,9 +208,7 @@ export function lightCampus(scene,model,renderer,sky,sun){
  Object.assign(sm.camera,{left:-199,right:199,top:179,bottom:-179,near:12,far:690});
  sm.camera.updateProjectionMatrix();
  sm.bias=-.00023;sm.normalBias=.052;sm.radius=1.25;
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;
- renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=true;
- sun.castShadow=true;
+ renderer.shadowMap.type=PCFShadowMap;renderer.shadowMap.autoUpdate=false;
  function visit(o,inRoom=false,moving=false){
   inRoom=inRoom||!!o.userData.dmuFloor;
   moving=moving||!!o.userData.dmuMovingDoor;
@@ -226,6 +226,16 @@ export function lightCampus(scene,model,renderer,sky,sun){
  const gameLight=midnight(scene,model,sky,sun);
  let lastRoom,lastEvening;
  return {
+  setQuality(low){
+   lastRoom=undefined;
+   scene.environment=!low&&env.texture.type===HalfFloatType?env.texture:null;
+   renderer.shadowMap.enabled=sun.castShadow=!low;
+   renderer.shadowMap.needsUpdate=!low;
+   if(low&&sm.map){sm.map.dispose();sm.map=null;}
+   const skyMaterial=env.cube.material;
+   skyMaterial.defines.OCTAVES=low?3:7;skyMaterial.needsUpdate=true;
+   gameLight.setQuality(low);
+  },
   update(inside,cam){
    const active=gameLight.update(inside,cam.position);
    env.cube.material.uniforms.afterHours.value=active;
@@ -237,6 +247,9 @@ export function lightCampus(scene,model,renderer,sky,sun){
    }
    const night=scene.userData.evening,height=Math.max(0,cam.position.y-55);
    scene.fog.density=(night?.002:inside?.00132:.00112)/(1.+height*.0062);
+   if(scene.userData.lowPower&&cam.userData.walk){
+    scene.fog.density=(inside?.021:.011)/(1.+height*.035);
+   }
    if(lastRoom===inside&&lastEvening===night)return;
    lastRoom=inside;lastEvening=night;
    env.cube.material.uniforms.evening.value=night;
@@ -245,6 +258,11 @@ export function lightCampus(scene,model,renderer,sky,sun){
    sky.color.setHex(inside?0xfffbf5:night?0x9bbdff:0xdcecff);
    sky.groundColor.setHex(inside?0xe2dace:night?0x7487a5:0xdbc9b1);
    sun.intensity=night?.118:inside?1.42:4.35;
+   // Without the sun map keep shaded entrances and interiors out of full sun.
+   if(scene.userData.lowPower){
+    sky.intensity*=1.16;
+    sun.intensity*=inside?.35:.75;
+   }
    sun.color.setHex(night?0x89aaff:inside?0xffecd0:0xffefd6);
    scene.environmentIntensity=night?.044:inside?.216:.55;
   },

@@ -133,6 +133,7 @@ function illuminate(m,uniforms,polished){
    uniform bool afterHours;
    uniform vec3 roomMin,roomSpan;
    uniform sampler2D fixtureMask;
+   uniform bool fixtureReflections;
    uniform vec4 fixtureBounds,fixtureParams;
   `+shader.fragmentShader.replace('#include <lights_fragment_maps>',`
    #include <lights_fragment_maps>
@@ -143,7 +144,7 @@ function illuminate(m,uniforms,polished){
    reflectedLight.indirectDiffuse+=localLight.a*vec3(.023,.06,.19);
    ${polished?`
     vec3 ray=roomPoint-cameraPosition;
-    if(nRoom.y>.9 && ray.y<-.05 && dot(ray,ray)<196.){
+    if(fixtureReflections && nRoom.y>.9 && ray.y<-.05 && dot(ray,ray)<196.){
      vec2 slope=ray.xz/-ray.y;
      vec2 offset=roomPoint.xz-fixtureBounds.xy;
      vec2 uv=(offset+slope*(fixtureParams.x-roomPoint.y))/fixtureBounds.zw;
@@ -225,6 +226,7 @@ export async function finishRoomLights(model,pause){
   // the timber pier and the glass doors on the other side of the soffit.
   if(id==='inside8f1')for(let i=-2;i<=2;i++)light(-103.39+i*1.1,2.62,-47.22+i*.25,new Color(0x9e8dff),.7,1.06,4.8,.3);
   if(aisles[id]){
+   uniforms.fixtureReflections=circuit.reflections;
    Object.assign(uniforms,reflectedLights(lamps,aisles[id]));
    const day=uniforms.fixtureMask.value.image.data;
    let night;

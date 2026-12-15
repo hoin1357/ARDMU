@@ -130,6 +130,26 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
 .campus nav :is(#timeOfDay,#nightGame){background:none;color:inherit;border:0;padding:0 14px;font-size:15px;gap:8px;min-height:44px}
 .campus nav :is(#timeOfDay,#nightGame) svg{color:inherit;width:21px;height:21px}
 .campus:not(.walking) nav #nightGame:not([hidden]):after{content:'';width:1px;height:22px;background:var(--separator);margin:0 -14px 0 6px}
+nav .graphics{position:relative;display:flex;align-items:center}
+nav .graphics:after{content:'';position:absolute;right:12px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);pointer-events:none}
+nav #quality{appearance:none;padding:0 29px 0 12px;text-align:center;touch-action:manipulation}
+.campus nav #quality option{color:var(--panel-ink);background:var(--panel)}
+.campus nav #quality:hover{color:var(--theme)}
+.campus nav .graphics:has(+ #timeOfDay:not([hidden])){border-right:1px solid var(--separator)}
+.campus nav .graphics{height:22px}
+@media(max-width:480px){
+ body:not(.campus) header .brand>div{display:none}
+ body:not(.campus) nav #quality{font-size:12px;padding-left:6px}
+ .campus nav #quality{font-size:13px;padding:0 22px 0 7px}
+ .campus nav .graphics:after{right:8px;width:5px;height:5px}
+ .campus:not(.walking) .brand{padding:0 10px}
+ .campus:not(.walking) .brand .seal{font-size:16px}
+}
+@media(max-width:415px){
+ .campus:not(.walking) .brand{padding:0 1px}
+ .campus:not(.walking) .brand .seal span{display:none}
+ .campus:not(.walking) .brand .seal svg{width:25px;height:25px}
+}
 .campus:not(.walking) footer{
  position:absolute;left:50%;bottom:var(--pad-b);transform:translateX(-50%);min-height:0;
  flex-wrap:nowrap;width:max-content;max-width:calc(100% - var(--pad-l) - var(--pad-r));padding:7px;gap:3px
@@ -229,8 +249,13 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
  .campus:not(.walking) #toggleWalk:before{display:none}
  .campus:not(.walking) #toggleWalk{padding:0 10px}
 }
-.walking :is(header,.credits,.legend){display:none}
-.walking footer{position:absolute;inset:var(--pad-t) var(--pad-r) auto var(--pad-l);align-items:flex-start;justify-content:space-between;min-height:0;padding:0;border:0;background:none;pointer-events:none}
+.walking :is(.brand,#nightGame,#timeOfDay span,.credits,.legend){display:none}
+.walking:not(.night-game) header{left:auto}
+.walking:not(.night-game) nav{height:46px;border-radius:16px;padding:1px 3px}
+.walking:not(.night-game) nav #nightGame{display:none}
+.walking:not(.night-game) nav #timeOfDay{width:45px;padding:0}
+.walking:not(.night-game) nav #quality{font-size:14px}
+.walking footer{position:absolute;inset:var(--pad-t) calc(var(--pad-r) + 172px) auto var(--pad-l);align-items:flex-start;justify-content:space-between;min-height:0;padding:0;border:0;background:none;pointer-events:none}
 .walking footer>*{pointer-events:auto}
 .walking:not(.night-game) #walkSelect{width:139px;user-select:none}
 .walking:not(.night-game) #walkSelect summary,.walking:not(.night-game) #toggleWalk{height:46px;padding:0 14px;gap:9px;font-size:14px}
@@ -249,9 +274,6 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
  .walking:not(.night-game) :is(#flightControls,#walkPad){display:none}
 }
 @media(pointer:coarse){
- .walking:not(.night-game) header{display:flex;left:auto}
- .walking :is(.brand,#nightGame,#timeOfDay span){display:none}
- .walking:not(.night-game) footer{right:calc(var(--pad-r) + 58px)}
  .walking:not(.night-game) #walkPad{
   --stick-size:104px;right:var(--pad-r);left:auto;bottom:var(--pad-b);
   background:#ffffff63;box-shadow:none;border:1px solid #ffffffca
@@ -275,9 +297,16 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
  .walking:not(.night-game) #liftDoors{bottom:calc(var(--pad-b) + 96px)}
  .walking:not(.night-game) .walk-status{bottom:calc(var(--pad-b) + 148px);font-size:13px}
 }
-@media(max-width:365px){
- .walking:not(.night-game) #walkSelect{width:119px}
+@media(max-width:480px){
+ .walking:not(.night-game) footer{right:calc(var(--pad-r) + 151px)}
+ .walking:not(.night-game) nav #quality{font-size:13px}
+ .walking:not(.night-game) #walkSelect{width:110px}
+ .walking #walkSelect .pin{display:none}
  .walking:not(.night-game) #walkSelect summary,.walking:not(.night-game) #toggleWalk{padding:0 10px;gap:6px}
+}
+@media(max-width:380px){
+ .walking:not(.night-game) #walkSelect{width:92px}
+ .walking:not(.night-game) #walkSelect summary,.walking:not(.night-game) #toggleWalk{padding:0 7px;font-size:12px}
 }
 /* Keep touch targets clear of the camera cutout and the home indicator. */
 @media(pointer:coarse){
@@ -333,6 +362,8 @@ body:not(.campus) :is(.seal span,.pin,#tags svg,.credits svg){display:none}
 /* Keep the loading layer independent of the canvas and its stacking context. */
 #wait{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:linear-gradient(#c4eaff,#f4fbff);color:#102451;--blue:#155afa;--track:#c8def4}
 #wait.dark{background:linear-gradient(#0d1631,#1d3259);color:#fff;--blue:#91bbff;--track:#374e73}
+#wait.switching{background:#0d1631eb;color:#fff;--blue:#91bbff}
+#wait.switching :is(.loading-row,.back-home,progress){display:none}
 #wait .back-home{position:absolute;top:max(16px,env(safe-area-inset-top));left:max(16px,env(safe-area-inset-left));background:none;border:0;color:inherit;padding:10px;font-size:14px}
 .loading-box{width:min(380px,82vw);text-align:center;letter-spacing:-.04em}
 .loader-mark{position:relative;width:74px;height:74px;padding:15px;background:white;border-radius:50%;margin:0 auto 36px;box-shadow:0 10px 25px #003e9017}

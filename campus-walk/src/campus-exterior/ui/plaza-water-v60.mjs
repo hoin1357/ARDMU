@@ -184,7 +184,7 @@ function waterSurface(renderer,schedule){
  let pending=false,lastEvening;
  r.onBeforeRender=function(gl,scene,camera){
   const distance=camera.position.distanceTo(r.position);
-  const near=distance<21&&camera.position.y>level;
+  const near=!scene.userData.lowPower&&distance<21&&camera.position.y>level;
   const evening=Boolean(scene.userData.evening);
   m.uniforms.evening.value=evening;
   m.uniforms.strength.value=near?Math.min(1,(21-distance)/6):0;

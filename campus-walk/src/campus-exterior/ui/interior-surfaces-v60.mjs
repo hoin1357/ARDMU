@@ -218,6 +218,12 @@ function project(mesh,floor,kind,w,h){
 // The original plan has flush metal jambs on the same plane as the wall.
 // Give the trim a small depth priority without moving any door or collider.
 function frameDepth(shader){
+ shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>',`
+  #include <project_vertex>
+  #ifdef USE_REVERSED_DEPTH_BUFFER
+   gl_Position.z*=1.00003;
+  #endif
+ `);
  shader.fragmentShader=shader.fragmentShader.replace('#include <logdepthbuf_fragment>',`
   #include <logdepthbuf_fragment>
   #ifdef USE_LOGARITHMIC_DEPTH_BUFFER

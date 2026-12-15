@@ -184,10 +184,24 @@ export function extendWorldWalk(exterior,data,opts={}){
  }
  function spawn(key){const e=extra.get(key);return e?{...e}:exterior.spawn(key);}
  const deny=typeof opts.leafBlocked==='function'?opts.leafBlocked:(a,b)=>banks.some(d=>closedLeafAt(a,b,d));
+ // Keep every threshold that can touch the next few metres of a camera
+ // sweep. The exact jamb, door and height tests still run for each step.
+ let lastLayer,localX,localZ;
+ const local=[];
+ function nearbyEntrances(active,x,z){
+  if(active===lastLayer&&Math.abs(x-localX)<4&&Math.abs(z-localZ)<4)return local;
+  lastLayer=active;localX=x;localZ=z;local.length=0;
+  for(const p of entrances.get(active)||[]){
+   // Four metres of reuse, plus a full 10 cm step and the jamb margin.
+   const reach=4.11+p.half+disk*2+.035+Math.max(Math.abs(p.d0),Math.abs(p.d1));
+   if(Math.abs(x-p.x)<=reach&&Math.abs(z-p.z)<=reach)local.push(p);
+  }
+  return local;
+ }
  function probe(s,x,z){
   const active=layer(s.r),dX=x-s.x,dZ=z-s.z;
   if(!Number.isFinite(s.x+s.y+s.z+x+z))return null;
-  const nearby=entrances.get(active)||[];
+  const nearby=nearbyEntrances(active,x,z);
   for(const p of nearby){
    const d=vDepth(p,x,z),sd=vDepth(p,s.x,s.z);
    if(d<p.d0-EPS||d>p.d1+EPS||Math.abs(vLat(p,x,z))>p.half+EPS)continue;

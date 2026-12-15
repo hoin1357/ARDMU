@@ -38,7 +38,7 @@ import {fitWestLifts} from './lift-west-v59.mjs';
 import {fitCuPier} from './h8-pier-v59.mjs';
 
 // Once the named wall cuts, vegetation and material passes have run, the
-// remaining plain painted fittings can share a draw per neighbourhood.
+// remaining painted fittings can share a draw per surface finish.
 // Keep the metre-space transforms and the collision index built at bindModel.
 export function batchPaint(model){
  batchTiles(model.getObjectByName('Exterior survey v54'),new MeshStandardMaterial({roughness:.9,vertexColors:true}));
@@ -51,17 +51,19 @@ function batchTiles(group,paint){
   if(!o.isMesh||o.isInstancedMesh||o.children.length||!o.visible||o.layers.mask!==1||
      o.renderOrder||Object.keys(o.userData).some(key=>!shell||key!=='name'))continue;
   const g=o.geometry,m=o.material;
-  if(!g.index||!g.attributes.normal||g.attributes.color||g.drawRange.count!==Infinity||
+  const finish=m.userData?.paintFinish;
+  // Rear windows inherit paint metadata when cloned but use a separate pane shader.
+  if(!g.index||!g.attributes.normal||g.attributes.color||g.attributes.paneMetric||g.drawRange.count!==Infinity||
      !m.isMeshStandardMaterial||m.roughness!==paint.roughness||m.metalness||m.transparent||m.side!==paint.side||
      !m.depthWrite||m.polygonOffset||m.flatShading||!m.visible||
-     m.map||m.normalMap||m.bumpMap||m.emissive.getHex()||m.onBeforeCompile!==paint.onBeforeCompile)continue;
-  // Leave large shells individually cullable, as well as named visibility panels.
+     m.map||m.normalMap||m.bumpMap||m.emissive.getHex()||
+     (m.onBeforeCompile!==paint.onBeforeCompile&&!finish))continue;
+  // The large colour sets span many buildings. They can share paint now
+  // that low-detail visibility is tested per spatial cell within a batch.
   if(shell){
-   if(!o.name.startsWith('exterior_')||g.index.count>6000||o.matrix.determinant()<0)continue;
+   if(!o.name.startsWith('exterior_')||o.matrix.determinant()<0)continue;
   }else if(!g.attributes.uv)continue;
-  if(!g.boundingSphere)g.computeBoundingSphere();
-  const {x,z}=g.boundingSphere.center.clone().applyMatrix4(o.matrix);
-  const key=Math.floor(x/48)+','+Math.floor(z/48)+','+g.attributes.normal.array.constructor.name;
+  const key=(finish||'plain')+','+g.attributes.normal.array.constructor.name;
   if(!tiles.has(key))tiles.set(key,[]);
   tiles.get(key).push(o);
  }
@@ -85,7 +87,15 @@ function batchTiles(group,paint){
    return g;
   }));
   if(!batch)continue;
-  const mesh=new Mesh(batch,paint);
+  // Masonry and pavement shaders read the same world coordinates and finish for
+  // every piece in this group. Only its base colour varies by vertex.
+  const source=items[0].material;
+  const material=source.userData.paintFinish?paint.clone():paint;
+  if(material!==paint){
+   material.onBeforeCompile=source.onBeforeCompile;
+   material.customProgramCacheKey=source.customProgramCacheKey;
+  }
+  const mesh=new Mesh(batch,material);
   mesh.name='Exterior paint · '+key;
   group.remove(...items);group.add(mesh);
  }

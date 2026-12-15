@@ -1,11 +1,25 @@
 // A stationary pair of eyes sees the same static campus while a leaf moves.
 // Cache its color *and* depth. Passing that depth to the normal renderer
 // keeps the moving leaf hidden behind the real jamb, wall and furniture.
-import {Scene,OrthographicCamera,Mesh,PlaneGeometry,ShaderMaterial,WebGLRenderTarget,DepthTexture,UnsignedIntType,AlwaysDepth,NoBlending,NearestFilter,LinearFilter,SRGBColorSpace,Vector2,Matrix4} from 'three';
+import {Scene,OrthographicCamera,Mesh,PlaneGeometry,ShaderMaterial,ShaderChunk,WebGLRenderTarget,DepthTexture,UnsignedIntType,FloatType,AlwaysDepth,NeverDepth,NoBlending,NearestFilter,LinearFilter,SRGBColorSpace,Vector2,Matrix4} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {renderLimit} from './zoom-quality.js';
 import {shadeView,viewParams,viewUniforms} from './contact-light-v60.mjs';
 const STATIC=0,MOVING=1;
+// Three chooses log depth at renderer creation, but reversed depth per program.
+// Only the latter can use hardware depth rejection before surface shading.
+const nativeDepth=`#ifdef USE_REVERSED_DEPTH_BUFFER
+ #undef USE_LOGARITHMIC_DEPTH_BUFFER
+#endif
+`;
+ShaderChunk.logdepthbuf_pars_vertex=nativeDepth+ShaderChunk.logdepthbuf_pars_vertex;
+ShaderChunk.logdepthbuf_pars_fragment=nativeDepth+ShaderChunk.logdepthbuf_pars_fragment;
+function frontFirst(a,b){
+ return a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||b.z-a.z||a.material.id-b.material.id||a.id-b.id;
+}
+function backFirst(a,b){
+ return a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||a.z-b.z||a.id-b.id;
+}
 // Hardware on a single hinge moves as one. Keep the pivot itself, glass,
 // labels and any independently animated parts out of the batch.
 function batchHardware(leaf){
@@ -33,7 +47,7 @@ export function prepareMovingLayers(scene,model,camera){
  camera.layers.enable(MOVING);
  scene.traverse(o=>{if(o.isLight)o.layers.enable(MOVING);});
  model.traverse(o=>{
-  if(!o.userData.dmuMovingDoor)return;
+  if(!o.userData.dmuMovingDoor&&!o.userData.dmuMovingBall)return;
   if(typeof o.userData.dmuMovingDoor==='string')batchHardware(o);
   o.traverse(c=>{if(c.isMesh)c.layers.set(MOVING);});
  });
@@ -44,17 +58,72 @@ function sceneBuffer(w,h){
  target.depthTexture.minFilter=target.depthTexture.magFilter=NearestFilter;
  return target;
 }
-export function makeDoorDrawCache(renderer){
+export function makeDoorDrawCache(renderer,low,camera,worldScene){
  const copyScene=new Scene(),copyCamera=new OrthographicCamera(-1,1,1,-1,0,1);
  const target=sceneBuffer(1,1),maxEdge=renderLimit(renderer);
+ const native=camera.isPerspectiveCamera&&renderer.extensions.has('EXT_clip_control');
+ const depth=renderer.state.buffers.depth,standardFunc=depth.setFunc;
+ function configureDepth(){
+  const reverse=low&&native;
+  if(reverse===depth.getReversed())return;
+  depth.setReversed(reverse);
+  depth.setClear(1);
+  // r180 inverts ALWAYS to NEVER as well. Keep the depth copy and the
+  // game’s foreground sprites unconditional in both projection modes.
+  depth.setFunc=reverse?fn=>standardFunc(fn===AlwaysDepth?NeverDepth:fn):standardFunc;
+  target.depthTexture.type=reverse?FloatType:UnsignedIntType;
+  for(const c of [camera,copyCamera]){
+   c._reversedDepth=reverse;
+   c.updateProjectionMatrix();
+  }
+  renderer.setOpaqueSort(reverse?frontFirst:null);
+  renderer.setTransparentSort(reverse?backFirst:null);
+  const seen=new Set();
+  worldScene.traverse(o=>{
+   const m=o.material;
+   if(!m||seen.has(m))return;
+   seen.add(m);
+   if(m.polygonOffset){
+    m.polygonOffsetFactor*=-1;m.polygonOffsetUnits*=-1;
+   }
+   m.needsUpdate=true;
+  });
+ }
+ configureDepth();
  // Resolve colour and depth once before the lighting pass. Preserve this
  // sample count while moving and when the physical viewport changes.
- target.samples=Math.min(4,renderer.capabilities.maxSamples);
+ target.samples=low?0:Math.min(4,renderer.capabilities.maxSamples);
+ // The door composite still needs depth, even without contact shadows and
+ // floor reflections. Use a plain copy on integrated graphics.
+ const copy=`varying vec2 uvC;
+  uniform sampler2D c,z;
+  void main(){
+   gl_FragDepth=texture2D(z,uvC).r;
+   gl_FragColor=vec4(texture2D(c,uvC).rgb,1.);
+   #include <colorspace_fragment>
+  }`;
  const material=new ShaderMaterial({uniforms:{c:{value:target.texture},z:{value:target.depthTexture},...viewUniforms()},depthWrite:true,depthTest:true,depthFunc:AlwaysDepth,blending:NoBlending,
   vertexShader:'varying vec2 uvC; void main(){uvC=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:shadeView});
+  fragmentShader:low?copy:shadeView});
  const quad=new Mesh(new PlaneGeometry(2,2),material);quad.frustumCulled=false;copyScene.add(quad);
  const size=new Vector2(),previous=new Matrix4();let valid=false;
+ const filtering=Math.min(8,renderer.capabilities.getMaxAnisotropy());
+ function filter(map){
+  if(!map?.generateMipmaps||map.isRenderTargetTexture)return;
+  const level=low?1:filtering;
+  if(low?map.anisotropy>level:map.anisotropy<level){
+   map.anisotropy=level;map.needsUpdate=true;
+  }
+ }
+ function setQuality(reduced,scene){
+  low=reduced;
+  scene.traverse(o=>filter(o.material?.map));
+  target.dispose();
+  configureDepth();
+  target.samples=low?0:Math.min(4,renderer.capabilities.maxSamples);
+  material.fragmentShader=low?copy:shadeView;
+  material.needsUpdate=true;valid=false;
+ }
  // compileAsync links the shaders but leaves textures and vertex buffers
  // untouched. Submit one tiny, wide view before the loading screen lifts.
  // Use a separate camera so the normal walk frustum cannot trim the uploads.
@@ -86,11 +155,8 @@ export function makeDoorDrawCache(renderer){
    if(map?.isTexture&&!map.isRenderTargetTexture&&map.image?.width)maps.add(map);
   });
   let last=performance.now();
-  const filtering=Math.min(8,renderer.capabilities.getMaxAnisotropy());
   for(const map of maps){
-   if(map.generateMipmaps&&map.anisotropy<filtering){
-    map.anisotropy=filtering;map.needsUpdate=true;
-   }
+   filter(map);
    renderer.initTexture(map);
    if(performance.now()-last>24){await pause();last=performance.now();}
   }
@@ -104,17 +170,20 @@ export function makeDoorDrawCache(renderer){
  function draw(scene,cam,vp,eligible,zone=''){
   renderer.getDrawingBufferSize(size);
   const moved=!previous.equals(vp);
+  // During a camera move, draw both layers together. Split them again on
+  // the first stationary frame so the next traffic tick can reuse depth.
+  if(low&&moved)eligible=false;
   // Sample thin geometry more densely. Only the extra samples are bounded
   // by 4K and 3x CSS density. The lighting pass stays at native resolution.
   const scale=Math.min(2,3/renderer.getPixelRatio(),maxEdge/Math.max(size.x,size.y),
    Math.sqrt(3840*2160/(size.x*size.y)));
   // Near 1:1, keep texel centres aligned instead of interpolating sharp edges.
-  const factor=scale>=1.25?scale:1;
+  const factor=!low&&scale>=1.25?scale:1;
   const w=Math.floor(size.x*factor),h=Math.floor(size.y*factor);
   if(target.width!==w||target.height!==h){
    target.setSize(w,h);valid=false;
   }
-  viewParams(material.uniforms,cam,size,zone);
+  if(!low)viewParams(material.uniforms,cam,size,zone);
   const prev=renderer.getRenderTarget(),clear=renderer.autoClear,bg=scene.background,mask=cam.layers.mask;
   try{
    renderer.autoClear=true;
@@ -131,5 +200,5 @@ export function makeDoorDrawCache(renderer){
   }
   return true;
  }
- return {compile,warm,draw,invalidate(){valid=false;},dispose(){target.dispose();quad.geometry.dispose();material.dispose();}};
+ return {compile,warm,draw,setQuality,invalidate(){valid=false;},dispose(){target.dispose();quad.geometry.dispose();material.dispose();}};
 }

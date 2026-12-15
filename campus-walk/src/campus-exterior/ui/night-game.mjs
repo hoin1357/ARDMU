@@ -93,7 +93,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    }
   }});
  const gate=route.targets.start,officeTV={...props.tv,y:props.tv.y-1.24};
- const bus=createNightBus({scene,camera,model,gate,nav}),rooms=createNightRooms({scene,model,nav});
+ const bus=createNightBus({scene,camera,model,gate,nav}),rooms=createNightRooms({scene,model,nav,camera});
  const studyDoor=createStudyDoor({model,nav});
  const finale=createFinale({scene,camera,monster}),field=createField({scene,model,nav,audio});
  let outsideGate=false,crouching=false,low=0,tvOn=false,walkingBus=null,canTime=-1,reply=0;
@@ -1396,7 +1396,30 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    target.dispose();
   }
  }
+ // The first-person animations use large 10 x 5 sheets. Halve both axes
+ // together to preserve frame boundaries, and restore the source on PC.
+ const sheets=new Map();
+ function uploadSheet(map){
+  if(!map.image)return;
+  const full=sheets.get(map)||map.image;
+  if(full.width*full.height>2e6){
+   sheets.set(map,full);
+   const reduced=map.image!==full;
+   if(reduced!==scene.userData.lowPower){
+    let image=full;
+    if(scene.userData.lowPower){
+     const canvas=document.createElement('canvas');
+     canvas.width=full.width/2;canvas.height=full.height/2;
+     const ctx=canvas.getContext('2d',{willReadFrequently:true});
+     if(ctx){ctx.drawImage(full,0,0,canvas.width,canvas.height);image=canvas;}
+    }
+    map.dispose();map.image=image;map.needsUpdate=true;
+   }
+  }
+  renderer.initTexture(map);
+ }
  return {
+  setQuality(){for(const map of sheets.keys())uploadSheet(map);},
   async start(title){
    mode('loading');
    lifts.setNight({allow:id=>stage==='h1'&&id==='h1-1'||stage==='h6'&&id==='h4-1'||
@@ -1417,9 +1440,8 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    if(ended)return;
    // Upload the first-person frames before input starts. Yield between
    // atlases so that the loading indicator can keep painting.
-   for(const map of [...props.frames,...inventory.frames,...finale.frames]){
-    if(!map.image)continue;
-    renderer.initTexture(map);
+   for(const map of new Set([...props.frames,...inventory.frames,...finale.frames])){
+    uploadSheet(map);
     await new Promise(resolve=>setTimeout(resolve,0));
     if(ended)return;
    }

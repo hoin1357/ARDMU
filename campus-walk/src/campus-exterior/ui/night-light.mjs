@@ -6,7 +6,7 @@ import {glow} from './evening-lights-v60.mjs';
 const circuits=new WeakMap();
 export const afterHours=scene=>!(scene.userData.nightGraduation>=.9);
 export function nightCircuit(model){
- if(!circuits.has(model))circuits.set(model,{enabled:{value:false},graduation:{value:1},supply:{value:1},trail:{value:new Vector4(0,0,0,0)},refresh:[],halos:[],emitters:new Set()});
+ if(!circuits.has(model))circuits.set(model,{enabled:{value:false},reflections:{value:true},graduation:{value:1},supply:{value:1},trail:{value:new Vector4(0,0,0,0)},refresh:[],halos:[],emitters:new Set()});
  return circuits.get(model);
 }
 
@@ -245,7 +245,7 @@ function keyLight(scene,sun){
    const distance=Math.hypot(x-eye.x,y-eye.y,z-eye.z);
    if(distance>=range||Math.abs(eye.y-y)>(i<0?6:5))continue;
    light.intensity=power*(weak?supply:1)*(1-MathUtils.smoothstep(distance,range*.63,range));
-   if(distance<6){
+   if(distance<6&&!scene.userData.lowPower){
     motes.visible=true;
     motes.material.uniforms.power.value=light.intensity/power;
     motes.material.uniforms.clock.value=scene.userData.nightLightTime||0;
@@ -256,7 +256,7 @@ function keyLight(scene,sun){
     light.position.set(x,y,z);light.target.position.set(u,v,w);
     light.updateMatrixWorld();light.target.updateMatrixWorld();
    }
-   if(active!==site||now-previous>100){
+   if(light.castShadow&&(active!==site||now-previous>100)){
     shadow.needsUpdate=true;previous=now;
    }
    active=site;
@@ -264,7 +264,11 @@ function keyLight(scene,sun){
   }
   active=null;
  }
- return {enable,update,dispose(){
+ return {enable,update,setQuality(low){
+  light.castShadow=!low;
+  shadow.needsUpdate=!low&&!!active;
+  if(low&&shadow.map){shadow.map.dispose();shadow.map=null;}
+ },dispose(){
   light.removeFromParent();light.dispose();
   motes.removeFromParent();motes.geometry.dispose();motes.material.dispose();
  }};
@@ -315,7 +319,7 @@ export function midnight(scene,model,sky,sun){
  function switchOn(){
   mist??=haze(scene,circuit);
   dial??=clockDial(scene);
-  mist.visible=dial.visible=true;
+  mist.visible=!scene.userData.lowPower;dial.visible=true;
   local.enable(restore);
   const seen=new Set(),casters=[];
   model.traverse(o=>{
@@ -389,7 +393,7 @@ export function midnight(scene,model,sky,sun){
   if(Math.abs(previous-adapt)<.0001&&previousDawn===dawn)return true;
   previous=adapt;previousDawn=dawn;
   scene.fog.color.lerpColors(air,room,adapt).lerp(dawnAir,dawn);
-  scene.fog.density=MathUtils.lerp(.018+.015*adapt,.004-.002*adapt,dawn);
+  scene.fog.density=MathUtils.lerp((.018+.015*adapt)*(scene.userData.lowPower?1.5:1),.004-.002*adapt,dawn);
   sky.color.lerpColors(outdoor,indoor,adapt).lerp(dawnSky,dawn);
   sky.groundColor.lerpColors(street,floor,adapt).lerp(dawnGround,dawn);
   sky.intensity=MathUtils.lerp(.229+.088*adapt,1.08+.08*adapt,dawn);
@@ -398,7 +402,12 @@ export function midnight(scene,model,sky,sun){
   scene.environmentIntensity=MathUtils.lerp(.024+.005*adapt,.46-.22*adapt,dawn);
   return true;
  }
- return {update,get dawn(){return previousDawn||0;},dispose(){
+ return {update,setQuality(low){
+  previous=undefined;
+  circuit.reflections.value=!low;
+  local.setQuality(low);
+  if(mist)mist.visible=circuit.enabled.value&&!low;
+ },get dawn(){return previousDawn||0;},dispose(){
   update(false,null,false);
   local.dispose();
   if(mist){

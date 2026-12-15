@@ -415,7 +415,7 @@ export function createLifts(model,nav,moved,walkSound){
    // Aiming with the crosshair still requires the actual button face.
    if(touch&&rect){
     key.getWorldPosition(keyCenter).project(camera);
-    if(Math.abs(keyCenter.z)<=1&&Math.abs(keyCenter.x)<=1&&Math.abs(keyCenter.y)<=1&&
+    if(keyCenter.z>=(camera.reversedDepth?0:-1)&&keyCenter.z<=1&&Math.abs(keyCenter.x)<=1&&Math.abs(keyCenter.y)<=1&&
        Math.hypot((keyCenter.x-uv.x)*rect.width/2,(keyCenter.y-uv.y)*rect.height/2)<=22)return 'close';
    }
    return;

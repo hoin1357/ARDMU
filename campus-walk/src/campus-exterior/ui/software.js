@@ -11,7 +11,7 @@ const byte=v=>Math.min(255,Math.max(0,Math.round(255*(v<.0031308?12.92*v:1.055*M
 const sky=pack(231,238,235);
 export class SoftwareOrbit{
  constructor(){this.domElement=document.createElement('canvas');this.ctx=this.domElement.getContext('2d',{alpha:false});if(!this.ctx)throw Error('Canvas 2D unavailable');this.mv=new Matrix4;this.fr=new Frustum;this.parts=[];}
- setSize(w,h){const p=displayPlan(w,h,true);if(this.w===p.width&&this.h===p.height)return;this.w=p.width;this.h=p.height;this.domElement.width=this.w;this.domElement.height=this.h;this.img=this.ctx.createImageData(this.w,this.h);this.px=new Uint32Array(this.img.data.buffer);this.saved=null;this.depth=new Float32Array(this.w*this.h);this.glassDepth=new Float32Array(this.w*this.h);this.glassColor=new Uint32Array(this.w*this.h);}
+ setSize(w,h,low=false){const p=displayPlan(w,h,true,Infinity,low);if(this.w===p.width&&this.h===p.height)return;this.w=p.width;this.h=p.height;this.domElement.width=this.w;this.domElement.height=this.h;this.img=this.ctx.createImageData(this.w,this.h);this.px=new Uint32Array(this.img.data.buffer);this.saved=null;this.depth=new Float32Array(this.w*this.h);this.glassDepth=new Float32Array(this.w*this.h);this.glassColor=new Uint32Array(this.w*this.h);}
  prepare(model){
   model.updateMatrixWorld(true);this.fieldNets=[];this.parts=[];this.moving=[];this.saved=null;this.doorParts=new Map();this.vec=new Vector3();let max=0;
   model.traverseVisible(o=>{if(!o.isMesh||!o.geometry?.attributes.position)return;

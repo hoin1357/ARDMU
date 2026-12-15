@@ -178,6 +178,7 @@ void shadeWall(inout vec3 tint,inout vec3 viewNormal,inout float rough,inout flo
 
 function coat(material,kind,grain){
  const compile=material.onBeforeCompile,baseKey=material.customProgramCacheKey();
+ if(!Object.hasOwn(material,'onBeforeCompile'))material.userData.paintFinish='masonry'+kind;
  material.onBeforeCompile=function(shader,renderer){
   compile.call(this,shader,renderer);
   shader.uniforms.masonryFinish={value:kind};

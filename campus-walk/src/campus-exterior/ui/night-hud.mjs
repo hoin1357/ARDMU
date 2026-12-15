@@ -144,6 +144,11 @@ export function createNightHud(viewport,action,settings,profiles){
    <h3>난이도</h3>
    <div class="ng-levels" role="group" aria-label="난이도">${levels.map((s,i)=>'<button data-level="'+i+'">'+s+'</button>').join('')}</div>
    <p class="ng-description"></p>
+   <h3>그래픽</h3>
+   <div class="ng-levels" role="group" aria-label="그래픽 설정">
+    <button data-quality="pc" aria-pressed="${viewport.dataset.quality==='pc'}">PC 모드</button>
+    <button data-quality="low" aria-pressed="${viewport.dataset.quality==='low'}">저사양 모드</button>
+   </div>
    <h3>소리</h3>
    <label>배경음악<input type="range" data-set="music" min="0" max="1" step=".01"><output></output></label>
    <label>효과음과 목소리<input type="range" data-set="sfx" min="0" max="1" step=".01"><output></output></label>

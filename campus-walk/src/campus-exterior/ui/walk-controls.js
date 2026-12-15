@@ -758,7 +758,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    button.textContent=walkLabel;button.disabled=!ok;
    gameButton.hidden=structure||!ok||!hasAvatarGraphics();
    if(!ok)activeTip('보행 자료를 읽지 못했어. 회전 보기는 사용할 수 있어.');
- },start:enter,nightTitle:()=>startNight(true),prepareNight:()=>night.prepareViews(),restoreCanvas(){
+ },setQuality:()=>night?.setQuality(),start:enter,nightTitle:()=>startNight(true),prepareNight:()=>night.prepareViews(),restoreCanvas(){
    if(night)endNight();gameButton.hidden=true;
    if(!mode)return;
    if(!structure){exit();activeTip('그래픽 연결이 끊겨 회전 보기로 전환했어.');return;}

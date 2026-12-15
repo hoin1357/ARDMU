@@ -663,13 +663,19 @@ export function finishVegetation(model){
  // Interleave alternating sprays across each tile, so the first half
  // contains every crown. The rest can taper off with distance, without
  // rebuilding buffers or switching a whole tree at once.
- const ends=[],indices=new Uint32Array(pos.length/2);
+ const ends=[],indices=new Uint32Array(pos.length/2),distant=[];
  let cursor=0;
  for(const tile of tiles.values()){
   if(!tile.length)continue;
-  for(let offset=0;offset<12;offset+=6)
-   for(let i=offset;i<tile.length;i+=12)
-    for(let j=0;j<6;j++)indices[cursor++]=tile[i+j];
+  for(let offset=0;offset<12;offset+=6){
+   for(let i=offset;i<tile.length;i+=12){
+    for(let j=0;j<6;j++){
+     const index=tile[i+j];
+     indices[cursor++]=index;
+     if(offset===0)distant.push(index);
+    }
+   }
+  }
   ends.push(cursor);
  }
  geo.setIndex(new BufferAttribute(indices,1));
@@ -699,4 +705,13 @@ export function finishVegetation(model){
   o.onAfterRender=()=>g.setDrawRange(start,count);
  });
  shell.add(leaves);
+ // The overhead view already uses every other spray. Draw that subset
+ // across all tiles at once, sharing the same vertex buffers and atlas.
+ const canopy=new BufferGeometry();
+ for(const [key,attr] of Object.entries(geo.attributes))canopy.setAttribute(key,attr);
+ canopy.setIndex(distant);
+ const far=new Mesh(canopy,leaves.material);
+ far.name='Autumn foliage · overview';far.userData.dmuLettering=true;
+ far.visible=false;far.frustumCulled=false;shell.add(far);
+ return high=>{leaves.visible=!high;far.visible=high;};
 }

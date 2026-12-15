@@ -301,6 +301,9 @@ export function finishGround(model){
    mat.color.setHex((r<<16)|(g<<8)|b);mat.map=null;
   }else if(kind===alley){mat.color.setHex(0xbdb6a8);mat.map=null;}
   const previous=mat.onBeforeCompile,key=mat.customProgramCacheKey();
+  if(mat.userData.paintFinish||!Object.hasOwn(mat,'onBeforeCompile')){
+   mat.userData.paintFinish=(mat.userData.paintFinish||'')+'ground'+kind;
+  }
   mat.customProgramCacheKey=()=>key+'-ground60';
   mat.onBeforeCompile=function(shader,renderer){
    previous.call(this,shader,renderer);

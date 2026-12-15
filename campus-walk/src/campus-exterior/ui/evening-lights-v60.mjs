@@ -186,14 +186,16 @@ export function eveningLights(model){
    mesh.setColorAt(i,new Color(cool?0xd9eeff:0xffe3b2).multiplyScalar(material.isShaderMaterial?1:1.55));
   });
   group.add(mesh);
+  return mesh;
  }
  const core=new MeshBasicMaterial({toneMapped:false});
  batch(new CylinderGeometry(1,1,1,16),round,core);
  batch(new BoxGeometry(),boxes,core);
- batch(new PlaneGeometry(),halos,glow());
+ const bloom=batch(new PlaneGeometry(),halos,glow());
  model.add(group);group.updateMatrixWorld(true);
- return enabled=>{
+ return (enabled,low)=>{
   night.value=group.visible=!!enabled;
+  bloom.visible=!low;
   for(const m of print)m.color.setScalar(enabled ? .26 : 1);
  };
 }

@@ -20,7 +20,7 @@ import {applyHall8GroundRestore} from './hall8-ground-v40.mjs';
 import {applyHall4RearRestore} from './hall4-rear-v40.mjs';
 import {restoreHall6FieldNet} from './field-net-v40.mjs';
 import {applyHall1AtriumRestore,isHall1AtriumView} from './hall1-atrium-v40.mjs';
-import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector3,Box3,Frustum,Matrix4,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH} from 'three';
+import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector3,Box3,Frustum,Matrix4,BufferAttribute,DynamicDrawUsage,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -33,7 +33,7 @@ import {applyDomeDetail} from './dome-detail-v38.mjs';
 import {SoftwareOrbit} from './software.js';
 import {bindNeighborhoodLegend} from './neighborhood-legend.js';
 import {coverageFromSurfaces} from './neighborhood-coverage.mjs';
-import {displayPlan,renderLimit,watchDisplayScale} from './zoom-quality.js';
+import {displayPlan,initialQuality,renderLimit,watchDisplayScale} from './zoom-quality.js';
 import {setupWalkControls,setViewData} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
 import {lightCampus} from './daylight-v60.mjs';
@@ -66,7 +66,54 @@ function lightRoom(inside){
 }
 const structure=q.has('structure'),perspective=new PerspectiveCamera(45,1,.05,1400);
 if(!structure)document.body.classList.add('campus');
-let applyEvening,wasEvening;
+let applyEvening,wasEvening,resizeBuffer,setOutdoor;
+const graphics=$('quality');
+function setQuality(value){
+ const low=scene.userData.lowPower=value==='low';
+ v.dataset.quality=graphics.value=low?'low':'pc';
+ for(const b of v.querySelectorAll('button[data-quality]'))b.setAttribute('aria-pressed',String(b.dataset.quality===value));
+ daylight?.setQuality(low);
+ setOutdoor?.(scene.userData.evening,low);
+ doorDraw?.setQuality(low,scene);
+ walkControl.setQuality();
+ resizeBuffer?.();
+ schedule();
+}
+let otherQualityReady=false;
+async function chooseQuality(value){
+ if(!ready)return;
+ try{localStorage.setItem('dmu-graphics',value);}catch{}
+ if(q.has('quality')){
+  const url=new URL(location.href);
+  url.searchParams.set('quality',value);
+  history.replaceState(null,'',url);
+ }
+ if(v.dataset.quality===value)return;
+ // Link the second set of lighting programs in parallel before its first
+ // draw. A synchronous first draw can block input for several seconds.
+ if(doorDraw&&!otherQualityReady){
+  const wait=$('wait'),header=document.querySelector('header'),main=document.querySelector('main');
+  ready=false;v.dataset.state='switching';
+  header.inert=main.inert=true;
+  wait.classList.add('switching');wait.hidden=false;
+  try{
+   await phase(0,(value==='low'?'저사양':'PC')+' 모드로 전환 중');
+   setQuality(value);
+   await doorDraw.compile(scene,cam,pause);
+   otherQualityReady=true;
+  }finally{
+   wait.hidden=true;wait.classList.remove('switching');
+   header.inert=main.inert=false;
+   ready=true;v.dataset.state='ready';schedule();
+  }
+ }else setQuality(value);
+ if(walkControl.active()&&!scene.userData.nightGame)renderer.domElement.focus({preventScroll:true});
+}
+graphics.onchange=()=>chooseQuality(graphics.value);
+v.addEventListener('click',e=>{
+ const button=e.target.closest('button[data-quality]');
+ if(button)chooseQuality(button.dataset.quality);
+});
 function setupEvening(update){
  const button=$('timeOfDay');
  function apply(evening){
@@ -101,16 +148,63 @@ const domeBounds=new Box3(),domePoint=new Vector3();
 for(const p of roofLayout.dome||[])if(validVec(p))domeBounds.expandByPoint(domePoint.fromArray(p));
 if(!domeBounds.isEmpty())domeBounds.min.y=Math.min(0,domeBounds.min.y);
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
-// Survey faces are packed in construction order. Trim only uninterrupted
-// runs beyond the frustum, keeping a single draw per material.
+const cellFrustum=new Frustum();
+let cellRevision=0;
+// Keep a metre of overlap so footsteps, head bob and idle game ticks can
+// reuse the same index buffers. Turning or changing the lens refreshes them.
+function updateCellFrustum(){
+ for(let i=0;i<6;i++){
+  const a=drawFrustum.planes[i],b=cellFrustum.planes[i];
+  if(cellRevision&&a.normal.distanceToSquared(b.normal)<1e-12&&Math.abs(a.constant+1-b.constant)<.95)continue;
+  cellFrustum.copy(drawFrustum);
+  for(const plane of cellFrustum.planes)plane.constant+=1;
+  cellRevision++;
+  break;
+ }
+}
+// Survey faces are packed in construction order. Cull contiguous runs
+// beyond the frustum, keeping a single draw per material.
 // Keep the full range for reflections, the sun bake and picking.
-function clipFixedRuns(o,g){
+function clipFixedRuns(o,g,inside,bounds){
  if(o.material.transparent||Array.isArray(o.material)||
     Object.hasOwn(o,'onBeforeRender')||Object.hasOwn(o,'onAfterRender'))return;
  const positions=g.attributes.position,index=g.index;
  const {start,count}=g.drawRange,end=Math.min(start+count,index?.count??positions.count);
- if(end-start<2400)return;
+ const sparse=!inside&&!structure&&(!index||end-start<2400)&&
+  Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)>48;
+ if(!sparse&&end-start<2400)return;
  const step=64*3,boxes=[],p=new Vector3();
+ // Exterior meshes are sorted by paint, so consecutive triangles can
+ // belong to opposite ends of campus. Build a second index in world cells.
+ // Keep the source index intact for PC rendering, picking and collisions.
+ const cells=(index||sparse)&&!inside&&!structure?new Map():null;
+ const a=new Vector3(),b=new Vector3(),c=new Vector3(),ab=new Vector3(),ac=new Vector3();
+ function addFace(i){
+  a.fromBufferAttribute(positions,index?index.getX(i):i).applyMatrix4(o.matrixWorld);
+  b.fromBufferAttribute(positions,index?index.getX(i+1):i+1).applyMatrix4(o.matrixWorld);
+  c.fromBufferAttribute(positions,index?index.getX(i+2):i+2).applyMatrix4(o.matrixWorld);
+  // At 540p a 0.05 m² face covers about one pixel from 100 metres.
+  // Use the nearest point of the cell so large surfaces stay continuous.
+  const area4=sparse?Infinity:ab.subVectors(b,a).cross(ac.subVectors(c,a)).lengthSq();
+  const range=area4<.0001?32:area4<.01?96:area4<.36?220:Infinity;
+  const x=Math.floor((a.x+b.x+c.x)/60),z=Math.floor((a.z+b.z+c.z)/60);
+  const key=((x*65536+z)*256)+(range===Infinity?0:range);
+  let cell=cells.get(key);
+  if(!cell){cell={box:new Box3(),range,faces:[]};cells.set(key,cell);}
+  cell.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);
+  if(!sparse)cell.faces.push(i);
+ }
+ if(cells)for(let i=start;i<end;i+=3)addFace(i);
+ // Shop fronts and roof tiles share a wide bounding box across unrelated
+ // blocks. Reject the whole draw only if every local run misses the view.
+ const regions=sparse?Array.from(cells.values(),cell=>cell.box):null;
+ if(sparse)cells.clear();
+ function inView(){
+  if(highView||o.geometry!==g)return true;
+  for(const box of regions)if(cellFrustum.intersectsBox(box))return true;
+  return false;
+ }
+ if(end-start<2400)return inView;
  for(let k=start;k<end;k+=step){
   const b=new Box3(),stop=Math.min(end,k+step);
   for(let i=k;i<stop;i++)b.expandByPoint(p.fromBufferAttribute(positions,index?index.getX(i):i));
@@ -123,14 +217,66 @@ function clipFixedRuns(o,g){
   const begin=Math.min(end,start+first*step);
   g.setDrawRange(begin,Math.min(end,start+last*step)-begin);
  }
- o.onBeforeRender=(_renderer,_scene,camera)=>{if(camera===cam)trim(drawFrustum);};
- o.onAfterRender=()=>g.setDrawRange(start,count);
+ // Large batches span several blocks. Trimming just the ends leaves most
+ // of the streets in a corridor draw. Pack only the visible index runs,
+ // reusing the vertex buffers and leaving the collision mesh untouched.
+ let order=index?.array,runs,skyline;
+ if(cells&&!sparse){
+  order=new index.array.constructor(end-start);
+  runs=[];let cursor=0;
+  for(const {box,range,faces} of [...cells.values()].sort((a,b)=>b.range-a.range)){
+   const offset=cursor;
+   for(const i of faces){
+    order[cursor++]=index.array[i];order[cursor++]=index.array[i+1];order[cursor++]=index.array[i+2];
+   }
+   runs.push({box,range,offset,indices:order.subarray(offset,cursor)});
+  }
+  // Above the roofs, rotate the same coarse buffer instead of testing
+  // every cell and streaming changed indices to the GPU on every drag.
+  const limit=runs.find(run=>run.range!==Infinity)?.offset??cursor;
+  skyline=new BufferAttribute(order.subarray(0,limit),1);
+  cells.clear();
+ }else if(index)runs=boxes.map((box,i)=>({box,range:Infinity,indices:order.subarray(start+i*step,Math.min(start+(i+1)*step,end))}));
+ let packed,used=0,visible,revision=-1;
+ function pack(){
+  if(o.geometry!==g)return true;
+  if(highView&&skyline)return skyline.count>0;
+  if(revision===cellRevision)return used>0;
+  revision=cellRevision;
+  visible??=new Uint8Array(runs.length);
+  let changed=false;
+  for(let i=0;i<runs.length;i++){
+   const {box,range}=runs[i];
+   const hit=+((range===Infinity||box.distanceToPoint(cam.position)<range)&&cellFrustum.intersectsBox(box));
+   if(visible[i]!==hit){visible[i]=hit;changed=true;}
+  }
+  if(!changed)return used>0;
+  packed??=new BufferAttribute(new index.array.constructor(end-start),1).setUsage(DynamicDrawUsage);
+  used=0;
+  for(let i=0;i<runs.length;i++)if(visible[i]){
+   const {indices}=runs[i];
+   packed.array.set(indices,used);
+   used+=indices.length;
+  }
+  if(used){
+   packed.clearUpdateRanges();packed.addUpdateRange(0,used);packed.needsUpdate=true;
+  }
+  return used>0;
+ }
+ o.onBeforeRender=(_renderer,_scene,camera)=>{
+  if(camera!==cam)return;
+  if(highView&&skyline){g.setIndex(skyline);g.setDrawRange(0,skyline.count);}
+  else if(packView&&packed){g.setIndex(packed);g.setDrawRange(0,used);}
+  else trim(drawFrustum);
+ };
+ o.onAfterRender=()=>{g.setIndex(index);g.setDrawRange(start,count);};
  // Spot shadows span only a few metres. Clip against the light's own
  // frustum, including casters outside the player's field of view.
  o.onBeforeShadow=(_r,_o,_cam,lightCamera)=>{
   if(lightCamera.userData.localFrustum)trim(lightCamera.userData.localFrustum);
  };
  o.onAfterShadow=o.onAfterRender;
+ return index?pack:sparse?inView:null;
 }
 // Fixed walls, counters and ceilings are often long, thin batches. Their
 // bounding spheres extend across other floors. Test their actual extents
@@ -138,32 +284,46 @@ function clipFixedRuns(o,g){
 function fixedParts(node,inside){
  const parts=[];
  node.traverse(o=>{
-  if(!o.isMesh||o.layers.mask!==1||o.isInstancedMesh||!o.frustumCulled)return;
-  for(let p=o;p&&p!==node;p=p.parent)if(p.userData.dmuLiftCar||p.userData.dmuMovingBall||p.userData.dmuMovingDoor)return;
+  if(!o.isMesh||!o.layers.mask||o.isInstancedMesh||!o.frustumCulled)return;
+  let door=false;
+  for(let p=o;p&&p!==node;p=p.parent){
+   const data=p.userData;
+   if(data.dmuLiftCar||data.dmuMovingBall||data.dmuMovingDoor===true)return;
+   if(!structure&&!inside&&(data.dmuFloor||p.name.startsWith('DMU_FLOOR_')))return;
+   if(data.dmuMovingDoor)door=true;
+  }
+  const mask=o.layers.mask;
+  if(mask!==1&&!door)return;
   const g=o.geometry;
   // Empty ranges retain their geometry for flight collision only.
   if(!g.drawRange.count){o.layers.mask=0;return;}
   if(!g.boundingBox)g.computeBoundingBox();
   const bounds=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
-  clipFixedRuns(o,g);
+  // Include the full sweep of a hinged leaf. Lift cars and sliding gates
+  // keep the renderer's own dynamic bounds.
+  if(door)bounds.expandByScalar(3);
+  const pack=door?null:clipFixedRuns(o,g,inside,bounds);
   let reach=Infinity;
-  if(inside&&!o.material.transparent){
-   if(!g.boundingSphere)g.computeBoundingSphere();
-   const radius=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
+  if(!g.boundingSphere)g.computeBoundingSphere();
+  const radius=g.boundingSphere.radius*o.matrixWorld.getMaxScaleOnAxis();
+  if(inside&&!door&&!o.material.transparent){
    if(radius<18)reach=25+radius*2;
-   // Keep the entrance closed visually even from the opposite stage.
-   if(o.parent.userData.dmuMovingDoor?.startsWith('h8-b307-'))reach=40;
   }
-  parts.push({layers:o.layers,bounds,reach});
+  const near=door?52:inside?10+radius*3:24+radius*5;
+  const far=door?90:o.parent?.name==='Fittings outside'?130:Math.max(30,radius*72);
+  parts.push({layers:o.layers,mask,bounds,reach,near:Math.min(near,reach),far,pack});
  });
  return parts;
 }
-function cull(parts){
- for(const {layers,bounds,reach} of parts){
-  layers.mask=drawFrustum.intersectsBox(bounds)&&(reach===Infinity||bounds.distanceToPoint(cam.position)<reach)?1:0;
+let packView=false,highView=false;
+function cull(parts,close){
+ for(const {layers,mask,bounds,reach,near,far,pack} of parts){
+  const distance=close?near:packView?Math.min(far,reach):reach;
+  layers.mask=drawFrustum.intersectsBox(bounds)&&(distance===Infinity||bounds.distanceToPoint(cam.position)<distance)&&
+    (!packView||!pack||pack())?mask:0;
  }
 }
-let shellParts;
+let shellParts,setTreeView;
 let exteriorFit,streetBus,walkWorld,previousZone;
 const previousEye=new Vector3();
 function viewZone(travel){
@@ -201,28 +361,39 @@ function airZone(eye){
 }
 function renderWorld(){
  if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
- cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
+ cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem,cam.reversedDepth);
  const zone=viewZone(v.dataset.walkZone);
  lightRoom(!!(cam.userData.walk&&zone?.startsWith('floor:')));
- // Beyond this depth exponential fog leaves under 0.04% surface contrast.
- // Only trim static batches, keeping the projection and shadow cameras intact.
- if(scene.userData.nightGame&&scene.fog?.isFogExp2){
-  drawFrustum.planes[4].constant-=Math.max(0,cam.far-2.8/scene.fog.density);
+ const low=scene.userData.lowPower,game=scene.userData.nightGame;
+ packView=low&&!structure;
+ highView=packView&&cam.position.y>175;
+ setTreeView?.(highView);
+ const close=packView&&cam.userData.walk&&zone!=='flight';
+ // Trim behind the fog without changing the projection or the shadow camera.
+ if((game||packView&&cam.userData.walk)&&scene.fog?.isFogExp2){
+  drawFrustum.planes[4].constant-=Math.max(0,cam.far-(low?2.1:2.8)/scene.fog.density);
  }
+ if(packView&&!highView)updateCellFrustum();
  if(shellParts&&!canvasFallback){
   // A game opened directly can return to daylight with only the last
   // corridor's walls enabled. Restore all casters for the first sun map.
   if(renderer.shadowMap.needsUpdate&&sun.shadow.autoUpdate){
-   for(const {layers} of shellParts)layers.mask=1;
-  }else cull(shellParts);
+   for(const {layers,mask} of shellParts)layers.mask=mask;
+  }else cull(shellParts,close);
  }
  if(!canvasFallback)streetBus?.update(cam,drawFrustum,cam.userData.walk?v.dataset.walkPosition:null,cam.userData.walk?zone:null);
  const hall1Room=hall1AtriumSkin&&isHall1AtriumView(cam.userData.walk,zone,cam.position);
+ const outdoors=low&&!(cam.userData.walk&&zone?.startsWith('floor:'));
+ const floorRange=low?(outdoors?3:game?5:12):game?Math.min(115,1.65/scene.fog.density):115;
  for(const {node,box,parts} of floorBoxes){
   node.visible=drawFrustum.intersectsBox(box)&&(!(hall1Room==='atrium'||hall1Room==='lounge')||node.userData.dmuFloor!=='1h-4f');
   if(!node.visible||!parts||canvasFallback)continue;
-  if(box.distanceToPoint(cam.position)>115){node.visible=false;continue;}
-  cull(parts);
+  // Keep adjacent rooms across glass and door thresholds. Distant floor
+  // groups include their own moving leaves, which bypass static culling.
+  // Outdoor ground hides the storeys underneath, even when their roofs
+  // touch the path (the auditorium directly under the pitch, for example).
+  if((outdoors&&cam.position.y>box.max.y)||box.distanceToPoint(cam.position)>floorRange){node.visible=false;continue;}
+  cull(parts,close);
  }
  setViewData(v,'h3OutsideWindowClear',h23Photo?.update(cam.userData.walk,zone)??false);
  setViewData(v,'h1PlazaFacingOutside',h1PlazaFacing?.update(cam.userData.walk,zone)??false);
@@ -232,7 +403,9 @@ function renderWorld(){
  exteriorFit?.updateHall6(cam.userData.walk&&zone==='floor:6h-1f');
  setViewData(v,'hall1AtriumRestored',!!hall1Room);setViewData(v,'hall1ReviewRoom',hall1Room||'');
  setViewData(v,'hall4RearOutsideFragmentsHidden',hall4RearRestore?.update(cam.userData.walk,zone,cam.position)||0);
- const eligible=!scene.userData.nightGame&&!hall1Room&&q.get('doorDraw')!=='full'&&v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
+ // With a stationary aerial camera only traffic and moving parts change.
+ const atDoor=v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
+ const eligible=!game&&!hall1Room&&q.get('doorDraw')!=='full'&&(atDoor||low&&v.dataset.mode==='orbit');
  if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible,cam.userData.walk&&zone||'');setViewData(v,'doorDraw',used?'cached-color-depth':'scene');}
  else renderer.render(scene,cam,eligible);
 }
@@ -250,6 +423,7 @@ function requestFrame(){
  requestAnimationFrame(frame);
 }
 function frame(t){
+ if(!ready){pending=false;return;}
  let moving;
  try{moving=walkControl.update(t);}finally{pending=false;}
  if(moving)requestFrame();
@@ -261,7 +435,11 @@ function frame(t){
 function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight)];}
 function init(sw=false){
  let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure,alpha:false,powerPreference:'high-performance'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
- if(sw)r=new SoftwareOrbit();
+ if(sw){
+  if(cam.reversedDepth){cam._reversedDepth=false;cam.updateProjectionMatrix();}
+  r=new SoftwareOrbit();
+ }
+ if(!v.dataset.quality)setQuality(initialQuality(sw?null:r.getContext()));
  const maxEdge=sw?Infinity:renderLimit(r);
  renderer=r;canvasFallback=sw;v.dataset.renderer=sw?'canvas2d':'webgl';const cv=r.domElement;cv.tabIndex=0;cv.setAttribute('aria-label',orbitLabel);stage.replaceChildren(cv);
  orbit=new OrbitControls(cam,cv);orbit.enableDamping=false;orbit.screenSpacePanning=true;orbit.rotateSpeed=.67;orbit.panSpeed=.80;orbit.zoomSpeed=.90;orbit.minPolarAngle=.055;orbit.maxPolarAngle=campusPolarLimit;orbit.enablePan=true;orbit.enableZoom=true;
@@ -270,12 +448,17 @@ function init(sw=false){
  orbit.touches.TWO=structure?TOUCH.DOLLY_ROTATE:TOUCH.DOLLY_PAN;
  orbit.addEventListener('change',schedule);orbit.addEventListener('start',()=>{autoFrame=false;});
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
+ // A graphics change must not reframe the orbit camera or respawn the walker.
+ resizeBuffer=()=>{
+  const [w,h]=dims(),low=scene.userData.lowPower;
+  if(sw)return r.setSize(w,h,low);
+  const p=displayPlan(w,h,false,maxEdge,low);
+  if(cv.width!==p.width||cv.height!==p.height||r.getPixelRatio()!==p.ratio)r.setDrawingBufferSize(w,h,p.ratio);
+ };
  resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;
  if(cam.isOrthographicCamera){cam.left=-cam.top*cam.aspect;cam.right=-cam.left;}
- cam.updateProjectionMatrix();if(sw)r.setSize(w,h);else{
-  const p=displayPlan(w,h,false,maxEdge);
-  if(cv.width!==p.width||cv.height!==p.height||r.getPixelRatio()!==p.ratio)r.setDrawingBufferSize(w,h,p.ratio);
- }if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus'&&!openingFrame,openingFrame);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
+ cam.updateProjectionMatrix();resizeBuffer();
+ if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus'&&!openingFrame,openingFrame);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
 }
 function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;daylight?.dispose();daylight=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();interiorViewMasks?.reset();h1PlazaFacing?.reset();h23Photo?.reset();renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
 function fail(detail){ready=false;v.dataset.state='error';disable(true);$('wait').hidden=false;$('loading-title').textContent='캠퍼스를 열지 못했어';$('loading-msg').textContent=detail;$('progress').hidden=true;$('retry').hidden=false;}
@@ -391,7 +574,7 @@ if(touch.matches){
  for(const el of [stage,...controls])layout.observe(el);
 }
 function labels(){if(walkControl.active()){layer.toggleAttribute('hidden',true);return;}v.dataset.eye=cam.position.toArray().map(x=>x.toFixed(2)).join(',');v.dataset.distance=cam.position.distanceTo(orbit.target).toFixed(2);layer.hidden=!tags||structure&&spots.has(selected);if(layer.hidden||!bounds.size)return;cam.updateMatrixWorld();const placed=touch.matches?reserved.slice():[];const [w,h]=dims();
- const arr=[];for(const row of bounds.values()){const pr=row.anchor.clone().project(cam);if(pr.z>1||pr.z< -1||pr.x<-.95||pr.x>.95||pr.y<-.92||pr.y>.95){row.el.hidden=true;continue;}const x=(.5+.5*pr.x)*w,y=(.5-.5*pr.y)*h;arr.push({row,x,y,z:pr.z});}
+ const arr=[];for(const row of bounds.values()){const pr=row.anchor.clone().project(cam);if(pr.z>1||pr.z<(cam.reversedDepth?0:-1)||pr.x<-.95||pr.x>.95||pr.y<-.92||pr.y>.95){row.el.hidden=true;continue;}const x=(.5+.5*pr.x)*w,y=(.5-.5*pr.y)*h;arr.push({row,x,y,z:pr.z});}
  arr.sort((a,b)=>(a.row.id===selected?-2:0)-(b.row.id===selected?-2:0)||a.z-b.z);
  for(const point of arr){
   const {row}=point,rw=touch.matches?Math.max(46,row.label.length*13+10):Math.max(34,row.label.length*9+10),rh=touch.matches?34:19;
@@ -497,7 +680,7 @@ const walkControl=setupWalkControls({
   document.body.classList.toggle('night-game',on);
   applyEvening(on||wasEvening);
   if(on)lightRoom(false);
-  else if(!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
+  else if(renderer.shadowMap.enabled&&!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
  },
  pushBall:(state,dx,dz)=>{if(!canvasFallback)exteriorFit?.pitch?.push(state,dx,dz);},
  viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,requestFrame,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
@@ -769,18 +952,23 @@ async function showStructure(){
   const windows=finishWindows(model);
   const neighborhood=finishNeighborhood(model);
   await phase(81);
-  finishVegetation(model);
+  setTreeView=finishVegetation(model);
   finishGround(model);
   batchPaint(model);
   await phase(83);
   finishInteriors(model);
   await finishRoomLights(model,pause);
   await phase(85,'하늘과 햇빛을 준비하고 있어.');
-  const setOutdoor=eveningLights(model);
+  const lamps=eveningLights(model);
+  setOutdoor=(evening,low)=>{
+   lamps(evening,low);
+   neighborhood(evening,low);
+  };
   daylight=lightCampus(scene,model,renderer,sky,sun);
+  daylight.setQuality(scene.userData.lowPower);
   setupEvening(night=>{
-   windows.value=neighborhood.value=Number(night);
-   setOutdoor(night);
+   windows.value=Number(night);
+   setOutdoor(night,scene.userData.lowPower);
   });
   daylight.update(false,cam);
  }else setupEvening();
@@ -788,10 +976,7 @@ async function showStructure(){
  // Exterior and fitted floor transforms are fixed. DoorRig updates only the
  // moving pivot/children; Three no longer walks thousands of static matrices.
  scene.updateMatrixWorld(true);scene.matrixWorldAutoUpdate=false;
- if(!canvasFallback)shellParts=[
-  ...fixedParts(model.getObjectByName('DMU_EXTERIOR'),false),
-  ...fixedParts(model.getObjectByName('Exterior survey v54'),false)
- ];
+ if(!canvasFallback)shellParts=fixedParts(model,false);
  model.traverse(o=>{if(o.userData.dmuFloor||o.name.startsWith('DMU_FLOOR_'))floorBoxes.push({
   node:o,box:new Box3().setFromObject(o).expandByScalar(2.5),parts:canvasFallback?null:fixedParts(o,true)
  });});
@@ -812,7 +997,7 @@ async function showStructure(){
  if(canvasFallback)renderer.prepare(model);
  else{
   await phase(90,'화면에 빛과 그림자를 입히고 있어.');
-  doorDraw=makeDoorDrawCache(renderer);
+  doorDraw=makeDoorDrawCache(renderer,scene.userData.lowPower,cam,scene);
   await doorDraw.compile(scene,cam,pause);
   await phase(94,'건물 안팎을 미리 그리고 있어.');
   if(scene.userData.nightGame)walkControl.prepareNight();
