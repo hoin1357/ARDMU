@@ -51,6 +51,10 @@ export function prepareMovingLayers(scene,model,camera){
   if(typeof o.userData.dmuMovingDoor==='string')batchHardware(o);
   o.traverse(c=>{if(c.isMesh)c.layers.set(MOVING);});
  });
+ // Game meshes are added later, including a few inside the campus model.
+ const campus=new WeakSet();
+ scene.traverse(o=>campus.add(o));
+ return campus;
 }
 function sceneBuffer(w,h){
  const target=new WebGLRenderTarget(w,h,{minFilter:LinearFilter,magFilter:LinearFilter,depthBuffer:true,stencilBuffer:false});
@@ -58,9 +62,12 @@ function sceneBuffer(w,h){
  target.depthTexture.minFilter=target.depthTexture.magFilter=NearestFilter;
  return target;
 }
-export function makeDoorDrawCache(renderer,low,camera,worldScene){
+export function makeDoorDrawCache(renderer,low,camera,worldScene,campus){
  const copyScene=new Scene(),copyCamera=new OrthographicCamera(-1,1,1,-1,0,1);
  const target=sceneBuffer(1,1),maxEdge=renderLimit(renderer);
+ // Keep the sharp buffer across short stops to avoid reallocating it on each footstep.
+ const sharp=sceneBuffer(1,1);
+ sharp.samples=Math.min(4,renderer.capabilities.maxSamples);
  const native=camera.isPerspectiveCamera&&renderer.extensions.has('EXT_clip_control');
  const depth=renderer.state.buffers.depth,standardFunc=depth.setFunc;
  function configureDepth(){
@@ -71,7 +78,7 @@ export function makeDoorDrawCache(renderer,low,camera,worldScene){
   // r180 inverts ALWAYS to NEVER as well. Keep the depth copy and the
   // game’s foreground sprites unconditional in both projection modes.
   depth.setFunc=reverse?fn=>standardFunc(fn===AlwaysDepth?NeverDepth:fn):standardFunc;
-  target.depthTexture.type=reverse?FloatType:UnsignedIntType;
+  target.depthTexture.type=sharp.depthTexture.type=reverse?FloatType:UnsignedIntType;
   for(const c of [camera,copyCamera]){
    c._reversedDepth=reverse;
    c.updateProjectionMatrix();
@@ -119,6 +126,7 @@ export function makeDoorDrawCache(renderer,low,camera,worldScene){
   low=reduced;
   scene.traverse(o=>filter(o.material?.map));
   target.dispose();
+  sharp.setSize(1,1);
   configureDepth();
   target.samples=low?0:Math.min(4,renderer.capabilities.maxSamples);
   material.fragmentShader=low?copy:shadeView;
@@ -147,8 +155,8 @@ export function makeDoorDrawCache(renderer,low,camera,worldScene){
    renderer.setRenderTarget(target);
    linked=renderer.compileAsync(scene,cam);
   }finally{renderer.setRenderTarget(prev);}
-  // Upload the campus atlases in small batches while shader linking runs.
-  // Leave render targets and images that are still downloading alone.
+  // The short night-game warm-up below will upload large atlases near
+  // the route. Avoid also reserving them for every distant facade at boot.
   const maps=new Set();
   scene.traverseVisible(o=>{
    const map=o.material?.map;
@@ -157,6 +165,7 @@ export function makeDoorDrawCache(renderer,low,camera,worldScene){
   let last=performance.now();
   for(const map of maps){
    filter(map);
+   if(low&&scene.userData.nightGame&&map.image.width*map.image.height>=1e6)continue;
    renderer.initTexture(map);
    if(performance.now()-last>24){await pause();last=performance.now();}
   }
@@ -167,12 +176,20 @@ export function makeDoorDrawCache(renderer,low,camera,worldScene){
   scene.traverse(o=>{if(o.isMesh&&o.layers.isEnabled(MOVING))moving.children.push(o);});
   await Promise.all([renderer.compileAsync(copyScene,copyCamera),renderer.compileAsync(moving,cam,scene)]);
  }
- function draw(scene,cam,vp,eligible,zone=''){
+ const foreground=[];
+ function draw(scene,cam,vp,eligible,zone='',detail=false){
   renderer.getDrawingBufferSize(size);
-  const moved=!previous.equals(vp);
+  // On foot, settledView already rejected camera motion. A tiny residual
+  // head bob must not force the full campus through MSAA on every tick.
+  const moved=!(detail&&cam.userData.walk)&&!previous.equals(vp);
+  const buffer=detail?sharp:target;
+  if(material.uniforms.c.value!==buffer.texture){
+   material.uniforms.c.value=buffer.texture;material.uniforms.z.value=buffer.depthTexture;
+   valid=false;
+  }
   // During a camera move, draw both layers together. Split them again on
   // the first stationary frame so the next traffic tick can reuse depth.
-  if(low&&moved)eligible=false;
+  if(low&&!detail&&moved)eligible=false;
   // Sample thin geometry more densely. Only the extra samples are bounded
   // by 4K and 3x CSS density. The lighting pass stays at native resolution.
   const scale=Math.min(2,3/renderer.getPixelRatio(),maxEdge/Math.max(size.x,size.y),
@@ -180,25 +197,35 @@ export function makeDoorDrawCache(renderer,low,camera,worldScene){
   // Near 1:1, keep texel centres aligned instead of interpolating sharp edges.
   const factor=!low&&scale>=1.25?scale:1;
   const w=Math.floor(size.x*factor),h=Math.floor(size.y*factor);
-  if(target.width!==w||target.height!==h){
-   target.setSize(w,h);valid=false;
+  if(buffer.width!==w||buffer.height!==h){
+   buffer.setSize(w,h);valid=false;
   }
   if(!low)viewParams(material.uniforms,cam,size,zone);
   const prev=renderer.getRenderTarget(),clear=renderer.autoClear,bg=scene.background,mask=cam.layers.mask;
+  if(!eligible||!valid||moved){
+   foreground.length=0;
+   if(eligible&&scene.userData.nightGame)scene.traverse(o=>{
+    if(!campus.has(o)&&o.layers.mask===1&&(o.isMesh||o.isSprite||o.isPoints||o.isLine))foreground.push(o.layers);
+   });
+  }
   try{
+   // Only change layers for this pass. Portraits, reflections and item
+   // previews use the same objects with their own cameras.
+   for(const layers of foreground)layers.set(MOVING);
    renderer.autoClear=true;
    if(!eligible||!valid||moved){
     if(eligible)cam.layers.set(STATIC);
-    renderer.setRenderTarget(target);renderer.render(scene,cam);
+    renderer.setRenderTarget(buffer);renderer.render(scene,cam);
     previous.copy(vp);valid=eligible;
    }
    renderer.setRenderTarget(prev);renderer.render(copyScene,copyCamera);
    if(!eligible)return false;
    renderer.autoClear=false;scene.background=null;cam.layers.set(MOVING);renderer.render(scene,cam);
   }finally{
+   for(const layers of foreground)layers.set(STATIC);
    cam.layers.mask=mask;renderer.setRenderTarget(prev);renderer.autoClear=clear;scene.background=bg;
   }
   return true;
  }
- return {compile,warm,draw,setQuality,invalidate(){valid=false;},dispose(){target.dispose();quad.geometry.dispose();material.dispose();}};
+ return {compile,warm,draw,setQuality,invalidate(){valid=false;},dispose(){target.dispose();sharp.dispose();quad.geometry.dispose();material.dispose();}};
 }

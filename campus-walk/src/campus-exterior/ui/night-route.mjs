@@ -28,9 +28,10 @@ function itinerary(nav){
  const yaw=h8[3]*Math.PI/180,c=Math.cos(yaw),s=Math.sin(yaw);
  const lobby=(x,z,angle=yaw-Math.PI/2)=>(z>0?out:hall)(h8[0]+c*x-s*z,h8[2]+s*x+c*z,h8[1],angle);
  const escape=lobby(-4.26,-17.02),inside=lobby(-8.2,-17.02);
+ const bush=lobby(-2.55,-29.78),hallAisle=lobby(-3.2,-17.02);
  const table=lobby(-20.55,-18.095),desk=lobby(-19.88,-18.095);
  const wave=lobby(0,-2,yaw-Math.PI),leave=lobby(0,5.85,yaw-Math.PI);
- const targets={start,bag,h1,car,top,link,book,hide,plazaExit,phone,h3,class:classroom,h4,h6,club,down,field,vending,fork:lift,lift,lift8,friend,escape,inside,desk,table,wave,leave};
+ const targets={start,bag,h1,car,top,link,book,hide,plazaExit,phone,h3,class:classroom,h4,h6,club,down,field,vending,fork:lift,lift,lift8,friend,escape,bush,hallAisle,inside,desk,table,wave,leave};
  const study=[main(41,-13.26),lib(34.55,-13.26),lib(34.15,-11.37),lib(34.15,-9.32),lib(34.46,-8.5),lib(34.43,-2.1),lib(33.14,-1.13),lib(32.44,-.77),bag];
  const shelter=[book,stacks(25.42,-6.1),stacks(25.42,-8.8),stacks(14.16,-8.8),hide];
  const exits=[hide,stacks(14.16,-11.74),stacks(15.85,-11.74),stacks(15.85,-17.6),stacks(16.87,-21.4),stacks(16.87,-26),plazaExit];
@@ -42,6 +43,7 @@ function itinerary(nav){
  // Stay centred between the narrow glass leaves of h8-hall-right in both directions.
  const glass=[lobby(1.14,-6.5),lobby(1.14,-10.9)];
  const approach=[...glass,lobby(-1.5,-15.9),escape];
+ const toBush=[escape,hallAisle,bush];
  const routes={
   start:[start],bag:[start,main(42.79,-10),...study],
   h1:[...study.slice().reverse(),main(51.5,-17.9),main(63.8,-18.6),main(70.65,-18.6),main(72.8,-22),h1],
@@ -60,11 +62,11 @@ function itinerary(nav){
    h6f(-143.49,-113.88),h6f(-143.26,-116.6),h6f(-142.4,-118.61),h6f(-141.79,-121.29),aisle,vending],
   fork:corridor,lift:corridor,lift8:[lift8],
   friend:[lift8,lobby(-3,-35.3),lobby(-5.2,-35.3),lobby(-5.2,-28.25),lobby(-2.7,-27.9),lobby(-2.7,-19),...glass.slice().reverse(),friend],
+  plank:[friend,...approach],bush:toBush,fromBush:toBush.slice().reverse(),
   escape:[friend,...approach,inside],desk:[escape,inside,desk],
   leave:[desk,inside,...approach.slice().reverse(),wave,leave]
  };
- // Only these stretches have arrows. Keep the full route for navigation and
- // distance, but stop drawing at the marked waypoint or partway along its edge.
+ // Desktop hints end at specific landmarks. Touch players follow the entire route.
  const stops={
   h1:[h1,main(74.25,-29.5)],             // 1F lift lobby
   phone:[routes.phone.at(-3)],           // left turn outside the library
@@ -254,30 +256,34 @@ export function createNightRoute({scene,nav,rig}){
  const {targets,routes,stops,lobby}=itinerary(nav),{connect,path}=navigator(nav),guide=makeGuide(scene,nav,rig);
  let points=[],last,active,remaining=0,front,passed=false;
  function clear(){points=[];last=active=front=null;guide.mesh.visible=false;}
- function update(player,goal,time,hide=false,intensity=1){
+ function update(player,goal,time,hide=false,intensity=1,full=false){
   if(!goal){clear();return 0;}
   guide.mesh.material.uniforms.clock.value=time;
   guide.mesh.material.uniforms.intensity.value=intensity;
   hide=hide||intensity<=0;
   const change=active!==goal,door=rig.active();
-  if(!last||change||length(player,last)>.115||last.r!==player.r||last.hide!==hide||last.door!==door){
-   last={...player,hide,door};
+  if(!last||change||length(player,last)>.115||last.r!==player.r||last.hide!==hide||last.door!==door||last.full!==full){
+   last={...player,hide,door,full};
    points=connect(last,routes[goal]||[],change?null:points);
    if(change)passed=false;
    active=goal;
    remaining=points.reduce((d,p,i)=>d+(i?length(points[i-1],p):0),0);
    front=null;guide.mesh.visible=false;
-   if(!passed&&stops[goal]){
+   let visible=full?points:null;
+   if(!full&&!passed&&stops[goal]){
     const [end,tip=end]=stops[goal],i=points.indexOf(end);
     const trail=routes[goal],from=trail[trail.indexOf(end)-1];
     // Track progress even with guidance off, so R never leads back to a missed turn.
     passed=i<0||distance(player,tip)<1.1||
      (player.x-tip.x)*(tip.x-from.x)+(player.z-tip.z)*(tip.z-from.z)>=0;
     if(!hide&&!passed){
-     const visible=points.slice(0,i);
-     visible.push(tip);guide.draw(visible);
-     front=visible.find(p=>distance(player,p)>.62);
+     visible=points.slice(0,i);
+     visible.push(tip);
     }
+   }
+   if(!hide&&visible){
+    guide.draw(visible);
+    front=visible.find(p=>distance(player,p)>.62);
    }
   }
   return remaining;

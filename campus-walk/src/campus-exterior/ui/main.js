@@ -20,7 +20,7 @@ import {applyHall8GroundRestore} from './hall8-ground-v40.mjs';
 import {applyHall4RearRestore} from './hall4-rear-v40.mjs';
 import {restoreHall6FieldNet} from './field-net-v40.mjs';
 import {applyHall1AtriumRestore,isHall1AtriumView} from './hall1-atrium-v40.mjs';
-import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector3,Box3,Frustum,Matrix4,BufferAttribute,DynamicDrawUsage,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH} from 'three';
+import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector3,Box3,Frustum,Matrix4,BufferAttribute,DynamicDrawUsage,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH,BackSide,DoubleSide} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -37,7 +37,7 @@ import {displayPlan,initialQuality,renderLimit,watchDisplayScale} from './zoom-q
 import {setupWalkControls,setViewData} from './walk-controls.js';
 import {makeDoorDrawCache,prepareMovingLayers} from './door-draw-cache.js';
 import {lightCampus} from './daylight-v60.mjs';
-import {afterHours} from './night-light.mjs';
+import {afterHours,nightCircuit} from './night-light.mjs';
 import {finishInteriors} from './interior-surfaces-v60.mjs';
 import {finishRoomLights} from './interior-light-v60.mjs';
 import {eveningLights} from './evening-lights-v60.mjs';
@@ -66,7 +66,7 @@ function lightRoom(inside){
 }
 const structure=q.has('structure'),perspective=new PerspectiveCamera(45,1,.05,1400);
 if(!structure)document.body.classList.add('campus');
-let applyEvening,wasEvening,resizeBuffer,setOutdoor;
+let applyEvening,wasEvening,resizeBuffer,setOutdoor,detailTimer,sharpView=false;
 const graphics=$('quality');
 function setQuality(value){
  const low=scene.userData.lowPower=value==='low';
@@ -150,6 +150,103 @@ if(!domeBounds.isEmpty())domeBounds.min.y=Math.min(0,domeBounds.min.y);
 const floorBoxes=[],drawFrustum=new Frustum(),vpMatrix=new Matrix4();
 const cellFrustum=new Frustum();
 let cellRevision=0;
+// Only paired triangles that actually form a solid rectangle can hide a
+// building. Never extrapolate across gaps between walls, doors or windows.
+const walls=new Map(),blockers=[],blockEye=new Vector3();
+let blockZone,blockRevision=0;
+function collectWalls(o,floor){
+ const g=o.geometry,m=o.material,ix=g.index,p=g.attributes.position;
+ if(!ix||!m.isMeshStandardMaterial||m.transparent||m.alphaTest||!m.depthWrite||!m.visible||
+    m.side===BackSide||o.matrixWorld.determinant()<=0||o.userData.dmuViewVisibility||
+    !(floor==='outside'?/^(Exterior paint · |exterior_)/.test(o.name):/^(geometry_|overhead_|B307 |Fittings |Survey )/.test(o.name)))return;
+ const list=walls.get(floor)||[];
+ walls.set(floor,list);
+ const a=new Vector3(),b=new Vector3(),c=new Vector3(),d=new Vector3(),u=new Vector3(),v=new Vector3(),n=new Vector3();
+ const point=(q,i)=>q.fromBufferAttribute(p,ix.getX(i)).applyMatrix4(o.matrixWorld);
+ const minArea=floor==='outside'?40:4,tri=[a,b,c],q=new Vector3();
+ const end=Math.min(ix.count,g.drawRange.start+g.drawRange.count);
+ for(let i=g.drawRange.start;i+5<end;i+=3){
+  point(a,i);point(b,i+1);point(c,i+2);
+  n.crossVectors(u.subVectors(b,a),v.subVectors(c,a));
+  if(n.lengthSq()<minArea*minArea)continue;
+  // Locate the right angle and match the other half across the diagonal.
+  for(let j=0;j<3;j++){
+   const origin=tri[j],x=tri[(j+1)%3],y=tri[(j+2)%3];
+   u.subVectors(x,origin);v.subVectors(y,origin);
+   if(Math.abs(u.dot(v))>.001||u.lengthSq()<1||v.lengthSq()<1)continue;
+   const opposite=d.copy(x).add(v);
+   const next=i+3;
+   for(let k=0;k<3;k++){
+    if(!point(q,next+k).equals(y)||!point(q,next+(k+1)%3).equals(x)||
+       point(q,next+(k+2)%3).distanceToSquared(opposite)>1e-8)continue;
+    list.push({o,g,origin:origin.clone(),normal:n.clone().normalize(),width:u.length(),height:v.length(),
+     u:u.clone().normalize(),v:v.clone().normalize(),bounds:new Box3().setFromPoints([a,b,c,d])});
+    i+=3;break;
+   }
+   break;
+  }
+ }
+}
+const eyeOffset=new Vector3();
+function updateBlockers(zone){
+ const wallSet=walls.get(zone);
+ const inside=zone?.startsWith('floor:');
+ const margin=inside?.2:1;
+ if(blockZone===zone&&(!wallSet||blockEye.distanceToSquared(cam.position)<margin*margin))return;
+ blockZone=zone;blockEye.copy(cam.position);blockers.length=0;blockRevision++;cellRevision++;
+ if(!wallSet)return;
+ const near=[];
+ for(const wall of wallSet){
+  const {o,g,origin,normal,bounds,width,height}=wall;
+  const dist=bounds.distanceToPoint(blockEye);
+  if(dist>(zone==='outside'?42:13)||!o.visible||o.geometry!==g||!o.material.visible)continue;
+  const depth=normal.dot(eyeOffset.subVectors(blockEye,origin));
+  if(Math.abs(depth)<margin+Math.max(.25,cam.near*4)||depth<0&&o.material.side!==DoubleSide)continue;
+  wall.score=Math.min(width,dist*2)*Math.min(height,dist*2)*Math.abs(depth)/(dist*dist*dist);
+  near.push(wall);
+ }
+ near.sort((a,b)=>b.score-a.score);
+ for(const {origin,normal,u,v,width,height,bounds} of near){
+  // More nearby walls can block different parts of the exterior from
+  // a corridor. Keep the cheaper short list for outdoor camera motion.
+  if(blockers.length>=(inside?20:8))break;
+  if(obscured(bounds))continue;
+  eyeOffset.subVectors(blockEye,origin);
+  const n=normal.clone(),h=Math.abs(n.dot(eyeOffset));
+  if(n.dot(eyeOffset)<0)n.negate();
+  const planes=[];
+  function plane(dir,offset){planes.push({x:dir.x,y:dir.y,z:dir.z,c:dir.dot(origin)+offset+.015});}
+  plane(n.clone().negate(),0);
+  // Narrow each shadow volume for every eye within the reuse radius.
+  // Test the whole box against all five planes, never just its centre.
+  function edge(axis,offset){
+   const d=axis.dot(eyeOffset)-offset-margin-.015;
+   plane(axis.clone().addScaledVector(n,-d/(h+(d>0?margin:-margin))),offset);
+  }
+  edge(u,0);edge(u.clone().negate(),-width);edge(v,0);edge(v.clone().negate(),-height);
+  blockers.push(planes);
+ }
+}
+function obscured({min,max}){
+ next:for(const planes of blockers){
+  for(const {x,y,z,c} of planes){
+   if(x*(x>0?min.x:max.x)+y*(y>0?min.y:max.y)+z*(z>0?min.z:max.z)<c)continue next;
+  }
+  return true;
+ }
+ return false;
+}
+function inCell(cell){
+ const {box,range}=cell;
+ if(!cellFrustum.intersectsBox(box))return false;
+ if(range&&range!==Infinity&&box.distanceToPoint(cam.position)>=range)return false;
+ if(!blockers.length)return true;
+ if(cell.tested!==blockRevision){
+  cell.tested=blockRevision;
+  cell.hidden=obscured(box);
+ }
+ return !cell.hidden;
+}
 // Keep a metre of overlap so footsteps, head bob and idle game ticks can
 // reuse the same index buffers. Turning or changing the lens refreshes them.
 function updateCellFrustum(){
@@ -170,14 +267,16 @@ function clipFixedRuns(o,g,inside,bounds){
     Object.hasOwn(o,'onBeforeRender')||Object.hasOwn(o,'onAfterRender'))return;
  const positions=g.attributes.position,index=g.index;
  const {start,count}=g.drawRange,end=Math.min(start+count,index?.count??positions.count);
- const sparse=!inside&&!structure&&(!index||end-start<2400)&&
-  Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z)>48;
+ const span=Math.max(bounds.max.x-bounds.min.x,bounds.max.z-bounds.min.z);
+ const sparse=!structure&&(!index||end-start<2400)&&span>(inside?5:32);
  if(!sparse&&end-start<2400)return;
- const step=64*3,boxes=[],p=new Vector3();
+ // Indoor batches are already ordered by fixture. Short runs preserve
+ // the original face order while separating adjacent rooms.
+ const step=(inside?32:64)*3,boxes=[],p=new Vector3();
  // Exterior meshes are sorted by paint, so consecutive triangles can
  // belong to opposite ends of campus. Build a second index in world cells.
  // Keep the source index intact for PC rendering, picking and collisions.
- const cells=(index||sparse)&&!inside&&!structure?new Map():null;
+ const cells=(index&&!inside||sparse)&&!structure?new Map():null;
  const a=new Vector3(),b=new Vector3(),c=new Vector3(),ab=new Vector3(),ac=new Vector3();
  function addFace(i){
   a.fromBufferAttribute(positions,index?index.getX(i):i).applyMatrix4(o.matrixWorld);
@@ -190,17 +289,26 @@ function clipFixedRuns(o,g,inside,bounds){
   const x=Math.floor((a.x+b.x+c.x)/60),z=Math.floor((a.z+b.z+c.z)/60);
   const key=((x*65536+z)*256)+(range===Infinity?0:range);
   let cell=cells.get(key);
-  if(!cell){cell={box:new Box3(),range,faces:[]};cells.set(key,cell);}
+  if(!cell){cell={box:new Box3(),range,parts:new Map()};cells.set(key,cell);}
   cell.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);
-  if(!sparse)cell.faces.push(i);
+  // Keep the original distance threshold for the whole block. Split by
+  // centroid in 3D only for visibility, including the storeys above us.
+  const size=inside?3:5;
+  const region=(Math.floor((a.x+b.x+c.x)/(3*size))*65536+Math.floor((a.z+b.z+c.z)/(3*size)))*256+Math.floor((a.y+b.y+c.y)/(3*size));
+  let part=cell.parts.get(region);
+  if(!part){part={box:new Box3(),faces:[]};cell.parts.set(region,part);}
+  part.box.expandByPoint(a).expandByPoint(b).expandByPoint(c);
+  if(!sparse)part.faces.push(i);
  }
  if(cells)for(let i=start;i<end;i+=3)addFace(i);
  // Shop fronts and roof tiles share a wide bounding box across unrelated
  // blocks. Reject the whole draw only if every local run misses the view.
- const regions=sparse?Array.from(cells.values(),cell=>cell.box):null;
+ const regions=sparse?Array.from(cells.values()).flatMap(cell=>Array.from(cell.parts.values(),part=>part.box)):null;
  if(sparse)cells.clear();
  function inView(){
   if(highView||o.geometry!==g)return true;
+  // This draw is indivisible. A wall hiding one region must not remove
+  // unrelated silhouettes at the fog cutoff in the same draw.
   for(const box of regions)if(cellFrustum.intersectsBox(box))return true;
   return false;
  }
@@ -220,53 +328,69 @@ function clipFixedRuns(o,g,inside,bounds){
  // Large batches span several blocks. Trimming just the ends leaves most
  // of the streets in a corridor draw. Pack only the visible index runs,
  // reusing the vertex buffers and leaving the collision mesh untouched.
- let order=index?.array,runs,skyline;
+ let order=index?.array,groups,skyline,roofCount=0;
  if(cells&&!sparse){
   order=new index.array.constructor(end-start);
-  runs=[];let cursor=0;
-  for(const {box,range,faces} of [...cells.values()].sort((a,b)=>b.range-a.range)){
-   const offset=cursor;
-   for(const i of faces){
-    order[cursor++]=index.array[i];order[cursor++]=index.array[i+1];order[cursor++]=index.array[i+2];
+  groups=[];let cursor=0,limit=0;
+  for(const {box,range,parts} of [...cells.values()].sort((a,b)=>b.range-a.range)){
+   const begin=cursor,group={box,range,parts:[],tested:-1,hidden:false};
+   for(const {box:bounds,faces} of parts.values()){
+    const offset=cursor;
+    for(const i of faces){
+     order[cursor++]=index.array[i];order[cursor++]=index.array[i+1];order[cursor++]=index.array[i+2];
+    }
+    if(parts.size>1)group.parts.push({box:bounds,indices:order.subarray(offset,cursor),tested:-1,hidden:false});
    }
-   runs.push({box,range,offset,indices:order.subarray(offset,cursor)});
+   group.indices=order.subarray(begin,cursor);
+   if(cursor-begin<48)group.parts.length=0;
+   if(range===Infinity){roofCount++;limit=cursor;}
+   groups.push(group);
   }
-  // Above the roofs, rotate the same coarse buffer instead of testing
-  // every cell and streaming changed indices to the GPU on every drag.
-  const limit=runs.find(run=>run.range!==Infinity)?.offset??cursor;
+  // Reuse a single skyline buffer during rotation. Clip the outer runs
+  // without resending vertex indices for each new angle.
   skyline=new BufferAttribute(order.subarray(0,limit),1);
   cells.clear();
- }else if(index)runs=boxes.map((box,i)=>({box,range:Infinity,indices:order.subarray(start+i*step,Math.min(start+(i+1)*step,end))}));
- let packed,used=0,visible,revision=-1;
+ }else if(index)groups=boxes.map((box,i)=>({box,range:Infinity,indices:order.subarray(start+i*step,Math.min(start+(i+1)*step,end)),tested:-1}));
+ let packed,used=0,revision=-1,first=0,last=0;
+ const selected=[];
  function pack(){
   if(o.geometry!==g)return true;
-  if(highView&&skyline)return skyline.count>0;
+  if(highView&&skyline){
+   first=0;last=skyline.count;
+   let i=0,j=roofCount;
+   while(i<j&&!drawFrustum.intersectsBox(groups[i].box))first+=groups[i++].indices.length;
+   while(i<j&&!drawFrustum.intersectsBox(groups[j-1].box))last-=groups[--j].indices.length;
+   return first<last;
+  }
   if(revision===cellRevision)return used>0;
   revision=cellRevision;
-  visible??=new Uint8Array(runs.length);
-  let changed=false;
-  for(let i=0;i<runs.length;i++){
-   const {box,range}=runs[i];
-   const hit=+((range===Infinity||box.distanceToPoint(cam.position)<range)&&cellFrustum.intersectsBox(box));
-   if(visible[i]!==hit){visible[i]=hit;changed=true;}
+  let changed=false,n=0;
+  for(const group of groups){
+   if(!inCell(group))continue;
+   if(!group.parts?.length){
+    if(selected[n]!==group.indices){changed=true;selected[n]=group.indices;}
+    n++;
+   }else for(const part of group.parts)if(inCell(part)){
+    if(selected[n]!==part.indices){changed=true;selected[n]=part.indices;}
+    n++;
+   }
   }
-  if(!changed)return used>0;
-  packed??=new BufferAttribute(new index.array.constructor(end-start),1).setUsage(DynamicDrawUsage);
+  if(!changed&&n===selected.length)return used>0;
+  selected.length=n;
   used=0;
-  for(let i=0;i<runs.length;i++)if(visible[i]){
-   const {indices}=runs[i];
+  if(!n)return false;
+  packed??=new BufferAttribute(new index.array.constructor(end-start),1).setUsage(DynamicDrawUsage);
+  for(const indices of selected){
    packed.array.set(indices,used);
    used+=indices.length;
   }
-  if(used){
-   packed.clearUpdateRanges();packed.addUpdateRange(0,used);packed.needsUpdate=true;
-  }
-  return used>0;
+  packed.clearUpdateRanges();packed.addUpdateRange(0,used);packed.needsUpdate=true;
+  return true;
  }
  o.onBeforeRender=(_renderer,_scene,camera)=>{
   if(camera!==cam)return;
-  if(highView&&skyline){g.setIndex(skyline);g.setDrawRange(0,skyline.count);}
-  else if(packView&&packed){g.setIndex(packed);g.setDrawRange(0,used);}
+  if(highView&&skyline&&o.geometry===g){g.setIndex(skyline);g.setDrawRange(first,last-first);}
+  else if(packView&&packed&&o.geometry===g){g.setIndex(packed);g.setDrawRange(0,used);}
   else trim(drawFrustum);
  };
  o.onAfterRender=()=>{g.setIndex(index);g.setDrawRange(start,count);};
@@ -302,6 +426,7 @@ function fixedParts(node,inside){
   // Include the full sweep of a hinged leaf. Lift cars and sliding gates
   // keep the renderer's own dynamic bounds.
   if(door)bounds.expandByScalar(3);
+  if(!door&&!structure)collectWalls(o,inside?'floor:'+node.userData.dmuFloor:'outside');
   const pack=door?null:clipFixedRuns(o,g,inside,bounds);
   let reach=Infinity;
   if(!g.boundingSphere)g.computeBoundingSphere();
@@ -320,7 +445,7 @@ function cull(parts,close){
  for(const {layers,mask,bounds,reach,near,far,pack} of parts){
   const distance=close?near:packView?Math.min(far,reach):reach;
   layers.mask=drawFrustum.intersectsBox(bounds)&&(distance===Infinity||bounds.distanceToPoint(cam.position)<distance)&&
-    (!packView||!pack||pack())?mask:0;
+    (!packView||!obscured(bounds)&&(!pack||pack()))?mask:0;
  }
 }
 let shellParts,setTreeView;
@@ -359,16 +484,50 @@ function airZone(eye){
  }
  return 'flight';
 }
+// The game keeps ticking at rest, and an idle walk may not request another
+// frame at all. Only camera motion should postpone the sharp frame.
+const lastEye=new Vector3(Infinity,0,0),lastLook=perspective.quaternion.clone();
+let lastLens;
+function deferDetail(){
+ clearTimeout(detailTimer);
+ detailTimer=setTimeout(()=>{detailTimer=null;schedule();},160);
+}
+function settledView(low,game){
+ if(!low||canvasFallback||structure)return false;
+ if(!cam.userData.walk)return v.dataset.mode==='orbit'&&!detailTimer;
+ if(game&&v.dataset.night!=='walk')return false;
+ // Ignore sub-millimetre tails from stair smoothing and head bob.
+ if(lastEye.distanceToSquared(cam.position)>1e-6||!lastLook.equals(cam.quaternion)||lastLens!==cam.fov){
+  lastEye.copy(cam.position);lastLook.copy(cam.quaternion);lastLens=cam.fov;
+  deferDetail();
+ }
+ return !detailTimer;
+}
+let lastFog,lastSupply,lastFlood,lastTrail,lastMission;
+function updateNightBackdrop(){
+ const {supply,trail}=nightCircuit(model);
+ const fog=scene.fog.density,flood=model.userData.fieldLight?.value,mission=v.dataset.mission;
+ // Refresh the campus for changes in exposure, lamps or the pursuit.
+ if(Math.abs(lastFog-fog)>.0001||supply.value!==lastSupply||lastFlood!==flood||
+    lastMission!==mission||trail.value.w||lastTrail){
+  doorDraw.invalidate();
+  lastFog=fog;lastSupply=supply.value;lastFlood=flood;lastMission=mission;lastTrail=trail.value.w;
+ }
+}
 function renderWorld(){
  if(!canvasFallback&&exteriorFit?.pitch?.update())schedule();
  cam.updateMatrixWorld();drawFrustum.setFromProjectionMatrix(vpMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse),cam.coordinateSystem,cam.reversedDepth);
  const zone=viewZone(v.dataset.walkZone);
  lightRoom(!!(cam.userData.walk&&zone?.startsWith('floor:')));
  const low=scene.userData.lowPower,game=scene.userData.nightGame;
+ const detail=settledView(low,game);
+ if(sharpView!==detail){sharpView=detail;resizeBuffer();}
+ if(game&&detail)updateNightBackdrop();
  packView=low&&!structure;
  highView=packView&&cam.position.y>175;
  setTreeView?.(highView);
  const close=packView&&cam.userData.walk&&zone!=='flight';
+ updateBlockers(close?(zone?.startsWith('floor:')?zone:'outside'):null);
  // Trim behind the fog without changing the projection or the shadow camera.
  if((game||packView&&cam.userData.walk)&&scene.fog?.isFogExp2){
   drawFrustum.planes[4].constant-=Math.max(0,cam.far-(low?2.1:2.8)/scene.fog.density);
@@ -403,10 +562,10 @@ function renderWorld(){
  exteriorFit?.updateHall6(cam.userData.walk&&zone==='floor:6h-1f');
  setViewData(v,'hall1AtriumRestored',!!hall1Room);setViewData(v,'hall1ReviewRoom',hall1Room||'');
  setViewData(v,'hall4RearOutsideFragmentsHidden',hall4RearRestore?.update(cam.userData.walk,zone,cam.position)||0);
- // With a stationary aerial camera only traffic and moving parts change.
+ // Doors, traffic and game objects keep moving over the settled campus.
  const atDoor=v.dataset.mode==='walk'&&v.dataset.walkView!=='avatar'&&!!v.dataset.walkDoor;
- const eligible=!game&&!hall1Room&&q.get('doorDraw')!=='full'&&(atDoor||low&&v.dataset.mode==='orbit');
- if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible,cam.userData.walk&&zone||'');setViewData(v,'doorDraw',used?'cached-color-depth':'scene');}
+ const eligible=q.get('doorDraw')!=='full'&&(detail||!game&&!hall1Room&&atDoor);
+ if(doorDraw){const used=doorDraw.draw(scene,cam,vpMatrix,eligible,cam.userData.walk&&zone||'',detail);setViewData(v,'doorDraw',used?'cached-color-depth':'scene');}
  else renderer.render(scene,cam,eligible);
 }
 const campusPolarLimit=Math.PI*.485;
@@ -446,13 +605,17 @@ function init(sw=false){
  orbit.mouseButtons.LEFT=MOUSE.PAN;orbit.mouseButtons.RIGHT=MOUSE.ROTATE;
  orbit.touches.ONE=structure?TOUCH.PAN:TOUCH.ROTATE;
  orbit.touches.TWO=structure?TOUCH.DOLLY_ROTATE:TOUCH.DOLLY_PAN;
- orbit.addEventListener('change',schedule);orbit.addEventListener('start',()=>{autoFrame=false;});
+ orbit.addEventListener('change',()=>{
+  if(ready&&scene.userData.lowPower&&!structure&&!sw)deferDetail();
+  schedule();
+ });
+ orbit.addEventListener('start',()=>{autoFrame=false;});
  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!canvasFallback)setTimeout(swap,0);},{once:true});
  // A graphics change must not reframe the orbit camera or respawn the walker.
  resizeBuffer=()=>{
   const [w,h]=dims(),low=scene.userData.lowPower;
   if(sw)return r.setSize(w,h,low);
-  const p=displayPlan(w,h,false,maxEdge,low);
+  const p=displayPlan(w,h,false,maxEdge,low,sharpView);
   if(cv.width!==p.width||cv.height!==p.height||r.getPixelRatio()!==p.ratio)r.setDrawingBufferSize(w,h,p.ratio);
  };
  resize?.disconnect();stopDisplayScale?.();const sizing=()=>{const [w,h]=dims();cam.aspect=w/h;
@@ -685,6 +848,7 @@ const walkControl=setupWalkControls({
  pushBall:(state,dx,dz)=>{if(!canvasFallback)exteriorFit?.pitch?.push(state,dx,dz);},
  viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,requestFrame,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
  setControls(on){
+  lastEye.x=Infinity;
   if(orbit)orbit.enabled=on;
   if(on)renderer.domElement.setAttribute('aria-label',orbitLabel);
   document.body.classList.toggle('walking',!on&&!structure);
@@ -972,7 +1136,7 @@ async function showStructure(){
   });
   daylight.update(false,cam);
  }else setupEvening();
- prepareMovingLayers(scene,model,cam);
+ const campusMeshes=prepareMovingLayers(scene,model,cam);
  // Exterior and fitted floor transforms are fixed. DoorRig updates only the
  // moving pivot/children; Three no longer walks thousands of static matrices.
  scene.updateMatrixWorld(true);scene.matrixWorldAutoUpdate=false;
@@ -997,7 +1161,7 @@ async function showStructure(){
  if(canvasFallback)renderer.prepare(model);
  else{
   await phase(90,'화면에 빛과 그림자를 입히고 있어.');
-  doorDraw=makeDoorDrawCache(renderer,scene.userData.lowPower,cam,scene);
+  doorDraw=makeDoorDrawCache(renderer,scene.userData.lowPower,cam,scene,campusMeshes);
   await doorDraw.compile(scene,cam,pause);
   await phase(94,'건물 안팎을 미리 그리고 있어.');
   if(scene.userData.nightGame)walkControl.prepareNight();

@@ -107,13 +107,12 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  let failures=0,assist=0,voltage=0,lookBack=0,guideTime=0,alertTime=0,pace=0;
  let boarded=false,liftGrace=0,cueLeft=0,barrier='',sealDoor=null,pressure=0,shock=0,lastSong=-20;
  const pursuit={},lastStep={},doors=rig.list();
- const {desk:seat,table,inside,wave,leave}=route.targets;
+ const {desk:seat,table,inside,wave,leave,bush,hallAisle:aisle}=route.targets;
  const examDesk=createExamDesk(scene,route.targets);
  const exam=createExam(viewport.querySelector('#night'),{sound:name=>audio.play(name),finish:grade});
  const hallDoor=doors.find(d=>d.id==='h8-b307-1'),glass=doors.find(d=>d.id==='h8-hall-right');
  const street=doors.find(d=>d.id==='h8-street');
  const plank=createPlank({scene,camera,door:hallDoor}),shrub=createShrub(scene);
- const bush=route.lobby(-2.55,-29.78),aisle=route.lobby(-3.2,-17.02);
  const board=route.lobby(-5.95,-17.02);
  let hits=0,total=tuning.hits,nextPunch=0,swing=-1,cover=null,hinted=false;
  let runAttempts=1,runDifficulty=settings.difficulty;
@@ -964,6 +963,12 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   }
   if(stage==='friend'||stage==='escape'||stage==='leave'||hallClosing)hallWalk();
  }
+ function guidePath(goal,hidden){
+  const reveal=settings.guidance||stage==='fork'&&player.r==='floor:6h-1f'||assist>0;
+  const distance=route.update(player,goal,time,hidden,reveal?1:ease(guideTime/.7),touch.matches);
+  hud.turn(route.front?arc(towards(player,route.front)-player.yaw):0);
+  return distance;
+ }
  function guide(dt,lift,d){
   let [label,,icon]=objectives[stage];
   const item=at[stage],dist=item?gap(item,player):Infinity;
@@ -978,13 +983,11 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(aboard&&!boarded&&!lifts.riding&&arrival<=0&&['h1','h6','down','fork'].includes(stage)){
    cue();boarded=true;liftGrace=Math.max(liftGrace,time+tuning.boarding+1.88+(touch.matches?.84:0));
   }
-  const hidden=search||lifts.riding||arrival>0||can||aboard||sit;
+  const hidden=lifts.riding||can||aboard||sit;
   const boarding=stage==='h1'&&monster.position?.r==='floor:1h-1f';
-  const reveal=settings.guidance||stage==='fork'&&player.r==='floor:6h-1f'||assist>0;
-  const distance=route.update(player,boarding?'car':stage==='earbud'?'class':stage,time,hidden,reveal?1:ease(guideTime/.7));
-  hud.turn(route.front?arc(towards(player,route.front)-player.yaw):0);
+  const distance=guidePath(boarding?'car':stage==='earbud'?'class':stage,hidden||!touch.matches&&(search||arrival>0));
   hud.wave(null);
-  let button='',text=!hidden&&distance>=1?Math.ceil(distance)+' m':'';
+  let button='',text=!hidden&&!search&&distance>=1?Math.ceil(distance)+' m':'';
   const desk=nearDesk();
   const tv=canSwitchOff();
   if(stage==='bag'&&found&&!search)label='도서관 창가 맨 끝 책상 찾기';
@@ -1098,9 +1101,9 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     }
    }
   }
-  const danger=monster.danger&&gap(monster.position,player)<5.8;
-  let goal=objectives.escape[0],button='';
-  if(hits===total)goal='대강당 안으로 뛰어들기';
+  const danger=monster.danger&&(gap(monster.position,player)<5.8||gap(player,bush)<10);
+  let goal=objectives.escape[0],button='',target='plank';
+  if(hits===total){goal='대강당 안으로 뛰어들기';target='escape';}
   else if(cover){
    goal=monster.checkingBush?'동그래가 수풀로 온다. 지금 나가야 해!':
     monster.leavingHall?'동그래가 멀어졌다. 지금이야!':'동그래가 문에서 멀어질 때까지 기다리기';
@@ -1112,7 +1115,14 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    if(!hinted&&(near<4.6||gap(player,bush)<11)){
     hinted=true;cue();sub('수풀에 숨어 기다리자.',3.1);
    }
-   if(hinted&&(danger||bushNear||monster.danger&&gap(player,bush)<10))goal='오른쪽 계단 앞 수풀에 숨기';
+   // Once the chase ends, lead touch players back to the door as they exit cover.
+   if(hinted&&(danger||bushNear&&!touch.matches)){
+    goal='오른쪽 계단 앞 수풀에 숨기';target='bush';
+   }
+  }
+  if(touch.matches){
+   const fromBush=target==='plank'&&gap(player,bush)<gap(aisle,bush);
+   guidePath(fromBush?'fromBush':target,!!cover||target==='bush'&&bushNear||target==='plank'&&ready);
   }
   hud.goal(goal,'',cover||bushNear?'pin':'door');
   hud.buttons(button,runToggle);
@@ -1367,7 +1377,9 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  // Compiling programs alone does not upload vertex buffers and textures.
  // Touch the busiest views offscreen before the first playable frame.
  function prepareViews(){
-  const view=new PerspectiveCamera(78,16/9,.05,105),spots=route.targets;
+  // Limit only the offscreen warm-up. Distant buildings and their textures
+  // can be uploaded when they actually enter the player's view.
+  const view=new PerspectiveCamera(78,16/9,.05,scene.userData.lowPower?24:105),spots=route.targets;
   view.layers.mask=camera.layers.mask;
   const target=new WebGLRenderTarget(16,9,{colorSpace:SRGBColorSpace});
   const previous=renderer.getRenderTarget(),bake=renderer.shadowMap.needsUpdate;

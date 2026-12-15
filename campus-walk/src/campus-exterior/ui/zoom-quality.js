@@ -9,17 +9,18 @@ export function initialQuality(gl){
   return /Intel.*(?:U?HD Graphics|Iris Plus)|SwiftShader|llvmpipe/i.test(gpu)?'low':'pc';
 }
 
-// Keep the drawing buffer stable across camera updates and door animation.
-export function samplePlan(width,height,dpr=1,software=false,maxEdge=Infinity,low=false){
+// Settled views get the larger pixel budget on integrated GPUs.
+export function samplePlan(width,height,dpr=1,software=false,maxEdge=Infinity,low=false,detail=false){
   const w=Math.max(1,Math.floor(width)||1),h=Math.max(1,Math.floor(height)||1);
   const native=Number.isFinite(dpr)&&dpr>0?dpr:1;
   // The software rasterizer has no MSAA. Keep its supersampling on 1x displays.
-  const scale=low?Math.min(native,1.25,Math.sqrt(960*540/(w*h))):software?Math.max(1.3,native):native;
+  const pixels=detail?1920*1080:960*540;
+  const scale=low?Math.min(native,detail?2:1.25,Math.sqrt(pixels/(w*h))):software?Math.max(1.3,native):native;
   const ratio=Math.min(scale,maxEdge/Math.max(w,h));
   return {ratio,width:Math.max(1,Math.floor(w*ratio)),height:Math.max(1,Math.floor(h*ratio))};
 }
-export function displayPlan(w,h,software=false,maxEdge=Infinity,low=false){
-  return samplePlan(w,h,globalThis.devicePixelRatio||1,software,maxEdge,low);
+export function displayPlan(w,h,software=false,maxEdge=Infinity,low=false,detail=false){
+  return samplePlan(w,h,globalThis.devicePixelRatio||1,software,maxEdge,low,detail);
 }
 // Device scale can change when dragging a window onto another monitor,
 // even if the stage's CSS dimensions stay identical.
