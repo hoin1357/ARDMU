@@ -38,7 +38,7 @@ const objectives={
  down:['유리 엘리베이터로 돌아가기','4호관 1층','lift'],
  field:['뒷문으로 나가 운동장 한가운데로 이동','운동장','pin'],
  vending:['6호관 후문으로 도망치기','6호관 자판기','pin'],
- fork:['6호관 정문 쪽 승강기 타기','8호관 강당','lift'],
+ fork:['입구 쪽 엘리베이터를 타고 도망치자','8호관 강당','lift'],
  friend:['울음소리가 나는 곳 찾기','8호관 입구','pin'],
  escape:['대강당 중앙문을 막은 판자 부수기','8호관 대강당 B307','door'],
  desk:['가운데 책상에 앉기','대강당 중앙','pin'],
@@ -107,11 +107,12 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  let failures=0,assist=0,voltage=0,lookBack=0,guideTime=0,alertTime=0,pace=0;
  let boarded=false,liftGrace=0,cueLeft=0,barrier='',sealDoor=null,pressure=0,shock=0,lastSong=-20;
  const pursuit={},lastStep={},doors=rig.list();
- const {desk:seat,table,inside,wave,leave,bush,hallAisle:aisle}=route.targets;
+ const {desk:seat,table,inside,wave,bush,hallAisle:aisle}=route.targets;
  const examDesk=createExamDesk(scene,route.targets);
  const exam=createExam(viewport.querySelector('#night'),{sound:name=>audio.play(name),finish:grade});
  const hallDoor=doors.find(d=>d.id==='h8-b307-1'),glass=doors.find(d=>d.id==='h8-hall-right');
  const street=doors.find(d=>d.id==='h8-street');
+ const frontDoors=doors.filter(d=>['h6-main','h6-main-centre','h6-main-field'].includes(d.id));
  const plank=createPlank({scene,camera,door:hallDoor}),shrub=createShrub(scene);
  const board=route.lobby(-5.95,-17.02);
  let hits=0,total=tuning.hits,nextPunch=0,swing=-1,cover=null,hinted=false;
@@ -268,6 +269,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  }
  function stageTo(next){
   stage=next;age=0;hintTime=0;found=outsideGate=false;guideTime=3.8;lookBack=0;
+  if(stage==='fork')for(const d of frontDoors)setDoor(d,false);
   viewport.dataset.mission=stage;
   hud.target(objectives[stage][1]);
   route.clear();
@@ -564,6 +566,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    Math.abs(arc(towards(player,props.tv)-player.yaw))<.9;
  }
  function lockedDoor(d){
+  if(stage==='fork'&&frontDoors.includes(d))return true;
   if(d?.id.startsWith('h8-b307-'))return d!==hallDoor||!(stage==='leave'||stage==='escape'&&
    hits===total&&(swing<0||swing>=punch.contact+punch.stop(hits,total)));
   return d?.id==='h4-lift'&&!['field','vending','fork','friend','escape'].includes(stage);
@@ -710,7 +713,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(!command&&canSwitchOff()){
    tvOn=false;audio.play('button',props.tv);return true;
   }
-  if(!lift&&lockedDoor(d)&&!sealDoor){
+  if(!lift&&lockedDoor(d)&&(!sealDoor||frontDoors.includes(d))){
    if(!command){audio.play('jiggle');notice(d===hallDoor?'손잡이에 나무판자가 끼워져 있다.':'잠겨 있다.',1.6);}
    return true;
   }
@@ -812,7 +815,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(!beat&&elapsed>=.3){beat++;audio.play('can');}
   if(beat===1&&t>2.2){beat++;takeClue();}
   if(beat===2&&t>3.6){beat++;hud.dropped(false);hand(true);}
-  if(beat===3&&t>4.35){beat++;chat(['너 나 보여?','out'],'나 8호관 입구야','정문 쪽 엘베 타고 와');}
+  if(beat===3&&t>4.35){beat++;chat(['너 나 보여?','out'],'나 8호관 입구야',objectives.fork[0]);}
   if(beat===4&&!texts.length&&!textWait){
    hand(false);mode('walk');hud.interrupt();stageTo('fork');save();
   }
@@ -964,8 +967,9 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(stage==='friend'||stage==='escape'||stage==='leave'||hallClosing)hallWalk();
  }
  function guidePath(goal,hidden){
-  const reveal=settings.guidance||stage==='fork'&&player.r==='floor:6h-1f'||assist>0;
-  const distance=route.update(player,goal,time,hidden,reveal?1:ease(guideTime/.7),touch.matches);
+  const exit=goal==='leave';
+  const reveal=exit||settings.guidance||stage==='fork'&&player.r==='floor:6h-1f'||assist>0;
+  const distance=route.update(player,goal,time,hidden,reveal?1:ease(guideTime/.7),exit||touch.matches);
   hud.turn(route.front?arc(towards(player,route.front)-player.yaw):0);
   return distance;
  }
@@ -979,6 +983,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   }
   const can=canUse(stage),sit=canSit();
   const aboard=lift&&lifts.inside(lift,player);
+  hud.target(lift?lift.destination+'층':objectives[stage][1]);
   // Only grant the aiming window once per ride, even if the player steps out.
   if(aboard&&!boarded&&!lifts.riding&&arrival<=0&&['h1','h6','down','fork'].includes(stage)){
    cue();boarded=true;liftGrace=Math.max(liftGrace,time+tuning.boarding+1.88+(touch.matches?.84:0));
@@ -994,7 +999,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(stage==='phone'&&player.r==='base'&&!search)label='잔디광장 시계탑으로 이동';
   if(stage==='field'&&touch.matches)label=player.r==='base'?'운동장 한가운데로 이동':'뒷문으로 나가기';
   if(stage==='vending'&&player.r==='floor:6h-1f'&&!search)label='복도 안쪽 자판기 찾기';
-  if(lifts.riding){label=objectives[stage][1]+' 이동 중';text='';}
+  if(lifts.riding){label=lifts.level+'층';text='';}
   else if(arrival>0){label='엘리베이터에서 내리기';text='';}
   else if(sit){button='앉아서 시험 보기';text='';}
   else if(stage==='desk'&&gap(player,seat)<1.6){
@@ -1008,10 +1013,11 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   else if(lift){
    const prompt=lifts.action(lift,player,camera);text='';
    if(prompt.includes('호출')||prompt.endsWith('이동')||prompt==='닫힘 버튼 누르기'){
-    button=prompt;label=objectives[stage][1]+' 이동';
+    button=prompt;label=lift.destination+'층 이동';
    }else label=prompt;
   }else if(d&&!autoDoor(d)){
-   button=lockedDoor(d)?d===hallDoor?'막힌 중앙문':'잠긴 쪽문':d.goal?(d.t<.6?'':'문 닫기'):'문 열기';
+   if(lockedDoor(d))button=d===hallDoor?'막힌 중앙문':frontDoors.includes(d)?'잠긴 출입문':'잠긴 쪽문';
+   else button=d.goal?(d.t<.6?'':'문 닫기'):'문 열기';
    if(!d.goal)text='';
   }
   if(search&&!can&&dist<2.35){
@@ -1020,7 +1026,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     stage==='vending'?(dist>1.45?'자판기에 가까이 다가가기':'파란 캔 아래 버튼 조준'):'아래를 살펴보기';
    if(stage==='bag'&&dist>1.88)label='창가 책상에 더 가까이 가기';
   }
-  if(stage==='h1'&&!found&&barrier!=='gate'){label='도서관 개찰구로 이동';text='';icon='door';}
+  if(stage==='h1'&&!found&&barrier!=='gate'&&!lifts.riding){label='도서관 개찰구로 이동';text='';icon='door';}
   if(stage==='h1'&&lifts.rightOpen&&!aboard&&!lifts.riding&&!lift){
    label='오른쪽 빈 칸으로 들어가기';text='';
   }
@@ -1165,7 +1171,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     save({...inside,yaw:towards(inside,table)});
    }
   }
-  if(stage==='leave'&&player.r===leave.r&&gap(player,leave)<1.55){
+  if(stage==='leave'&&route.offLanding(player)){
    hud.record(playTime,runAttempts,runDifficulty);
    route.clear();look={yaw:player.yaw,pitch:getPitch()};mode('farewell');
    audio.ending('listen');

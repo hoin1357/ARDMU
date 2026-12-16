@@ -173,10 +173,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const sharedLobby=structure&&zone==='floor:lib-1f'&&state.x>=36.83&&state.x<=43.63&&state.z>=-14.84&&state.z<=-10.95;
   const indoor=zone?.startsWith('floor:')&&(structure||zone.endsWith('-lobby')||zone.startsWith('floor:wc-'))&&nav.starts['floor-review-'+zone.slice(6)];
   const adjusted=!structure&&zone==='floor:inside8f1'&&inAuditorium(state)?'8호관 1층 · 대강당':sharedLobby?'1호관·도서관 1층 공용 로비':indoor?indoor.name.replace(' · 층별 검토',''):floorLabel(zone);
-  const placeName=lifts?.level?'4호관 '+lifts.level+'층':adjusted||(!structure&&!/^floor-review-\dh-lobby$/.test(selected)&&nav.starts[selected]?.name)||'캠퍼스 외부';
-  const place=flight?(avatar?'동그래 자유 비행':'캠퍼스 자유 비행'):placeName+(avatar?' · 동그래':' · 1인칭');
-  if(el('place').textContent!==place)el('place').textContent=place;
   if(checkDoor)refreshDoor();
+  const level=lifts?.level??(nearLift&&lifts.inside(nearLift,state)?nearLift.level:null);
+  const placeName=adjusted||(!structure&&!/^floor-review-\dh-lobby$/.test(selected)&&nav.starts[selected]?.name)||'캠퍼스 외부';
+  const place=flight?(avatar?'동그래 자유 비행':'캠퍼스 자유 비행'):level?level+'층':placeName+(avatar?' · 동그래':' · 1인칭');
+  if(el('place').textContent!==place)el('place').textContent=place;
   changed();
  }
  function setAvatar(on){

@@ -593,7 +593,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
      if(path.length>1)return 0;
     }
     if(!moved&&age>=.33){
-     if(gap<1.85)onEvent('impact',point(pos));
+     if(gap<1.85){target.hit=true;onEvent('impact',point(pos));}
      change('search');
     }
     return moved;
@@ -726,7 +726,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   const stalking=mode==='stare'&&!booth&&role!=='lift';
   const swing=wave*weight*(rush?1.17:stalking||mode==='hunt'||role==='watch'?.61:.49);
   const search=mode==='search',peering=search&&role==='inspect';
-  const hit=role==='barrier'&&search&&dist(pos,target)<1.85;
+  const hit=role==='barrier'&&search&&target.hit;
   const flinch=hit?Math.sin(Math.PI*clamp(age/.39)):0;
   const tracking=search||mode==='retreat'||mode==='hunt'||rush&&!seen||stalking&&!seen;
   const glance=inHall&&search&&clock<glanceEnd&&hiddenTime===0;
@@ -774,7 +774,7 @@ export function createNightMonster({scene,renderer,nav,rig,lifts,camera,route,bl
   eyePitch+=(elevation-pitch-eyePitch)*(1-Math.exp(-dt*23));
   const drop=grab?ease((age-.28)/1.68):0;
   if(grab)grin=catchStart.grin+(1-catchStart.grin)*ease(age/.77);
-  else if(role==='barrier'&&target.door)grin=Math.max(0,grin-dt*2.9);
+  else if(role==='barrier'&&target.door)grin=hit?Math.max(0,grin-dt*2.9):1;
   else if(rush||hit&&age<.39)grin=1;
   else if(warning)grin=ease((cue-.035)/.645);
   else if(glass)grin=ease((age-.38)/.72);

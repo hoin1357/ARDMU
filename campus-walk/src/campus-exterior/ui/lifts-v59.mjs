@@ -13,6 +13,9 @@ const routes=[
  ['h6-main','6호관 1층 정문','h8-hall','8호관 1층 강당'],
  ['h8-upper','8호관 4층 지상','h8-wc','8호관 1층 화장실 앞']
 ];
+// Both buildings call their landing 1F. The connecting car uses Hall 8's
+// floor numbers, with the field entrance at 4F and the auditorium at 1F.
+const cabLevel=(id,label)=>id==='h6-main'?4:Number(label.match(/(\d+)층/)[1]);
 const at=(s,z)=>({x:s.x+s.sin*z,y:s.y,z:s.z+s.cos*z,r:'floor:'+s.floor});
 const depth=(s,x,z)=>(x-s.x)*s.sin+(z-s.z)*s.cos;
 const across=(s,x,z)=>(x-s.x)*s.cos-(z-s.z)*s.sin;
@@ -119,7 +122,7 @@ export function createLifts(model,nav,moved,walkSound){
  function add(id,from,dest,to){
   const stop=entries.find(s=>s.id===id);
   if(!stop)return;
-  const s={...stop,from,to,dest,t:0,goal:0,sin:Math.sin(stop.yaw),cos:Math.cos(stop.yaw)};
+  const s={...stop,level:cabLevel(id,from),destination:cabLevel(dest,to),dest,t:0,goal:0,sin:Math.sin(stop.yaw),cos:Math.cos(stop.yaw)};
   const floor=model.getObjectByName('DMU_FLOOR_'+s.floor);
   const group=new Group();group.name='Lift '+s.id;
   if(s.glass)group.userData.dmuLiftCar=true;
@@ -194,9 +197,9 @@ export function createLifts(model,nav,moved,walkSound){
   return null;
  }
  function action(s,p,camera){
-  if(ride)return ride.to.from+' 이동 중';
+  if(ride)return ride.to.level+'층 이동 중';
   if(inside(s,p)){
-   if(!night)return s.to+' 이동';
+   if(!night)return s.destination+'층 이동';
    if(camera&&targeted(s,p,camera))return '닫힘 버튼 누르기';
    return '문 오른쪽의 닫힘 버튼을 조준하세요';
   }
@@ -272,7 +275,7 @@ export function createLifts(model,nav,moved,walkSound){
    b.group.visible=false;model.add(group);
   }
   const t=f*f*(3-2*f),x=a.x+(b.x-a.x)*t,y=a.y+(b.y-a.y)*t,z=a.z+(b.z-a.z)*t;
-  const level=Math.round(a.y<b.y?1+5*t:6-5*t);
+  const level=Math.round(MathUtils.lerp(a.level,b.level,t));
   if(night&&level!==ride.level)a.indicators.level(level);
   ride.level=level;
   group.matrix.multiplyMatrices(ride.inverse,carPose.makeRotationY(a.yaw).setPosition(x,y,z));
@@ -295,9 +298,9 @@ export function createLifts(model,nav,moved,walkSound){
  }
  function park(){
   ride?.watcher?.dispose();
+  if(night&&ride)ride.from.indicators.level(null);
   if(!ride?.home)return;
   const {home,rest,from,to,nodes}=ride;
-  if(night)from.indicators.level(null);
   home.add(from.group);from.group.matrix.copy(rest);from.group.updateMatrixWorld(true);
   to.group.visible=true;moved?.(nodes);
  }
@@ -365,10 +368,9 @@ export function createLifts(model,nav,moved,walkSound){
    if(!ride.time)emit('motor',ride.from);
    ride.time+=dt;
    const {duration}=ride;
-   if(night&&!ride.from.glass){
-    const progress=ride.time/duration;
-    const level=ride.from===right?Math.min(4,1+Math.round(progress*3)):progress<.75?'6관':'8관';
-    if(level!==ride.level){ride.from.indicators.level(level);ride.level=level;changed=true;}
+   if(!ride.from.glass){
+    const level=Math.round(MathUtils.lerp(ride.from.level,ride.to.level,Math.min(1,ride.time/duration)));
+    if(level!==ride.level){if(night)ride.from.indicators.level(level);ride.level=level;changed=true;}
    }
    if(ride.time>=duration){
     const s=ride.to;
@@ -384,7 +386,7 @@ export function createLifts(model,nav,moved,walkSound){
     changed=true;
    }
   }
-  return {changed,arrived,freeLook,lookBack,active:active||!!ride,travel:!!ride?.home};
+  return {changed,arrived,freeLook,lookBack,active:active||!!ride,travel:!!ride?.time};
  }
  function reset(){
   park();ride=null;escapeTime=-1;called=false;
@@ -436,5 +438,5 @@ export function createLifts(model,nav,moved,walkSound){
   get rightOpen(){return !!right?.goal;},
   get canLook(){return !!night&&ride?.from.id==='h4-6';},
   look(){if(this.canLook)ride.freeLook=true;},
-  get level(){return ride?.level;},get riding(){return !!ride;}};
+  get level(){return ride?.level??ride?.from.level;},get riding(){return !!ride;}};
 }

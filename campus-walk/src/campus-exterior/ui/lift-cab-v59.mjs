@@ -59,8 +59,9 @@ export function nightIndicators(s){
  seam.position.set(0,s.height/2,-.038);group.seam=seam;group.add(seam);
  const display=document.createElement('canvas');display.width=128;display.height=256;
  const ctx=display.getContext('2d'),map=new CanvasTexture(display);map.colorSpace=SRGBColorSpace;
- const led=new Mesh(new PlaneGeometry(.111,.229),new MeshBasicMaterial({map}));
- led.position.set(-(w+r)/2,1.864,-.185);led.rotation.y=front;led.visible=false;group.add(led);
+ // The printed digits stand 3.2 mm proud of the panel at z = -.183.
+ const led=new Mesh(new PlaneGeometry(.117,.235),new MeshBasicMaterial({map}));
+ led.position.set(-(w+r)/2,1.864,-.19);led.rotation.y=front;led.visible=false;group.add(led);
  group.level=n=>{
   led.visible=n!==null;
   if(!led.visible)return;
@@ -109,9 +110,8 @@ export function buildCab(group,stop){
  const {width,height:h,depth:d,callSide=1}=stop;
  const w=width/2,r=Math.max(1.65,width+.56)/2,top=h+.13;
  const eight=stop.id.startsWith('h8-'),panorama=stop.glass;
- const number=String(stop.from??'').match(/(\d+)층/)?.[1]||'1';
- const target=String(stop.to??'').match(/(\d+)층/)?.[1];
- const arrow=Number(number)>1?'▼':'▲';
+ const number=String(stop.level),target=String(stop.destination);
+ const arrow=stop.level>stop.destination?'▼':'▲';
  // Share the campus lettering atlas, but keep the mesh in cabin space.
  let model=group;while(model.parent)model=model.parent;
  function fittings(parent){
@@ -180,19 +180,16 @@ export function buildCab(group,stop){
  if(eight)sign(ctrl,1.574,-.183,front,.125,.184,'OTIS\n1600 kg\n24 인승',ink,paper);
  box(ink,info-.11,info+.11,-.186,-.18,1.708,1.888);
  sign(info,1.633,-.187,front,.227,.046,'INFORMATION',paper,blue);
- const guide=eight?['3F   구내식당','2F   서점, 모닝글로리, 카페','1F   대강당, 국민은행','       CU편의점, 서브웨이','B1   주차장']:[stop.from,stop.to].filter(Boolean);
+ const guide=eight?['3F   구내식당','2F   서점, 모닝글로리, 카페','1F   대강당, 국민은행','       CU편의점, 서브웨이','B1   주차장']:[number+'층',target+'층'];
  if(guide.length)sign(info,1.509,-.187,front,.227,.198,guide.join('\n'),ink,paper);
  sign(info,1.389,-.187,front,.227,.04,'DONGYANG MIRAE',paper,blue);
- // The link between Hall 6 and Hall 8 has a 1F at both ends.
- const cross=target===number;
- const floors=cross?['6관','8관']:eight?['4','3','2','1','B1']:stop.glass?['6','5','4','3','2','1']:['4','3','2','1'];
- const next=cross?stop.to[0]+'관':target,here=cross?stop.from[0]+'관':number;
+ const floors=eight?['4','3','2','1','B1']:stop.glass?['6','5','4','3','2','1']:['4','3','2','1'];
  const buttons=[];
  for(const [i,f] of floors.entries()){
-  const y=1.331-i*.068,enabled=f===next||f===here;
+  const y=1.331-i*.068,enabled=f===target||f===number;
   box(light,ctrl-.043,ctrl+.043,-.195,-.18,y-.031,y+.031);
-  sign(ctrl,y,-.197,front,.078,.054,f,enabled?paper:0xa6a8aa,f===next?red:ink);
-  if(enabled)buttons.push({y,command:f===next?'travel':'open'});
+  sign(ctrl,y,-.197,front,.078,.054,f,enabled?paper:0xa6a8aa,f===target?red:ink);
+  if(enabled)buttons.push({y,command:f===target?'travel':'open'});
  }
  // Looking out of the car, cabin +X is to the left of the passenger.
  for(const dir of [1,-1]){

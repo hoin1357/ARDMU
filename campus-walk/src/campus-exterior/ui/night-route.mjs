@@ -30,7 +30,14 @@ function itinerary(nav){
  const escape=lobby(-4.26,-17.02),inside=lobby(-8.2,-17.02);
  const bush=lobby(-2.55,-29.78),hallAisle=lobby(-3.2,-17.02);
  const table=lobby(-20.55,-18.095),desk=lobby(-19.88,-18.095);
- const wave=lobby(0,-2,yaw-Math.PI),leave=lobby(0,5.85,yaw-Math.PI);
+ // Two rows of stone slabs, three across, in front of the street doors.
+ const edge=2.53,halfWidth=1.8;
+ const wave=lobby(0,-2,yaw-Math.PI),leave=lobby(0,edge,yaw-Math.PI),outside=lobby(0,5.85);
+ function offLanding(p){
+  if(p.r!==leave.r||Math.abs(p.y-leave.y)>.6)return false;
+  const x=p.x-h8[0],z=p.z-h8[2],u=c*x+s*z,v=c*z-s*x;
+  return v>0&&(v>=edge||Math.abs(u)>=halfWidth);
+ }
  const targets={start,bag,h1,car,top,link,book,hide,plazaExit,phone,h3,class:classroom,h4,h6,club,down,field,vending,fork:lift,lift,lift8,friend,escape,bush,hallAisle,inside,desk,table,wave,leave};
  const study=[main(41,-13.26),lib(34.55,-13.26),lib(34.15,-11.37),lib(34.15,-9.32),lib(34.46,-8.5),lib(34.43,-2.1),lib(33.14,-1.13),lib(32.44,-.77),bag];
  const shelter=[book,stacks(25.42,-6.1),stacks(25.42,-8.8),stacks(14.16,-8.8),hide];
@@ -77,7 +84,7 @@ function itinerary(nav){
   fork:[corridor[2],h6f(-133.4,-119.38)],
   friend:[glass[1]]                      // before the auditorium glass doors
  };
- return {targets,routes,stops,lobby};
+ return {targets,routes,stops,lobby,offLanding,outside};
 }
 
 // Local A* for detours and pursuit. Each edge sweeps the live capsule, including
@@ -253,7 +260,7 @@ function makeGuide(scene,nav,rig){
 }
 
 export function createNightRoute({scene,nav,rig}){
- const {targets,routes,stops,lobby}=itinerary(nav),{connect,path}=navigator(nav),guide=makeGuide(scene,nav,rig);
+ const {targets,routes,stops,lobby,offLanding,outside}=itinerary(nav),{connect,path}=navigator(nav),guide=makeGuide(scene,nav,rig);
  let points=[],last,active,remaining=0,front,passed=false;
  function clear(){points=[];last=active=front=null;guide.mesh.visible=false;}
  function update(player,goal,time,hide=false,intensity=1,full=false){
@@ -282,11 +289,13 @@ export function createNightRoute({scene,nav,rig}){
     }
    }
    if(!hide&&visible){
+    // Keep the last chevrons in view even at the edge of the landing.
+    if(goal==='leave')visible=[...visible,outside];
     guide.draw(visible);
     front=visible.find(p=>distance(player,p)>.62);
    }
   }
   return remaining;
  }
- return {targets,lobby,update,clear,path,dispose:guide.dispose,get points(){return points;},get front(){return front;}};
+ return {targets,lobby,offLanding,update,clear,path,dispose:guide.dispose,get points(){return points;},get front(){return front;}};
 }

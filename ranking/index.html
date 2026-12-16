@@ -65,7 +65,7 @@ tbody tr:hover{background:#a9c9ff0c}
 tbody th{font-size:18px;font-weight:700}
 tbody small{display:none}
 tbody td{color:#c4d2ef;font-size:17px}
-tbody td:last-child:not(:first-child){color:var(--gold);font-size:21px;font-weight:800}
+tbody td:nth-child(6){color:var(--gold);font-size:21px;font-weight:800}
 .place{display:inline-grid;place-items:center;width:32px;line-height:32px;font-weight:750}
 tr:nth-child(1) .place{--metal:#ffda58;--edge:#b36b14}
 tr:nth-child(2) .place{--metal:#e1ebfc;--edge:#7586ab}
@@ -78,6 +78,28 @@ tr:nth-child(-n+3) .place:before{content:"";position:absolute;inset:4px;border:1
 .empty button{cursor:pointer;margin-top:14px;background:#253d71;color:white;border:1px solid #6586be;border-radius:24px;padding:10px 20px;font:inherit}
 .prize[hidden]{display:none}
 .prize:not([hidden]){display:block;width:130px;margin:0 auto 20px;filter:drop-shadow(0 9px 11px #080e246b)}
+.admin-bar{display:flex;justify-content:flex-end;align-items:center;gap:14px;margin:12px 4px 0;color:var(--pale);font-size:14px}
+.admin-bar button,dialog button,.remove{cursor:pointer;color:inherit;background:none;border:0;border-radius:10px;font:inherit;font-weight:650;min-height:42px}
+#manage{white-space:nowrap}
+#manage:hover{color:white}
+#manage[aria-pressed=true]{color:var(--gold)}
+button:disabled{cursor:wait;opacity:.65}
+button:focus-visible,input:focus-visible{outline:3px solid #9abaff;outline-offset:2px}
+table.editing tr>:last-child{width:10%;text-align:center;padding-right:8px}
+table.editing tr>:nth-child(2){width:24%}
+table.editing tr>:nth-child(6){text-align:right;width:15%;padding-right:2%}
+.remove{color:#ffb2b0;font-size:14px;padding:0 12px;background:#fc73731a}
+.remove:hover{background:#fc737334}
+dialog{width:min(390px,92%);padding:24px;background:#142648;border:1px solid #92baff55;color:#f7faff;border-radius:21px;box-shadow:0 18px 80px #0006}
+dialog::backdrop{background:#030918c9}
+dialog h2{font-size:22px;margin:0 0 16px}
+dialog p,dialog label{display:block;color:#c4d2ef;overflow-wrap:anywhere}
+dialog input{width:100%;margin-top:8px;background:#091732;color:#fff;border:1px solid #6683b9;border-radius:10px;padding:12px;font:inherit}
+dialog [role=alert]:not(:empty){margin-top:12px;color:#ffb2b0;font-size:15px}
+.actions{margin-top:22px;display:flex;justify-content:flex-end;gap:8px}
+.actions button{padding:0 19px;background:#263f6b}
+.actions [type=submit]{background:var(--gold);color:#14203d}
+.actions .danger[type=submit]{background:#ffb2b0;color:#4a1013}
 @media(max-width:800px){
  main{width:92%}
  .hero{min-height:225px}
@@ -109,7 +131,12 @@ tr:nth-child(-n+3) .place:before{content:"";position:absolute;inset:4px;border:1
  tr>:last-child:not(:first-child){width:23%;padding-right:4%}
  tbody th{font-size:16px}
  tbody td{font-size:14px}
- tbody td:last-child:not(:first-child){font-size:17px}
+ tbody td:nth-child(6){font-size:17px}
+ table.editing tr>:first-child{width:12%}
+ table.editing tr>:nth-child(2){width:29%}
+ table.editing tr>:nth-child(6){width:19%}
+ table.editing tr>:last-child{width:18%;padding-right:4px}
+ .remove{padding:0 7px}
  tbody small{display:block;font-size:13px;font-weight:500;margin-top:2px;color:#a5b9e1}
  .place{width:26px;line-height:26px;font-size:14px}
 }
@@ -176,13 +203,36 @@ tr:nth-child(-n+3) .place:before{content:"";position:absolute;inset:4px;border:1
     <button hidden type="button">다시 불러오기</button>
   </div>
  </section>
+ <div class="admin-bar">
+  <span id="feedback" role="status"></span>
+  <button id="manage" type="button" aria-pressed="false">관리자 모드</button>
+ </div>
+ <dialog aria-labelledby="admin-title">
+  <form>
+   <h2 id="admin-title">관리자 모드</h2>
+   <div id="login">
+    <label for="password">관리자 비밀번호</label>
+    <input id="password" type="password" inputmode="numeric" autocomplete="current-password" required maxlength="128">
+   </div>
+   <p id="confirm"></p>
+   <p id="error" role="alert"></p>
+   <div class="actions">
+    <button type="button" id="cancel">취소</button>
+    <button type="submit">확인</button>
+   </div>
+  </form>
+ </dialog>
 </main>
 <script>
 const body=document.querySelector('tbody'), notice=document.querySelector('.empty');
 const message=notice.querySelector('strong'), retry=notice.querySelector('button');
 const levels=['이야기','표준','악몽'];
 const sync=document.getElementById('sync');
-let pending=false,timer,previous='';
+const api='https://ardmu-night-ranks.hyunien.chatgpt.site/api/';
+const manage=document.getElementById('manage'),feedback=document.getElementById('feedback');
+const dialog=document.querySelector('dialog'),form=dialog.querySelector('form'),password=document.getElementById('password');
+const submit=form.querySelector('[type=submit]'),cancel=document.getElementById('cancel'),error=document.getElementById('error');
+let pending=false,timer,previous='',token='',expiry,selected=null;
 
 function duration(seconds){
  const parts=[Math.floor(seconds/60)%60,seconds%60];
@@ -203,41 +253,120 @@ function renderRow(record){
  for(const value of [level,attempts,duration(record.seconds),record.score.toLocaleString('ko-KR')]){
   row.insertCell().textContent=value;
  }
+ if(token){
+  const button=document.createElement('button');
+  button.type='button';button.className='remove';button.textContent='삭제';
+  button.setAttribute('aria-label',record.rank+'위 '+record.name+' 기록 삭제');
+  button.onclick=()=>promptAdmin(record);
+  row.insertCell().append(button);
+ }
  return row;
 }
+
+function showScores({rows,total}){
+ if(!Array.isArray(rows)||!Number.isSafeInteger(total))throw Error();
+ const next=JSON.stringify([total,rows,!!token]);
+ if(next===previous)return;
+ body.replaceChildren(...rows.slice(0,50).map(renderRow));
+ document.getElementById('count').textContent=total.toLocaleString('ko-KR');
+ notice.hidden=rows.length>0;
+ if(!rows.length){
+  notice.querySelector('.prize').hidden=false;
+  message.textContent='아직 등록된 기록이 없어요';
+  notice.querySelector('p').hidden=false;
+ }
+ previous=next;
+}
+
+async function admin(action,extra={}){
+ const res=await fetch(api+'admin',{method:'POST',credentials:'omit',cache:'no-store',
+  headers:{'Content-Type':'application/json'},body:JSON.stringify({action,token,...extra}),signal:AbortSignal.timeout(10000)});
+ if(!res.ok)throw Object.assign(Error(),{status:res.status});
+ return res.json();
+}
+function setSession(key='',info=''){
+ token=key;clearTimeout(expiry);
+ manage.textContent=key?'관리자 모드 종료':'관리자 모드';
+ manage.setAttribute('aria-pressed',String(!!key));
+ feedback.textContent=info;
+ const header=document.querySelector('thead tr');
+ header.closest('table').classList.toggle('editing',!!key);
+ if(key){
+  header.appendChild(document.createElement('th')).textContent='관리';
+  expiry=setTimeout(()=>setSession('','관리 시간이 끝났어요.'),600000);
+ }else{
+  dialog.close();
+  if(header.cells.length===7)header.deleteCell(-1);
+  body.querySelectorAll('.remove').forEach(button=>button.closest('td').remove());
+  loadScores();
+ }
+}
+function promptAdmin(record){
+ selected=record;
+ document.getElementById('admin-title').textContent=record?'이 기록을 삭제할까요?':'관리자 모드';
+ document.getElementById('login').hidden=password.disabled=!!record;
+ document.getElementById('confirm').textContent=record?
+  record.name+' · '+levels[record.difficulty]+' · '+duration(record.seconds)+' · '+record.score.toLocaleString('ko-KR')+'점. 삭제한 기록은 복구할 수 없어요.':'';
+ submit.textContent=record?'삭제':'확인';submit.classList.toggle('danger',!!record);
+ password.value=error.textContent='';
+ dialog.showModal();
+ (record?cancel:password).focus();
+}
+manage.onclick=()=>{
+ if(!token){promptAdmin(null);return;}
+ admin('logout').catch(()=>{});
+ setSession();
+};
+cancel.onclick=()=>dialog.close();
+dialog.oncancel=e=>{if(submit.disabled)e.preventDefault();};
+dialog.onclose=()=>{password.value='';selected=null;};
+form.onsubmit=async e=>{
+ e.preventDefault();
+ if(submit.disabled)return;
+ submit.disabled=cancel.disabled=true;
+ error.textContent='';
+ const record=selected;
+ try{
+  const data=record?await admin('delete',{id:record.id}):await admin('login',{password:password.value});
+  if(record){
+   if(!token)return;
+   feedback.textContent=record.name+' 기록을 삭제했어요.';
+  }else setSession(data.token,'10분 동안 기록을 삭제할 수 있어요.');
+  dialog.close();showScores(data);
+ }catch(e){
+  if(record&&e.status===401){setSession('','관리 시간이 끝났어요.');return;}
+  error.textContent=e.status===401?'비밀번호가 맞지 않아요.':e.status===429?'잠시 후 다시 시도해 주세요.':
+   e.status===404?'이미 삭제된 기록이에요.':'요청을 처리하지 못했어요. 다시 시도해 주세요.';
+  if(!record){password.value='';password.focus();}
+ }finally{submit.disabled=cancel.disabled=false;}
+};
 
 async function loadScores(){
  clearTimeout(timer);
  if(pending||document.hidden)return;
  pending=true;
+ const session=token,snapshot=previous;
  if(!previous){
   retry.hidden=true;
   message.textContent='순위표를 불러오고 있어요';
  }
  try{
-  const result=await fetch('https://ardmu-night-ranks.hyunien.chatgpt.site/api/scores',{
-   cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)
-  });
-  if(!result.ok)throw Error();
-  const {rows,total}=await result.json();
-  if(!Array.isArray(rows)||!Number.isSafeInteger(total))throw Error();
-  const next=JSON.stringify([total,rows]);
-  if(next!==previous){
-   body.replaceChildren(...rows.slice(0,50).map(renderRow));
-   document.getElementById('count').textContent=total.toLocaleString('ko-KR');
-   notice.hidden=rows.length>0;
-   if(!rows.length){
-    notice.querySelector('.prize').removeAttribute('hidden');
-    message.textContent='아직 등록된 기록이 없어요';
-    notice.querySelector('p').hidden=false;
-   }
-   previous=next;
+  let data;
+  if(session)data=await admin('list');
+  else{
+   const result=await fetch(api+'scores',{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(10000)});
+   if(!result.ok)throw Error();
+   data=await result.json();
   }
+  if(session!==token||snapshot!==previous||submit.disabled)return;
+  showScores(data);
   if(!sync.classList.contains('online')){
    sync.textContent='자동 갱신';
    sync.classList.add('online');
   }
- }catch{
+ }catch(e){
+  if(session!==token)return;
+  if(e.status===401){setSession('','관리 시간이 끝났어요.');return;}
   sync.classList.remove('online');
   sync.textContent='재연결 중';
   if(!previous){
@@ -253,6 +382,7 @@ retry.onclick=loadScores;
 document.addEventListener('visibilitychange',loadScores);
 window.addEventListener('online',loadScores);
 loadScores();
+if(location.hash==='#admin')promptAdmin(null);
 </script>
 </body>
 </html>
