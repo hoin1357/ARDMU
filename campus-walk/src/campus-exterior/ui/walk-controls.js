@@ -68,7 +68,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  const gateEl=el('landscapeGate'),gateBtn=el('enterLandscape'),gateSkip=el('skipLandscape'),
        gateTitle=el('landscapeTitle'),gateDesc=el('landscapeDesc');
  const portraitMedia=matchMedia('(orientation:portrait)');
- let landscapeDismissed=false;
+ let landscapeDismissed=false,rotatePrompted=false;
  const canFullscreen=typeof document.documentElement.requestFullscreen==='function'||
    typeof document.documentElement.webkitRequestFullscreen==='function';
  const canLockOrientation=typeof screen?.orientation?.lock==='function';
@@ -91,10 +91,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   try{
    if(canLockOrientation){
     await screen.orientation.lock('landscape');
-    return true;
    }
   }catch{}
-  return entered&&!isPortrait();
+  return !isPortrait();
  }
  function exitLandscapeFullscreen(){
   try{screen?.orientation?.unlock?.();}catch{}
@@ -106,20 +105,23 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function syncLandscapeGate(){
   if(!gateEl)return;
   const activePlay=!structure&&touchView.matches&&(mode||!!night||!!prior);
+  if(!isPortrait())rotatePrompted=false;
   if(!activePlay||!isPortrait()||landscapeDismissed){gateEl.hidden=true;return;}
-  const autoSupported=!isIOS&&canFullscreen&&canLockOrientation;
-  if(gateBtn)gateBtn.hidden=!autoSupported;
-  if(gateTitle)gateTitle.textContent=autoSupported?'가로 전체화면으로 플레이':'폰을 가로로 돌려주세요';
-  if(gateDesc)gateDesc.textContent=autoSupported
-   ?'버튼을 누르면 가로 전체화면으로 전환돼요. 왼쪽 조이스틱과 오른쪽 시점으로 편하게 조작해 보세요.'
-   :'동그래 걷기와 공포게임은 가로 화면에서 왼쪽 조이스틱, 오른쪽 시점으로 양손 조작하면 훨씬 편해요. (회전 잠금이 켜져 있다면 해제해 주세요)';
+  if(gateBtn)gateBtn.hidden=false;
+  if(rotatePrompted){
+   if(gateTitle)gateTitle.textContent='화면을 가로로 전환해 주세요';
+   if(gateDesc)gateDesc.textContent='자동 가로 전환이 되지 않으면 휴대폰을 직접 가로로 돌려 주세요. (화면 회전 잠금이 켜져 있다면 해제해 주세요)';
+  }else{
+   if(gateTitle)gateTitle.textContent='가로 전체화면으로 플레이';
+   if(gateDesc)gateDesc.textContent='화면을 가로로 전환해 주세요. 왼쪽 조이스틱과 오른쪽 시점으로 양손 조작하면 훨씬 편해요.';
+  }
   gateEl.hidden=false;
  }
  gateBtn?.addEventListener('click',async()=>{
-  const ok=await enterLandscapeFullscreen();
-  if(!ok&&isPortrait()&&gateDesc){
-   gateDesc.textContent='자동 가로 전환이 제한된 브라우저예요. 폰을 직접 가로로 돌려주세요.';
-  }
+  const pending=enterLandscapeFullscreen();
+  rotatePrompted=true;
+  syncLandscapeGate();
+  await pending;
   syncLandscapeGate();
  });
  gateSkip?.addEventListener('click',()=>{
@@ -187,39 +189,53 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  let cameraFloor=0;
  const boomFrom=camera.position.clone(),boomTo=camera.position.clone();
- const boomMax=2.76;
- function cameraBoom(f,z,slope){
+ const boomMax=2.76,boomPivotH=1.28,boomThirdMin=.42;
+ function viewDir(yaw,p){
+  const raised=avatar&&touchView.matches;
+  const vp=clip(p-(raised?.14:.07),-1.10,.99);
+  const cv=Math.cos(vp),sv=Math.sin(vp),f=Math.sin(yaw),z=-Math.cos(yaw);
+  return [f*cv,sv,z*cv,cv,f,z];
+ }
+ function probeBoom(yaw,p,keepFloor=false){
+  const [dx,dy,dz,cv,f,z]=viewDir(yaw,p);
+  const feet=state.y+stepOffset,pivotY=feet+boomPivotH;
   if(flight){
    const end={...state};
-   collision(end,state.x-f*2.9,state.y+slope*2.9,state.z-z*2.9,rig,false);
-   return Math.hypot(end.x-state.x,end.z-state.z);
+   collision(end,state.x-dx*boomMax,state.y-dy*boomMax,state.z-dz*boomMax,rig,false);
+   return Math.hypot(end.x-state.x,end.y-state.y,end.z-state.z);
   }
   // Sweep along the exact line behind Donggrae (stop if nav slides off-axis around a corner).
-  const eye={...state};let d=0;
-  cameraFloor=state.y;
+  const horizMax=Math.max(.01,boomMax*cv),step=horizMax/24;
+  const eye={...state};let hDist=0,floorY=state.y;
   for(let i=0;i<24;i++){
-   const next=d+.115;
-   if(!nav.advance(eye,-f*.115,-z*.115,false))break;
+   const next=hDist+step;
+   if(!nav.advance(eye,-f*step,-z*step,false))break;
    if(Math.hypot(eye.x-(state.x-f*next),eye.z-(state.z-z*next))>.045)break;
-   cameraFloor=eye.y;
-   d=next;
+   floorY=eye.y;
+   hDist=next;
   }
-  // Also raycast 3D obstacles (pillars, trees, benches, awnings) between Donggrae and the lens.
-  if(d>.1&&collision?.rayDistance){
-   const feet=state.y+stepOffset,raised=avatar&&touchView.matches;
-   const t=clip((d-.58)/(boomMax-.58),0,1);
-   const targetH=clip(1.24+.37*t+slope*d,1.08,raised?2.65:2.03);
-   const camY=collision.cameraHeight(state.x-f*d,state.z-z*d,cameraFloor,Math.max(1.08,feet+targetH-cameraFloor));
-   boomFrom.set(state.x,feet+1.08,state.z);
-   boomTo.set(state.x-f*d,camY,state.z-z*d);
+  if(keepFloor)cameraFloor=floorY;
+  let d=cv>.05?Math.min(boomMax,hDist/cv):boomMax;
+  // Keep the lens cleanly above the ground/stairs when pitching upward.
+  if(dy>.01){
+   const minY=Math.max(feet,floorY)+.38;
+   d=Math.min(d,Math.max(0,(pivotY-minY)/dy));
+  }
+  // Raycast 3D obstacles (walls, pillars, trees, benches, awnings, ceilings) along the exact boom ray.
+  if(d>.05&&collision?.rayDistance){
+   boomFrom.set(state.x,pivotY,state.z);
+   boomTo.set(state.x-dx*d,pivotY-dy*d,state.z-dz*d);
    const full=boomFrom.distanceTo(boomTo);
    if(full>.05){
     const hit=collision.rayDistance(boomFrom,boomTo);
-    if(hit<full){
-     const safe=Math.max(0,(hit-.24)/full);
-     d*=safe;
-    }
+    if(hit<full)d*=Math.max(0,(hit-.28)/full);
    }
+  }
+  // Ease inside indoor lintels/ceilings along the exact boom ray.
+  if(d>.05&&collision?.cameraHeight&&dy<-.01){
+   const cx=state.x-dx*d,cz=state.z-dz*d,cy=pivotY-dy*d;
+   const maxY=collision.cameraHeight(cx,cz,floorY,Math.max(1.08,cy-floorY));
+   if(maxY<cy)d=Math.min(d,Math.max(0,(pivotY-maxY)/(-dy)));
   }
   return d;
  }
@@ -227,36 +243,39 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   looking=false;
   if(gates?.approach(state)&&!night&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   const h=state.y+stepOffset+1.57+(night?night.bob+eyeOffset:0), c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
-  const raised=avatar&&touchView.matches,slope=(raised ? .32 : 0)-Math.sin(pitch);
-  const targetD=avatar&&!lifts?.riding?cameraBoom(f,z,slope):0;
+  const avatarCam=avatar&&!lifts?.riding;
+  const targetD=avatarCam?probeBoom(state.yaw,pitch,true):0;
   let d=targetD;
-  if(avatar&&!lifts?.riding){
+  if(avatarCam){
    const now=performance.now(),bdt=boomStamp?Math.min(.1,Math.max(0,(now-boomStamp)*.001)):.016;
    boomStamp=now;
    if(boomDist===null||targetD<=boomDist){boomDist=targetD;boomSettling=false;}
    else{
-    boomDist+=(targetD-boomDist)*(1-Math.exp(-bdt*7.5));
+    boomDist+=(targetD-boomDist)*(1-Math.exp(-bdt*10));
     if(targetD-boomDist<.008){boomDist=targetD;boomSettling=false;}
     else{boomSettling=true;startLoop();}
    }
    d=boomDist;
   }else{boomDist=null;boomStamp=0;boomSettling=false;}
-  const third=d>=.58;
+  const third=avatarCam&&d>=boomThirdMin;
   const eye=night?.eye;
   if(eye){
    const c=Math.cos(eye.pitch);
    camera.position.set(eye.x,eye.y,eye.z);
    camera.lookAt(eye.x+c*Math.sin(eye.yaw),eye.y+Math.sin(eye.pitch),eye.z-c*Math.cos(eye.yaw));
-  }else if(third){
-   const x=state.x-f*d,zCam=state.z-z*d,feet=state.y+stepOffset;
-   const t=clip((d-.58)/(boomMax-.58),0,1);
-   const height=flight?1.57+slope*d:clip(1.24+.37*t+slope*d,1.08,raised?2.65:2.03);
-   // Looking down stairs, keep the lens above the tread behind the player.
-   const y=flight?feet+height:collision.cameraHeight(x,zCam,cameraFloor,Math.max(1.08,feet+height-cameraFloor));
+  }else if(avatarCam){
+   const [dx,dy,dz]=viewDir(state.yaw,pitch);
+   const feet=state.y+stepOffset,pivotY=feet+boomPivotH;
+   const x=state.x-dx*d,zCam=state.z-dz*d;
+   let y=pivotY-dy*d;
+   if(!flight&&collision?.cameraHeight){
+    const floor=Math.max(feet,cameraFloor);
+    y=Math.max(y,floor+.38);
+    y=collision.cameraHeight(x,zCam,cameraFloor,Math.max(1.08,y-cameraFloor));
+   }
    camera.position.set(x,y,zCam);
-   // Scale forward look lead with boom distance so Donggrae stays centered near walls/objects.
-   const lead=1.45*t,focusY=.96+.06*t;
-   camera.lookAt(state.x+f*lead*c,feet+focusY+Math.sin(pitch)*Math.max(.55,lead),state.z+z*lead*c);
+   // Keep viewing direction strictly invariant to boom distance so wall contact never shifts the angle.
+   camera.lookAt(x+dx,y+dy,zCam+dz);
   }else{
    camera.position.set(state.x,h,state.z);camera.lookAt(state.x+f*c,h+Math.sin(pitch),state.z+z*c);
   }
@@ -663,7 +682,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  button.addEventListener('click',()=>{
   if(mode)return exit();
-  if(!structure){landscapeDismissed=false;void enterLandscapeFullscreen();}
+  if(!structure){landscapeDismissed=false;rotatePrompted=false;void enterLandscapeFullscreen();}
   const focus=viewport.dataset.focus;
   if(structure){
    const floor={HQ:'1h-1f',H2:'2h-lobby',H3:'3h-1f',H4:'4h-1f',H5:'5h-lobby',H6:'6h-1f',H7:'7h-lobby',H8:'inside8f1',LIB:'lib-4f',
@@ -713,8 +732,41 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  });
  function look(dx,dy,locked=false){
   if(dx||dy)lifts?.look();
-  state.yaw+=dx*(locked?.0025:.005);
-  pitch=clip(pitch-dy*(locked?.0025:.0044),-1.15,1.13);
+  const touch=touchView.matches;
+  const yawStep=dx*(locked?.0025:touch?.0068:.0062);
+  const pitchStep=-dy*(locked?.0025:touch?.0058:.0054);
+  let nextYaw=state.yaw+yawStep,nextPitch=clip(pitch+pitchStep,-1.15,1.13);
+  if(avatar&&!flight&&!lifts?.riding&&collision){
+   const curD=probeBoom(state.yaw,pitch);
+   // Stop manual camera rotation before the lens overlaps an adjacent wall or obstacle.
+   const yawGuard=Math.min(curD,.56);
+   if(yawStep){
+    const yawD=probeBoom(nextYaw,pitch);
+    if(yawD<yawGuard-.015){
+     let lo=0,hi=1;
+     for(let i=0;i<6;i++){
+      const mid=(lo+hi)*.5;
+      if(probeBoom(state.yaw+yawStep*mid,pitch)>=yawGuard-.015)lo=mid;else hi=mid;
+     }
+     nextYaw=state.yaw+yawStep*lo;
+    }
+   }
+   if(pitchStep){
+    const baseD=probeBoom(nextYaw,pitch),pitchGuard=Math.min(baseD,.50);
+    const pitchD=probeBoom(nextYaw,nextPitch);
+    if(pitchD<pitchGuard-.015){
+     let lo=0,hi=1;
+     for(let i=0;i<6;i++){
+      const mid=(lo+hi)*.5;
+      const cand=clip(pitch+pitchStep*mid,-1.15,1.13);
+      if(probeBoom(nextYaw,cand)>=pitchGuard-.015)lo=mid;else hi=mid;
+     }
+     nextPitch=clip(pitch+pitchStep*lo,-1.15,1.13);
+    }
+   }
+  }
+  state.yaw=nextYaw;
+  pitch=nextPitch;
   // Both touch dragging and pointer lock feed the same game frame.
   if(!night){looking=true;requestFrame();}
  }
@@ -850,7 +902,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(rig.active()&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   getStage()?.focus({preventScroll:true});
  }
- gameButton.addEventListener('click',()=>{landscapeDismissed=false;void enterLandscapeFullscreen();startNight(true);});
+ gameButton.addEventListener('click',()=>{landscapeDismissed=false;rotatePrompted=false;void enterLandscapeFullscreen();startNight(true);});
  async function bindModel(model,pause){
   worldModel=model;
   if(!nav||!rig)return false;

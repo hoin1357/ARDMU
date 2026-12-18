@@ -68,11 +68,22 @@ function lightRoom(inside){
 const structure=q.has('structure'),perspective=new PerspectiveCamera(45,1,.05,1400);
 if(!structure)document.body.classList.add('campus');
 let applyEvening,wasEvening,resizeBuffer,setOutdoor,detailTimer,sharpView=false;
-const graphics=$('quality');
+const graphics=$('quality'),qualityToggle=$('qualityToggle'),qualityMenu=$('qualityMenu'),qualityPicker=$('qualityPicker');
 function setQuality(value){
  const low=scene.userData.lowPower=value==='low';
- v.dataset.quality=graphics.value=low?'low':'pc';
- for(const b of v.querySelectorAll('button[data-quality]'))b.setAttribute('aria-pressed',String(b.dataset.quality===value));
+ const mode=low?'low':'pc',label=low?'저사양 모드':'PC 모드';
+ v.dataset.quality=graphics.value=mode;
+ if(qualityToggle){
+  qualityToggle.firstElementChild.textContent=label;
+  qualityToggle.setAttribute('aria-label','그래픽 설정, '+label);
+ }
+ if(qualityMenu){
+  for(const b of qualityMenu.querySelectorAll('button[data-quality]')){
+   if(b.dataset.quality===mode)b.setAttribute('aria-current','true');
+   else b.removeAttribute('aria-current');
+  }
+ }
+ for(const b of v.querySelectorAll('button[data-quality]'))b.setAttribute('aria-pressed',String(b.dataset.quality===mode));
  daylight?.setQuality(low);
  setOutdoor?.(scene.userData.evening,low);
  doorDraw?.setQuality(low,scene);
@@ -80,6 +91,39 @@ function setQuality(value){
  resizeBuffer?.();
  schedule();
 }
+function setupQualityMenu(){
+ if(!qualityToggle||!qualityMenu||!qualityPicker)return;
+ graphics.hidden=true;qualityToggle.hidden=false;
+ const items=[...qualityMenu.querySelectorAll('button[data-quality]')];
+ function open(on){
+  qualityMenu.hidden=!on;
+  qualityToggle.setAttribute('aria-expanded',String(on));
+ }
+ qualityToggle.onclick=()=>open(qualityMenu.hidden);
+ qualityMenu.onclick=e=>{
+  const item=e.target.closest('button[data-quality]');
+  if(!item)return;
+  open(false);
+  chooseQuality(item.dataset.quality);
+  if(!walkControl.active())qualityToggle.focus({preventScroll:true});
+ };
+ function dismiss(e){if(!qualityMenu.hidden&&!qualityPicker.contains(e.target))open(false);}
+ document.addEventListener('pointerdown',dismiss);
+ document.addEventListener('focusin',dismiss);
+ qualityPicker.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!qualityMenu.hidden){
+   e.preventDefault();open(false);qualityToggle.focus({preventScroll:true});return;
+  }
+  if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+  if(qualityMenu.hidden&&!['ArrowUp','ArrowDown'].includes(e.key))return;
+  e.preventDefault();
+  const i=items.indexOf(e.target);
+  if(i<0){open(true);(qualityMenu.querySelector('[aria-current]')||items[0]).focus();return;}
+  const next={ArrowUp:i-1,ArrowDown:i+1,Home:0,End:items.length-1}[e.key];
+  items[clamp(next,0,items.length-1)].focus();
+ });
+}
+if(!structure)setupQualityMenu();
 let otherQualityReady=false;
 async function chooseQuality(value){
  if(!ready)return;
