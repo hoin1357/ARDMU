@@ -5,6 +5,7 @@ import {Scene,OrthographicCamera,Mesh,PlaneGeometry,ShaderMaterial,ShaderChunk,W
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {renderLimit} from './zoom-quality.js';
 import {shadeView,viewParams,viewUniforms} from './contact-light-v60.mjs';
+import {isIOS} from './ios-compat.js';
 const STATIC=0,MOVING=1;
 // Three chooses log depth at renderer creation, but reversed depth per program.
 // Only the latter can use hardware depth rejection before surface shading.
@@ -63,11 +64,34 @@ function sceneBuffer(w,h){
  return target;
 }
 export function makeDoorDrawCache(renderer,low,camera,worldScene,campus){
+ // iOS WebKit has tight unified-memory limits and fragile MSAA+DepthTexture blits.
+ // Render directly to the default framebuffer and let textures upload lazily.
+ if(isIOS){
+  const level=Math.min(4,renderer.capabilities.getMaxAnisotropy());
+  const applyFilter=scene=>{
+   scene.traverse(o=>{
+    const map=o.material?.map;
+    if(map?.isTexture&&!map.isRenderTargetTexture&&map.generateMipmaps&&map.anisotropy!==level){
+     map.anisotropy=level;map.needsUpdate=true;
+    }
+   });
+  };
+  return {
+   async compile(scene){applyFilter(scene);},
+   warm(){},
+   draw(scene,cam){renderer.render(scene,cam);return false;},
+   setQuality(_reduced,scene){applyFilter(scene);},
+   invalidate(){},
+   dispose(){}
+  };
+ }
  const copyScene=new Scene(),copyCamera=new OrthographicCamera(-1,1,1,-1,0,1);
  const target=sceneBuffer(1,1),maxEdge=renderLimit(renderer);
  // Keep the sharp buffer across short stops to avoid reallocating it on each footstep.
+ // Avoid multisampled depth-blit renderbuffers on coarse-pointer mobile GPUs (Mali/Adreno/WebView).
  const sharp=sceneBuffer(1,1);
- sharp.samples=Math.min(4,renderer.capabilities.maxSamples);
+ const mobileTouch=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+ sharp.samples=mobileTouch?0:Math.min(4,renderer.capabilities.maxSamples);
  const native=camera.isPerspectiveCamera&&renderer.extensions.has('EXT_clip_control');
  const depth=renderer.state.buffers.depth,standardFunc=depth.setFunc;
  function configureDepth(){

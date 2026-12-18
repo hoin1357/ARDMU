@@ -341,7 +341,7 @@ for(const button of switches)button.onclick=()=>{
  const url=new URL(location.href);
  if(evening)url.searchParams.set('time','evening');
  else url.searchParams.delete('time');
- history.replaceState(null,'',url);
+ try{history.replaceState(null,'',url);}catch{}
 };
 setTime(eveningStart);
 const boot=document.getElementById('boot'),background=new Image();
@@ -349,19 +349,27 @@ background.src='preview/sky.webp';
 const sky=document.querySelector('.sky');
 sky.inert=true;
 // Only the four assets visible above the fold count towards the landing page.
-let loaded=0;
+let loaded=0,bootDone=false;
+function finishBoot(){
+ if(bootDone)return;
+ bootDone=true;
+ boot.querySelector('progress').value=100;
+ boot.querySelector('b').textContent='100%';
+ root.classList.remove('booting');
+ sky.inert=false;
+}
 function complete(){
+ if(bootDone)return;
  loaded+=25;
  boot.querySelector('progress').value=loaded;
  boot.querySelector('b').textContent=loaded+'%';
- if(loaded===100){
-  root.classList.remove('booting');
-  sky.inert=false;
- }
+ if(loaded>=100)finishBoot();
 }
-for(const asset of [document.fonts.ready,background.decode(),document.querySelector('.buddy img').decode(),view.decode()]){
+const decodeImage=img=>typeof img?.decode==='function'?img.decode():Promise.resolve();
+for(const asset of [document.fonts?.ready||Promise.resolve(),decodeImage(background),decodeImage(document.querySelector('.buddy img')),decodeImage(view)]){
  asset.then(complete,complete);
 }
+setTimeout(finishBoot,4000);
 </script>
 </body>
 </html>

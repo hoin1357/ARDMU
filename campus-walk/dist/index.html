@@ -142,24 +142,37 @@
  // Use the known file sizes for chunked and HTTP-compressed responses.
  window.campusDownload=(async()=>{
   const structure=params.has('structure');
-  const response=await fetch(structure?'./structure.glb?v=54i':'./campus.bin?v=unified-v36');
+  const url=structure?'./structure.glb?v=54i':'./campus.bin?v=unified-v36';
+  const response=await fetch(url);
   if(!response.ok)throw Error('HTTP '+response.status);
-  if(!response.body||typeof TransformStream==='undefined')return response.arrayBuffer();
+  if(!response.body||typeof response.body.getReader!=='function')return response.arrayBuffer();
   const length=!response.headers.has('content-encoding')&&Number(response.headers.get('content-length'));
   const total=length||(structure?14076864:16418786);
   const progress=document.getElementById('progress'),percent=document.getElementById('percent');
   let seen=0;
-  const meter=new TransformStream({transform(chunk,controller){
-   seen+=chunk.byteLength;
-   const value=Math.min(39,Math.floor(seen/total*40));
-   if(value>progress.value){
-    progress.value=value;
-    percent.textContent=value+'%';
+  try{
+   const reader=response.body.getReader(),chunks=[];
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    chunks.push(value);
+    seen+=value.byteLength;
+    const pct=Math.min(39,Math.floor(seen/total*40));
+    if(pct>progress.value){
+     progress.value=pct;
+     percent.textContent=pct+'%';
+    }
    }
-   controller.enqueue(chunk);
-  }});
-  return new Response(response.body.pipeThrough(meter)).arrayBuffer();
+   const out=new Uint8Array(seen);
+   let offset=0;
+   for(const chunk of chunks){out.set(chunk,offset);offset+=chunk.byteLength;}
+   return out.buffer;
+  }catch{
+   const retry=await fetch(url);
+   if(!retry.ok)throw Error('HTTP '+retry.status);
+   return retry.arrayBuffer();
+  }
  })().catch(error=>error);
 </script>
-<script defer src="./app.js?v=play64" onerror="document.getElementById('loading-msg').textContent='뷰어를 받지 못했어. 인터넷 연결을 확인해 줘.';document.getElementById('retry').hidden=false"></script>
+<script defer src="./app.js?v=play65" onerror="document.getElementById('loading-msg').textContent='뷰어를 받지 못했어. 인터넷 연결을 확인해 줘.';document.getElementById('retry').hidden=false"></script>
 </body></html>

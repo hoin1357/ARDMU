@@ -3,6 +3,7 @@ import {
  RepeatWrapping,Scene,ShaderMaterial,UnsignedByteType,Vector3,WebGLCubeRenderTarget
 } from 'three';
 import {midnight} from './night-light.mjs';
+import {isIOS} from './ios-compat.js';
 
 // V06 and V17. Two layers of broken cloud with a clearer upper sky.
 // A small, repeatable noise tile supplies detail even when looking straight
@@ -180,8 +181,8 @@ function skyDome(renderer,direction){
  cube.renderOrder=10000;
  const sky=new Scene();
  sky.add(cube);
- const hdr=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float');
- const target=new WebGLCubeRenderTarget(256,{type:hdr?HalfFloatType:UnsignedByteType,depthBuffer:false});
+ const hdr=!isIOS&&(renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float'));
+ const target=new WebGLCubeRenderTarget(isIOS?128:256,{type:hdr?HalfFloatType:UnsignedByteType,depthBuffer:false});
  // Keep the shared reflection probe neutral for interiors and night scenes.
  new CubeCamera(.1,5,target).update(renderer,sky);
  mat.uniforms.capture.value=false;
@@ -202,7 +203,7 @@ export function lightCampus(scene,model,renderer,sky,sun){
  // Fixed projection, independent of the floor masks and the camera frustum.
  // The sun remains in place during a doorway crossing. Never rebake a
  // campus-wide shadow when a single door or lift starts to move.
- const size=Math.min(renderer.capabilities.maxTextureSize,4096);
+ const size=Math.min(renderer.capabilities.maxTextureSize,isIOS?1024:4096);
  const sm=sun.shadow;
  sm.mapSize.set(size,size);
  Object.assign(sm.camera,{left:-199,right:199,top:179,bottom:-179,near:12,far:690});

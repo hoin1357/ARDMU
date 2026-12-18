@@ -3,12 +3,13 @@ import {BufferGeometry,CanvasTexture,Color,Float32BufferAttribute,Mesh,MeshLambe
 import {buildings} from './context-wall-layout.mjs';
 import nativeRoofs from './roof-native-v38.mjs';
 import {shopTop} from './gocheok-roofs.mjs';
+import {isIOS} from './ios-compat.js';
 
 // 경인로47길. Kakao Roadview, Aug 2026 (survey numbers below), Skyview
 // and Seoul R37. The source images are visual references only. The atlas
 // contains opaque paint and shop displays. The letters are separate vector outlines.
 function streetAtlas(){
- const canvas=document.createElement('canvas'),scale=1.25;
+ const canvas=document.createElement('canvas'),scale=isIOS?.625:1.25;
  canvas.width=2048*scale;canvas.height=512*scale;
  const c=canvas.getContext('2d');
  c.scale(scale,scale);

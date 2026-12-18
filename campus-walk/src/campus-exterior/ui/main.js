@@ -1,3 +1,4 @@
+import {isIOS} from './ios-compat.js';
 import {createDonggraeView} from './donggrae-view.mjs';
 import {refineH23PhotoExteriors} from './photo-exteriors-h23-v42.mjs';
 import {applyH67PhotoV42} from './h67-photo-v42.mjs';
@@ -86,7 +87,7 @@ async function chooseQuality(value){
  if(q.has('quality')){
   const url=new URL(location.href);
   url.searchParams.set('quality',value);
-  history.replaceState(null,'',url);
+  try{history.replaceState(null,'',url);}catch{}
  }
  if(v.dataset.quality===value)return;
  // Link the second set of lighting programs in parallel before its first
@@ -131,7 +132,7 @@ function setupEvening(update){
   apply(!scene.userData.evening);
   const url=new URL(location.href);
   if(scene.userData.evening)url.searchParams.set('time','evening');else url.searchParams.delete('time');
-  history.replaceState(null,'',url);
+  try{history.replaceState(null,'',url);}catch{}
   if(walkControl.active())renderer.domElement.focus({preventScroll:true});
  };
  button.hidden=false;
@@ -493,7 +494,7 @@ function deferDetail(){
  detailTimer=setTimeout(()=>{detailTimer=null;schedule();},160);
 }
 function settledView(low,game){
- if(!low||canvasFallback||structure)return false;
+ if(!low||isIOS||canvasFallback||structure)return false;
  if(!cam.userData.walk)return v.dataset.mode==='orbit'&&!detailTimer;
  if(game&&v.dataset.night!=='walk')return false;
  // Ignore sub-millimetre tails from stair smoothing and head bob.
@@ -593,7 +594,7 @@ function frame(t){
 }
 function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight)];}
 function init(sw=false){
- let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure,alpha:false,powerPreference:'high-performance'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
+ let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure||isIOS,alpha:false,powerPreference:isIOS?'default':'high-performance'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
  if(sw){
   if(cam.reversedDepth){cam._reversedDepth=false;cam.updateProjectionMatrix();}
   r=new SoftwareOrbit();
@@ -880,7 +881,9 @@ function pause(){
  if(window.scheduler?.yield)return window.scheduler.yield();
  return new Promise(resolve=>setTimeout(resolve,0));
 }
+let bootStep='init';
 async function phase(value,text){
+ bootStep=value+(text?':'+text:'');
  updateProgress(value,text);
  if(!document.hidden)await new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0)));
 }
@@ -890,13 +893,20 @@ async function reveal(){
  renderWorld();labels();
  updateProgress(99);
  if(!canvasFallback){
-  // Poll the GPU fence without a blocking finish() on the UI thread.
-  const gl=renderer.getContext(),sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
-  if(sync){
-   gl.flush();
-   await pause();
-   while(gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED)await new Promise(r=>setTimeout(r,16));
-   gl.deleteSync(sync);
+  // Poll the GPU fence without a blocking finish() on the UI thread,
+  // bounded so WebKit/mobile drivers cannot stall the overlay at 99%.
+  const gl=renderer.getContext();
+  if(gl&&!gl.isContextLost()&&typeof gl.fenceSync==='function'){
+   const sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+   if(sync){
+    gl.flush();
+    await pause();
+    const deadline=performance.now()+1500;
+    while(!gl.isContextLost()&&performance.now()<deadline&&gl.clientWaitSync(sync,0,0)===gl.TIMEOUT_EXPIRED){
+     await new Promise(r=>setTimeout(r,16));
+    }
+    if(!gl.isContextLost())gl.deleteSync(sync);
+   }
   }
  }
  await phase(100,'준비 완료!');
@@ -906,17 +916,33 @@ async function reveal(){
  if(walkControl.active())renderer.domElement.focus({preventScroll:true});
 }
 async function readGLB(){
+ bootStep='download';
  let bytes=await window.campusDownload;
  delete window.campusDownload;
  if(bytes instanceof Error)throw bytes;
- const data=new Uint8Array(bytes);
+ let data=new Uint8Array(bytes);
  if(data[0]===31&&data[1]===139){
   await phase(40,'압축을 풀고 있어.');
+  let inflated=null;
   if(typeof DecompressionStream!=='undefined'){
-   bytes=await new Response(new Response(bytes).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-  }else{
-   const a=gunzipSync(data);bytes=a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);
+   try{
+    const stream=new ReadableStream({
+     start(controller){
+      // Feed 256 KB chunks to avoid WebKit large-flush DecompressionStream bugs.
+      for(let i=0;i<data.byteLength;i+=262144){
+       controller.enqueue(data.subarray(i,Math.min(i+262144,data.byteLength)));
+      }
+      controller.close();
+     }
+    }).pipeThrough(new DecompressionStream('gzip'));
+    inflated=await new Response(stream).arrayBuffer();
+   }catch(e){console.warn('DecompressionStream fallback:',e);}
   }
+  if(!inflated){
+   const a=gunzipSync(data);
+   inflated=a.byteOffset===0&&a.byteLength===a.buffer.byteLength?a.buffer:a.buffer.slice(a.byteOffset,a.byteOffset+a.byteLength);
+  }
+  data=null;bytes=inflated;
  }
  if(new DataView(bytes).getUint32(0,true)!==0x46546c67)throw Error('invalid GLB');
  return bytes;
@@ -1016,9 +1042,9 @@ async function showStructure(){
  if(!structure&&!canvasFallback&&q.get('mode')!=='night')donggrae.load().catch(()=>{});
  const navReady=!structure&&walkControl.preload().catch(e=>{console.warn('Walk preflight:',e);return null;});
  const opts=!structure&&fetch('./buildings.json?v=shops47').then(r=>r.ok?r.json():{}).catch(()=>({}));
- const bytes=await readGLB();await phase(42,'건물과 나무를 배치하고 있어.');
+ let bytes=await readGLB();await phase(42,'건물과 나무를 배치하고 있어.');
  const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
- const gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);model=gltf.scene;model.updateMatrixWorld(true);
+ let gltf=await loader.parseAsync(bytes,new URL('./',location.href).href);bytes=null;model=gltf.scene;gltf=null;model.updateMatrixWorld(true);
  if(structure)return await showStructure();
  await phase(46,'광장과 운동장을 준비하고 있어.');
  try{const h8Finish=applyHall8StairFinish(model);v.dataset.h8FinishedTreads=String(h8Finish.nTreads);v.dataset.h8TreadBands=String(h8Finish.nGold);}
@@ -1144,7 +1170,9 @@ async function showStructure(){
  model.traverse(o=>{if(o.userData.dmuFloor||o.name.startsWith('DMU_FLOOR_'))floorBoxes.push({
   node:o,box:new Box3().setFromObject(o).expandByScalar(2.5),parts:canvasFallback?null:fixedParts(o,true)
  });});
- const place=q.get('spot')||q.get('b')||decodeURIComponent(location.hash.slice(1));
+ let hashPlace='';
+ try{hashPlace=decodeURIComponent(location.hash.slice(1));}catch{hashPlace=location.hash.slice(1);}
+ const place=q.get('spot')||q.get('b')||hashPlace;
  const startWalking=q.get('mode')==='walk'||(!q.has('mode')&&!place);
  indexBounds(await opts);focus(unwrapKey(place),false,!startWalking);
  await phase(87,'출발 위치를 준비하고 있어.');
@@ -1161,11 +1189,16 @@ async function showStructure(){
  if(canvasFallback)renderer.prepare(model);
  else{
   await phase(90,'화면에 빛과 그림자를 입히고 있어.');
-  doorDraw=makeDoorDrawCache(renderer,scene.userData.lowPower,cam,scene,campusMeshes);
-  await doorDraw.compile(scene,cam,pause);
-  await phase(94,'건물 안팎을 미리 그리고 있어.');
-  if(scene.userData.nightGame)walkControl.prepareNight();
-  else doorDraw.warm(scene,cam,world);
+  try{
+   doorDraw=makeDoorDrawCache(renderer,scene.userData.lowPower,cam,scene,campusMeshes);
+   await doorDraw.compile(scene,cam,pause);
+   await phase(94,'건물 안팎을 미리 그리고 있어.');
+   if(scene.userData.nightGame)walkControl.prepareNight();
+   else doorDraw.warm(scene,cam,world);
+  }catch(err){
+   console.warn('Offscreen cache fallback:',err);
+   doorDraw?.dispose();doorDraw=null;
+  }
  }
  await reveal();
- }catch(err){console.error('Campus exterior:',err);fail(String(err.message||'').includes('HTTP 404')?'통합 모델 파일을 찾을 수 없어.':'캠퍼스 3D 파일을 읽지 못했어. 연결을 확인하고 다시 시도해줘.');}})();
+ }catch(err){console.error('Campus exterior:',bootStep,err);const info=String(err?.message||err||'').slice(0,80);fail(info.includes('HTTP 404')?'통합 모델 파일을 찾을 수 없어.':'캠퍼스 3D 파일을 읽지 못했어. 연결을 확인하고 다시 시도해줘. ('+bootStep+' · '+(err?.name||'Error')+(info?': '+info:'')+')');}})();

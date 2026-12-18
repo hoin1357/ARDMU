@@ -7,6 +7,7 @@ import {
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {isIOS} from './ios-compat.js';
 
 // Local metres, facing -Z from the entrance. The supplied sketch fixes the
 // arrangement and counts. Dimensions are estimates shared with the walk grid.
@@ -285,6 +286,12 @@ export function createWashroom(male,width=1,depth=1,sideEntry=false){
    const u=Math.abs(normal.getX(i))>.65?depth:width;
    uv.setXY(i,uv.getX(i)*u,uv.getY(i)*(floor?depth:1));
   }
+ }
+ if(isIOS){
+  const mirror=new Mesh(new PlaneGeometry(1.47,1.015),new MeshStandardMaterial({color:0xc9d1ce,metalness:.88,roughness:.12}));
+  mirror.position.set(-3.208,1.588,-.818);mirror.rotation.y=half;
+  room.add(mirror);
+  return room;
  }
  // Restrict the vanity mirror to this room. A reflection never issues a
  // second render of all campus floors, doors and neighbourhood buildings.

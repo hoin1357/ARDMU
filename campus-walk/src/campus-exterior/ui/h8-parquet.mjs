@@ -1,12 +1,13 @@
 import {CanvasTexture,DataTexture,LinearFilter,LinearMipmapLinearFilter,Mesh,MeshBasicMaterial,PlaneGeometry,RepeatWrapping,RGFormat,SRGBColorSpace} from 'three';
 import {hallFlux} from './h8-trusses.mjs';
+import {isIOS} from './ios-compat.js';
 
 // One continuous sheet for the random-length strips, painted lines and baked
 // illumination. The U axis runs from the apron to the entrance, V from left
 // to right as seen from the entrance. All drawing coordinates are in metres.
 function boards(depth,width,lamps,random){
  const canvas=document.createElement('canvas');
- canvas.width=canvas.height=1536;
+ canvas.width=canvas.height=isIOS?768:1536;
  const c=canvas.getContext('2d',{alpha:false}),w=width/2,d=depth/2;
  c.scale(canvas.width/depth,canvas.height/width);
  c.fillStyle='#cba572';c.fillRect(0,0,depth,width);
@@ -104,7 +105,8 @@ function varnish(random){
 // ray into this map instead of drawing a second camera or looping over lights.
 function highlights(depth,width,lamps){
  const canvas=document.createElement('canvas');
- canvas.width=512;canvas.height=Math.round(512*width/depth);
+ const hw=isIOS?256:512;
+ canvas.width=hw;canvas.height=Math.round(hw*width/depth);
  const c=canvas.getContext('2d',{alpha:false});
  c.scale(canvas.width/depth,canvas.height/width);c.translate(depth,width/2);
  for(const [x,,z] of lamps){

@@ -5,17 +5,19 @@
  */
 import {BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, Float32BufferAttribute, Group, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshStandardMaterial, RGBAFormat, SRGBColorSpace, ShapeUtils, TextureLoader, Vector2, Vector3} from 'three';
 import {riverPlan as P,riverAtlas} from './anyangcheon-layout-v38.mjs';
+import {isIOS,releaseCanvas} from './ios-compat.js';
 const N=1024, clamp=(t,a,b)=>Math.max(a,Math.min(b,t));
 function sampler(bytes,anisotropy){
  const data=new Uint8Array(bytes),map=new DataTexture(data,N,N,RGBAFormat);map.name='Anyangcheon · mapped water, banks and paths';map.colorSpace=SRGBColorSpace;map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;map.anisotropy=clamp(anisotropy,1,6);
+ if(isIOS){map.generateMipmaps=true;map.needsUpdate=true;return map;}
  const mips=[];let n=N,src=data;while(n>0){mips.push({n,mask:n-1,bytes:src});if(n===1)break;const w=n>>1,a=new Uint8Array(w*w*4);for(let y=0;y<w;y++)for(let x=0;x<w;x++){
    const d=(w*y+x)*4,k=(2*y*n+2*x)*4;for(let c=0;c<3;c++)a[d+c]=(src[k+c]+src[k+c+4]+src[k+c+n*4]+src[k+c+n*4+4]+2)>>2;a[d+3]=255;
  }src=a;n=w;}
  map.mipmaps=mips.map(({n,bytes})=>({data:bytes,width:n,height:n}));map.generateMipmaps=false;map.needsUpdate=true;map.userData.dmuContextMips=mips;return map;
 }
 async function loadAtlas(renderer,pixels){
- if(!pixels){if(!globalThis.document)return null;const decoded=await new TextureLoader().loadAsync(riverAtlas);const canvas=document.createElement('canvas');if(decoded.image.width!==N||decoded.image.height!==N){decoded.dispose();throw Error('Bad river atlas');}
- canvas.width=N;canvas.height=N;const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(decoded.image,0,0);pixels=ctx.getImageData(0,0,N,N).data;decoded.dispose();}
+ if(!pixels){if(!globalThis.document)return null;const decoded=await new TextureLoader().loadAsync(riverAtlas);const canvas=document.createElement('canvas');try{if(decoded.image.width!==N||decoded.image.height!==N)throw Error('Bad river atlas');
+ canvas.width=N;canvas.height=N;const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('River atlas reader unavailable');ctx.drawImage(decoded.image,0,0);pixels=ctx.getImageData(0,0,N,N).data;}finally{releaseCanvas(canvas);decoded.dispose();}}
  if(pixels.length!==N*N*4)throw Error('Bad river atlas data');return sampler(pixels,renderer?.capabilities?.getMaxAnisotropy?.()||1);
 }
 function renderBridge(group){

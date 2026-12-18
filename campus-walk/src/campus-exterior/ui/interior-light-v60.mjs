@@ -1,5 +1,6 @@
 import {Box3,Color,Data3DTexture,DataTexture,LinearFilter,LinearMipmapLinearFilter,RedFormat,RGFormat,Vector3} from 'three';
 import {nightCabin,nightCircuit,nightFalloff,nightFixture} from './night-light.mjs';
+import {isIOS,releaseCanvas} from './ios-compat.js';
 
 // The fitted lamps are batches of disconnected fixtures. Weld the duplicated
 // face corners for the light calculation only, without touching any indices.
@@ -31,9 +32,9 @@ function fixtures(mesh){
 // walls and furniture at the correct level and isolates overlapping floors.
 function field(box,circuit){
  const size=box.getSize(new Vector3()),origin=box.min;
- const density=3.2;
- const nx=Math.min(252,Math.ceil(size.x*density)),nz=Math.min(252,Math.ceil(size.z*density));
- const ny=Math.min(12,Math.ceil(size.y*1.85));
+ const density=isIOS?1.6:3.2;
+ const nx=Math.min(isIOS?128:252,Math.ceil(size.x*density)),nz=Math.min(isIOS?128:252,Math.ceil(size.z*density));
+ const ny=Math.min(isIOS?8:12,Math.ceil(size.y*(isIOS?1.2:1.85)));
  const step=size.clone().divide(new Vector3(nx,ny,nz));
  const bytes=new Uint8Array(nx*nz*ny*4),map=new Data3DTexture(bytes,nx,nz,ny);
  map.minFilter=map.magFilter=LinearFilter;
@@ -88,34 +89,39 @@ const aisles={
  '6h-1f':[-155,-128,81,25,15,15.5,0,.38,1.55]
 };
 function reflectedLights(meshes,settings,night=false){
- const [x,z,w,h,ppm,y,y2,strength,bias]=settings;
+ const [x,z,w,h,basePpm,y,y2,strength,bias]=settings;
+ const ppm=isIOS?Math.max(4,Math.round(basePpm*.5)):basePpm;
+ const width=Math.max(1,Math.round(w*ppm)),height=Math.max(1,Math.round(h*ppm));
  const canvas=document.createElement('canvas');
- canvas.width=w*ppm;canvas.height=h*ppm;
+ canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d',{willReadFrequently:true});
- ctx.setTransform(ppm,0,0,ppm,-x*ppm,-z*ppm);
- const a=new Vector3(),b=new Vector3(),c=new Vector3();
- for(const mesh of meshes){
-  if(y2&&mesh.material.name==='Plan lamp')continue;
-  const {index,attributes:{position:p}}=mesh.geometry;
-  const vertex=(v,i)=>v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(mesh.matrixWorld);
-  const second=y2&&mesh.material.name!=='Plan hqRing';
-  ctx.fillStyle=second?'#0f0':'#f00';
-  ctx.beginPath();
-  for(let i=0;i<(index?.count??p.count);i+=3){
-   if(night&&!mesh.geometry.attributes.nightFlux.getX(index?index.getX(i):i))continue;
-   vertex(a,i);vertex(b,i+1);vertex(c,i+2);
-   if(Math.abs(a.y-(second?y2:y))>.18||(b.x-a.x)*(c.z-a.z)<=(c.x-a.x)*(b.z-a.z))continue;
-   ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.lineTo(c.x,c.z);ctx.closePath();
+ const data=new Uint8Array(width*height*(y2?2:1));
+ if(ctx){
+  ctx.setTransform(ppm,0,0,ppm,-x*ppm,-z*ppm);
+  const a=new Vector3(),b=new Vector3(),c=new Vector3();
+  for(const mesh of meshes){
+   if(y2&&mesh.material.name==='Plan lamp')continue;
+   const {index,attributes:{position:p}}=mesh.geometry;
+   const vertex=(v,i)=>v.fromBufferAttribute(p,index?index.getX(i):i).applyMatrix4(mesh.matrixWorld);
+   const second=y2&&mesh.material.name!=='Plan hqRing';
+   ctx.fillStyle=second?'#0f0':'#f00';
+   ctx.beginPath();
+   for(let i=0;i<(index?.count??p.count);i+=3){
+    if(night&&!mesh.geometry.attributes.nightFlux.getX(index?index.getX(i):i))continue;
+    vertex(a,i);vertex(b,i+1);vertex(c,i+2);
+    if(Math.abs(a.y-(second?y2:y))>.18||(b.x-a.x)*(c.z-a.z)<=(c.x-a.x)*(b.z-a.z))continue;
+    ctx.moveTo(a.x,a.z);ctx.lineTo(b.x,b.z);ctx.lineTo(c.x,c.z);ctx.closePath();
+   }
+   ctx.fill();
   }
-  ctx.fill();
+  const rgba=ctx.getImageData(0,0,width,height).data;
+  for(let i=0,j=0;i<rgba.length;i+=4){
+   data[j++]=rgba[i]*rgba[i+3]/255;
+   if(y2)data[j++]=rgba[i+1]*rgba[i+3]/255;
+  }
  }
- const rgba=ctx.getImageData(0,0,canvas.width,canvas.height).data;
- const data=new Uint8Array(rgba.length/(y2?2:4));
- for(let i=0,j=0;i<rgba.length;i+=4){
-  data[j++]=rgba[i]*rgba[i+3]/255;
-  if(y2)data[j++]=rgba[i+1]*rgba[i+3]/255;
- }
- const map=new DataTexture(data,canvas.width,canvas.height,y2?RGFormat:RedFormat);
+ releaseCanvas(canvas);
+ const map=new DataTexture(data,width,height,y2?RGFormat:RedFormat);
  map.magFilter=LinearFilter;map.minFilter=LinearMipmapLinearFilter;map.generateMipmaps=true;map.needsUpdate=true;
  return {fixtureMask:{value:map},fixtureBounds:{value:[x,z,w,h]},fixtureParams:{value:[y,y2,strength,bias]}};
 }

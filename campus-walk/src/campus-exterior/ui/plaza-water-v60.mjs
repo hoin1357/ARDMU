@@ -2,6 +2,7 @@ import {BoxGeometry,CanvasTexture,CylinderGeometry,DodecahedronGeometry,Group,In
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
+import {isIOS} from './ios-compat.js';
 
 // V24 00:04–00:09, P89, R03. The long channel sits between the steel
 // canopy posts and the narrow timber seat. Dimensions follow the deck grid.
@@ -146,6 +147,12 @@ function caution(group){
 }
 
 function waterSurface(renderer,schedule){
+ if(isIOS){
+  const r=new Mesh(new PlaneGeometry(right-left,back-front),new MeshStandardMaterial({color:0x1b272c,roughness:.14,metalness:.65}));
+  r.name='한볕뜰 · 잔물결';r.rotation.x=-Math.PI/2;r.position.set((right+left)/2,level,(front+back)/2);
+  r.userData.dmuLettering=true;
+  return r;
+ }
  const r=new Reflector(new PlaneGeometry(right-left,back-front),{textureWidth:768,textureHeight:512,multisample:0,clipBias:.0001});
  r.name='한볕뜰 · 잔물결';r.rotation.x=-Math.PI/2;r.position.set((right+left)/2,level,(front+back)/2);
  r.userData.dmuLettering=true;

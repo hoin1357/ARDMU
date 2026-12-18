@@ -16,6 +16,7 @@ const D={...baseline,
  native:{...baseline.native,...Object.fromEntries(extraTops.map(r=>[r.key,{points:r.points,exactFaces:r.exactFaces}]))}
 };
 import embeddedCAS from './roof-atlas-v37.mjs';
+import {isIOS,releaseCanvas} from './ios-compat.js';
 const source='Contains modified Copernicus Sentinel data (2026)';
 const nativeMatch=new Map(Object.entries(D.native).map(([id,r])=>[id,new Set(r.exactFaces.map(v=>v.join('|')))]));
 const nearbyShopBatch='exterior_156_144_132@1',nearbyShopFaces=new Set([10908,10911,10914,10917]);
@@ -71,23 +72,25 @@ function pyramid(bytes,n){
   }bytes=next;n/=2;
  }
 }
-async function casTexture(T,aniso,{testPixels}){
+async function casTexture(T,aniso,{testPixels,software=false}){
  let pixels=testPixels;
  const {w,h}=D.cas;if(!pixels){
   if(!globalThis.document)return null;
+  let decoded,surface;
   try{
-   const decoded=await new T.TextureLoader().loadAsync(embeddedCAS);
-   if(decoded.image.width!==w||decoded.image.height!==h){decoded.dispose();throw Error('Bad CAS atlas dimensions');}
-   const surface=document.createElement('canvas');surface.width=w;surface.height=h;
+   decoded=await new T.TextureLoader().loadAsync(embeddedCAS);
+   if(decoded.image.width!==w||decoded.image.height!==h)throw Error('Bad CAS atlas dimensions');
+   surface=document.createElement('canvas');surface.width=w;surface.height=h;
    const context=surface.getContext('2d',{willReadFrequently:true});if(!context)throw Error('CAS atlas decode unavailable');
    context.drawImage(decoded.image,0,0);pixels=new Uint8Array(context.getImageData(0,0,w,h).data);
-   decoded.dispose();
   }catch(e){console.warn('CAS rooftop sampler:',e);return null;}
+  finally{releaseCanvas(surface);decoded?.dispose();}
  }
  if(pixels.length!==w*h*4||w!==h||(w&(w-1))!==0)throw Error('Bad CAS atlas');
  const t=image(T,pixels,w,h,false,aniso);
  t.name='CAS500-1 actual surrounding rooftop RGB';
- const mips=pyramid(pixels,w);t.userData.dmuContextMips=mips;
+ const mips=software||!isIOS?pyramid(pixels,w):null;
+ if(mips)t.userData.dmuContextMips=mips;
  return {t,mips};
 }
 function westernShopTexture(T,anisotropy){
@@ -104,7 +107,7 @@ export async function applyRoofTextures(T,model,{software=false,anisotropy=4,log
  if(base.userData.v36Roofs)return base.userData.v36Roofs;
  base.updateWorldMatrix(true,true);
  const ref=refIndex(), transform=new T.Matrix4, inv=base.matrixWorld.clone().invert(),v=new T.Vector3;
- const cas=await casTexture(T,anisotropy,opts);
+ const cas=await casTexture(T,anisotropy,{...opts,software});
  const [photo,photoUV,photoSample]=dataPhoto(T,anisotropy),white=new T.Color(0xffffff),cs=D.roof.map((_,i)=>color(T,i)),ang=D.roof.map(x=>orientation(x[3][0])),
  bins=Array.from({length:6},()=>({pos:[],colors:[],normal:[],uv:[],softwareColor:[]})),matched=new Set,casReplaced=new Set,nativeReplaced=new Set,batches={},share=new Map,meshes=[];let photoFaces=0,casFaceCount=0,total=0;
  const mats=Array.from({length:6},(_,i)=>{

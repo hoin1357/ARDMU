@@ -137,7 +137,7 @@ export function createNightAudio(){
   endingMode='off';
   for(const key of ['chase','escape','classRing','crying','anthem','tv','piano','dayair'])delete beds[key];
   const ambient=Object.values(beds);
-  for(const v of playing)if(!ambient.includes(v))v.source.stop();
+  for(const v of playing)if(!ambient.includes(v))try{v.source.stop();}catch{}
   for(const bed of ambient)mix(bed.gain,0,.025);
   last.clear();
   time=step=side=heavySide=breath=pantTime=ringTime=0;
@@ -151,7 +151,7 @@ export function createNightAudio(){
   if(!context)return;
   window.removeEventListener('pointerdown',unlock);
   window.removeEventListener('keydown',unlock);
-  for(const v of playing)v.source.stop();
+  for(const v of playing)try{v.source.stop();}catch{}
   playing.clear();
   for(const k in beds)delete beds[k];
   listenerAt=pulse=pant=swell=glass=songLead=songTail=feet[0]=feet[1]=null;

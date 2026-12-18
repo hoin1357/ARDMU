@@ -22,8 +22,8 @@ export function createWalkAudio(){
   if(context.state!=='running')context.resume().catch(()=>{});
   if(bank)return;
   preload();
-  bank=bytes.then(data=>data&&context.decodeAudioData(data))
-   .catch(error=>{console.warn('산책 효과음을 재생할 수 없어.',error);});
+  bank=bytes.then(data=>data&&context.decodeAudioData(data.slice(0)))
+   .catch(error=>{console.warn('산책 효과음을 재생할 수 없어.',error);bank=null;});
  }
  function play(name,foot){
   if(!bank||document.hidden)return;
@@ -65,7 +65,7 @@ export function createWalkAudio(){
  }
  function stop(){
   session++;nextStep=0;
-  for(const source of playing)source.stop();
+  for(const source of playing)try{source.stop();}catch{}
   playing.clear();
  }
  return {preload,unlock,play,step,stop};

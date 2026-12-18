@@ -1,4 +1,5 @@
 import {BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Mesh,MeshLambertMaterial,SRGBColorSpace,Vector3} from 'three';
+import {isIOS} from './ios-compat.js';
 
 // 2025 Seoul orthophoto R37 and August 2026 Roadview 1212986275, 6279,
 // 6287 and 1213082933. Bake the paint in the local street frame once.
@@ -6,7 +7,7 @@ const along=x=>.22*x+14;
 const island=[[-63.3,11.6],[-62.5,10.9],[-40,16.1],[-39.8,16.8],[-61.9,25.3],[-63,24.6]];
 function roadPaint(){
  const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
- const px=16;
+ const px=isIOS?8:16;
  canvas.width=216*px;canvas.height=42*px;
  const pale='#faf8ef',gold='#f6be31';
  function path(points){

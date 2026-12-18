@@ -70,9 +70,18 @@ export function createNightRanking(cover,options,action){
   name=value;
   action('begin');
  };
+ function runId(){
+  if(typeof crypto?.randomUUID==='function')return crypto.randomUUID();
+  const bytes=new Uint8Array(16);
+  if(typeof crypto?.getRandomValues==='function')crypto.getRandomValues(bytes);
+  else for(let i=0;i<16;i++)bytes[i]=Math.floor(Math.random()*256);
+  bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;
+  const h=[...bytes].map(b=>b.toString(16).padStart(2,'0')).join('');
+  return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`;
+ }
  function record(seconds,attempts,difficulty){
   if(!name)return;
-  void submit({id:crypto.randomUUID(),name,seconds:Math.floor(seconds),attempts,difficulty});
+  void submit({id:runId(),name,seconds:Math.floor(seconds),attempts,difficulty});
   name='';
  }
  function clear(){

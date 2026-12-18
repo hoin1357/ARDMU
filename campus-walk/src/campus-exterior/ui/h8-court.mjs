@@ -3,13 +3,14 @@ import {
  Mesh,MeshBasicMaterial,PlaneGeometry,Quaternion,SRGBColorSpace,TorusGeometry,Vector3
 } from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {isIOS} from './ios-compat.js';
 
 // B307 has timber below the basketball mounts, perforated acoustic
 // panels on the left and a row of high windows opposite. Bake the
 // grazing light, fixings and panel seams into the two wall sheets.
 function lining(span,H,s){
  const canvas=document.createElement('canvas');
- const w=canvas.width=2560,h=canvas.height=Math.round(w*H/span);
+ const w=canvas.width=isIOS?1280:2560,h=canvas.height=Math.round(w*H/span);
  const c=canvas.getContext('2d',{alpha:false}),k=w/span;
  let seed=139;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);

@@ -2,7 +2,7 @@ import {BufferGeometry,Color,Float32BufferAttribute,Mesh,MeshBasicMaterial,Shape
 
 // Trace the system font once per character. Only the outline triangles go
 // to the GPU, so a large sign never magnifies a small bitmap of the text.
-const glyphs=new Map(),size=80,em=56;
+const glyphs=new Map(),size=112,em=56,padX=16,baseY=80;
 let ctx;
 function glyph(char){
  if(glyphs.has(char))return glyphs.get(char);
@@ -10,15 +10,19 @@ function glyph(char){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=size;
   ctx=canvas.getContext('2d',{willReadFrequently:true});
+  if(!ctx)return {width:0,xy:[],indices:[]};
   ctx.font='bold '+em+'px Arial,"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
  }
- ctx.clearRect(0,0,size,size);ctx.fillText(char,8,61);
+ ctx.clearRect(0,0,size,size);ctx.fillText(char,padX,baseY);
  const width=ctx.measureText(char).width,mask=ctx.getImageData(0,0,size,size).data;
  const links=new Map(),points=new Map();
+ // Treat the 1 px outer perimeter as transparent so large emoji/system glyphs
+ // (for example U+26A0 on iOS) can never leave an open contour that loops forever.
+ const alpha=(x,y)=>(x<=0||y<=0||x>=size-1||y>=size-1)?0:mask[(y*size+x)*4+3];
  // March the half-coverage contour. Shared grid edges have the same key.
  for(let y=0;y<size-1;y++)for(let x=0;x<size-1;x++){
-  const k=y*size+x,i=k*4+3;
-  const a=mask[i],b=mask[i+4],c=mask[i+size*4+4],d=mask[i+size*4];
+  const k=y*size+x;
+  const a=alpha(x,y),b=alpha(x+1,y),c=alpha(x+1,y+1),d=alpha(x,y+1);
   if(Math.min(a,b,c,d)>=128||Math.max(a,b,c,d)<128)continue;
   const levels=[a,b,c,d],edges=[2*k,2*k+3,2*(k+size),2*k+1];
   const incoming=[],outgoing=[];
@@ -26,7 +30,7 @@ function glyph(char){
    const u=levels[j],v=levels[(j+1)%4];
    if((u>=128)===(v>=128))continue;
    const t=(127.5-u)/(v-u);
-   points.set(edges[j],new Vector2(x+[t,1,1-t,0][j]-8,61-y-[0,t,1,1-t][j]));
+   points.set(edges[j],new Vector2(x+[t,1,1-t,0][j]-padX,baseY-y-[0,t,1,1-t][j]));
    (u>=128?incoming:outgoing).push(edges[j]);
   }
   for(let j=0;j<incoming.length;j++)links.set(incoming[j],outgoing[j]);
@@ -34,9 +38,16 @@ function glyph(char){
  const path=new ShapePath(),xy=[],indices=[];
  while(links.size){
   const first=links.keys().next().value,loop=[];
-  let id=first;
-  do{loop.push(points.get(id));const next=links.get(id);links.delete(id);id=next;}while(id!==first);
-  if(loop.length<3)continue;
+  let id=first,guard=links.size+1;
+  do{
+   const pt=points.get(id);
+   if(!pt)break;
+   loop.push(pt);
+   const next=links.get(id);
+   links.delete(id);
+   id=next;
+  }while(id!==undefined&&id!==first&&--guard>0);
+  if(id!==first||loop.length<3)continue;
   // Collapse straight runs to one edge, retaining the corners and counters.
   const p=loop[0];path.moveTo(p.x,p.y);
   for(let i=1;i<loop.length;i++){
@@ -46,6 +57,7 @@ function glyph(char){
  }
  for(const shape of path.toShapes()){
   const {shape:outer,holes}=shape.extractPoints(1),start=xy.length;
+  if(outer.length<3)continue;
   for(const tri of ShapeUtils.triangulateShape(outer,holes))indices.push(...tri.map(i=>start+i));
   xy.push(...outer,...holes.flat());
  }

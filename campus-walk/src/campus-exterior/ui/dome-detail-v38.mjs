@@ -7,22 +7,26 @@ import {BufferGeometry,Color,DataTexture,DoubleSide,Float32BufferAttribute,Group
 import url from './dome-surface-image-v38.mjs';
 import L from './dome-trim-layout-v38.mjs';
 import R from './roof-layout.mjs';
+import {isIOS,releaseCanvas} from './ios-compat.js';
 const w=1024,tau=Math.PI*2;
 const registry=[['exterior_144_168_180@1',1728,457,1944983399],['exterior_180_180_192@1',420,420,1755943457],['교외 소재 추정 6',90,90,998963802]];
 const lin=Uint16Array.from({length:256},(_,i)=>Math.round(65535*((i/=255)<=.04045?i/12.92:((i+.055)/1.055)**2.4)));
 function texel(bytes,aniso,width=w){
- if(bytes?.length!==width*width*4)throw Error('Unexpected dome cladding decode');let src=bytes,levels=[],n=width;
+ if(bytes?.length!==width*width*4)throw Error('Unexpected dome cladding decode');
+ const t=new DataTexture(bytes,width,width,RGBAFormat);t.name='Gocheok cladding and arched acoustic windows (limited plaza sample; else recreated)';t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;
+ t.magFilter=LinearFilter;t.minFilter=LinearMipmapLinearFilter;t.anisotropy=Math.max(1,Math.min(8,aniso||1));
+ if(isIOS){t.generateMipmaps=true;t.needsUpdate=true;return t;}
+ let src=bytes,levels=[],n=width;
  const srgb=Uint8Array.from({length:65536},(_,i)=>Math.round(255*((i/=65535)<=.0031308?i*12.92:1.055*i**(1/2.4)-.055)));
  while(true){levels.push({bytes:src,n,mask:n-1});if(n===1)break;const dest=new Uint8Array(n*n),nn=n>>1;
   for(let y=0;y<nn;y++)for(let x=0;x<nn;x++){const i=(y*2*n+2*x)*4,j=(y*nn+x)*4;for(let k=0;k<3;k++)dest[j+k]=srgb[(lin[src[i+k]]+lin[src[i+4+k]]+lin[src[i+4*n+k]]+lin[src[i+4*n+4+k]]+2)>>2];dest[j+3]=255;}
   src=dest;n=nn;}
- const t=new DataTexture(bytes,width,width,RGBAFormat);t.name='Gocheok cladding and arched acoustic windows (limited plaza sample; else recreated)';t.colorSpace=SRGBColorSpace;t.wrapS=t.wrapT=RepeatWrapping;
- t.magFilter=LinearFilter;t.minFilter=LinearMipmapLinearFilter;t.anisotropy=Math.max(1,Math.min(8,aniso||1));t.mipmaps=levels.map(x=>({data:x.bytes,width:x.n,height:x.n}));t.generateMipmaps=false;t.userData.dmuContextMips=levels;t.needsUpdate=true;return t;
+ t.mipmaps=levels.map(x=>({data:x.bytes,width:x.n,height:x.n}));t.generateMipmaps=false;t.userData.dmuContextMips=levels;t.needsUpdate=true;return t;
 }
 async function pixels(){
- const bitmap=await new TextureLoader().loadAsync(url);try{if(bitmap.image.width!==w||bitmap.image.height!==w)throw Error('Invalid dome image');
- const c=document.createElement('canvas');c.width=c.height=w;const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('Image reader unavailable');ctx.drawImage(bitmap.image,0,0);return new Uint8Array(ctx.getImageData(0,0,w,w).data.buffer);
- }finally{bitmap.dispose();}
+ const bitmap=await new TextureLoader().loadAsync(url);const c=document.createElement('canvas');try{if(bitmap.image.width!==w||bitmap.image.height!==w)throw Error('Invalid dome image');
+ c.width=c.height=w;const ctx=c.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('Image reader unavailable');ctx.drawImage(bitmap.image,0,0);return new Uint8Array(ctx.getImageData(0,0,w,w).data.buffer);
+ }finally{releaseCanvas(c);bitmap.dispose();}
 }
 function collect(ex){
  const inv=ex.matrixWorld.clone().invert(),v=new Vector3(),P=[],U=[],source=[];

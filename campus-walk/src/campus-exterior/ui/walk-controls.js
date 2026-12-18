@@ -353,7 +353,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     else flight.resting=!f&&!d&&state.y>=y-.0001;
    }else if(f||d||u)moved=advanceFlight(f,d,u,dt);
   }else if(f||d){
-   const dist=dt*(night?night.speed(sprint)*(.72+.28*startStep):walkSpeed),n=Math.max(1,Math.ceil(dist/.055));
+   const pace=touchView.matches?walkSpeed*(2/3):walkSpeed;
+   const dist=dt*(night?night.speed(sprint)*(.72+.28*startStep):pace),n=Math.max(1,Math.ceil(dist/.055));
    for(let i=0;i<n;i++)moved=advanceWalk(f,d,dist/n)||moved;
   }
   const horizontal=Math.hypot(state.x-ax,state.z-az)>.003;
@@ -461,7 +462,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  }
  flyButton.addEventListener('pointerdown',e=>{
   if(e.button!==0||!mode||night)return;
-  e.preventDefault();flyButton.setPointerCapture(e.pointerId);ascend('p'+e.pointerId);
+  e.preventDefault();try{flyButton.setPointerCapture(e.pointerId);}catch{}ascend('p'+e.pointerId);
  });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])flyButton.addEventListener(event,e=>held.delete('p'+e.pointerId));
  flyButton.addEventListener('click',e=>{
@@ -480,7 +481,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(!mode||stick||e.button!==0||night?.locked)return;
   e.preventDefault();const r=pad.getBoundingClientRect();
   stick={id:e.pointerId,cx:r.x+r.width*.5,cy:r.y+r.height*.5,rad:Math.min(r.width,r.height)*.30,f:0,d:0};
-  pad.setPointerCapture(e.pointerId);pad.dataset.active='';moveStick(e);
+  try{pad.setPointerCapture(e.pointerId);}catch{}
+  pad.dataset.active='';moveStick(e);
  });
  pad.addEventListener('pointermove',e=>{if(stick?.id===e.pointerId)moveStick(e);});
  for(const event of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(event,e=>endStick(e.pointerId));
@@ -577,7 +579,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function freeMouse(resume=false){
   resumeLook=resume&&(mouseLook||resumeLook);
   mouseLook=requestingLook=false;
-  if(document.pointerLockElement===canvasHost)document.exitPointerLock();
+  if(document.pointerLockElement===canvasHost)try{document.exitPointerLock?.();}catch{}
  }
  function mouseFailed(){
   if(!requestingLook)return;
@@ -652,7 +654,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    else exit();
    return;
   }
-  const key=e.key.toLowerCase();
+  const key=(e.key||'').toLowerCase();
   if(e.code==='Space'||key===' '){
    if(/^(BUTTON|A|SUMMARY)$/.test(e.target?.tagName))return;
    e.preventDefault();
@@ -664,7 +666,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(!k)return;
   e.preventDefault();if(!e.repeat)press('k'+(e.code||key),k);
  });
- document.addEventListener('keyup',e=>{night?.keyUp(e);if(e.key==='Shift')sprint=false;held.delete('k'+(e.code||e.key.toLowerCase()));});
+ document.addEventListener('keyup',e=>{night?.keyUp(e);if(e.key==='Shift')sprint=false;held.delete('k'+(e.code||(e.key||'').toLowerCase()));});
  viewport.addEventListener('pointerdown',e=>{
    if(!mode||e.button!==0||drag||!state||night?.lookLocked||mouseLook)return;
    // A swipe starting on the handset still turns the camera. Keep native
@@ -673,7 +675,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(!phone&&!canvasHost.contains(e.target))return;
    if(night)getStage()?.focus({preventScroll:true});
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0,phone};
-   if(!phone)canvasHost.setPointerCapture(e.pointerId);
+   if(!phone)try{canvasHost.setPointerCapture(e.pointerId);}catch{}
  });
  viewport.addEventListener('pointermove',e=>{
   if(!mode||drag?.id!==e.pointerId||night?.lookLocked)return;
@@ -709,7 +711,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   selected='entry-hq1-link-1';state=nav.spawn(selected);pitch=0;
   const url=new URL(location.href);
   url.searchParams.set('mode','night');url.searchParams.delete('avatar');url.searchParams.delete('start');
-  history.replaceState(null,'',url);
+  try{history.replaceState(null,'',url);}catch{}
   getStage()?.setAttribute('aria-label','야간 모드. WASD 또는 방향키로 걷기, 드래그로 둘러보기, 우클릭이나 F로 자유 시점 전환, Shift 달리기, Ctrl 또는 C 앉기, E 조사, Tab 휴대폰, Esc 일시 정지.');
   camera.far=380;camera.updateProjectionMatrix();
   setNight(true);
@@ -736,7 +738,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(old.label)getStage()?.setAttribute('aria-label',old.label);else getStage()?.removeAttribute('aria-label');
   const url=new URL(old.url);
   if(url.searchParams.get('mode')==='night')url.searchParams.set('mode','orbit');
-  history.replaceState(null,'',url);
+  try{history.replaceState(null,'',url);}catch{}
   if(rig.active()&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   getStage()?.focus({preventScroll:true});
  }
@@ -759,7 +761,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    button.textContent=walkLabel;button.disabled=!ok;
    gameButton.hidden=structure||!ok||!hasAvatarGraphics();
    if(!ok)activeTip('보행 자료를 읽지 못했어. 회전 보기는 사용할 수 있어.');
- },setQuality:()=>night?.setQuality(),start:enter,nightTitle:()=>startNight(true),prepareNight:()=>night.prepareViews(),restoreCanvas(){
+ },setQuality:()=>night?.setQuality(),start:enter,nightTitle:()=>startNight(true),prepareNight:()=>night?.prepareViews(),restoreCanvas(){
    if(night)endNight();gameButton.hidden=true;
    if(!mode)return;
    if(!structure){exit();activeTip('그래픽 연결이 끊겨 회전 보기로 전환했어.');return;}
