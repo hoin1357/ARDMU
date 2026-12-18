@@ -63,7 +63,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function unlockWalkAudio(e){if(mode&&!night&&!prior&&!e.repeat)walkAudio.unlock();}
  for(const event of ['keydown','pointerdown','pointerup'])window.addEventListener(event,unlockWalkAudio,true);
  let mouseLook=false,requestingLook=false,resumeLook=false;
- let useUntil=0,eyeOffset=0,startStep=0;
+ let useUntil=0,eyeOffset=0,startStep=0,followYaw=0;
  const liftDoors=el('liftDoors');
  const vector={go:[1,0],back:[-1,0],left:[0,-1],right:[0,1]};
  const walkSpeed=6,flySpeed=12,verticalSpeed=7;
@@ -359,6 +359,15 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   }
   const horizontal=Math.hypot(state.x-ax,state.z-az)>.003;
   if(horizontal)avatarAngle=Math.atan2(state.x-ax,state.z-az);
+  // Gently swing horizontal yaw (never pitch) to follow thumbstick steering on phones.
+  let turned=false;
+  if(touchView.matches&&stick&&!drag&&!lifts?.riding&&!night?.frozen&&!night?.locked&&!night?.lookLocked&&!night?.eye){
+   const mag=Math.abs(d);
+   const steer=mag>.14?Math.sign(d)*(mag-.14)/.86:0;
+   const target=steer*(f<0?1.0:1.65);
+   followYaw+=(target-followYaw)*(1-Math.exp(-dt*8));
+   if(Math.abs(followYaw)>.005){state.yaw+=followYaw*dt;turned=true;}
+  }else followYaw=0;
   if(night){
    if(!night.frozen){
     const distance=Math.hypot(state.x-ax,state.z-az);
@@ -381,7 +390,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    }
    return;
   }
-  if(settleSteps(dt)||moved||avatarMoving){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
+  if(settleSteps(dt)||moved||turned||avatarMoving){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
  }
  function startLoop(){running=true;requestFrame();}
  function update(t){
@@ -401,11 +410,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function drawStick(x,y){thumb.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';}
  function endStick(id){
   if(!stick||id!==undefined&&id!==stick.id)return;
-  const pointer=stick.id;stick=null;delete pad.dataset.active;drawStick(0,0);
+  const pointer=stick.id;stick=null;followYaw=0;delete pad.dataset.active;drawStick(0,0);
   if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer);
  }
  function release(){
-  held.clear();endStick();sprint=false;avatarMoving=false;startStep=useUntil=eyeOffset=0;
+  held.clear();endStick();sprint=false;avatarMoving=false;startStep=useUntil=eyeOffset=followYaw=0;
   if(drag&&canvasHost.hasPointerCapture(drag.id))canvasHost.releasePointerCapture(drag.id);
   drag=null;
   if(!night)return;
@@ -675,6 +684,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(!phone&&!canvasHost.contains(e.target))return;
    if(night)getStage()?.focus({preventScroll:true});
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0,phone};
+   followYaw=0;
    if(!phone)try{canvasHost.setPointerCapture(e.pointerId);}catch{}
  });
  viewport.addEventListener('pointermove',e=>{
