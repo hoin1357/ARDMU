@@ -28,6 +28,7 @@ import {fitH8AtmWalk} from './h8-atm-v57.mjs';
 import {fitAuditorium,walkAuditorium,inAuditorium} from './h8-auditorium.mjs';
 import {walkCuPier} from './h8-pier-v59.mjs';
 import {fitWashrooms,registerWashrooms} from './washroom-fit-v60.mjs';
+import {isIOS} from './ios-compat.js';
 
 // The geometry export and the live door rig must use the very same thresholds.
 export function registeredWalkData(bytes,sharedEntry=true){
@@ -63,7 +64,72 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function unlockWalkAudio(e){if(mode&&!night&&!prior&&!e.repeat)walkAudio.unlock();}
  for(const event of ['keydown','pointerdown','pointerup'])window.addEventListener(event,unlockWalkAudio,true);
  let mouseLook=false,requestingLook=false,resumeLook=false;
- let useUntil=0,eyeOffset=0,startStep=0,followYaw=0,boomDist=null,boomStamp=0,boomSettling=false;
+ let useUntil=0,eyeOffset=0,startStep=0,boomDist=null,boomStamp=0,boomSettling=false;
+ const gateEl=el('landscapeGate'),gateBtn=el('enterLandscape'),gateSkip=el('skipLandscape'),
+       gateTitle=el('landscapeTitle'),gateDesc=el('landscapeDesc');
+ const portraitMedia=matchMedia('(orientation:portrait)');
+ let landscapeDismissed=false;
+ const canFullscreen=typeof document.documentElement.requestFullscreen==='function'||
+   typeof document.documentElement.webkitRequestFullscreen==='function';
+ const canLockOrientation=typeof screen?.orientation?.lock==='function';
+ const isPortrait=()=>window.innerHeight>window.innerWidth||portraitMedia.matches;
+ async function enterLandscapeFullscreen(){
+  if(!touchView.matches||structure)return false;
+  const docEl=document.documentElement;
+  let entered=false;
+  try{
+   if(!document.fullscreenElement&&!document.webkitFullscreenElement){
+    if(typeof docEl.requestFullscreen==='function'){
+     await docEl.requestFullscreen({navigationUI:'hide'}).catch(()=>docEl.requestFullscreen());
+     entered=true;
+    }else if(typeof docEl.webkitRequestFullscreen==='function'){
+     docEl.webkitRequestFullscreen();
+     entered=true;
+    }
+   }else entered=true;
+  }catch{}
+  try{
+   if(canLockOrientation){
+    await screen.orientation.lock('landscape');
+    return true;
+   }
+  }catch{}
+  return entered&&!isPortrait();
+ }
+ function exitLandscapeFullscreen(){
+  try{screen?.orientation?.unlock?.();}catch{}
+  try{
+   if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{});
+   else if(document.webkitFullscreenElement)document.webkitExitFullscreen?.();
+  }catch{}
+ }
+ function syncLandscapeGate(){
+  if(!gateEl)return;
+  const activePlay=!structure&&touchView.matches&&(mode||!!night||!!prior);
+  if(!activePlay||!isPortrait()||landscapeDismissed){gateEl.hidden=true;return;}
+  const autoSupported=!isIOS&&canFullscreen&&canLockOrientation;
+  if(gateBtn)gateBtn.hidden=!autoSupported;
+  if(gateTitle)gateTitle.textContent=autoSupported?'가로 전체화면으로 플레이':'폰을 가로로 돌려주세요';
+  if(gateDesc)gateDesc.textContent=autoSupported
+   ?'버튼을 누르면 가로 전체화면으로 전환돼요. 왼쪽 조이스틱과 오른쪽 시점으로 편하게 조작해 보세요.'
+   :'동그래 걷기와 공포게임은 가로 화면에서 왼쪽 조이스틱, 오른쪽 시점으로 양손 조작하면 훨씬 편해요. (회전 잠금이 켜져 있다면 해제해 주세요)';
+  gateEl.hidden=false;
+ }
+ gateBtn?.addEventListener('click',async()=>{
+  const ok=await enterLandscapeFullscreen();
+  if(!ok&&isPortrait()&&gateDesc){
+   gateDesc.textContent='자동 가로 전환이 제한된 브라우저예요. 폰을 직접 가로로 돌려주세요.';
+  }
+  syncLandscapeGate();
+ });
+ gateSkip?.addEventListener('click',()=>{
+  landscapeDismissed=true;
+  if(gateEl)gateEl.hidden=true;
+  getStage()?.focus({preventScroll:true});
+ });
+ window.addEventListener('resize',syncLandscapeGate);
+ window.addEventListener('orientationchange',syncLandscapeGate);
+ portraitMedia.addEventListener?.('change',syncLandscapeGate);
  const liftDoors=el('liftDoors');
  const vector={go:[1,0],back:[-1,0],left:[0,-1],right:[0,1]};
  const walkSpeed=6,flySpeed=12,verticalSpeed=7;
@@ -389,22 +455,12 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     else flight.resting=!f&&!d&&state.y>=y-.0001;
    }else if(f||d||u)moved=advanceFlight(f,d,u,dt);
   }else if(f||d){
-   const turnBrake=touchView.matches&&stick&&!drag&&!night?1-.35*Math.max(0,Math.abs(d)-.45)/.55:1;
-   const pace=(touchView.matches?walkSpeed*(2/3):walkSpeed)*turnBrake;
+   const pace=touchView.matches?walkSpeed*(2/3):walkSpeed;
    const dist=dt*(night?night.speed(sprint)*(.72+.28*startStep):pace),n=Math.max(1,Math.ceil(dist/.055));
    for(let i=0;i<n;i++)moved=advanceWalk(f,d,dist/n)||moved;
   }
   const horizontal=Math.hypot(state.x-ax,state.z-az)>.003;
   if(horizontal)avatarAngle=Math.atan2(state.x-ax,state.z-az);
-  // Immediately swing horizontal yaw (never pitch) to follow thumbstick steering on phones.
-  let turned=false;
-  if(touchView.matches&&stick&&!drag&&!lifts?.riding&&!night?.frozen&&!night?.locked&&!night?.lookLocked&&!night?.eye){
-   const mag=Math.abs(d);
-   const steer=mag>.05?Math.sign(d)*(mag-.05)/.95:0;
-   const target=steer*(f<0?2.1:2.65);
-   followYaw+=(target-followYaw)*(1-Math.exp(-dt*26));
-   if(Math.abs(followYaw)>.005){state.yaw+=followYaw*dt;turned=true;}
-  }else followYaw=0;
   if(night){
    if(!night.frozen){
     const distance=Math.hypot(state.x-ax,state.z-az);
@@ -427,7 +483,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    }
    return;
   }
-  if(settleSteps(dt)||moved||turned||avatarMoving||boomSettling){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
+  if(settleSteps(dt)||moved||avatarMoving||boomSettling){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
  }
  function startLoop(){running=true;requestFrame();}
  function update(t){
@@ -447,11 +503,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function drawStick(x,y){thumb.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px)';}
  function endStick(id){
   if(!stick||id!==undefined&&id!==stick.id)return;
-  const pointer=stick.id;stick=null;followYaw=0;delete pad.dataset.active;drawStick(0,0);
+  const pointer=stick.id;stick=null;delete pad.dataset.active;drawStick(0,0);
   if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer);
  }
  function release(){
-  held.clear();endStick();sprint=false;avatarMoving=false;startStep=useUntil=eyeOffset=followYaw=0;
+  held.clear();endStick();sprint=false;avatarMoving=false;startStep=useUntil=eyeOffset=0;
   if(drag&&canvasHost.hasPointerCapture(drag.id))canvasHost.releasePointerCapture(drag.id);
   drag=null;
   if(!night)return;
@@ -519,7 +575,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const thumbDist=Math.min(stick.rad,dist),px=dist?rx/dist:0,py=dist?ry/dist:0;
   const dead=night?stick.rad*.19:5,scale=clip((dist-dead)/(stick.rad-dead),0,1);
   // Let the thumb stray a little either side of straight ahead.
-  const side=night?px*clip((Math.abs(px)-.08)/.22,0,1):px;
+  const side=night?px*clip((Math.abs(px)-.13)/.24,0,1):px;
   const speed=night?scale/(Math.hypot(side,py)||1):scale;
   stick.f=-py*speed;stick.d=side*speed;drawStick(px*thumbDist,py*thumbDist);startLoop();
  }
@@ -585,6 +641,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    button.setAttribute('aria-pressed','true');button.textContent=structure?'걷기 종료':'전체 보기';
    camera.fov=66;camera.near=.024;camera.far=380;camera.updateProjectionMatrix();
    if(!relocate(key))throw Error('no available starting point');
+   syncLandscapeGate();
    cv?.focus({preventScroll:true});setLayout();
    return true;
   }catch(err){
@@ -601,9 +658,12 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   el('orbitSelect').hidden=false;menu.open=false;menu.hidden=true;el('reviewSelect').hidden=true;el('all').hidden=false;el('tags').hidden=false;
   button.setAttribute('aria-pressed','false');button.textContent=walkLabel;
   updateURL(false);enterOrbit();setLayout();
+  if(!prior&&!night)exitLandscapeFullscreen();
+  syncLandscapeGate();
  }
  button.addEventListener('click',()=>{
   if(mode)return exit();
+  if(!structure){landscapeDismissed=false;void enterLandscapeFullscreen();}
   const focus=viewport.dataset.focus;
   if(structure){
    const floor={HQ:'1h-1f',H2:'2h-lobby',H3:'3h-1f',H4:'4h-1f',H5:'5h-lobby',H6:'6h-1f',H7:'7h-lobby',H8:'inside8f1',LIB:'lib-4f',
@@ -721,7 +781,6 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(!phone&&!canvasHost.contains(e.target))return;
    if(night)getStage()?.focus({preventScroll:true});
    drag={id:e.pointerId,x:e.clientX,y:e.clientY,distance:0,phone};
-   followYaw=0;
    if(!phone)try{canvasHost.setPointerCapture(e.pointerId);}catch{}
  });
  viewport.addEventListener('pointermove',e=>{
@@ -762,6 +821,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   getStage()?.setAttribute('aria-label','야간 모드. WASD 또는 방향키로 걷기, 드래그로 둘러보기, 우클릭이나 F로 자유 시점 전환, Shift 달리기, Ctrl 또는 C 앉기, E 조사, Tab 휴대폰, Esc 일시 정지.');
   camera.far=380;camera.updateProjectionMatrix();
   setNight(true);
+  syncLandscapeGate();
   try{
    night=createNightGame({scene,model:worldModel,renderer:getRenderer(),viewport,nav,rig,lifts,gates,camera,
     player:state,blockedLine:collision.blockedLine,release,resetWorld,interact,exit:endNight,
@@ -781,7 +841,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(old.mode){
    state=old.state;pitch=old.pitch;selected=old.selected;flight=old.flight;
    flightUi();setAvatar(old.avatar);aim();
-  }else exit();
+  }else{exit();exitLandscapeFullscreen();}
+  syncLandscapeGate();
   if(old.label)getStage()?.setAttribute('aria-label',old.label);else getStage()?.removeAttribute('aria-label');
   const url=new URL(old.url);
   if(url.searchParams.get('mode')==='night')url.searchParams.set('mode','orbit');
@@ -789,7 +850,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(rig.active()&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   getStage()?.focus({preventScroll:true});
  }
- gameButton.addEventListener('click',()=>startNight(true));
+ gameButton.addEventListener('click',()=>{landscapeDismissed=false;void enterLandscapeFullscreen();startNight(true);});
  async function bindModel(model,pause){
   worldModel=model;
   if(!nav||!rig)return false;

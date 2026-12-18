@@ -7,7 +7,7 @@ body.night-game{background:#020407;color:#eff6fd}
 .night-game :is(header,footer,.credits,.legend,.lift-doors,.avatar-toggle,.walk-status,.door-action,.flight-controls){display:none!important}
 .night-game #stage canvas:focus-visible{outline:0}
 .night-game #viewer:not([data-night="walk"]) #walkPad,.night-game #viewer.ng-paused #walkPad{visibility:hidden}
-.night-game #walkPad{--stick-size:112px;background:#10203450;border-color:#b8cee85e;box-shadow:0 0 0 6px #131f3045;z-index:6;left:50%;right:auto;transform:translateX(-50%);bottom:max(24px,env(safe-area-inset-bottom))}
+.night-game #walkPad{--stick-size:106px;background:#10203450;border-color:#b8cee85e;box-shadow:0 0 0 6px #131f3045;z-index:6;left:max(22px,env(safe-area-inset-left));right:auto;transform:none;bottom:max(20px,env(safe-area-inset-bottom))}
 .night-game #walkPad button{color:#dbeafa9e;background:none}
 .night-game .walk-thumb{background:#cde9fe5c;border-color:#d0e9fcad}
 #night{
@@ -361,27 +361,26 @@ body.night-game{background:#020407;color:#eff6fd}
 @media (pointer:coarse),(max-width:760px){
  .ng-goal button span,.ng-running:not(.ng-spent) .ng-stamina:after{display:none}
  #night.ng-manual .ng-goal button{position:absolute;top:100%;padding:0 0 0 1.85em}
- .ng-stamina{width:32vw;bottom:calc(max(24px,env(safe-area-inset-bottom)) + 126px)}
- #night .ng-play:has(.ng-notice:not(:empty)) .ng-stamina{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 126px)}
- #night :is(.ng-run,.ng-crouch){display:grid;width:58px;height:58px;right:max(22px,env(safe-area-inset-right));bottom:max(28px,env(safe-area-inset-bottom));z-index:1;background:#10171eae}
- #night .ng-crouch{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 70px)}
+ .ng-stamina{width:32vw}
+ #night :is(.ng-run,.ng-crouch){display:grid;width:58px;height:58px;right:max(22px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));z-index:1;background:#10171eae}
+ #night .ng-crouch{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 70px)}
  #night :is(.ng-run,.ng-crouch)[aria-pressed=true]{background:#deddd6;color:#152237}
  #night.ng-paused .ng-play{visibility:hidden}
- #night .ng-use{z-index:1;transform:translateX(-50%);bottom:calc(max(24px,env(safe-area-inset-bottom)) + 144px);padding:10px 14px;font-size:14px;background:#091016cc;border:1px solid #dbe3e466;border-radius:6px}
+ #night .ng-use{z-index:1;transform:translateX(-50%);bottom:15%;padding:10px 14px;font-size:14px;background:#091016cc;border:1px solid #dbe3e466;border-radius:6px}
  .ng-use:before,.ng-keys,.ng-target span,.ng-content li kbd,.ng-command :is(span,kbd){display:none}
  .ng-challenge{bottom:20%;padding-inline:10vw;font-size:14px}
  .ng-command em{position:absolute;left:50%;translate:-50%}
  #night .ng-press{display:block;min-height:58px;min-width:142px;padding:.45em 1.2em;margin:1.5em auto .4em;font-size:1.12em;letter-spacing:.05em;touch-action:none;color:var(--accent);border:1px solid currentColor;background:#091017ce;border-radius:6px}
  #night .ng-press:is(:active,.ng-held){background:var(--accent);color:#0d1016}
- #night .ng-challenge[data-kind=plank]{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 142px);width:min(345px,64vw);padding:.55em 1em}
+ #night .ng-challenge[data-kind=plank]{bottom:9%;width:min(345px,48vw);padding:.55em 1em}
  #night .ng-challenge[data-kind=plank] .ng-press{min-height:44px;min-width:0;max-width:100%;margin:.45em auto 0;padding:.32em .8em}
  .ng-touch{display:block}
  .ng-inventory{top:27%}
  .ng-goal{max-width:72%;font-size:14px;gap:.55em}
  #night .ng-pause{width:36px;height:36px}
  .ng-sub,.ng-notice{max-width:76%;font-size:13px}
- #night[data-view=walk] .ng-sub,#night:has(.ng-use:not([hidden]))[data-view=walk] .ng-sub{bottom:38%}
- .ng-notice{bottom:calc(max(24px,env(safe-area-inset-bottom)) + 144px);max-width:68%}
+ #night[data-view=walk] .ng-sub,#night:has(.ng-use:not([hidden]))[data-view=walk] .ng-sub{bottom:32%}
+ .ng-notice{bottom:5%;max-width:45%}
  .ng-turn{top:calc(var(--ng-top) + 45px)}
  .ng-headphones{bottom:3vh}
 }
@@ -421,14 +420,12 @@ body.night-game{background:#020407;color:#eff6fd}
  .ng-inventory{font-size:10px;gap:5px;top:25%;display:grid;grid-template-columns:1fr 1fr}
  .ng-inventory span{grid-column:1/-1}
  .ng-inventory img{width:7.7vh}
- .night-game #walkPad{--stick-size:92px;bottom:max(12px,env(safe-area-inset-bottom))}
- .ng-stamina,#night .ng-play:has(.ng-notice:not(:empty)) .ng-stamina{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 102px)}
- #night :is(.ng-run,.ng-crouch){width:46px;height:46px}
- #night .ng-crouch{bottom:calc(max(28px,env(safe-area-inset-bottom)) + 54px)}
+ .night-game #walkPad{--stick-size:94px;left:max(18px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom))}
+ #night :is(.ng-run,.ng-crouch){width:48px;height:48px}
+ #night .ng-crouch{bottom:calc(max(20px,env(safe-area-inset-bottom)) + 58px)}
  .ng-challenge{bottom:4%;padding:1em 3.6em}
- #night .ng-challenge[data-kind=plank]{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 110px)}
- #night .ng-use{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 114px)}
- #night[data-view=walk] .ng-sub,#night:has(.ng-use:not([hidden]))[data-view=walk] .ng-sub{bottom:42%}
+ #night .ng-use{bottom:17%}
+ #night[data-view=walk] .ng-sub,#night:has(.ng-use:not([hidden]))[data-view=walk] .ng-sub{bottom:32%}
  #night .ng-skip{bottom:4%}
  .ng-settings{padding:5vh 8vw}
  .ng-settings label{padding:.23em 0}
@@ -526,7 +523,7 @@ body.night-game{background:#020407;color:#eff6fd}
  #night .ng-next svg{display:none}
 }
 @media(pointer:coarse) and (orientation:portrait){
- .night-game #walkPad{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--edge-b) + 10px)}
+ .night-game #walkPad{left:max(16px,env(safe-area-inset-left));right:auto;transform:none;bottom:var(--edge-b)}
  #night .ng-use{top:calc(56% - 18px)}
  #night .ng-notice{top:32%;bottom:auto;max-width:94%;font-size:13px}
  #night .ng-inventory{top:23%}
@@ -541,9 +538,9 @@ body.night-game{background:#020407;color:#eff6fd}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:530px){
  #night[data-view=walk]:not(.ng-calling) .ng-hand{top:43%}
- #night .ng-notice{bottom:calc(var(--ng-bottom) + 104px);font-size:12px;max-width:54%;padding-inline:.6em}
- #night .ng-use{bottom:calc(var(--ng-bottom) + 108px);max-width:48%}
- #night[data-view=walk]:has(.ng-use:not([hidden])) .ng-sub{bottom:calc(var(--ng-bottom) + 162px)}
+ #night .ng-notice{bottom:var(--ng-bottom);font-size:12px;max-width:50%;padding-inline:.6em}
+ #night .ng-use{bottom:calc(var(--ng-bottom) + 48px);max-width:44%}
+ #night[data-view=walk]:has(.ng-use:not([hidden])) .ng-sub{bottom:calc(var(--ng-bottom) + 100px)}
  #night .ng-settings{align-items:stretch;overflow:hidden}
  #night .ng-settings section{width:36%;overflow:auto;overscroll-behavior:contain}
  #night .ng-settings section.ng-controls{width:60%;scrollbar-width:thin;scrollbar-color:#a5cdee80 transparent}
