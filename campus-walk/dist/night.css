@@ -526,7 +526,7 @@ body.night-game{background:#020407;color:#eff6fd}
  #night .ng-next svg{display:none}
 }
 @media(pointer:coarse) and (orientation:portrait){
- .night-game #walkPad{left:var(--edge-l);bottom:var(--edge-b)}
+ .night-game #walkPad{left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--edge-b) + 10px)}
  #night .ng-use{top:calc(56% - 18px)}
  #night .ng-notice{top:32%;bottom:auto;max-width:94%;font-size:13px}
  #night .ng-inventory{top:23%}
@@ -541,9 +541,9 @@ body.night-game{background:#020407;color:#eff6fd}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:530px){
  #night[data-view=walk]:not(.ng-calling) .ng-hand{top:43%}
- #night .ng-notice{bottom:var(--ng-bottom);font-size:12px;max-width:50%;padding-inline:.6em}
- #night .ng-use{bottom:calc(var(--ng-bottom) + 48px);max-width:44%}
- #night[data-view=walk]:has(.ng-use:not([hidden])) .ng-sub{bottom:calc(var(--ng-bottom) + 100px)}
+ #night .ng-notice{bottom:calc(var(--ng-bottom) + 104px);font-size:12px;max-width:54%;padding-inline:.6em}
+ #night .ng-use{bottom:calc(var(--ng-bottom) + 108px);max-width:48%}
+ #night[data-view=walk]:has(.ng-use:not([hidden])) .ng-sub{bottom:calc(var(--ng-bottom) + 162px)}
  #night .ng-settings{align-items:stretch;overflow:hidden}
  #night .ng-settings section{width:36%;overflow:auto;overscroll-behavior:contain}
  #night .ng-settings section.ng-controls{width:60%;scrollbar-width:thin;scrollbar-color:#a5cdee80 transparent}
