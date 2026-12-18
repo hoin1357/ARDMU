@@ -275,19 +275,19 @@ nav #quality{appearance:none;padding:0 29px 0 12px;text-align:center;touch-actio
 }
 @media(pointer:coarse){
  .walking:not(.night-game) #walkPad{
-  --stick-size:104px;right:var(--pad-r);left:auto;bottom:var(--pad-b);
+  --stick-size:112px;left:50%;right:auto;transform:translateX(-50%);bottom:calc(var(--pad-b) + 10px);
   background:#ffffff63;box-shadow:none;border:1px solid #ffffffca
  }
  .walking:not(.night-game) #walkPad button{color:white;box-shadow:none}
  .walking:not(.night-game) .walk-thumb{background:#185afa;border:4px solid white;box-shadow:none}
- /* One action slot. The current target takes priority until lift-off. */
+ /* One action slot on the right edge, clear of the bottom-center thumbstick. */
  .walking:not(.night-game) #viewer[data-locomotion=fly] #doorAction,
  .walking:not(.night-game) #viewer[data-locomotion=walk]:has(#doorAction:not([hidden])) #flightControls{display:none}
- .walking:not(.night-game) :is(#flightControls,#doorAction,#liftDoors){left:var(--pad-l);right:auto}
- .walking:not(.night-game) :is(#flightControls,#doorAction){bottom:calc(var(--pad-b) + 14px)}
+ .walking:not(.night-game) :is(#flightControls,#doorAction,#liftDoors){right:var(--pad-r);left:auto}
+ .walking:not(.night-game) :is(#flightControls,#doorAction){bottom:calc(var(--pad-b) + 18px)}
  .walking:not(.night-game) :is(#doorAction,#toggleFlight){
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  font-size:14px;min-height:74px;min-width:82px;padding:9px 12px;max-width:calc(100vw - var(--pad-l) - var(--pad-r) - 118px);
+  font-size:14px;min-height:70px;min-width:74px;padding:9px 11px;max-width:calc(50vw - var(--pad-r) - 68px);
   touch-action:none;user-select:none;-webkit-touch-callout:none
  }
  .walking :is(#doorAction,#toggleFlight):before{content:'';width:21px;height:21px;background:currentColor;
@@ -295,7 +295,7 @@ nav #quality{appearance:none;padding:0 29px 0 12px;text-align:center;touch-actio
  .walking #doorAction:before{mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round' fill='none'%3E%3Cpath d='M4 21h16M6 20V3h12v17M14 12h1'/%3E%3C/svg%3E")}
  .walking:not(.night-game) #toggleFlight:active,.walking:not(.night-game) #doorAction:active{background:#185afa;color:white}
  .walking:not(.night-game) #liftDoors{bottom:calc(var(--pad-b) + 96px)}
- .walking:not(.night-game) .walk-status{bottom:calc(var(--pad-b) + 148px);font-size:13px}
+ .walking:not(.night-game) .walk-status{bottom:calc(var(--pad-b) + 138px);font-size:13px}
 }
 @media(max-width:480px){
  .walking:not(.night-game) footer{right:calc(var(--pad-r) + 151px)}
@@ -322,7 +322,7 @@ nav #quality{appearance:none;padding:0 29px 0 12px;text-align:center;touch-actio
  .actions button,footer select{font-size:13px}
  #orbitControls{right:var(--edge-r);gap:5px}
  #orbitControls button{width:44px}
- .walk-pad{--stick-size:104px;left:var(--edge-l)}
+ .walk-pad{--stick-size:112px;left:50%;right:auto;transform:translateX(-50%)}
  .flight-controls{right:var(--edge-r)}
  .flight-controls button{min-height:44px}
  .marker{min-width:44px;min-height:34px;touch-action:manipulation}
@@ -352,6 +352,7 @@ nav #quality{appearance:none;padding:0 29px 0 12px;text-align:center;touch-actio
   padding:0;border-radius:8px 8px 0 0;background:#f7faffdf
  }
  body:not(.campus) .credits summary{padding-inline:8px}
+ .walking:not(.night-game) #walkPad{--stick-size:92px;bottom:max(12px,env(safe-area-inset-bottom))}
  .walking .walk-status{bottom:var(--edge-b);max-width:calc(100% - 310px)}
 }
 @media(pointer:coarse) and (max-width:360px){

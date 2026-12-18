@@ -72,6 +72,22 @@ export async function createFlightCollision(model,pause){
   const length=ray.origin.distanceTo(to)-skin;
   return visit(()=>ray.intersectTriangle(a,b,c,false,point)&&point.distanceTo(ray.origin)<length);
  }
+ function rayDistance(from,to){
+  ray.origin.copy(from);
+  const length=ray.origin.distanceTo(to);
+  if(length<1e-5)return 0;
+  ray.direction.subVectors(to,from).divideScalar(length);
+  box.makeEmpty().expandByPoint(from).expandByPoint(to).expandByScalar(skin);
+  let best=length;
+  visit(()=>{
+   if(ray.intersectTriangle(a,b,c,false,point)){
+    const dist=point.distanceTo(ray.origin);
+    if(dist<best)best=dist;
+   }
+   return false;
+  });
+  return best;
+ }
 
  // Continuous separating-axis test for a translating box and a two-sided
  // triangle. Intersect the time intervals on all 13 axes, including the
@@ -129,6 +145,7 @@ export async function createFlightCollision(model,pause){
   state.x=start.x;state.y=start.y;state.z=start.z;return true;
  }
  move.blockedLine=blockedLine;
+ move.rayDistance=rayDistance;
  // Ease under nearby lintels before the lens reaches their edge. The
  // vertical ray still provides a hard limit for sloping ceilings.
  const ceiling=new Triangle(a,b,c);

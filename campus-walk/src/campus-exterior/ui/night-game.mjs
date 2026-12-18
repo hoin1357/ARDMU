@@ -327,7 +327,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   replyAt=0;hud.busPrompt(false);
   if(!atGate)atEntrance();
   hud.openingAt(hud.busCount+gateMessages.length);hand(false);mode('walk');
-  notice(touch.matches?'왼쪽으로 이동　 오른쪽을 밀어 둘러보기':'WASD  이동　　 드래그  둘러보기　　 우클릭 또는 F  자유 시점',6);
+  notice(touch.matches?'아래 조이스틱으로 이동　 화면을 밀어 둘러보기':'WASD  이동　　 드래그  둘러보기　　 우클릭 또는 F  자유 시점',6);
   save();
  }
  function read(page){

@@ -155,7 +155,7 @@ export function createNightHud(viewport,action,settings,profiles){
    <h3>조작</h3>
    <label>길 안내선 항상 표시<input type="checkbox" data-set="guidance"></label>
    <div class="ng-keys">${[['이동','WASD'],['둘러보기','드래그'],['자유 시점','우클릭 / F'],['달리기','Shift'],['몸 낮추기','Ctrl / C'],['상호작용','E'],['숨 참기','E 유지'],['진동 전환','Space 연타'],['휴대폰','Tab'],['길 보기','R'],['일시 정지','Esc']].map(([s,key])=>'<span>'+s+'<kbd>'+key+'</kbd></span>').join('')}</div>
-   <p class="ng-touch">왼쪽 조이스틱으로 걷고 화면을 밀어 둘러보세요. 달리기와 몸 낮추기는 한 번 더 누르면 해제됩니다. 휴대폰에서 대화, 수칙, 갤러리와 가방을 볼 수 있습니다.</p>
+   <p class="ng-touch">아래 중앙 조이스틱으로 걷고 화면을 밀어 둘러보세요. 달리기와 몸 낮추기는 한 번 더 누르면 해제됩니다. 휴대폰에서 대화, 수칙, 갤러리와 가방을 볼 수 있습니다.</p>
   </section>
  </div>`;
  viewport.append(root);

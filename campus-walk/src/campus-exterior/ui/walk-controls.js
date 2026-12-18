@@ -63,7 +63,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function unlockWalkAudio(e){if(mode&&!night&&!prior&&!e.repeat)walkAudio.unlock();}
  for(const event of ['keydown','pointerdown','pointerup'])window.addEventListener(event,unlockWalkAudio,true);
  let mouseLook=false,requestingLook=false,resumeLook=false;
- let useUntil=0,eyeOffset=0,startStep=0,followYaw=0;
+ let useUntil=0,eyeOffset=0,startStep=0,followYaw=0,boomDist=null,boomStamp=0,boomSettling=false;
  const liftDoors=el('liftDoors');
  const vector={go:[1,0],back:[-1,0],left:[0,-1],right:[0,1]};
  const walkSpeed=6,flySpeed=12,verticalSpeed=7;
@@ -120,20 +120,40 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   return nav=await loading;
  }
  let cameraFloor=0;
+ const boomFrom=camera.position.clone(),boomTo=camera.position.clone();
+ const boomMax=2.76;
  function cameraBoom(f,z,slope){
   if(flight){
    const end={...state};
    collision(end,state.x-f*2.9,state.y+slope*2.9,state.z-z*2.9,rig,false);
    return Math.hypot(end.x-state.x,end.z-state.z);
   }
-  // Each sweep already tests the jamb, moving leaf and individual risers.
-  // An open portal or a cumulative flight of steps is not a wall.
+  // Sweep along the exact line behind Donggrae (stop if nav slides off-axis around a corner).
   const eye={...state};let d=0;
   cameraFloor=state.y;
   for(let i=0;i<24;i++){
+   const next=d+.115;
    if(!nav.advance(eye,-f*.115,-z*.115,false))break;
+   if(Math.hypot(eye.x-(state.x-f*next),eye.z-(state.z-z*next))>.045)break;
    cameraFloor=eye.y;
-   d+=.115;
+   d=next;
+  }
+  // Also raycast 3D obstacles (pillars, trees, benches, awnings) between Donggrae and the lens.
+  if(d>.1&&collision?.rayDistance){
+   const feet=state.y+stepOffset,raised=avatar&&touchView.matches;
+   const t=clip((d-.58)/(boomMax-.58),0,1);
+   const targetH=clip(1.24+.37*t+slope*d,1.08,raised?2.65:2.03);
+   const camY=collision.cameraHeight(state.x-f*d,state.z-z*d,cameraFloor,Math.max(1.08,feet+targetH-cameraFloor));
+   boomFrom.set(state.x,feet+1.08,state.z);
+   boomTo.set(state.x-f*d,camY,state.z-z*d);
+   const full=boomFrom.distanceTo(boomTo);
+   if(full>.05){
+    const hit=collision.rayDistance(boomFrom,boomTo);
+    if(hit<full){
+     const safe=Math.max(0,(hit-.24)/full);
+     d*=safe;
+    }
+   }
   }
   return d;
  }
@@ -141,8 +161,21 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   looking=false;
   if(gates?.approach(state)&&!night&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   const h=state.y+stepOffset+1.57+(night?night.bob+eyeOffset:0), c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
-  const raised=avatar&&touchView.matches,slope=(raised ? .36 : 0)-Math.sin(pitch);
-  const d=avatar&&!lifts?.riding?cameraBoom(f,z,slope):0,third=d>=.78;
+  const raised=avatar&&touchView.matches,slope=(raised ? .32 : 0)-Math.sin(pitch);
+  const targetD=avatar&&!lifts?.riding?cameraBoom(f,z,slope):0;
+  let d=targetD;
+  if(avatar&&!lifts?.riding){
+   const now=performance.now(),bdt=boomStamp?Math.min(.1,Math.max(0,(now-boomStamp)*.001)):.016;
+   boomStamp=now;
+   if(boomDist===null||targetD<=boomDist){boomDist=targetD;boomSettling=false;}
+   else{
+    boomDist+=(targetD-boomDist)*(1-Math.exp(-bdt*7.5));
+    if(targetD-boomDist<.008){boomDist=targetD;boomSettling=false;}
+    else{boomSettling=true;startLoop();}
+   }
+   d=boomDist;
+  }else{boomDist=null;boomStamp=0;boomSettling=false;}
+  const third=d>=.58;
   const eye=night?.eye;
   if(eye){
    const c=Math.cos(eye.pitch);
@@ -150,11 +183,14 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    camera.lookAt(eye.x+c*Math.sin(eye.yaw),eye.y+Math.sin(eye.pitch),eye.z-c*Math.cos(eye.yaw));
   }else if(third){
    const x=state.x-f*d,zCam=state.z-z*d,feet=state.y+stepOffset;
-   const height=flight?1.57+slope*d:clip(1.61+slope*d,1.08,raised?3:2.03);
+   const t=clip((d-.58)/(boomMax-.58),0,1);
+   const height=flight?1.57+slope*d:clip(1.24+.37*t+slope*d,1.08,raised?2.65:2.03);
    // Looking down stairs, keep the lens above the tread behind the player.
    const y=flight?feet+height:collision.cameraHeight(x,zCam,cameraFloor,Math.max(1.08,feet+height-cameraFloor));
    camera.position.set(x,y,zCam);
-   camera.lookAt(state.x+f*1.45*c,state.y+stepOffset+1.02+Math.sin(pitch)*1.45,state.z+z*1.45*c);
+   // Scale forward look lead with boom distance so Donggrae stays centered near walls/objects.
+   const lead=1.45*t,focusY=.96+.06*t;
+   camera.lookAt(state.x+f*lead*c,feet+focusY+Math.sin(pitch)*Math.max(.55,lead),state.z+z*lead*c);
   }else{
    camera.position.set(state.x,h,state.z);camera.lookAt(state.x+f*c,h+Math.sin(pitch),state.z+z*c);
   }
@@ -259,7 +295,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(!action)return;
    if(action==='문턱'){activeTip('문에서 한 걸음 떨어진 뒤 닫아줘.');return;}
    if(action==='이동'){
-    clear();if(night)startLoop();flight=null;flightUi();camera.far=380;camera.updateProjectionMatrix();
+    clear();if(night)startLoop();flight=null;flightUi();boomDist=null;camera.far=380;camera.updateProjectionMatrix();
     pitch=nearLift.glass?-.20:-.08;avatarAngle=-state.yaw;aim();
    }
    refreshDoor();
@@ -330,7 +366,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(stepOffset)startLoop();
  }
  function loop(t){
-  if(!mode||(!night&&!held.size&&!stick&&(!flight||flight.resting)&&!stepOffset&&!stepVelocity)){
+  if(!mode||(!night&&!held.size&&!stick&&(!flight||flight.resting)&&!stepOffset&&!stepVelocity&&!boomSettling)){
    running=false;stamp=0;
    if(mode&&avatarMoving){avatarMoving=false;aim(false);}
    return;
@@ -353,19 +389,20 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
     else flight.resting=!f&&!d&&state.y>=y-.0001;
    }else if(f||d||u)moved=advanceFlight(f,d,u,dt);
   }else if(f||d){
-   const pace=touchView.matches?walkSpeed*(2/3):walkSpeed;
+   const turnBrake=touchView.matches&&stick&&!drag&&!night?1-.35*Math.max(0,Math.abs(d)-.45)/.55:1;
+   const pace=(touchView.matches?walkSpeed*(2/3):walkSpeed)*turnBrake;
    const dist=dt*(night?night.speed(sprint)*(.72+.28*startStep):pace),n=Math.max(1,Math.ceil(dist/.055));
    for(let i=0;i<n;i++)moved=advanceWalk(f,d,dist/n)||moved;
   }
   const horizontal=Math.hypot(state.x-ax,state.z-az)>.003;
   if(horizontal)avatarAngle=Math.atan2(state.x-ax,state.z-az);
-  // Gently swing horizontal yaw (never pitch) to follow thumbstick steering on phones.
+  // Immediately swing horizontal yaw (never pitch) to follow thumbstick steering on phones.
   let turned=false;
   if(touchView.matches&&stick&&!drag&&!lifts?.riding&&!night?.frozen&&!night?.locked&&!night?.lookLocked&&!night?.eye){
    const mag=Math.abs(d);
-   const steer=mag>.14?Math.sign(d)*(mag-.14)/.86:0;
-   const target=steer*(f<0?1.0:1.65);
-   followYaw+=(target-followYaw)*(1-Math.exp(-dt*8));
+   const steer=mag>.05?Math.sign(d)*(mag-.05)/.95:0;
+   const target=steer*(f<0?2.1:2.65);
+   followYaw+=(target-followYaw)*(1-Math.exp(-dt*26));
    if(Math.abs(followYaw)>.005){state.yaw+=followYaw*dt;turned=true;}
   }else followYaw=0;
   if(night){
@@ -390,7 +427,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    }
    return;
   }
-  if(settleSteps(dt)||moved||turned||avatarMoving){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
+  if(settleSteps(dt)||moved||turned||avatarMoving||boomSettling){avatarMoving=avatar&&horizontal;aim(avatarMoving);}
  }
  function startLoop(){running=true;requestFrame();}
  function update(t){
@@ -426,7 +463,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    if(resumeLook)toggleMouse();
   }
  }
- function clear(){walkAudio.stop();stepOffset=stepVelocity=0;release();running=looking=false;stamp=0;}
+ function clear(){walkAudio.stop();stepOffset=stepVelocity=0;boomStamp=0;boomSettling=false;release();running=looking=false;stamp=0;}
  function flightUi(){
   flyButton.setAttribute('aria-pressed',String(!!flight));
   flyButton.textContent=flight?'상승':'비행';
@@ -482,7 +519,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const thumbDist=Math.min(stick.rad,dist),px=dist?rx/dist:0,py=dist?ry/dist:0;
   const dead=night?stick.rad*.19:5,scale=clip((dist-dead)/(stick.rad-dead),0,1);
   // Let the thumb stray a little either side of straight ahead.
-  const side=night?px*clip((Math.abs(px)-.13)/.24,0,1):px;
+  const side=night?px*clip((Math.abs(px)-.08)/.22,0,1):px;
   const speed=night?scale/(Math.hypot(side,py)||1):scale;
   stick.f=-py*speed;stick.d=side*speed;drawStick(px*thumbDist,py*thumbDist);startLoop();
  }
@@ -500,7 +537,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const p=nav.spawn(structure&&key==='floor-review-inside8f1'?'review-h8-stair':key);
   if(!p||rig?.blocks(p,p))return false;
   lifts?.reset();gates?.reset();
-  clear();flight=null;flightUi();camera.far=380;camera.updateProjectionMatrix();
+  clear();flight=null;flightUi();boomDist=null;boomStamp=0;boomSettling=false;camera.far=380;camera.updateProjectionMatrix();
   selected=key;state=p;pitch=p.pitch??0;avatarMoving=false;avatarAngle=-p.yaw;
   viewport.dataset.walkStart=key;
   if(structure)select.value=key;
