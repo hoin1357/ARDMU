@@ -54,6 +54,9 @@ function glyph(char){
    const a=path.currentPath.currentPoint,b=loop[i],c=loop[(i+1)%loop.length];
    if(Math.abs((c.x-a.x)*(b.y-a.y)-(c.y-a.y)*(b.x-a.x))>.24*a.distanceTo(c))path.lineTo(b.x,b.y);
   }
+  // Antialiasing can leave a tiny loop with fewer than three vertices
+  // after simplification. Drop it before toShapes() treats it as a hole.
+  if(path.currentPath.curves.length<2)path.subPaths.pop();
  }
  for(const shape of path.toShapes()){
   const {shape:outer,holes}=shape.extractPoints(1),start=xy.length;
