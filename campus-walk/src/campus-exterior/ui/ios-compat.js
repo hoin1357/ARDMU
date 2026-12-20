@@ -37,6 +37,7 @@ export const isIOS=typeof navigator!=='undefined'&&(
  /iPad|iPhone|iPod/.test(navigator.userAgent)||
  (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
 );
+export const legacyIOS=isIOS&&/\bOS 1[0-5][_.]/.test(navigator.userAgent);
 export function releaseCanvas(canvas){
  if(canvas){canvas.width=0;canvas.height=0;}
 }

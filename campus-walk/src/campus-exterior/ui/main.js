@@ -1,4 +1,4 @@
-import {isIOS} from './ios-compat.js';
+import {isIOS,legacyIOS} from './ios-compat.js';
 import {createDonggraeView} from './donggrae-view.mjs';
 import {refineH23PhotoExteriors} from './photo-exteriors-h23-v42.mjs';
 import {applyH67PhotoV42} from './h67-photo-v42.mjs';
@@ -638,7 +638,7 @@ function frame(t){
 }
 function dims(){return [Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight)];}
 function init(sw=false){
- let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure||isIOS,alpha:false,powerPreference:isIOS?'default':'high-performance'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
+ let r;if(!sw){try{r=new WebGLRenderer({logarithmicDepthBuffer:true,antialias:structure||(isIOS&&!legacyIOS),alpha:false,powerPreference:isIOS?'default':'high-performance'});r.outputColorSpace=SRGBColorSpace;}catch{sw=true;}}
  if(sw){
   if(cam.reversedDepth){cam._reversedDepth=false;cam.updateProjectionMatrix();}
   r=new SoftwareOrbit();
@@ -660,6 +660,8 @@ function init(sw=false){
  resizeBuffer=()=>{
   const [w,h]=dims(),low=scene.userData.lowPower;
   if(sw)return r.setSize(w,h,low);
+  // Avoid allocating both portrait and landscape buffers during the interior bake.
+  if(deferDrawingBuffer)return;
   const p=displayPlan(w,h,false,maxEdge,low,sharpView);
   if(cv.width!==p.width||cv.height!==p.height||r.getPixelRatio()!==p.ratio)r.setDrawingBufferSize(w,h,p.ratio);
  };
@@ -925,7 +927,7 @@ function pause(){
  if(window.scheduler?.yield)return window.scheduler.yield();
  return new Promise(resolve=>setTimeout(resolve,0));
 }
-let bootStep='init';
+let bootStep='init',deferDrawingBuffer=legacyIOS&&!structure;
 async function phase(value,text){
  bootStep=value+(text?':'+text:'');
  updateProgress(value,text);
@@ -1192,7 +1194,8 @@ async function showStructure(){
   finishGround(model);
   batchPaint(model);
   await phase(83);
-  finishInteriors(model);
+  await finishInteriors(model,pause);
+  if(legacyIOS)await phase(84,'실내 조명을 준비하고 있어.');
   await finishRoomLights(model,pause);
   await phase(85,'하늘과 햇빛을 준비하고 있어.');
   const lamps=eveningLights(model);
@@ -1235,6 +1238,7 @@ async function showStructure(){
  if(canvasFallback)renderer.prepare(model);
  else{
   await phase(90,'화면에 빛과 그림자를 입히고 있어.');
+  if(deferDrawingBuffer){deferDrawingBuffer=false;resizeBuffer();}
   try{
    doorDraw=makeDoorDrawCache(renderer,scene.userData.lowPower,cam,scene,campusMeshes);
    await doorDraw.compile(scene,cam,pause);

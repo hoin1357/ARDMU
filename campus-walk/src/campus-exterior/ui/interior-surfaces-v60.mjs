@@ -1,4 +1,5 @@
 import {BufferAttribute,DataTexture,LinearFilter,LinearMipmapLinearFilter,Matrix3,RepeatWrapping,RGFormat,RGBAFormat,SRGBColorSpace,Vector3} from 'three';
+import {legacyIOS} from './ios-compat.js';
 
 // All repeats are in metres. Generate the swatches once, retaining the survey
 // meshes, their face indices, and the second UV set used by the ceiling lights.
@@ -10,13 +11,13 @@ function swatches(){
  function noise(u,v,w,h=w){
   const a=u*w,b=v*h,x=Math.floor(a),y=Math.floor(b);
   const tx=a-x,ty=b-y,s=tx*tx*(3-2*tx),t=ty*ty*(3-2*ty);
-  const r=k=>sample(x& (w-1),k)*(1-s)+sample((x+1)&(w-1),k)*s;
-  return r(y&(h-1))*(1-t)+r((y+1)&(h-1))*t;
+  const x0=x&(w-1),x1=(x+1)&(w-1),y0=y&(h-1),y1=(y+1)&(h-1);
+  return (sample(x0,y0)*(1-s)+sample(x1,y0)*s)*(1-t)+(sample(x0,y1)*(1-s)+sample(x1,y1)*s)*t;
  }
  const maps=new Map(),edge=x=>Math.abs(x-Math.round(x));
  return kind=>{
   if(maps.has(kind))return maps.get(kind);
-  const size=/^(boards|formed|grit|slab|granite)$/.test(kind)?512:256;
+  const size=(/^(boards|formed|grit|slab|granite)$/.test(kind)?512:256)/(legacyIOS?2:1);
   const diffuse=new Uint8ClampedArray(size*size*4),relief=new Uint8ClampedArray(size*size*2);
   const wood=kind==='boards'||kind==='veneer';
   for(let y=0,i=0;y<size;y++)for(let x=0;x<size;x++,i++){
@@ -232,12 +233,15 @@ function frameDepth(shader){
  `);
 }
 
-export function finishInteriors(model){
+export async function finishInteriors(model,pause){
  const maps=swatches(),coatings=new Map(),mapped=new Set();
+ const floors=[];
+ model.traverse(node=>{
+  if(node.userData.dmuFloor&&!node.userData.dmuWashroom)floors.push(node);
+ });
  let count=0;
- model.traverse(floor=>{
+ for(const floor of floors){
   const id=floor.userData.dmuFloor;
-  if(!id||floor.userData.dmuWashroom)return;
   floor.traverse(mesh=>{
    if(!mesh.isMesh||!mesh.geometry.attributes.normal)return;
    for(let p=mesh;p&&p!==floor;p=p.parent)if(p.userData.dmuWashroom)return;
@@ -260,6 +264,8 @@ export function finishInteriors(model){
    mesh.material=material;
    count++;
   });
- });
+  // Let WebKit reclaim temporary projection and texture data between floors.
+  if(legacyIOS)await pause();
+ }
  return count;
 }
