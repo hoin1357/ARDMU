@@ -266,10 +266,6 @@ function inspectBag(mount,portrait,{timepiece}){
  cam.position.z=6;
  let renderer,selected=-1,drag,frame,active=false,count=0;
  function draw(w,h){
-  if(!renderer){
-   renderer=new WebGLRenderer({canvas,alpha:true,antialias:true});
-   renderer.setPixelRatio(Math.max(1.5,devicePixelRatio));
-  }
   if(!w)w=h=640/renderer.getPixelRatio();
   const ratio=renderer.getPixelRatio();
   if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))renderer.setSize(w,h,false);
@@ -279,7 +275,7 @@ function inspectBag(mount,portrait,{timepiece}){
  }
  function render(){
   frame=0;
-  if(active&&count&&view.clientWidth&&view.clientHeight)draw(view.clientWidth,view.clientHeight);
+  if(renderer&&active&&count&&view.clientWidth&&view.clientHeight)draw(view.clientWidth,view.clientHeight);
  }
  function schedule(){if(!frame&&active)frame=requestAnimationFrame(render);}
  const observer=new ResizeObserver(schedule);observer.observe(view);
@@ -314,9 +310,17 @@ function inspectBag(mount,portrait,{timepiece}){
  // Read pixels and encode each preview while loading, never on a pickup frame.
  let disposed=false;
  async function prepare(){
+  // A second WebGL context is optional. Keep the clues and their descriptions
+  // available if the browser has exhausted its graphics resources.
+  try{
+   const context=canvas.getContext('webgl2',{alpha:true,antialias:true});
+   if(!context)return;
+   renderer=new WebGLRenderer({canvas,context,alpha:true});
+  }catch{return;}
+  renderer.setPixelRatio(Math.max(1.5,devicePixelRatio));
   for(let i=0;i<labels.length;i++){
    display(i);draw();
-   const blob=await new Promise(resolve=>canvas.toBlob(resolve));
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve)).catch(()=>null);
    if(disposed)return;
    model(i).visible=false;
    if(blob)thumbs[i]=URL.createObjectURL(blob);
@@ -335,8 +339,9 @@ function inspectBag(mount,portrait,{timepiece}){
   el('.slot span').textContent=label?.[1]||'가방이 비어 있다';
   el('.slot b').textContent='0'+count+' / 06';
   el('.caption div').textContent=label?.[2]||'아직 찾은 물건이 없다.';
-  el('small').textContent=label?'드래그해서 돌려보기':'';
-  canvas.hidden=!label;
+  el('small').textContent=label&&renderer?'드래그해서 돌려보기':'';
+  canvas.hidden=!label||!renderer;
+  if(!renderer){view.style.display='grid';view.style.placeItems='center';view.textContent=label?.[0]||'';return;}
   if(!label)return;
   display(i);
   schedule();
@@ -346,7 +351,8 @@ function inspectBag(mount,portrait,{timepiece}){
  });
  canvas.onpointerdown=e=>{
   if(!count||e.button!==0)return;
-  canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+  try{canvas.setPointerCapture(e.pointerId);}catch{}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY};
  };
  canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return;
@@ -354,7 +360,7 @@ function inspectBag(mount,portrait,{timepiece}){
   turn.rotation.y+=(e.clientX-drag.x)*factor;turn.rotation.x+=(e.clientY-drag.y)*factor;
   drag.x=e.clientX;drag.y=e.clientY;schedule();
  };
- canvas.onlostpointercapture=()=>drag=null;
+ canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null;};
  canvas.onkeydown=e=>{
   const step={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
   if(step){e.preventDefault();turn.rotation.x+=step[0]*.2;turn.rotation.y+=step[1]*.2;schedule();}

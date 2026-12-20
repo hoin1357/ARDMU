@@ -1,6 +1,7 @@
 import {BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {streetLettering} from './street-lettering.mjs';
+import {staticPixels} from './ios-compat.js';
 
 // The cases face local +X. Reuse the same print on the club door.
 const posterSheet=new PlaneGeometry(.65,.65*1280/1019).rotateY(Math.PI/2);
@@ -119,10 +120,12 @@ function newSheet(model){
 function printSheet(model,group,labels){
  const sheet=sheets.get(model)??newSheet(model),byTarget=new Map();
  let {map,ctx,u,v,row}=sheet,count=0;
+ if(!ctx){labels.length=0;return;}
  for(const {x,y,z,yaw,w,h,lines,fg,bg,W,H,target,roll} of labels){
   if(u+W+gutter>size){v+=row+2*gutter;row=0;u=gutter;}
   if(v+Math.max(row,H)+gutter>size){
    sheets.delete(model);
+   map.image=staticPixels(ctx);
    if(!count)return;
    break;
   }

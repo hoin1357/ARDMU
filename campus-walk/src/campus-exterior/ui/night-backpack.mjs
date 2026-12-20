@@ -1,3 +1,4 @@
+import {staticPixels} from './ios-compat.js';
 import {AlwaysDepth,CanvasTexture,ImageLoader,MathUtils,Quaternion,Sprite,SpriteMaterial,SRGBColorSpace,Vector3} from 'three';
 
 // Register each pair of drawings at the same wrist and cuff. Only the fingers
@@ -6,6 +7,7 @@ function pose(sheet,left,closed){
  const canvas=document.createElement('canvas');
  canvas.width=620;canvas.height=880;
  const c=canvas.getContext('2d'),shift=left?328:-275;
+ if(!c)return null;
  c.translate(shift,0);
  // Trace around the knuckles and the ribbed cuff, excluding the painted prop.
  const tile=left?(closed?49:10):(closed?36:33);
@@ -40,12 +42,13 @@ function pose(sheet,left,closed){
  const colors=['#0c1224','#232f51','#29395d','#1b2846','#0c1327'];
  colors.forEach((color,i)=>fabric.addColorStop(left?i/4:1-i/4,color));
  c.fillStyle=fabric;c.fill();
- const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;
+ const map=new CanvasTexture(staticPixels(c));map.colorSpace=SRGBColorSpace;
  return map;
 }
 
 function grip(sheet,left){
  const open=pose(sheet,left,false),closed=pose(sheet,left,true);
+ if(!open||!closed)return null;
  const hand=new Sprite(new SpriteMaterial({map:open,color:0xaabed1,transparent:true,
   alphaTest:.2,depthFunc:AlwaysDepth,sizeAttenuation:false,toneMapped:false,fog:false}));
  hand.center.set((left?574:66)/620,1-(left?52:292)/880);
@@ -58,7 +61,9 @@ export function createBackpackPickup(bag,key){
  let handle,tag,disposed=false;
  new ImageLoader().load('./night-backpack.webp',sheet=>{
   if(disposed)return;
-  handle=grip(sheet,true);tag=grip(sheet,false);
+  const a=grip(sheet,true),b=grip(sheet,false);
+  if(!a||!b)return;
+  handle=a;tag=b;
   parent.add(handle.hand,tag.hand);
  });
  const local=new Quaternion(),target=new Vector3(),center=new Vector3(),offset=new Vector3();

@@ -24,9 +24,9 @@ export class SoftwareOrbit{
     const geom=o.geometry, wpos=new Float32Array(a.count*3), faceColor=new Uint32Array(faceN),v=new Vector3(), mats=Array.isArray(o.material)?o.material:[o.material], matDefault=mats[0];if(!matDefault)continue;
     for(let i=0;i<a.count;i++){v.fromBufferAttribute(a,i).applyMatrix4(mw);v.toArray(wpos,3*i);}
     let tex=(o.userData.dmuContextWallsInferred||o.userData.dmuRoofPhotoAtlas||o.userData.dmuRoofIllustratedV38||o.userData.dmuRiverAtlas||o.userData.dmuPlazaPavers||o.userData.dmuCampusMasonryV42)?matDefault.map?.userData.dmuContextMips:null;
-    if(o.userData.dmuLettering&&matDefault.map?.image?.getContext){
+    if(o.userData.dmuLettering&&(matDefault.map?.image?.getContext||matDefault.map?.image instanceof ImageData)){
      const image=matDefault.map.image,n=image.width;
-     const bytes=matDefault.map.userData.dmuInkPixels??=image.getContext('2d').getImageData(0,0,n,n).data;
+     const bytes=matDefault.map.userData.dmuInkPixels??=image.data??image.getContext('2d').getImageData(0,0,n,n).data;
      tex=[{n,bytes,letters:true,doubleSided:matDefault.side===DoubleSide}];
     }
     const tile=tex&&geom.attributes.uv?{tex,uv:geom.attributes.uv.array,light:new Uint16Array(faceN),perFace:o.userData.dmuRoofIllustratedV38?new Array(faceN):null}:null;

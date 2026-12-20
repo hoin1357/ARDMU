@@ -668,7 +668,7 @@ function init(sw=false){
  cam.updateProjectionMatrix();resizeBuffer();
  if(ready&&autoFrame&&!walkControl.active())focus(selected,selected!=='campus'&&!openingFrame,openingFrame);else schedule();};resize=new ResizeObserver(sizing);resize.observe(stage);stopDisplayScale=watchDisplayScale(sizing);sizing();
 }
-function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;daylight?.dispose();daylight=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();interiorViewMasks?.reset();h1PlazaFacing?.reset();h23Photo?.reset();renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch{fail('이 기기에서 3D 모델을 그리지 못했어.');}}
+function swap(){if(canvasFallback)return;doorDraw?.dispose();doorDraw=null;daylight?.dispose();daylight=null;const target=orbit.target.clone(),eye=cam.position.clone(),min=orbit.minDistance,max=orbit.maxDistance,polar=orbit.maxPolarAngle;orbit.dispose();try{init(true);orbit.target.copy(target);cam.position.copy(eye);orbit.minDistance=min;orbit.maxDistance=max;orbit.maxPolarAngle=polar;if(model){for(const {node} of floorBoxes)node.visible=true;if(hall1AtriumSkin){hall1AtriumSkin.atrium.visible=true;hall1AtriumSkin.lounge.visible=true;}hall4RearRestore?.reset();interiorViewMasks?.reset();h1PlazaFacing?.reset();h23Photo?.reset();renderer.prepare(model);}if(walkControl.active())walkControl.restoreCanvas();else orbit.update();schedule();}catch(err){console.warn('Canvas fallback:',err);fail('이 기기에서 3D 모델을 그리지 못했어.');}}
 function fail(detail){ready=false;v.dataset.state='error';disable(true);$('wait').hidden=false;$('loading-title').textContent='캠퍼스를 열지 못했어';$('loading-msg').textContent=detail;$('progress').hidden=true;$('retry').hidden=false;}
 function validVec(x){return Array.isArray(x)&&x.length===3&&x.every(Number.isFinite);}
 function sortRank(id,l){if(/도서관|library|lib/i.test(id+' '+l))return 9;return Number((l+' '+id).match(/[1-8]/)?.[0]||10);}
@@ -888,7 +888,7 @@ const walkControl=setupWalkControls({
   document.body.classList.toggle('night-game',on);
   applyEvening(on||wasEvening);
   if(on)lightRoom(false);
-  else if(renderer.shadowMap.enabled&&!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
+  else if(renderer.shadowMap?.enabled&&!sun.shadow.map)renderer.shadowMap.needsUpdate=true;
  },
  pushBall:(state,dx,dz)=>{if(!canvasFallback)exteriorFit?.pitch?.push(state,dx,dz);},
  viewport:v,canvasHost:stage,camera:perspective,structure,changed:schedule,requestFrame,setLayout:schedule,donggrae,hasAvatarGraphics:()=>!canvasFallback,
@@ -968,7 +968,9 @@ async function readGLB(){
  if(data[0]===31&&data[1]===139){
   await phase(40,'압축을 풀고 있어.');
   let inflated=null;
-  if(typeof DecompressionStream!=='undefined'){
+  // On iOS inflate directly into the final GLB buffer. Avoid queuing a
+  // second, uncompressed copy in a stream while the model is loading.
+  if(!isIOS&&typeof DecompressionStream!=='undefined'){
    try{
     const stream=new ReadableStream({
      start(controller){

@@ -16,6 +16,7 @@ import {createExamDesk} from './night-desk.mjs';
 import {createExam} from './night-exam.mjs';
 import {createPlank,punch} from './night-plank.mjs';
 import {createShrub} from './night-shrub.mjs';
+import {staticPixels} from './ios-compat.js';
 
 const gap=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const towards=(a,b)=>Math.atan2(b.x-a.x,a.z-b.z);
@@ -1429,7 +1430,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
      const canvas=document.createElement('canvas');
      canvas.width=full.width/2;canvas.height=full.height/2;
      const ctx=canvas.getContext('2d',{willReadFrequently:true});
-     if(ctx){ctx.drawImage(full,0,0,canvas.width,canvas.height);image=canvas;}
+     if(ctx){ctx.drawImage(full,0,0,canvas.width,canvas.height);image=staticPixels(ctx);}
     }
     map.dispose();map.image=image;map.needsUpdate=true;
    }

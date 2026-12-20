@@ -225,13 +225,15 @@ export function createNightHud(viewport,action,settings,profiles){
  root.addEventListener('pointerdown',e=>{
   if(!browsing()||e.button!==0||e.target.closest('button')||!e.isPrimary)return;
   if(content.contains(e.target)&&(e.pointerType!=='mouse'||e.target===content))return;
-  root.setPointerCapture(e.pointerId);
+  try{root.setPointerCapture(e.pointerId);}catch{}
   drag={id:e.pointerId,y:e.clientY,scroll:content.scrollTop};
  });
  root.addEventListener('pointermove',e=>{
   if(drag?.id===e.pointerId&&browsing())content.scrollTop=drag.scroll+drag.y-e.clientY;
  });
- root.addEventListener('lostpointercapture',()=>{drag=null;});
+ for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(event,e=>{
+  if(drag?.id===e.pointerId)drag=null;
+ });
  // Keep the latest message in view across rotation and changes in the
  // phone's size, unless the player has scrolled back to an earlier one.
  let followChat=true;
@@ -331,8 +333,10 @@ export function createNightHud(viewport,action,settings,profiles){
   inv.firstChild.textContent='단서 '+n+' / '+items.length;
   while(inv.childElementCount>n+1)inv.lastChild.remove();
   while(inv.childElementCount<=n){
-   const i=inv.childElementCount-1,img=new Image();
-   img.title=img.alt=items[i];img.src=thumbnail(i);inv.append(img);
+   const i=inv.childElementCount-1,src=thumbnail(i);
+   if(!src){const label=document.createElement('span');label.textContent=items[i];inv.append(label);continue;}
+   const img=new Image();
+   img.title=img.alt=items[i];img.src=src;inv.append(img);
   }
   if(animate&&n){
    const last=inv.lastElementChild,r=last.getBoundingClientRect();
@@ -386,7 +390,8 @@ export function createNightHud(viewport,action,settings,profiles){
   e.preventDefault();
   if(task.dataset.kind==='mute'){action('tap');return;}
   if(task.dataset.kind==='plank'){action('strike');return;}
-  press.setPointerCapture(e.pointerId);heldPointer=e.pointerId;
+  try{press.setPointerCapture(e.pointerId);}catch{}
+  heldPointer=e.pointerId;
   press.classList.add('ng-held');action('holdStart');
  };
  press.onpointerup=press.onpointercancel=press.onlostpointercapture=releasePress;

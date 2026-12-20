@@ -1,3 +1,4 @@
+import {staticPixels} from './ios-compat.js';
 import {AlwaysDepth,CanvasTexture,ImageLoader,MathUtils,Quaternion,Sprite,SpriteMaterial,SRGBColorSpace,Vector3} from 'three';
 
 const width=836,height=1060,margin=(width-460)/2;
@@ -8,6 +9,7 @@ function illustration(sheet,side,paper){
  const canvas=document.createElement('canvas');
  canvas.width=width;canvas.height=height;
  const c=canvas.getContext('2d');
+ if(!c)return null;
  c.translate(margin,0);
  if(side){
   c.save();
@@ -36,7 +38,7 @@ function illustration(sheet,side,paper){
   c.bezierCurveTo(50,88,63,201,80,770);c.lineTo(-80,770);
   c.bezierCurveTo(-63,200,-52,89,-43,11);c.fill();c.restore();
  }
- const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;
+ const map=new CanvasTexture(staticPixels(c));map.colorSpace=SRGBColorSpace;
  const art=new Sprite(new SpriteMaterial({map,color:0xbac7d6,transparent:true,alphaTest:.17,
   depthFunc:AlwaysDepth,toneMapped:false,fog:false}));
  art.center.set((margin+(side<0?149:side>0?310:230))/width,1-(side?270:230)/height);
@@ -51,7 +53,9 @@ export function createBookPickup(body,paper){
  let left,right,open,stowed=false,disposed=false;
  new ImageLoader().load('./night-diary-frames.webp',sheet=>{
   if(disposed)return;
-  left=illustration(sheet,-1);right=illustration(sheet,1);open=illustration(sheet,0,paper);
+  const a=illustration(sheet,-1),b=illustration(sheet,1),page=illustration(sheet,0,paper);
+  if(!a||!b||!page)return;
+  left=a;right=b;open=page;
   book.add(left,right,open);
  });
  function draw(camera,t){

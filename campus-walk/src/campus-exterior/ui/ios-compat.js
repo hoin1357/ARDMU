@@ -40,3 +40,12 @@ export const isIOS=typeof navigator!=='undefined'&&(
 export function releaseCanvas(canvas){
  if(canvas){canvas.width=0;canvas.height=0;}
 }
+// WebGL accepts ImageData directly. Free the canvas backing store once a
+// static texture is complete, while keeping its pixels for context restores.
+export function staticPixels(ctx){
+ const canvas=ctx.canvas;
+ if(!isIOS)return canvas;
+ const image=ctx.getImageData(0,0,canvas.width,canvas.height);
+ releaseCanvas(canvas);
+ return image;
+}

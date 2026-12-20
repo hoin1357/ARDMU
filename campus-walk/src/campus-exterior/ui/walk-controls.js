@@ -69,8 +69,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
        gateTitle=el('landscapeTitle'),gateDesc=el('landscapeDesc');
  const portraitMedia=matchMedia('(orientation:portrait)');
  let landscapeDismissed=false,rotatePrompted=false;
- const canFullscreen=typeof document.documentElement.requestFullscreen==='function'||
-   typeof document.documentElement.webkitRequestFullscreen==='function';
+ const canFullscreen=document.fullscreenEnabled!==false&&typeof document.documentElement.requestFullscreen==='function'||
+   document.webkitFullscreenEnabled!==false&&typeof document.documentElement.webkitRequestFullscreen==='function';
  const canLockOrientation=typeof screen?.orientation?.lock==='function';
  const isPortrait=()=>window.innerHeight>window.innerWidth||portraitMedia.matches;
  async function enterLandscapeFullscreen(){
@@ -107,8 +107,12 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   const activePlay=!structure&&touchView.matches&&(mode||!!night||!!prior);
   if(!isPortrait())rotatePrompted=false;
   if(!activePlay||!isPortrait()||landscapeDismissed){gateEl.hidden=true;return;}
-  if(gateBtn)gateBtn.hidden=false;
-  if(rotatePrompted){
+  const manual=!canFullscreen&&!canLockOrientation;
+  if(gateBtn)gateBtn.hidden=manual;
+  if(manual){
+   if(gateTitle)gateTitle.textContent='휴대폰을 가로로 돌려 주세요';
+   if(gateDesc)gateDesc.textContent='화면이 돌아가지 않으면 회전 잠금을 해제해 주세요. 세로로도 플레이할 수 있어요.';
+  }else if(rotatePrompted){
    if(gateTitle)gateTitle.textContent='화면을 가로로 전환해 주세요';
    if(gateDesc)gateDesc.textContent='자동 가로 전환이 되지 않으면 휴대폰을 직접 가로로 돌려 주세요. (화면 회전 잠금이 켜져 있다면 해제해 주세요)';
   }else{
@@ -523,11 +527,11 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  function endStick(id){
   if(!stick||id!==undefined&&id!==stick.id)return;
   const pointer=stick.id;stick=null;delete pad.dataset.active;drawStick(0,0);
-  if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer);
+  try{if(pad.hasPointerCapture(pointer))pad.releasePointerCapture(pointer);}catch{}
  }
  function release(){
   held.clear();endStick();sprint=false;avatarMoving=false;startStep=useUntil=eyeOffset=0;
-  if(drag&&canvasHost.hasPointerCapture(drag.id))canvasHost.releasePointerCapture(drag.id);
+  try{if(drag&&canvasHost.hasPointerCapture(drag.id))canvasHost.releasePointerCapture(drag.id);}catch{}
   drag=null;
   if(!night)return;
   const view=viewport.dataset.night;
