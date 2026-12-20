@@ -1,8 +1,8 @@
 import {grid} from './survey-fit-v49.mjs';
-import {details,levelUpPoster} from './detail-kit-v58.mjs';
+import {printMaterial,details,levelUpPoster} from './detail-kit-v58.mjs';
 import {glaze} from './glass-v59.mjs';
 import {trimVolumes} from './h1-plaza-facing-v42.mjs';
-import {BoxGeometry,BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
+import {BoxGeometry,BufferGeometry,CanvasTexture,DoubleSide,Float32BufferAttribute,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -60,8 +60,6 @@ function clubDoor(model,floor){
 // Facing the right-hand wall, the three prints run from +X to -X.
 // The 1552 x 656 atlas has an 8 px bleed around each unframed sheet.
 function eventPosters(group,box){
- const map=new TextureLoader().load('ccc-posters.webp');
- map.colorSpace=SRGBColorSpace;map.anisotropy=4;
  const faces=[],height=.88,y=32.06,z=-49.088;
  let x=-51.28;
  for(const [u,w] of [[8,480],[504,512],[1032,512]]){
@@ -73,7 +71,7 @@ function eventPosters(group,box){
   box(0xe3dfd6,x-width,x,z+.001,z+.009,y-height/2,y+height/2);
   x-=width+.096;
  }
- const art=new Mesh(mergeGeometries(faces),new MeshBasicMaterial({map}));
+ const art=new Mesh(mergeGeometries(faces),printMaterial('ccc-posters.webp'));
  art.name='CCC · 여름수련회 · RE:CHILL · 금식수련회';
  art.userData.dmuLettering=true;
  group.add(art);

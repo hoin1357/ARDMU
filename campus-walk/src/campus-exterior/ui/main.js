@@ -21,7 +21,7 @@ import {applyHall8GroundRestore} from './hall8-ground-v40.mjs';
 import {applyHall4RearRestore} from './hall4-rear-v40.mjs';
 import {restoreHall6FieldNet} from './field-net-v40.mjs';
 import {applyHall1AtriumRestore,isHall1AtriumView} from './hall1-atrium-v40.mjs';
-import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector3,Box3,Frustum,Matrix4,BufferAttribute,DynamicDrawUsage,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH,BackSide,DoubleSide} from 'three';
+import {Scene,Color,WebGLRenderer,PerspectiveCamera,OrthographicCamera,HemisphereLight,DirectionalLight,Vector3,Box3,Frustum,Matrix4,BufferAttribute,InterleavedBuffer,InterleavedBufferAttribute,DynamicDrawUsage,MathUtils,SRGBColorSpace,Spherical,MOUSE,TOUCH,BackSide,DoubleSide} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -447,6 +447,19 @@ function clipFixedRuns(o,g,inside,bounds){
  o.onAfterShadow=o.onAfterRender;
  return index?pack:sparse?inView:null;
 }
+// Match the GLB's four-byte normal layout after the last geometry edits.
+// This cuts the first WebGL upload without touching positions or collision data.
+function packStaticNormals(g){
+ const n=g.attributes.normal;
+ if(!n||n.count<1024||n.itemSize!==3||n.isInterleavedBufferAttribute||!(n.array instanceof Float32Array))return;
+ const bytes=new Int8Array(n.count*4);
+ for(let i=0,j=0;i<n.array.length;i+=3,j+=4){
+  bytes[j]=Math.round(n.array[i]*127);
+  bytes[j+1]=Math.round(n.array[i+1]*127);
+  bytes[j+2]=Math.round(n.array[i+2]*127);
+ }
+ g.setAttribute('normal',new InterleavedBufferAttribute(new InterleavedBuffer(bytes,4),3,0,true));
+}
 // Fixed walls, counters and ceilings are often long, thin batches. Their
 // bounding spheres extend across other floors. Test their actual extents
 // before submitting them, without changing the walk or flight collision mesh.
@@ -466,6 +479,7 @@ function fixedParts(node,inside){
   const g=o.geometry;
   // Empty ranges retain their geometry for flight collision only.
   if(!g.drawRange.count){o.layers.mask=0;return;}
+  if(legacyIOS&&!door)packStaticNormals(g);
   if(!g.boundingBox)g.computeBoundingBox();
   const bounds=g.boundingBox.clone().applyMatrix4(o.matrixWorld);
   // Include the full sweep of a hinged leaf. Lift cars and sliding gates
@@ -621,6 +635,7 @@ function disable(off){for(const id of ['all','zoomIn','zoomOut','home'])$(id).di
 // can all invalidate that frame without queuing a second campus render.
 let dirty=false;
 function schedule(){dirty=true;requestFrame();}
+if(legacyIOS)scene.addEventListener('printready',schedule);
 function requestFrame(){
  if(pending||!ready)return;
  pending=true;

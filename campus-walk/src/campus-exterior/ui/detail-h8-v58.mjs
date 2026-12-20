@@ -1,5 +1,5 @@
-import {BufferGeometry,Color,CylinderGeometry,DoubleSide,Float32BufferAttribute,Group,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
-import {bulletins,details,levelUpPoster} from './detail-kit-v58.mjs';
+import {BufferGeometry,Color,CylinderGeometry,DoubleSide,Float32BufferAttribute,Group,Mesh,MeshStandardMaterial,PlaneGeometry} from 'three';
+import {printMaterial,bulletins,details,levelUpPoster} from './detail-kit-v58.mjs';
 import {h8} from './survey-fit-v49.mjs';
 import {westStops} from './lift-west-v59.mjs';
 import {hallBays,hall8KioskOffset} from './h8-atm-v57.mjs';
@@ -73,9 +73,7 @@ export function detailH8(model){
   bulb.position.set(x,5.18,-8.63);group.add(bulb);
  }
  box(frame,axis-2.345,axis+2.345,-9.585,-9.497,2.636,3.99);
- const map=new TextureLoader().load('h8-lobby.webp');
- map.colorSpace=SRGBColorSpace;map.anisotropy=4;
- const screen=new Mesh(new PlaneGeometry(4.648,1.328),new MeshBasicMaterial({map}));
+ const screen=new Mesh(new PlaneGeometry(4.648,1.328),printMaterial('h8-lobby.webp'));
  screen.rotation.y=front;screen.position.set(axis,3.313,-9.588);
  screen.userData.dmuLettering=true;group.add(screen);
  box(0xb7af9f,axis-.376,axis-.126,-9.497,-9.489,1.152,1.336);
@@ -307,9 +305,7 @@ function historyDisplay(floor,group){
  g.setAttribute('position',new Float32BufferAttribute(pos,3));
  g.setAttribute('uv',new Float32BufferAttribute(uv,2));
  g.setIndex(indices);
- const map=new TextureLoader().load('h8-history.webp');
- map.colorSpace=SRGBColorSpace;map.anisotropy=8;
- const board=new Mesh(g,new MeshBasicMaterial({map,color:0xeeeeec}));
+ const board=new Mesh(g,printMaterial('h8-history.webp',{color:0xeeeeec},8));
  board.name='8호관 · 60년 역사의 힘으로 미래를 그리다';
  board.userData.dmuLettering=true;group.add(board);
 }

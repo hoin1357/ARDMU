@@ -1,17 +1,33 @@
-import {BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader} from 'three';
+import {BoxGeometry,CanvasTexture,Color,Float32BufferAttribute,Group,ImageLoader,Matrix4,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,Texture} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {streetLettering} from './street-lettering.mjs';
-import {staticPixels} from './ios-compat.js';
+import {legacyIOS,staticPixels} from './ios-compat.js';
+
+// On older iPhones, load indoor prints only when they first come into view.
+// Keep the map bound from the start so loading a print needs no shader change.
+export function printMaterial(url,options={},anisotropy=4){
+ const map=new Texture();
+ map.colorSpace=SRGBColorSpace;map.anisotropy=anisotropy;
+ const material=new MeshBasicMaterial({...options,map});
+ function load(scene){
+  new ImageLoader().load(url,image=>{
+   map.image=image;map.needsUpdate=true;
+   scene?.dispatchEvent({type:'printready'});
+  });
+ }
+ if(legacyIOS)material.onBeforeRender=(_renderer,scene)=>{
+  delete material.onBeforeRender;
+  load(scene);
+ };
+ else load();
+ return material;
+}
 
 // The cases face local +X. Reuse the same print on the club door.
 const posterSheet=new PlaneGeometry(.65,.65*1280/1019).rotateY(Math.PI/2);
 let posterMaterial;
 export function levelUpPoster(group,x,y,z){
- if(!posterMaterial){
-  const map=new TextureLoader().load('ccc-level-up.jpg');
-  map.colorSpace=SRGBColorSpace;map.anisotropy=4;
-  posterMaterial=new MeshBasicMaterial({map});
- }
+ posterMaterial??=printMaterial('ccc-level-up.jpg');
  const print=new Mesh(posterSheet,posterMaterial);
  print.name='CCC · 너의 다음 레벨업';
  print.userData.dmuLettering=true;
@@ -30,11 +46,7 @@ const prints={
 };
 let bulletinMaterial;
 export function bulletins(group,items){
- if(!bulletinMaterial){
-  const map=new TextureLoader().load('bulletins-v70.webp');
-  map.colorSpace=SRGBColorSpace;map.anisotropy=4;
-  bulletinMaterial=new MeshBasicMaterial({map});
- }
+ bulletinMaterial??=printMaterial('bulletins-v70.webp');
  const sheets=items.map(([key,x,y,z,yaw,w,h])=>{
   const [u,v,W,H]=prints[key];
   const g=new PlaneGeometry(w,h??w*H/W).rotateY(yaw).translate(x,y,z);
@@ -89,7 +101,7 @@ export function details(model,id,[x,y,z,a=0]=[0,0,0]){
    return;
   }
   const lines=String(text).split('\n');
-  const scale=Math.min(52*lines.length/h,768/w,768/h);
+  const scale=Math.min(52*lines.length/h,768/w,768/h)*(legacyIOS?.625:1);
   const W=Math.ceil(w*scale),H=Math.ceil(h*scale);
   labels.push({x,y,z,yaw,w,h,lines,fg,bg,W,H,target,roll});
  }

@@ -1,6 +1,6 @@
-import {details} from './detail-kit-v58.mjs';
+import {printMaterial,details} from './detail-kit-v58.mjs';
 import {lobbyPosts,lawnPosts} from './library-gates-v64.mjs';
-import {BoxGeometry,BufferGeometry,CylinderGeometry,Float32BufferAttribute,Mesh,MeshBasicMaterial,MeshStandardMaterial,PlaneGeometry,SRGBColorSpace,TextureLoader,TorusGeometry,Vector3} from 'three';
+import {BoxGeometry,BufferGeometry,CylinderGeometry,Float32BufferAttribute,Mesh,MeshStandardMaterial,PlaneGeometry,TorusGeometry,Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
 const ivory=0xe6e0d2, ink=0x22272b, red=0xbc3345, blue=0x374970, metal=0x959c9f;
@@ -281,9 +281,7 @@ function libraryPlaques(group){
  g.setAttribute('position',new Float32BufferAttribute(pos,3));
  g.setAttribute('uv',new Float32BufferAttribute(uv,2));
  g.setIndex(indices);
- const map=new TextureLoader().load('library-plaques.webp');
- map.colorSpace=SRGBColorSpace;map.anisotropy=4;
- const print=new Mesh(g,new MeshBasicMaterial({map,alphaTest:.2}));
+ const print=new Mesh(g,printMaterial('library-plaques.webp',{alphaTest:.2}));
  print.name='도서관 1층 · 동그래 옆 진열장';
  print.userData.dmuLettering=true;group.add(print);
 }
