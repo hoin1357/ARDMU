@@ -1230,7 +1230,7 @@ async function showStructure(){
   await phase(88,'게임을 준비하고 있어.');
   await walkControl.nightTitle();
   if(!scene.userData.nightGame)return fail('게임 자료를 읽지 못했어. 연결을 확인하고 다시 시도해 줘.');
-  await Promise.allSettled(Array.from(document.querySelectorAll('.ng-heading img'),img=>img.decode()));
+  await Promise.allSettled(Array.from(document.querySelectorAll('.ng-heading img'),async img=>img.decode?.()));
  }
  if(canvasFallback)renderer.prepare(model);
  else{

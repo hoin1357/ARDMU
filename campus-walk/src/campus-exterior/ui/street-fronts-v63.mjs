@@ -3,7 +3,7 @@ import {details} from './detail-kit-v58.mjs';
 import {fitDomeApproach,walkableQuad} from './gocheok-approach.mjs';
 import {fitTrafficSignals} from './traffic-signals.mjs';
 import {h8StairLocal,h8StairWorld} from './hall8-exterior-stairs-v41.mjs';
-import {isIOS} from './ios-compat.js';
+import {isIOS,textureContext} from './ios-compat.js';
 
 const steel=0x454d4e,alloy=0x929a98,paper=0xeeeae0,yellow=0xeab447,navy=0x213957;
 
@@ -112,9 +112,10 @@ function streetHardware(model,rows,positions){
 // Paint in lane metres on the asphalt itself. The same continuous grid
 // follows the bend past the shops, the stop and the bridge expansion joint.
 function roadPaint(length,cross,stop){
- const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ const canvas=document.createElement('canvas');
  canvas.width=isIOS?288:576;
  canvas.height=Math.min(isIOS?2048:4096,Math.round(canvas.width*length/35));
+ const c=textureContext(canvas);
  const white='#d8d6ca',amber='#d1a64d';
  c.scale(canvas.width/35,canvas.height/length);
  c.translate(2.094,0);

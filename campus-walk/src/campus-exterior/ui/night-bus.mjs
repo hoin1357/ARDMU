@@ -6,6 +6,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createSeoulBus} from './seoul-bus.mjs';
 import {createTraffic} from './traffic.mjs';
 import {createTrafficSignals} from './traffic-signals.mjs';
+import {textureContext} from './ios-compat.js';
 
 const ease=MathUtils.smoothstep,halfPi=Math.PI/2;
 
@@ -40,8 +41,8 @@ function saloon(body){
  }
  const sheet=document.createElement('canvas');
  sheet.width=sheet.height=1536;
- const ctx=sheet.getContext('2d');
- ctx.scale(1.5,1.5);
+ const ctx=textureContext(sheet);
+ ctx.scale(sheet.width/1024,sheet.height/1024);
  function ink(color,x,y,w,h){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
  function type(text,color,x,y,size,w){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;

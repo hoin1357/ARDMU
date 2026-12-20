@@ -7,6 +7,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createBackpackPickup} from './night-backpack.mjs';
 import {createBookPickup} from './night-book-pickup.mjs';
 import {createCardPickup} from './night-card-pickup.mjs';
+import {textureContext} from './ios-compat.js';
 
 export {group, mesh, parts, texture, halo, garment, round};
 
@@ -63,7 +64,9 @@ function parts(parent,options={}){
 }
 function texture(w,h,draw){
  const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
- draw(canvas.getContext('2d'),w,h);
+ const ctx=textureContext(canvas);
+ ctx.scale(canvas.width/w,canvas.height/h);
+ draw(ctx,w,h);
  const map=new CanvasTexture(canvas);map.colorSpace=SRGBColorSpace;map.anisotropy=4;
  return map;
 }

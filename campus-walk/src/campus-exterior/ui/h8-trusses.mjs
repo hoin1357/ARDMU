@@ -2,7 +2,7 @@ import {
  AdditiveBlending,BoxGeometry,BufferGeometry,CanvasTexture,Color,CylinderGeometry,
  Float32BufferAttribute,Mesh,MeshBasicMaterial,PlaneGeometry,Points,PointsMaterial,SRGBColorSpace,Vector3
 } from 'three';
-import {isIOS} from './ios-compat.js';
+import {isIOS,textureContext} from './ios-compat.js';
 
 // The long axes of the two supply ducts and three pendant runs follow
 // the court. The floor finish uses these same lens positions.
@@ -15,8 +15,9 @@ export function hallLamps({width,height,length,stageDepth}){
 }
 
 function ceiling(span,width,lamps){
- const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ const canvas=document.createElement('canvas');
  canvas.width=isIOS?768:1536;canvas.height=isIOS?512:1024;
+ const ctx=textureContext(canvas);
  ctx.scale(canvas.width/span,canvas.height/width);
  ctx.fillStyle='#c9c6bf';ctx.fillRect(0,0,span,width);
  const dx=span/Math.round(span/.31),dz=width/Math.round(width/.31);

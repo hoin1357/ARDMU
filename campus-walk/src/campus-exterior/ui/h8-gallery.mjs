@@ -1,15 +1,15 @@
 import {BoxGeometry,BufferGeometry,CanvasTexture,Color,CylinderGeometry,DoubleSide,Float32BufferAttribute,Mesh,MeshBasicMaterial,PlaneGeometry,SRGBColorSpace} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {isIOS} from './ios-compat.js';
+import {isIOS,textureContext} from './ios-compat.js';
 
 // Facing the back of the court, the booth is left of the seating recess.
 // The entrance piers below set its centre, slightly off the court centreline.
 const centre=1.075,left=centre-6.37,right=centre+6.37,top=6.25,deck=3.28;
 
 function panelling(width,height){
- const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
+ const canvas=document.createElement('canvas');
  canvas.width=isIOS?1024:2048;canvas.height=isIOS?512:1024;
- const w=width/2;
+ const c=textureContext(canvas),w=width/2;
  c.scale(canvas.width/width,canvas.height/(height-2.8));c.translate(w,height);
  let seed=824;
  const rand=()=>((seed=Math.imul(16807,seed)>>>0)/4294967296);

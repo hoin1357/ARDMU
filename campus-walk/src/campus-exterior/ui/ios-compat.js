@@ -40,6 +40,18 @@ export const isIOS=typeof navigator!=='undefined'&&(
 export function releaseCanvas(canvas){
  if(canvas){canvas.width=0;canvas.height=0;}
 }
+// Large texture allocations can fail even when smaller canvases still work.
+// The caller draws using the actual size after the retry.
+export function textureContext(canvas,options){
+ let ctx=canvas.getContext('2d',options);
+ while(!ctx&&Math.max(canvas.width,canvas.height)>512){
+  canvas.width=Math.max(1,Math.round(canvas.width/2));
+  canvas.height=Math.max(1,Math.round(canvas.height/2));
+  ctx=canvas.getContext('2d',options);
+ }
+ if(!ctx)throw Error('화면을 그릴 메모리가 부족해. 다른 탭을 닫고 다시 시도해 줘.');
+ return ctx;
+}
 // WebGL accepts ImageData directly. Free the canvas backing store once a
 // static texture is complete, while keeping its pixels for context restores.
 export function staticPixels(ctx){

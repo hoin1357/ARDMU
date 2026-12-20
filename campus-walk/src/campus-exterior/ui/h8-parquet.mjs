@@ -1,6 +1,6 @@
 import {CanvasTexture,DataTexture,LinearFilter,LinearMipmapLinearFilter,Mesh,MeshBasicMaterial,PlaneGeometry,RepeatWrapping,RGFormat,SRGBColorSpace} from 'three';
 import {hallFlux} from './h8-trusses.mjs';
-import {isIOS} from './ios-compat.js';
+import {isIOS,textureContext} from './ios-compat.js';
 
 // One continuous sheet for the random-length strips, painted lines and baked
 // illumination. The U axis runs from the apron to the entrance, V from left
@@ -8,7 +8,7 @@ import {isIOS} from './ios-compat.js';
 function boards(depth,width,lamps,random){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=isIOS?768:1536;
- const c=canvas.getContext('2d',{alpha:false}),w=width/2,d=depth/2;
+ const c=textureContext(canvas,{alpha:false}),w=width/2,d=depth/2;
  c.scale(canvas.width/depth,canvas.height/width);
  c.fillStyle='#cba572';c.fillRect(0,0,depth,width);
  const pitch=width/Math.round(width/.094);
