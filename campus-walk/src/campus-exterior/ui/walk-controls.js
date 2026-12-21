@@ -58,7 +58,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
  let flight=null,collision=null,stick=null,avatar=false,avatarMoving=false,avatarAngle=0;
  const playerEye=camera.position.clone();
  const held=new Map();
- let lifts=null,nearLift=null,gates=null;
+ let lifts=null,nearLift=null,gates=null,doorBlocks=null;
  let night=null,prior=null,worldModel,sprint=false;
  const walkAudio=createWalkAudio();
  function unlockWalkAudio(e){if(mode&&!night&&!prior&&!e.repeat)walkAudio.unlock();}
@@ -191,55 +191,55 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   })().catch(error=>{loading=null;throw error;});
   return nav=await loading;
  }
- let cameraFloor=0;
  const boomFrom=camera.position.clone(),boomTo=camera.position.clone();
- const boomMax=2.76,boomPivotH=1.28,boomThirdMin=.42;
+ const doorFrom={x:0,y:0,z:0},doorTo={x:0,y:0,z:0};
+ const boomMax=2.76,boomPivotH=1.40,boomThirdMin=.35;
+ const median3=(a,b,c)=>a>b?(b>c?b:(a>c?c:a)):(a>c?a:(b>c?c:b));
  function viewDir(yaw,p){
   const raised=avatar&&touchView.matches;
   const vp=clip(p-(raised?.14:.07),-1.10,.99);
   const cv=Math.cos(vp),sv=Math.sin(vp),f=Math.sin(yaw),z=-Math.cos(yaw);
   return [f*cv,sv,z*cv,cv,f,z];
  }
- function probeBoom(yaw,p,keepFloor=false){
-  const [dx,dy,dz,cv,f,z]=viewDir(yaw,p);
+ function probeBoom(yaw,p){
+  const [dx,dy,dz,,f,z]=viewDir(yaw,p);
   const feet=state.y+stepOffset,pivotY=feet+boomPivotH;
   if(flight){
    const end={...state};
    collision(end,state.x-dx*boomMax,state.y-dy*boomMax,state.z-dz*boomMax,rig,false);
    return Math.hypot(end.x-state.x,end.y-state.y,end.z-state.z);
   }
-  // Sweep along the exact line behind Donggrae (stop if nav slides off-axis around a corner).
-  const horizMax=Math.max(.01,boomMax*cv),step=horizMax/24;
-  const eye={...state};let hDist=0,floorY=state.y;
-  for(let i=0;i<24;i++){
-   const next=hDist+step;
-   if(!nav.advance(eye,-f*step,-z*step,false))break;
-   if(Math.hypot(eye.x-(state.x-f*next),eye.z-(state.z-z*next))>.045)break;
-   floorY=eye.y;
-   hDist=next;
-  }
-  if(keepFloor)cameraFloor=floorY;
-  let d=cv>.05?Math.min(boomMax,hDist/cv):boomMax;
-  // Keep the lens cleanly above the ground/stairs when pitching upward.
+  let d=boomMax;
+  // Keep the lens cleanly above ground level when pitching sharply upward.
   if(dy>.01){
-   const minY=Math.max(feet,floorY)+.38;
-   d=Math.min(d,Math.max(0,(pivotY-minY)/dy));
+   d=Math.min(d,Math.max(0,(pivotY-(feet+.35))/dy));
   }
-  // Raycast 3D obstacles (walls, pillars, trees, benches, awnings, ceilings) along the exact boom ray.
-  if(d>.05&&collision?.rayDistance){
+  // True 3D raycast against opaque solid walls/ceilings/buildings using a 3-ray horizontal median.
+  // Low curbs/hedges/benches/lawns sit below the 3D ray, and thin poles/signs/glass are ignored.
+  const cast=collision?.cameraRayDistance||collision?.rayDistance;
+  if(d>.05&&cast){
+   const tx=state.x-dx*d,ty=pivotY-dy*d,tz=state.z-dz*d;
+   const span=Math.min(.18,d*.12),rx=-z*span,rz=f*span;
    boomFrom.set(state.x,pivotY,state.z);
-   boomTo.set(state.x-dx*d,pivotY-dy*d,state.z-dz*d);
-   const full=boomFrom.distanceTo(boomTo);
-   if(full>.05){
-    const hit=collision.rayDistance(boomFrom,boomTo);
-    if(hit<full)d*=Math.max(0,(hit-.28)/full);
-   }
+   const r0=cast(boomFrom,boomTo.set(tx,ty,tz));
+   const r1=cast(boomFrom,boomTo.set(tx+rx,ty,tz+rz));
+   const r2=cast(boomFrom,boomTo.set(tx-rx,ty,tz-rz));
+   const hit=median3(r0,r1,r2);
+   if(hit<d-.001)d=Math.max(0,hit-.26);
   }
-  // Ease inside indoor lintels/ceilings along the exact boom ray.
-  if(d>.05&&collision?.cameraHeight&&dy<-.01){
-   const cx=state.x-dx*d,cz=state.z-dz*d,cy=pivotY-dy*d;
-   const maxY=collision.cameraHeight(cx,cz,floorY,Math.max(1.08,cy-floorY));
-   if(maxY<cy)d=Math.min(d,Math.max(0,(pivotY-maxY)/(-dy)));
+  // Closed full-height doors & elevator doors (excluding waist-high turnstiles).
+  if(d>.05&&doorBlocks){
+   doorFrom.x=state.x;doorFrom.y=state.y;doorFrom.z=state.z;
+   doorTo.x=state.x-dx*d;doorTo.y=state.y;doorTo.z=state.z-dz*d;
+   if(doorBlocks(doorFrom,doorTo)){
+    let lo=0,hi=1;
+    for(let i=0;i<7;i++){
+     const mid=(lo+hi)*.5;
+     doorTo.x=state.x-dx*d*mid;doorTo.z=state.z-dz*d*mid;
+     if(doorBlocks(doorFrom,doorTo))hi=mid;else lo=mid;
+    }
+    d=Math.max(0,d*lo-.22);
+   }
   }
   return d;
  }
@@ -248,14 +248,14 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(gates?.approach(state)&&!night&&!doorFrame)doorFrame=requestAnimationFrame(animateDoor);
   const h=state.y+stepOffset+1.57+(night?night.bob+eyeOffset:0), c=Math.cos(pitch),f=Math.sin(state.yaw),z=-Math.cos(state.yaw);
   const avatarCam=avatar&&!lifts?.riding;
-  const targetD=avatarCam?probeBoom(state.yaw,pitch,true):0;
+  const targetD=avatarCam?probeBoom(state.yaw,pitch):0;
   let d=targetD;
   if(avatarCam){
    const now=performance.now(),bdt=boomStamp?Math.min(.1,Math.max(0,(now-boomStamp)*.001)):.016;
    boomStamp=now;
    if(boomDist===null||targetD<=boomDist){boomDist=targetD;boomSettling=false;}
    else{
-    boomDist+=(targetD-boomDist)*(1-Math.exp(-bdt*10));
+    boomDist+=(targetD-boomDist)*(1-Math.exp(-bdt*12));
     if(targetD-boomDist<.008){boomDist=targetD;boomSettling=false;}
     else{boomSettling=true;startLoop();}
    }
@@ -270,13 +270,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   }else if(avatarCam){
    const [dx,dy,dz]=viewDir(state.yaw,pitch);
    const feet=state.y+stepOffset,pivotY=feet+boomPivotH;
-   const x=state.x-dx*d,zCam=state.z-dz*d;
-   let y=pivotY-dy*d;
-   if(!flight&&collision?.cameraHeight){
-    const floor=Math.max(feet,cameraFloor);
-    y=Math.max(y,floor+.38);
-    y=collision.cameraHeight(x,zCam,cameraFloor,Math.max(1.08,y-cameraFloor));
-   }
+   const x=state.x-dx*d,y=pivotY-dy*d,zCam=state.z-dz*d;
    camera.position.set(x,y,zCam);
    // Keep viewing direction strictly invariant to boom distance so wall contact never shifts the angle.
    camera.lookAt(x+dx,y+dy,zCam+dz);
@@ -742,8 +736,9 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   let nextYaw=state.yaw+yawStep,nextPitch=clip(pitch+pitchStep,-1.15,1.13);
   if(avatar&&!flight&&!lifts?.riding&&collision){
    const curD=probeBoom(state.yaw,pitch);
-   // Stop manual camera rotation before the lens overlaps an adjacent wall or obstacle.
-   const yawGuard=Math.min(curD,.56);
+   const indoor=typeof state.r==='string'&&state.r.startsWith('floor:');
+   // Stop manual camera rotation before the lens overlaps an adjacent solid wall or obstacle.
+   const yawGuard=Math.min(curD,indoor?.62:.78);
    if(yawStep){
     const yawD=probeBoom(nextYaw,pitch);
     if(yawD<yawGuard-.015){
@@ -916,7 +911,8 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
    lifts=createLifts(model,nav,doorMoved,walkAudio.play);
    gates=createLibraryGates(model,nav,doorMoved);
    const blocks=rig.blocks;
-   rig.blocks=(a,b)=>blocks(a,b)||lifts.blocks(a,b)||gates?.blocks(a,b);
+   doorBlocks=(a,b)=>blocks(a,b)||lifts.blocks(a,b);
+   rig.blocks=(a,b)=>doorBlocks(a,b)||gates?.blocks(a,b);
   }
   collision=await createFlightCollision(model,pause);
   publishDoors();viewport.dataset.walkPreloaded='true';return true;

@@ -72,6 +72,11 @@ export async function createFlightCollision(model,pause){
   const length=ray.origin.distanceTo(to)-skin;
   return visit(()=>ray.intersectTriangle(a,b,c,false,point)&&point.distanceTo(ray.origin)<length);
  }
+ function isTranslucent(m){
+  if(!m)return false;
+  if(Array.isArray(m))return m.every(x=>x&&(x.alphaTest>0||(x.transparent&&x.opacity<.75)));
+  return m.alphaTest>0||(m.transparent&&m.opacity<.75);
+ }
  function rayDistance(from,to){
   ray.origin.copy(from);
   const length=ray.origin.distanceTo(to);
@@ -80,6 +85,23 @@ export async function createFlightCollision(model,pause){
   box.makeEmpty().expandByPoint(from).expandByPoint(to).expandByScalar(skin);
   let best=length;
   visit(()=>{
+   if(ray.intersectTriangle(a,b,c,false,point)){
+    const dist=point.distanceTo(ray.origin);
+    if(dist<best)best=dist;
+   }
+   return false;
+  });
+  return best;
+ }
+ function cameraRayDistance(from,to){
+  ray.origin.copy(from);
+  const length=ray.origin.distanceTo(to);
+  if(length<1e-5)return 0;
+  ray.direction.subVectors(to,from).divideScalar(length);
+  box.makeEmpty().expandByPoint(from).expandByPoint(to).expandByScalar(skin);
+  let best=length;
+  visit(mesh=>{
+   if(isTranslucent(mesh.material))return false;
    if(ray.intersectTriangle(a,b,c,false,point)){
     const dist=point.distanceTo(ray.origin);
     if(dist<best)best=dist;
@@ -146,6 +168,7 @@ export async function createFlightCollision(model,pause){
  }
  move.blockedLine=blockedLine;
  move.rayDistance=rayDistance;
+ move.cameraRayDistance=cameraRayDistance;
  // Ease under nearby lintels before the lens reaches their edge. The
  // vertical ray still provides a hard limit for sloping ceilings.
  const ceiling=new Triangle(a,b,c);
