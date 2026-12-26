@@ -530,7 +530,7 @@ export function setupWalkControls({viewport,canvasHost,camera,setControls,change
   if(!night)return;
   const view=viewport.dataset.night;
   if(night.frozen||['catch','exam','farewell','intro'].includes(view)){
-   freeMouse(view==='phone'||view==='read');
+   freeMouse(view==='phone'||view==='read'||view==='texting'||view==='lastCall');
   }else if(!night.locked){
    getStage()?.focus({preventScroll:true});
    if(resumeLook)toggleMouse();

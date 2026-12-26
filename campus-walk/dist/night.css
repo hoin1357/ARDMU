@@ -139,7 +139,7 @@ body.night-game{background:#020407;color:#eff6fd}
 @media(min-aspect-ratio:1/1){
  #night:is([data-view=title],[data-view=intro],[data-view=walk]:not(.ng-calling)) .ng-hand,#night[data-view=read] .ng-hand.ng-raised{width:76vh}
 }
-#night[data-view=lastCall] :is(.ng-pause,.ng-tabs){display:none}
+#night[data-view=lastCall] .ng-pause{display:none}
 #night:is([data-view=lastCall],[data-view=texting]) :is(.ng-inventory,.ng-sub){display:none}
 #night[data-view=lastCall] .ng-content{overflow:hidden;padding:19cqw 2.7cqw 4cqw}
 #night[data-view=lastCall] .ng-message p{font-size:4.05cqw;line-height:1.5;margin:1.5cqw 0;padding:1.55cqw 2cqw;max-width:100%}
@@ -526,8 +526,6 @@ body.night-game{background:#020407;color:#eff6fd}
 @media(pointer:coarse) and (orientation:portrait){
  .night-game #walkPad{left:max(16px,env(safe-area-inset-left));right:auto;transform:none;bottom:var(--edge-b)}
  #night .ng-use{top:calc(56% - 18px)}
- #night[data-view=walk].ng-reading .ng-use{top:calc(var(--ng-top) + 46px)}
- #night[data-view=walk].ng-reading.ng-reach .ng-turn{visibility:hidden}
  #night .ng-notice{top:32%;bottom:auto;max-width:94%;font-size:13px}
  #night .ng-inventory{top:23%}
  #night .ng-headphones{bottom:max(4dvh,var(--ng-bottom))}
@@ -543,7 +541,6 @@ body.night-game{background:#020407;color:#eff6fd}
  #night[data-view=walk]:not(.ng-calling) .ng-hand{top:43%}
  #night .ng-notice{bottom:var(--ng-bottom);font-size:12px;max-width:50%;padding-inline:.6em}
  #night .ng-use{bottom:calc(var(--ng-bottom) + 48px);max-width:44%}
- #night[data-view=walk].ng-reading .ng-use{left:38%;max-width:26%}
  #night[data-view=walk]:not(.ng-calling) .ng-screen[data-page=chat]{font-size:clamp(3cqw,12px,4.1cqw)}
  #night[data-view=walk]:has(.ng-use:not([hidden])) .ng-sub{bottom:calc(var(--ng-bottom) + 100px)}
  #night .ng-settings{align-items:stretch;overflow:hidden}
@@ -565,7 +562,8 @@ body.night-game{background:#020407;color:#eff6fd}
  }
  #night .ng-raised .ng-app{padding-block:0}
  #night .ng-hand.ng-raised .ng-screen[data-page=rules]{font-size:15px}
- #night[data-view=lastCall] .ng-content{padding-block:clamp(0px,50vh - 155px,19cqw) 0}
+ #night[data-view=lastCall] .ng-content{padding-block:clamp(0px,50vh - 190px,19cqw) 0}
+ #night[data-view=lastCall] .ng-message p{font-size:clamp(16px,6dvh,24px);padding-block:1dvh}
  #night .ng-screen[data-page=rules] article{font-size:1em}
  #night .ng-raised .ng-clock{padding-block:4px;font-size:11px}
  #night .ng-raised .ng-tabs{padding-block:2px}

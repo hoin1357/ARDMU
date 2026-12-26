@@ -15,7 +15,7 @@ export function createPhoneHand(mount,screen){
  function tap(){
   if(!reduced.matches)thumb.animate(frames,340);
  }
- let tilt=0,focus=0,readAt=0,until=0,runMix=0,resting=null;
+ let tilt=0,runMix=0,resting=null;
  const glide=x=>x*x*(3-2*x);
  function update(amount){
   const lifting=amount<tilt;
@@ -25,33 +25,26 @@ export function createPhoneHand(mount,screen){
   hand.style.visibility=tilt===1?'hidden':'';
   screen.style.filter=tilt?'brightness('+(1-.7*tilt)+')':'';
  }
- function notify(time,readTime=1.34){
-  if(time>=until)readAt=time+.075;
-  until=time+readTime+1.02;
- }
- function walk(time,lower,stride,dt){
-  if(time>=until)focus=Math.max(0,focus-dt/.62);
-  else if(time>=readAt)focus=Math.min(1,focus+dt/.54);
-  const near=glide(focus),portrait=vertical.matches;
+ function walk(lower,stride,dt){
+  const portrait=vertical.matches;
   runMix+=(glide(lower)-runMix)*(1-Math.exp(-dt*13));
-  const still=focus===0&&runMix<.0001;
+  const still=runMix<.0001;
   if(still&&resting===portrait)return;
   resting=still?portrait:null;
   const wave=stride*.5-.65,s=Math.sin(wave),c=Math.cos(wave),step=Math.sin(2*wave+.26);
-  const run=runMix*(1-near);
-  const x=(portrait?10-9*near:33.8-20.6*near)+run*(-4.4+1.03*s-.32*c);
-  const y=portrait?28-22*near+run*(.65*s+.2*step):29.4-26.9*near+run*(5.25+2.66*s+.44*step);
-  const yaw=-5.8+4*near+run*(-13.5+1.8*c);
-  const pitch=-2+2*near+run*(-5.9-1.26*c);
-  const roll=-6.4+4.45*near+run*((portrait?-3:-11.2)+2.05*s-.77*c);
-  const size=(portrait?.47+.43*near:.584+.332*near)+run*(.015+.009*c);
+  const x=(portrait?10:33.8)+runMix*(-4.4+1.03*s-.32*c);
+  const y=portrait?28+runMix*(.65*s+.2*step):29.4+runMix*(5.25+2.66*s+.44*step);
+  const yaw=-5.8+runMix*(-13.5+1.8*c);
+  const pitch=-2+runMix*(-5.9-1.26*c);
+  const roll=-6.4+runMix*((portrait?-3:-11.2)+2.05*s-.77*c);
+  const size=(portrait?.47:.584)+runMix*(.015+.009*c);
   hand.style.setProperty('--ng-walk',`translate(-42.47%,-39.89%) translate(${x}vw,${y}vh) perspective(1350px) rotateY(${yaw}deg) rotateX(${pitch}deg) rotateZ(${roll}deg) scale(${size})`);
  }
  function reset(){
-  focus=readAt=until=runMix=0;
+  runMix=0;
   resting=null;
   hand.style.removeProperty('--ng-walk');
   update(0);
  }
- return {update,notify,tap,walk,reset,get reading(){return focus>0;},keepRaised(time){focus=1;notify(time);},dispose(){overlay.remove();}};
+ return {update,tap,walk,reset,dispose(){overlay.remove();}};
 }

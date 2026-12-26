@@ -55,7 +55,6 @@ const items={
  friend:['회색 후드를 입은 친구','말 걸기','']
 };
 const gateMessages=[.74,2.5,4.56,7.28];
-const reflectionAt=5.7;
 const callLines=[
  [.55,'where','너 지금 어디야?',1.68],
  [2.35,'going','나 엘리베이터 타고 올라가는 중인데.',2.55],
@@ -99,7 +98,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  const studyDoor=createStudyDoor({model,nav});
  const finale=createFinale({scene,camera,monster}),field=createField({scene,model,nav,audio});
  let outsideGate=false,crouching=false,low=0,tvOn=false,walkingBus=null,canTime=-1,reply=0;
- let texts=[],textWait=0,phoneTime=0,playTime=0;
+ let texts=[],textWait=0,phoneTime=0,playTime=0,resumeView='walk',pendingSave=null;
  let busTime=0,replyAt=0,departAt=0;
  let inventory,machine,shelter=null,atGate=false,callTime=-1,line=0,quietUntil=0,roaming=false,escapeTime=0;
  let view='loading',paused=false,ended=false,stage='',checkpoint,clues=0,time=0,elapsed=0,age=0,beat=0,reading='';
@@ -167,16 +166,20 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(kind!=='out'){audio.play(kind==='comment'?'comment':'message');hud.hold();}
   return readTime;
  }
- // Incoming notifications must finish vibrating before the next bubble arrives.
+ const texting=()=>view==='texting'||view==='lastCall';
  function chat(...lines){
-  texts.push(...lines);
+  resumeView=view==='inspect'?'vend':'walk';
+  mode(stage==='friend'?'lastCall':'texting');hand(true);
+  texts=lines;textWait=0;
   deliver(0);
  }
  function deliver(dt){
   textWait=Math.max(0,textWait-dt);
-  if(!texts.length||textWait)return;
+  if(textWait)return;
+  if(!texts.length){hud.chatReady();return;}
   const line=texts.shift();
-  textWait=typeof line==='string'?send(line):send(...line);
+  const delay=typeof line==='string'?send(line):send(...line);
+  textWait=texts.length?(view==='lastCall'?2:delay):.5;
  }
  function door(d){
   const [x,y,z]=d.center,p={x,y:y+1,z};
@@ -276,8 +279,10 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   route.clear();
  }
  function save(position=player){
+  // A retry should restore the full conversation, including its final bubble.
+  if(texting()){pendingSave={...position};return;}
   if(checkpoint?.stage!==stage){failures=0;tune();}
-  checkpoint={position:{...position},pitch:getPitch(),stage,clues,time,messages:hud.save(),texts:texts.slice(),textWait,doors:rig.snapshot(),tvOn,doorSound};
+  checkpoint={position:{...position},pitch:getPitch(),stage,clues,time,messages:hud.save(),doors:rig.snapshot(),tvOn,doorSound};
  }
  function reset(cp){
   busTime=replyAt=departAt=0;
@@ -295,7 +300,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   callTime=-1;shelter=null;rooms.door(1);inventory.close();bus.update(-1);
   if(!cp)field.reset();
   tvOn=!!cp?.tvOn;doorSound=cp?.doorSound||false;fourTilt=entryGlass=false;
-  texts=cp?.texts?.slice()||[];textWait=cp?.textWait||0;
+  texts=[];textWait=0;pendingSave=null;
   pending=[];collecting='';reading='';paused=false;hud.pause(false);hud.clear(!!cp);hud.danger(false);
   for(const key of ['portal','floor','zone'])delete player[key];
   Object.assign(player,cp?.position||gate);setPitch(cp?.pitch??-.095);
@@ -392,6 +397,18 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  }
  function close(){
   if(hud.zoom){hud.back();return;}
+  if(texting()){
+   if(texts.length||textWait)return;
+   hand(false);
+   if(view==='lastCall'){
+    hud.dropped(true);mode('reveal');audio.play('hey');sub('“야… 괜찮아?”',1.32);
+   }else{
+    if(resumeView==='vend')hud.dropped(true);
+    mode(resumeView);
+    if(pendingSave){save(pendingSave);pendingSave=null;}
+   }
+   return;
+  }
   if(view==='phone'){inventory.close();mode('walk');hand(false);audio.pause(false);return;}
   if(view!=='read')return;
   if(reading==='chat')return;
@@ -421,6 +438,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(a==='begin'||a==='restart'||a==='retry'){audio.start();reset(a==='retry'?checkpoint:null);return;}
   if(paused)return;
   if(a==='back')return hud.back();
+  if(texting()){if(a==='close')close();return;}
   if(view==='intro'){
    if(a==='skip'){sub('');startWalking();}
    if(a==='nextMessage'&&!atGate&&elapsed>=1.55&&!replyAt&&beat<hud.busCount){
@@ -482,6 +500,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   else if(!paused&&view==='walk'&&stage==='escape'&&k==='Space')cmd='strike';
   else if(!paused&&view==='walk'&&k==='KeyC')cmd='crouch';
   else if(!paused&&view==='intro'&&e.target.tagName!=='BUTTON'&&['Enter','Space','KeyE'].includes(k))cmd='nextMessage';
+  else if(!paused&&texting()&&['Enter','Space','KeyE'].includes(k))cmd='close';
   else if(!paused&&view==='read'&&reading==='chat'&&(k==='Enter'||k==='KeyE'))cmd='rules';
   else if(shelter&&k==='KeyE'&&!paused)cmd='holdStart';
   else if(shelter&&k==='Space'&&!paused)cmd='tap';
@@ -696,10 +715,10 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    player.yaw=school?Math.PI/2:0;setPitch(school?-.65:-.11);
    stageTo(school?'earbud':'phone');quietUntil=time+30;
    if(school){
-    mode('texting');hand(true);
     chat(['야 방금 발신제한 너가 걸었어?','out'],'아니?',['나 지금 114호인데 너 또 없잖아 어디야','out'],
      '아 나 방금 먼저 나왔어','거기 책상에 내 이어폰도 하나 챙겨줘',['야 너 진짜 맞지? 제발 거기 좀 기다려','out']);
-   }else save();
+   }
+   save();
    release();return;
   }
   hud.goal(s.phase===1?(school?'벨소리 줄이기':'숨 참기'):'발소리에 귀 기울이기','','pin');
@@ -732,14 +751,13 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    look={yaw:player.yaw,pitch:getPitch(),x:player.x,z:player.z};
    if(stage==='friend'){
     if(clues!==6)return true;
-    monster.hide();hud.danger(false);crouch(false);hand(true);
-    mode('lastCall');send('너야?','out');
+    monster.hide();hud.danger(false);
+    chat(['너야?','out'],'드디어 왔구나');
    }else if(stage==='vending'){
     if(machine.button(player,getPitch())!=='blue'){
      machine.wrong();notice('동그래가 그려진 파란 캔을 고르자.',3.2);return true;
     }
-    // Even a quick press must leave the phone visible through the two replies.
-    mode('inspect');hand(!!textWait);
+    mode('inspect');
    }else{
     collecting=stage;mode('take');
     if(stage!=='book')audio.play(stage==='bag'?'zip':'button');
@@ -793,20 +811,17 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   if(bag){
    stageTo('h1');startAmbush();
   }else if(card){
-   if(beat===1){
-    beat++;hand(true);
-    chat(['나 시계탑 왔는데 아무도 없잖아','out'],['너 학생증 여기 떨어져 있어 금도 갔는데 괜찮은 거 맞아?','out'],
-     '나 3호관으로 왔어',['아니 왜 말 씹고 자꾸 도망가는데','out'],'114호 알아?','빨리 와');
-   }
-   if(texts.length||textWait)return;
-   hand(false);stageTo('h3');
+   stageTo('h3');
+   chat(['나 시계탑 왔는데 아무도 없잖아','out'],['너 학생증 여기 떨어져 있어 금도 갔는데 괜찮은 거 맞아?','out'],
+    '나 3호관으로 왔어',['아니 왜 말 씹고 자꾸 도망가는데','out'],'114호 알아?','빨리 와');
   }else if(listening){
    player.yaw+=arc(towards(player,hideouts.class.exit)-player.yaw)*ease((elapsed-2.75)/1.45);
-   if(beat===1){beat++;hand(true);chat('4호관으로 와');}
-   if(elapsed<4.64)return;
-   hand(false);hud.interrupt();stageTo('h4');
+   if(elapsed<4.2)return;
+   stageTo('h4');chat('4호관으로 와');
   }else stageTo('down');
-  collecting='';mode('walk');save();
+  collecting='';
+  if(view==='take')mode('walk');
+  save();
  }
  function spotCan(){
   if(canTime>=0)return;
@@ -821,12 +836,10 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   bob=-.29*bend;
   if(!beat&&elapsed>=.3){beat++;audio.play('can');}
   if(beat===1&&t>2.2){beat++;takeClue();}
-  if(beat===2&&elapsed>=reflectionAt+1.36){beat++;hud.dropped(false);hand(true);}
-  if(beat===3&&elapsed>=reflectionAt+1.9){
-   beat++;chat(['...너 나 보고 있어?','out'],'나 8호관 입구야','입구 쪽 엘베 타고 빨리 와, 같이 도망치자');
-  }
-  if(beat===4&&!texts.length&&!textWait){
-   hand(false);mode('walk');hud.interrupt();stageTo('fork');save();
+  if(beat===2&&t>=3.6){
+   hud.dropped(false);stageTo('fork');
+   chat(['...너 나 보고 있어?','out'],'나 8호관 입구야','입구 쪽 엘베 타고 빨리 와, 같이 도망치자');
+   save();
   }
  }
  function patrol(){
@@ -960,7 +973,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
      found=true;
      chat('야 나 너무 목말라','거기 자판기 있지?','파란색 음료수 하나만 뽑아주라',['지금 그럴 때냐? 근데 내가 여기 온 건 어떻게 알았어','out']);
     }
-    if(canTime<0&&!textWait&&!hud.reading&&machine.seesBlue(player,getPitch()))spotCan();
+    else if(canTime<0&&machine.seesBlue(player,getPitch()))spotCan();
    }
   }
   if(stage==='fork'){
@@ -989,7 +1002,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   const item=at[stage],dist=item?gap(item,player):Infinity;
   const search=stage!=='friend'&&item&&(stage!=='club'||player.x> -55.42)&&item.r===player.r&&dist<(stage==='phone'?6:stage==='book'?3.4:3.9);
   if(search)label=items[stage][0];
-  if(search&&!hud.reading){
+  if(search){
    hintTime+=dt;
    if(hintTime-dt<tuning.hint&&hintTime>=tuning.hint)notice(items[stage][2],5);
   }
@@ -1250,8 +1263,8 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
  }
  function speed(shift){return crouching?1.45:!exhausted&&(shift||runToggle)?5.4:2.8;}
  function update(dt,distance,shift,lift,d){
+  if(texting())return; // The lift may have opened a chat this frame.
   elapsed+=dt;time+=dt;
-  if(view!=='catch')deliver(dt);
   guideTime=Math.max(0,guideTime-dt);
   voltage=Math.max(0,voltage-dt*.79);
   alertTime=Math.max(0,alertTime-dt);
@@ -1299,25 +1312,16 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   low+=((crouching?1:0)-low)*(1-Math.exp(-dt*12));
   bob=(.013+.009*lower)*pace*Math.sin(stride);
   if(canTime>=0&&!reply&&time-canTime>=2.18&&(view==='walk'||view==='inspect')){
-   reply++;if(view==='inspect')hand(true);
-   chat('ㅋㅋㅋㅋㅋㅋ','귀엽지?');
+   reply++;chat('ㅋㅋㅋㅋㅋㅋ','귀엽지?');return;
   }
   if(view==='intro')intro(dt);
-  else if(view==='texting'){
-   if(!texts.length&&!textWait){hand(false);mode('walk');save();}
-  }
   else if(view==='take')pickup();
-  else if(view==='inspect'&&!textWait){
-   if(canTime<0){hand(false);spotCan();}
-   else if(reply){hand(false);hud.dropped(true);mode('vend');}
+  else if(view==='inspect'){
+   if(canTime<0)spotCan();
+   else if(reply){hud.dropped(true);mode('vend');}
   }
   else if(view==='vend')soda();
-  else if(view==='lastCall'){
-   if(!beat&&elapsed>=2){beat++;send('드디어 왔구나');}
-   if(elapsed>=4.59){
-    hand(false);hud.dropped(true);mode('reveal');audio.play('hey');sub('“야… 괜찮아?”',1.32);
-   }
-  }else if(view==='fold'){
+  else if(view==='fold'){
    if(!beat){beat++;audio.play('clockLine');sub('“야 나 바깥 시계탑으로 도망왔어.”',3);}
    player.yaw=look.yaw+arc(towards(player,stacksAmbush)-look.yaw)*ease((elapsed-2.45)/.68);
    if(elapsed>3.18){
@@ -1354,6 +1358,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
     else if(view==='walk')guide(dt,lift,d);
    }
   }
+  if(texting()||view==='read')return;
   if(stage==='escape')escapeTime+=dt;
   const safe=view!=='walk'||!!shelter||lifts.riding||arrival>0||bookDelay>0||
    (stage==='field'||stage==='down'&&!found||stage==='escape'&&escapeTime<1.12+assist)||
@@ -1489,11 +1494,12 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
   prepareViews,
   get locked(){return paused||view!=='walk'||!!shelter||!!cover||lifts.riding;},
   get lookLocked(){return this.locked&&!(lifts.canLook&&!paused&&view==='walk');},
-  get frozen(){return paused||['loading','title','phone','read','caught','result'].includes(view);},
+  get frozen(){return paused||texting()||['loading','title','phone','read','caught','result'].includes(view);},
   clock(dt){
-   if(paused||['title','loading','caught','result'].includes(view))return;
+   // Only the phone's message queue advances while the world is frozen.
+   if(!paused&&texting()&&textWait)deliver(Math.min(dt,.115));
+   if(this.frozen||view==='intro')return;
    if(view!=='farewell')playTime+=dt;
-   if(view==='intro'&&!atGate)return;
    phoneTime+=dt;hud.clock(phoneTime);
   },
   lean(){
@@ -1521,8 +1527,7 @@ export function createNightGame({scene,model,renderer,viewport,nav,rig,lifts,gat
    plank.update({active:stage==='friend'||stage==='escape',hits,total,swing:view==='walk'?swing:-1,time});
    // Resolve illustrated grips after the current frame's camera movement.
    inventory?.update({time,clues,stage,player,pickup:view==='take'?collecting:'',elapsed});
-   machine?.update({time,elapsed:view==='vend'?elapsed:0,used:clues===6,
-    active:stage==='vending',reflected:view==='vend'&&elapsed>=reflectionAt});
+   machine?.update({time,elapsed:view==='vend'?elapsed:0,used:clues===6,active:stage==='vending'});
   },
   get bob(){return bob;},get eye(){return cover?.eye??shelter?.eye;},
   get preparingEscape(){return !paused&&view==='reveal'&&elapsed>=2.7;},

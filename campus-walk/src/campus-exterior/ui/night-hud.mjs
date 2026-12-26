@@ -168,7 +168,8 @@ export function createNightHud(viewport,action,settings,profiles){
  const rig=createPhoneHand(el('grip'),screen);
  const ranking=createNightRanking(el('graduation'),el('title .ng-options'),action);
  let angle=0;
- const activePhone=['phone','read','walk','intro'];
+ const activePhone=['phone','read','walk','intro','texting','lastCall'];
+ let chatReady=false,firstNew=-1;
  const bagMount=el('bag');
  let messages=[],page='chat',detail='',destination='',mode='',lastIcon='',recentTime=clockAt(0),lastTime=0;
  let thumbnail,heldPointer=null;
@@ -250,8 +251,9 @@ export function createNightHud(viewport,action,settings,profiles){
  chatLayout.observe(content);
  function paintChat(){
   if(chatCount<0){
-   content.replaceChildren();
-   chatCount=0;
+   // Automatic conversations focus on the new messages. The phone keeps the full history.
+   content.innerHTML=firstNew<0?'':'<div class="ng-divider">새 메시지</div>';
+   chatCount=Math.max(0,firstNew);
   }
   if(messages.length===chatCount)return;
   content.querySelector('.ng-typing')?.remove();
@@ -280,7 +282,7 @@ export function createNightHud(viewport,action,settings,profiles){
   }else if(small)text=messages.filter(m=>!m.card).slice(-5).map(m=>m.html).join('');
   else chat=true;
   if(!bar&&mode==='phone')bar=btn('chat','대화')+btn('rules','수칙')+btn('photos','갤러리')+btn('bag','가방')+btn('close','닫기');
-  else if(!bar&&reading&&page!=='chat')bar=btn('close','계속하기');
+  else if(!bar&&(chatReady||reading&&page!=='chat'))bar=btn('close','계속하기');
   const back=detail?'back':mode==='phone'&&page!=='chat'?'chat':mode==='phone'?'close':'';
   if(app==='검색')el('app').innerHTML=`<button data-do="${back||'close'}" aria-label="뒤로">‹</button>검색<span aria-hidden="true">${icon('bell')} ⋮</span>`;
   else el('app').innerHTML=(back?'<button data-do="'+back+'" aria-label="뒤로">‹</button>':'')+
@@ -302,14 +304,11 @@ export function createNightHud(viewport,action,settings,profiles){
  }
  function setMode(next,tab='chat'){
   if(next!=='walk')challenge(null);
-  mode=next;page=tab;detail='';root.dataset.view=mode;
+  mode=next;page=tab;detail='';chatReady=false;root.dataset.view=mode;
   if(mode!=='walk')hand.style.translate='none';
   if(mode!=='walk'&&!phoneCall.hidden)call('');
-  if(mode==='lastCall'){
-   // Keep the last message in frame independently of earlier image loads.
-   content.innerHTML='<div class="ng-divider">새 메시지</div>';
-   chatCount=messages.length;
-  }
+  firstNew=mode==='texting'||mode==='lastCall'?messages.length:-1;
+  if(firstNew>=0)chatCount=-1;
   viewport.dataset.night=mode;
   hand.inert=!activePhone.includes(mode);
   if(['title','caught','loading'].includes(mode)){
@@ -327,7 +326,7 @@ export function createNightHud(viewport,action,settings,profiles){
     paper.setAttribute('role','img');paper.setAttribute('aria-label',diaryLines.join(' '));
     sheet.querySelector('button').before(paper);
    }
-  }else if(activePhone.includes(mode)||mode==='lastCall'||mode==='texting')paint();
+  }else if(activePhone.includes(mode))paint();
   if(mode==='read'&&page==='chat')content.querySelector('.ng-message:last-child>.ng-card')?.focus({preventScroll:true});
  }
  function collect(n,animate=true){
@@ -357,7 +356,6 @@ export function createNightHud(viewport,action,settings,profiles){
  }
  function send(str,kind='in',shot,time=recentTime,paintNow=true){
   const readTime=Math.max(1.34,.65+.087*str.length);
-  if(mode==='walk')rig.notify(lastTime,readTime);
   if(paintNow&&kind==='out')rig.tap();
   let html=`<p class="ng-${kind}">${str}</p>`;
   if(shot)html=photo(shot);
@@ -439,8 +437,7 @@ export function createNightHud(viewport,action,settings,profiles){
    change(duration,String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
   }
   if(mode==='walk'&&phoneCall.hidden&&!root.classList.contains('ng-dropped')){
-   rig.walk(time,lower,stride,dt);
-   root.classList.toggle('ng-reading',rig.reading);
+   rig.walk(lower,stride,dt);
   }
  }
  function pause(yes){
@@ -487,8 +484,7 @@ export function createNightHud(viewport,action,settings,profiles){
    cue.animate([{opacity:.2,translate:'0 4px'},{opacity:1,translate:'0 0'}],{duration:160});
   },
   progress(v){meter.hidden=false;meter.style.transform='scaleX('+v+')';},
-  interrupt(){rig.keepRaised(lastTime);},
-  get reading(){return rig.reading;},
+  chatReady(){chatReady=true;paint();},
   busCount:historyMinutes.length,
   isReply:i=>outgoing.includes(i),
   busPrompt(show,pending){

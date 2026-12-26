@@ -195,7 +195,6 @@ function selector(c,w,h){
  g.addColorStop(0,'#c7eeff');g.addColorStop(.28,'#55c8ff');g.addColorStop(.65,'#0375f3');g.addColorStop(1,'#004085');
  c.fillStyle=g;c.beginPath();c.roundRect(0,0,w,h,h/2);c.fill();
  c.lineWidth=6;c.strokeStyle='#e8fbff';c.stroke();
- text(c,'선 택',w/2,h/2,41,'#0a275b',900);
 }
 // The stock in this cabinet is grouped by material in the campus model.
 // Reserve the centre of the middle row for the full-size mascot sample.
@@ -264,7 +263,7 @@ export function createVending({scene,camera,model,portrait,click}){
  const blue=sheet(.129,.043,0,vending.aim,.019,texture(384,128,selector),{transparent:true});
  const halo=texture(128,128,spill),glow={transparent:true,blending:AdditiveBlending,depthWrite:false};
  const highlight=sheet(.41,.21,0,vending.aim,.031,halo,glow);
- blue.renderOrder=1; // Keep the lettering readable at the peak of the halo.
+ blue.renderOrder=1;
  const bounce=sheet(.98,.57,0,.004,.068,halo,{...glow,opacity:.19});bounce.rotation.x=-half;
  const error=sheet(.112,.088,0,0,.02,halo,{...glow,color:0xff351d});
  const lcd=sheet(.102,.035,.043,.864,-.059,texture(240,80,c=>{
@@ -273,9 +272,7 @@ export function createVending({scene,camera,model,portrait,click}){
  sheet(.436,.052,0,.495,-.047,texture(832,102,(c,w,h)=>{
   c.fillStyle='#cad5d6';c.fillRect(0,0,w,h);text(c,'▼       음 료  나 오 는  곳       ▼',w/2,h/2,50,'#213642');
  }),{color:0x869399});
- const pane=sheet(.642,.687,0,1.302,.033,texture(512,512,glass),{transparent:true,depthWrite:false});
- const reflection=sheet(.637,.637,0,1.309,.035,null,{transparent:true,depthWrite:false,color:0xa3c8e5});
- reflection.visible=false;
+ sheet(.642,.687,0,1.302,.033,texture(512,512,glass),{transparent:true,depthWrite:false,opacity:.47});
  const chute=model.getObjectByName('geometry_336_1');
  const closed=chute?.visible;
  if(chute)chute.visible=false;
@@ -286,27 +283,18 @@ export function createVending({scene,camera,model,portrait,click}){
  const shadow=mesh(pickup,new CylinderGeometry(.03056,.03056,.06,40,1,true,-.76,2.45),
   basic({map:texture(256,256,gripShade),transparent:true,depthWrite:false}));
  const grasp=createHand(pickup,'right',0x93acf0),press=createHand(bank,'right',0x92abe5);
- let lastTime=0,wrongAt=-10,reflectedAt=null,disposed=false;
+ let lastTime=0,wrongAt=-10;
  // Decode the can print alongside the collection thumbnails, before the chase.
- const url=portrait?.(),can=createSodaCan(()=>url);
+ const can=createSodaCan(portrait);
  pickup.add(can);
  const sample=can.clone();
  sample.scale.setScalar(1.29);
  sample.position.set(0,vending.aim+.10,-.044);
  bank.add(sample);
- if(url){
-  const img=new Image();
-  img.onload=()=>{
-   if(disposed)return;
-   reflection.material.map=texture(512,512,c=>{c.translate(512,0);c.scale(-1,1);c.drawImage(img,0,0,512,512);});
-   reflection.material.needsUpdate=true;
-  };
-  img.src=url;
- }
  function prepare(draw){
   const visible=bank.visible;
-  bank.visible=true;reflection.visible=!!reflection.material.map;
-  try{draw();}finally{bank.visible=visible;reflection.visible=false;}
+  bank.visible=true;
+  try{draw();}finally{bank.visible=visible;}
  }
  let selectedX=0,selectedY=0;
  const from=new Vector3(),to=new Vector3(),ray=new Vector3(),viewRotation=new Quaternion();
@@ -331,7 +319,7 @@ export function createVending({scene,camera,model,portrait,click}){
   return row===1&&Math.abs(x)<.1?'blue':'other';
  }
  function wrong(){wrongAt=lastTime;error.position.set(selectedX,selectedY,.024);}
- function update({time,elapsed=0,used,active,reflected=false}){
+ function update({time,elapsed=0,used,active}){
   if(time<lastTime||elapsed>0||!active)wrongAt=-10;
   if(lastTime<wrongAt+.44&&time>=wrongAt+.44)click?.();
   lastTime=time;
@@ -358,13 +346,6 @@ export function createVending({scene,camera,model,portrait,click}){
    const reach=smooth(.47,1.02,d)*(1-smooth(1.04,1.32,d));
    press.place(camera,'point',reach,0,-.127,.466,.041,.409,-.1);
   }
-  if(reflected&&reflectedAt===null)reflectedAt=time;
-  if(!reflected)reflectedAt=null;
-  const show=reflected?smooth(0,.49,time-reflectedAt):0;
-  reflection.visible=show>0&&!!reflection.material.map;
-  reflection.material.opacity=.64*show;
-  reflection.position.y=1.303-.056*(1-show)+.006*Math.sin(time*2.3);
-  pane.material.opacity=.47+show*.47;
   bank.updateMatrixWorld(true);
   if(!pickup.visible)return;
   shadow.visible=!inChute;
@@ -417,7 +398,6 @@ export function createVending({scene,camera,model,portrait,click}){
   camera.quaternion.slerp(viewRotation,1-weight);
  }
  function dispose(){
-  disposed=true;
   grasp.dispose();press.dispose();
   restoreStock();
   if(chute)chute.visible=closed;
