@@ -149,7 +149,7 @@ body.night-game{background:#020407;color:#eff6fd}
 #night[data-view=intro] .ng-screen{font-size:2.85cqw}
 #night[data-view=intro] .ng-message time{font-size:1.85cqw}
 #night:has(.ng-next:not([hidden])) :is(.ng-focus,.ng-screen){cursor:pointer}
-.ng-next:not([hidden]){position:absolute;bottom:6%;left:0;width:100%;display:flex;align-items:center;justify-content:center;gap:.5em;color:#d9e2ea;pointer-events:none;transition:opacity .18s;font-size:2.34cqw;letter-spacing:-.03em;font-weight:550}
+.ng-next:not([hidden]){flex-shrink:0;padding-bottom:5cqw;display:flex;align-items:center;justify-content:center;gap:.5em;color:#d9e2ea;pointer-events:none;transition:opacity .18s;font-size:2.34cqw;letter-spacing:-.03em;font-weight:550}
 .ng-next svg{width:1.07em;height:1.32em}
 .ng-click{position:fixed;pointer-events:none;left:-21px;top:-21px;z-index:5;border:2px solid #a6efff;background:#96dff941;border-radius:100%;width:42px;height:42px;opacity:0}
 #night[data-view=walk]:not(.ng-calling) .ng-hand{transform:var(--ng-walk,translate(25vw,0) scale(.58));transition:opacity .25s;transform-origin:42.47% 39.89%}
@@ -188,7 +188,7 @@ body.night-game{background:#020407;color:#eff6fd}
 .ng-content p,#night .ng-card{background:#333c47;border-radius:2.25cqw 2.25cqw 2.25cqw .4cqw;margin:1.1cqw 0;padding:1.1cqw 1.6cqw;width:fit-content;min-width:0;max-width:96%;text-align:left;white-space:normal}
 #night .ng-content p{margin:1.36cqw 0}
 #night .ng-content p.ng-in{background:linear-gradient(150deg,#354fa4,#5441a2);color:white}
-.ng-message p{letter-spacing:-.035em}
+.ng-message p{letter-spacing:-.035em;word-break:keep-all;overflow-wrap:anywhere}
 #night .ng-content p.ng-out{background:#f8dc78;color:#191f25;border-radius:2.25cqw 2.25cqw .4cqw 2.25cqw}
 .ng-content>:is(p,.ng-message,.ng-shot):last-child{animation:ng-arrive .23s ease-out}
 @keyframes ng-arrive{from{opacity:0;transform:translateY(5px)}}
@@ -508,8 +508,8 @@ body.night-game{background:#020407;color:#eff6fd}
  #night .ng-levels button,#night .ng-touch{font-size:14px}
 
  /* Keep the glass readable without changing the resting grip in play. */
- #night:is([data-view=phone],[data-view=read],[data-view=intro],[data-view=texting],[data-view=lastCall]) .ng-hand.ng-raised{width:min(162vw,80dvh,720px)}
- #night:is([data-view=phone],[data-view=read],[data-view=intro],[data-view=texting],[data-view=lastCall]) .ng-raised .ng-screen{font-size:clamp(14px,2.55cqw,17px)}
+ #night[data-view] .ng-hand.ng-raised{width:min(162vw,80dvh,720px)}
+ #night[data-view] .ng-hand.ng-raised .ng-screen{font-size:clamp(14px,2.55cqw,17px)}
  #night .ng-raised .ng-app{min-height:44px}
  #night .ng-raised .ng-app button{width:44px;height:44px;font-size:26px;padding-left:8px;left:-8px}
  #night .ng-raised .ng-screen[data-page=rules] .ng-app{padding-left:42px}
@@ -520,12 +520,14 @@ body.night-game{background:#020407;color:#eff6fd}
  #night .ng-raised .ng-message time{font-size:max(10px,1.7cqw)}
  #night .ng-raised .ng-tabs{padding:3px 4px max(15px,3.2cqw);gap:1px}
  #night .ng-raised .ng-tabs button{min-height:44px;padding:0;font-size:clamp(12px,2.4cqw,15px);letter-spacing:-.045em}
- #night .ng-next:not([hidden]){position:static;flex-shrink:0;font-size:13px;padding:6px 0 20px}
+ #night .ng-next:not([hidden]){font-size:13px;padding:6px 0 20px}
  #night .ng-next svg{display:none}
 }
 @media(pointer:coarse) and (orientation:portrait){
  .night-game #walkPad{left:max(16px,env(safe-area-inset-left));right:auto;transform:none;bottom:var(--edge-b)}
  #night .ng-use{top:calc(56% - 18px)}
+ #night[data-view=walk].ng-reading .ng-use{top:calc(var(--ng-top) + 46px)}
+ #night[data-view=walk].ng-reading.ng-reach .ng-turn{visibility:hidden}
  #night .ng-notice{top:32%;bottom:auto;max-width:94%;font-size:13px}
  #night .ng-inventory{top:23%}
  #night .ng-headphones{bottom:max(4dvh,var(--ng-bottom))}
@@ -541,6 +543,8 @@ body.night-game{background:#020407;color:#eff6fd}
  #night[data-view=walk]:not(.ng-calling) .ng-hand{top:43%}
  #night .ng-notice{bottom:var(--ng-bottom);font-size:12px;max-width:50%;padding-inline:.6em}
  #night .ng-use{bottom:calc(var(--ng-bottom) + 48px);max-width:44%}
+ #night[data-view=walk].ng-reading .ng-use{left:38%;max-width:26%}
+ #night[data-view=walk]:not(.ng-calling) .ng-screen[data-page=chat]{font-size:clamp(3cqw,12px,4.1cqw)}
  #night[data-view=walk]:has(.ng-use:not([hidden])) .ng-sub{bottom:calc(var(--ng-bottom) + 100px)}
  #night .ng-settings{align-items:stretch;overflow:hidden}
  #night .ng-settings section{width:36%;overflow:auto;overscroll-behavior:contain}
@@ -554,13 +558,14 @@ body.night-game{background:#020407;color:#eff6fd}
  #night .ng-cover:has(.ng-entry:not([hidden])) .ng-title small{display:none}
  #night .ng-entry{margin-top:0}
  /* A close-up of the existing handset. Crop the bezel, not the tabs. */
- #night:is([data-view=phone],[data-view=read],[data-view=intro],[data-view=texting],[data-view=lastCall]) .ng-hand.ng-raised{width:min(108vw,680px)}
- #night:is([data-view=phone],[data-view=read],[data-view=intro],[data-view=texting],[data-view=lastCall]) .ng-raised .ng-screen{
+ #night[data-view] .ng-hand.ng-raised{width:min(108vw,680px)}
+ #night[data-view] .ng-hand.ng-raised .ng-screen{
   top:40%;translate:0 -50%;height:100dvh;border-radius:0!important;font-size:15px;
   padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom)
  }
  #night .ng-raised .ng-app{padding-block:0}
  #night .ng-hand.ng-raised .ng-screen[data-page=rules]{font-size:15px}
+ #night[data-view=lastCall] .ng-content{padding-block:clamp(0px,50vh - 155px,19cqw) 0}
  #night .ng-screen[data-page=rules] article{font-size:1em}
  #night .ng-raised .ng-clock{padding-block:4px;font-size:11px}
  #night .ng-raised .ng-tabs{padding-block:2px}

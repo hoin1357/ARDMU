@@ -53,7 +53,11 @@ function post(comment){
   ${comment?reply('익명17',comment.text,'방금','ng-new'):''}
  </article>`;
 }
-const opening=['야 자냐','ㄴㄴ 왜','나 과제하다 아직 학교야','이상한 게 계속 쫓아와','좀 데리러 와주라','뭔소리야ㅋㅋ','제발','알겠어 지금 갈게','나 정문 앞이야','도서관 1층으로 와','오기 전에 이거 꼭 읽어'];
+const opening=[
+ '야 자냐','ㄴㄴ 왜 이 시간에','나 과제하다 아직 학교인데 큰일났네','아까부터 이상한 게 계속 쫓아와',
+ '진짜 미안한데 좀 데리러 와주라','뭔소리야ㅋㅋ 술 마셨냐','장난 아님 진짜 무서워 제발','아 귀찮게 진짜... 알았어 지금 버스 탈게',
+ '나 정문 앞이야 어디냐','미안 도서관 1층으로 좀 와줘','들어오기 전에 내가 보낸 에타 글 꼭 읽고 와'
+];
 const outgoing=[1,5,7,8];
 // The bus ride replays the conversation that prompted the trip.
 const historyMinutes=[30,31,33,33,34,35,35,36];
@@ -234,11 +238,11 @@ export function createNightHud(viewport,action,settings,profiles){
  for(const event of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(event,e=>{
   if(drag?.id===e.pointerId)drag=null;
  });
- // Keep the latest message in view across rotation and changes in the
- // phone's size, unless the player has scrolled back to an earlier one.
+ // Only the manual phone view can scroll back. A rotation during a scripted
+ // exchange can fire a scroll event before the new screen size is applied.
  let followChat=true;
  content.addEventListener('scroll',()=>{
-  if(page==='chat'&&!detail)followChat=content.scrollHeight-content.clientHeight-content.scrollTop<24;
+  if(mode==='phone'&&page==='chat'&&!detail)followChat=content.scrollHeight-content.clientHeight-content.scrollTop<24;
  });
  const chatLayout=new ResizeObserver(()=>{
   if(followChat&&page==='chat'&&!detail&&mode!=='lastCall')content.scrollTop=content.scrollHeight;
@@ -352,7 +356,9 @@ export function createNightHud(viewport,action,settings,profiles){
   change(el('goal b'),distance||'');
  }
  function send(str,kind='in',shot,time=recentTime,paintNow=true){
-  if(mode==='walk')rig.notify(lastTime,kind!=='out');
+  const readTime=Math.max(1.34,.65+.087*str.length);
+  if(mode==='walk')rig.notify(lastTime,readTime);
+  if(paintNow&&kind==='out')rig.tap();
   let html=`<p class="ng-${kind}">${str}</p>`;
   if(shot)html=photo(shot);
   if(kind==='comment')html=`<button class="ng-card" data-do="rules"><small>에타 새 댓글 · 익명 17</small>${str}<span>everytime.kr <b>댓글 보기 ›</b></span></button>`;
@@ -360,6 +366,7 @@ export function createNightHud(viewport,action,settings,profiles){
   html=`<div class="ng-message${kind==='out'?' ng-mine':''}"><time>${time}</time>${html}</div>`;
   messages.push({html,kind,shot,card:kind==='rules',text:str,time});
   if(paintNow)paint();
+  return readTime;
  }
  function openingAt(n){
   if(n===0){messages=[];chatCount=-1;}
@@ -370,6 +377,7 @@ export function createNightHud(viewport,action,settings,profiles){
     i<historyMinutes.length?'00:'+historyMinutes[i]:recentTime,false);
   }
   if(!n||changed)paint();
+  if(changed&&outgoing.includes(n-1))rig.tap();
   return !outgoing.includes(n-1);
  }
  function crouch(active){
@@ -430,7 +438,10 @@ export function createNightHud(viewport,action,settings,profiles){
    const seconds=Math.max(0,Math.floor(time-connectedAt));
    change(duration,String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0'));
   }
-  if(mode==='walk'&&phoneCall.hidden&&!root.classList.contains('ng-dropped'))rig.walk(time,lower,stride,dt);
+  if(mode==='walk'&&phoneCall.hidden&&!root.classList.contains('ng-dropped')){
+   rig.walk(time,lower,stride,dt);
+   root.classList.toggle('ng-reading',rig.reading);
+  }
  }
  function pause(yes){
   if(yes)releasePress();
@@ -477,6 +488,7 @@ export function createNightHud(viewport,action,settings,profiles){
   },
   progress(v){meter.hidden=false;meter.style.transform='scaleX('+v+')';},
   interrupt(){rig.keepRaised(lastTime);},
+  get reading(){return rig.reading;},
   busCount:historyMinutes.length,
   isReply:i=>outgoing.includes(i),
   busPrompt(show,pending){
